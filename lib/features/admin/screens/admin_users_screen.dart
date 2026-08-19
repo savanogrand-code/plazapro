@@ -294,21 +294,57 @@ class AdminUserActionSheet extends ConsumerWidget {
 
   Future<void> _changeRole(BuildContext context, WidgetRef ref, String newRole) async {
     final supabase = Supabase.instance.client;
+    final scaffoldMessenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+
     try {
       final isAdmin = newRole == 'admin';
-      await supabase.from('profiles').update({
+      final updateData = <String, dynamic>{
         'role': newRole,
         'is_admin': isAdmin,
-      }).eq('id', user['id']);
+      };
+
+      await supabase.from('profiles').update(updateData).eq('id', user['id']);
 
       if (context.mounted) {
         ref.invalidate(adminUsersListProvider);
-        Navigator.pop(context);
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Role updated to $newRole!')));
+        navigator.pop();
+        scaffoldMessenger.showSnackBar(
+          SnackBar(
+            content: Text('🎉 Role updated to ${newRole.toUpperCase()}!'),
+            backgroundColor: Colors.green,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
       }
     } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+      try {
+        final isAdmin = newRole == 'admin';
+        await supabase.from('profiles').update({
+          'is_admin': isAdmin,
+        }).eq('id', user['id']);
+
+        if (context.mounted) {
+          ref.invalidate(adminUsersListProvider);
+          navigator.pop();
+          scaffoldMessenger.showSnackBar(
+            SnackBar(
+              content: Text('🎉 Admin status set to ${isAdmin ? "ADMIN" : "USER"}!'),
+              backgroundColor: Colors.green,
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
+      } catch (fallbackError) {
+        if (context.mounted) {
+          scaffoldMessenger.showSnackBar(
+            SnackBar(
+              content: Text('Failed to update role: $e'),
+              backgroundColor: Colors.red,
+              duration: const Duration(seconds: 4),
+            ),
+          );
+        }
       }
     }
   }

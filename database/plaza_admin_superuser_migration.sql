@@ -19,7 +19,11 @@ as $$
   );
 $$;
 
--- 2. Add is_verified columns if not already present
+-- 2. Update profiles.role check constraint to allow 'admin' role
+alter table public.profiles drop constraint if exists profiles_role_check;
+alter table public.profiles add constraint profiles_role_check check (role in ('student', 'landlord', 'both', 'admin'));
+
+-- 3. Add is_verified columns if not already present
 alter table if exists public.campus_events
   add column if not exists is_verified boolean default false;
 
