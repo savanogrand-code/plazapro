@@ -1,0 +1,76 @@
+name: plaza
+description: "Plaza – Student Housing & Marketplace"
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.12.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+
+  # State Management
+  flutter_riverpod: ^2.6.1
+
+  # Navigation
+  go_router: ^14.6.0
+
+  # Backend
+  supabase_flutter: ^2.8.0
+
+  # UI & Design
+  google_fonts: ^6.2.1
+  cached_network_image: ^3.4.1
+  flutter_launcher_icons: ^0.14.4
+  animate_do: ^5.1.0
+
+  # Media
+  image_picker: ^1.2.3
+  record: ^7.1.1
+  audioplayers: ^6.8.1
+  video_player: ^2.9.2
+  chewie: ^1.8.5
+
+  # Location & Maps
+  geolocator: ^14.0.3
+  flutter_map: ^7.0.2
+  latlong2: ^0.9.1
+
+  # Utilities
+  intl: ^0.19.0
+  shared_preferences: ^2.3.4
+  path: ^1.9.1
+  flutter_native_splash: ^2.4.8
+  path_provider: ^2.1.6
+  permission_handler: ^13.0.0
+  url_launcher: ^6.3.1
+  http: ^1.6.0
+  firebase_core: ^4.13.0
+  firebase_messaging: ^16.5.0
+  flutter_local_notifications: ^22.3.0
+  file_picker: ^12.0.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/images/
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/images/app_icon.jpg"
+
+flutter_native_splash:
+  color: "#0f172a"
+  image: "assets/images/app_icon.jpg"
+  android_12:
+    image: "assets/images/app_icon.jpg"
+    color: "#0f172a"

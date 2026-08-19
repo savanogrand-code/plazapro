@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1071611715615",
+    "project_id": "plazapro-5d0fc",
+    "storage_bucket": "plazapro-5d0fc.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1071611715615:android:a433aeac8493a580b1f52a",
+        "android_client_info": {
+          "package_name": "com.plaza.plaza"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDPROGtFYES5Vhv_3oADB2ciB2_HCDWcBI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

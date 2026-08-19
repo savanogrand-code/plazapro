@@ -1,0 +1,151 @@
+import 'dart:convert';
+import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
+import 'package:image_picker/image_picker.dart';
+
+class CloudinaryService {
+  static const String cloudName = 'drjomxmbv';
+  static const String apiKey = '695925973387586';
+  // Unsigned upload preset created in Cloudinary Dashboard -> Settings -> Upload -> Upload presets
+  static const String uploadPreset = 'plaza_housing_videos';
+
+  /// Uploads a video file to Cloudinary and returns the secure streaming/download URL
+  static Future<String?> uploadVideo(XFile videoFile) async {
+    try {
+      final uri = Uri.parse('https://api.cloudinary.com/v1_1/$cloudName/video/upload');
+      final request = http.MultipartRequest('POST', uri);
+
+      request.fields['upload_preset'] = uploadPreset;
+      request.fields['folder'] = 'housing_tours';
+
+      if (kIsWeb) {
+        final bytes = await videoFile.readAsBytes();
+        request.files.add(
+          http.MultipartFile.fromBytes(
+            'file',
+            bytes,
+            filename: videoFile.name,
+          ),
+        );
+      } else {
+        request.files.add(
+          await http.MultipartFile.fromPath(
+            'file',
+            videoFile.path,
+            filename: videoFile.name,
+          ),
+        );
+      }
+
+      final streamedResponse = await request.send();
+      final response = await http.Response.fromStream(streamedResponse);
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final data = jsonDecode(response.body) as Map<String, dynamic>;
+        final secureUrl = data['secure_url'] as String?;
+        return secureUrl;
+      } else {
+        debugPrint('Cloudinary upload error (${response.statusCode}): ${response.body}');
+        if (response.body.contains('Upload preset not found')) {
+          throw Exception(
+            'Cloudinary preset "$uploadPreset" not found. Please enable an unsigned upload preset named "$uploadPreset" in your Cloudinary console.',
+          );
+        }
+        throw Exception('Failed to upload video to Cloudinary: ${response.body}');
+      }
+    } catch (e) {
+      debugPrint('Cloudinary Exception: $e');
+      rethrow;
+    }
+  }
+
+  /// Uploads an audio voice note to Cloudinary
+  static Future<String?> uploadAudioFile(String filePath) async {
+    try {
+      final uri = Uri.parse('https://api.cloudinary.com/v1_1/$cloudName/auto/upload');
+      final request = http.MultipartRequest('POST', uri);
+
+      request.fields['upload_preset'] = uploadPreset;
+      request.fields['folder'] = 'chat_audio';
+
+      if (kIsWeb) {
+        final response = await http.get(Uri.parse(filePath));
+        request.files.add(
+          http.MultipartFile.fromBytes(
+            'file',
+            response.bodyBytes,
+            filename: 'audio_${DateTime.now().millisecondsSinceEpoch}.m4a',
+          ),
+        );
+      } else {
+        request.files.add(
+          await http.MultipartFile.fromPath(
+            'file',
+            filePath,
+            filename: 'audio_${DateTime.now().millisecondsSinceEpoch}.m4a',
+          ),
+        );
+      }
+
+      final streamedResponse = await request.send();
+      final response = await http.Response.fromStream(streamedResponse);
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final data = jsonDecode(response.body) as Map<String, dynamic>;
+        return data['secure_url'] as String?;
+      }
+      return null;
+    } catch (e) {
+      debugPrint('Cloudinary Audio Upload Exception: $e');
+      return null;
+    }
+  }
+
+  /// Uploads an image file to Cloudinary and returns the secure URL
+  static Future<String?> uploadImage(XFile imageFile) async {
+    try {
+      final uri = Uri.parse('https://api.cloudinary.com/v1_1/$cloudName/image/upload');
+      final request = http.MultipartRequest('POST', uri);
+
+      request.fields['upload_preset'] = uploadPreset;
+      request.fields['folder'] = 'chat_media';
+
+      if (kIsWeb) {
+        final bytes = await imageFile.readAsBytes();
+        request.files.add(
+          http.MultipartFile.fromBytes(
+            'file',
+            bytes,
+            filename: imageFile.name,
+          ),
+        );
+      } else {
+        request.files.add(
+          await http.MultipartFile.fromPath(
+            'file',
+            imageFile.path,
+            filename: imageFile.name,
+          ),
+        );
+      }
+
+      final streamedResponse = await request.send();
+      final response = await http.Response.fromStream(streamedResponse);
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final data = jsonDecode(response.body) as Map<String, dynamic>;
+        return data['secure_url'] as String?;
+      }
+      return null;
+    } catch (e) {
+      debugPrint('Cloudinary Image Upload Exception: $e');
+      return null;
+    }
+  }
+
+  /// Converts an mp4/mov video URL to a high-res .jpg poster thumbnail generated by Cloudinary
+  static String? getVideoThumbnailUrl(String? videoUrl) {
+    if (videoUrl == null || !videoUrl.contains('cloudinary.com')) return null;
+    return videoUrl.replaceAll(RegExp(r'\.(mp4|mov|mkv|webm|avi)$', caseSensitive: false), '.jpg');
+  }
+}

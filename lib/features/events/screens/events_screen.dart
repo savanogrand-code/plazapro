@@ -1,0 +1,324 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import 'package:plaza/core/theme/app_theme.dart';
+import '../models/event_model.dart';
+import '../providers/event_provider.dart';
+import '../widgets/event_card.dart';
+
+class EventsScreen extends ConsumerStatefulWidget {
+  const EventsScreen({super.key});
+
+  @override
+  ConsumerState<EventsScreen> createState() => _EventsScreenState();
+}
+
+class _EventsScreenState extends ConsumerState<EventsScreen> {
+  final TextEditingController _searchController = TextEditingController();
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final plaza = context.plaza;
+    final isDark = theme.brightness == Brightness.dark;
+
+    final selectedCategory = ref.watch(eventCategoryFilterProvider);
+    final selectedDate = ref.watch(eventDateFilterProvider);
+    final eventsAsync = ref.watch(eventsFeedProvider);
+    final userTicketsAsync = ref.watch(userTicketsProvider);
+
+    final ticketsCount = userTicketsAsync.value?.length ?? 0;
+
+    return Scaffold(
+      backgroundColor: plaza.bg,
+      appBar: AppBar(
+        backgroundColor: plaza.bg,
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go('/home');
+            }
+          },
+        ),
+        title: const Text(
+          'Campus Events',
+          style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18),
+        ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.add_circle_outline_rounded),
+            tooltip: 'Host an Event',
+            onPressed: () {
+              HapticFeedback.lightImpact();
+              context.push('/create-event');
+            },
+          ),
+          // My Tickets Icon Button with Counter Badge
+          Stack(
+            alignment: Alignment.center,
+            children: [
+              IconButton(
+                icon: const Icon(Icons.confirmation_number_outlined),
+                tooltip: 'My Tickets Wallet',
+                onPressed: () {
+                  HapticFeedback.lightImpact();
+                  context.push('/my-tickets');
+                },
+              ),
+              if (ticketsCount > 0)
+                Positioned(
+                  top: 8,
+                  right: 8,
+                  child: Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: plaza.accent,
+                      shape: BoxShape.circle,
+                    ),
+                    constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                    child: Text(
+                      '$ticketsCount',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w900,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(width: 4),
+        ],
+      ),
+      body: RefreshIndicator(
+        onRefresh: () async => ref.refresh(eventsFeedProvider),
+        child: Column(
+          children: [
+            // Search Bar
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                decoration: BoxDecoration(
+                  color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.black.withValues(alpha: 0.04),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.search_rounded, size: 20, color: plaza.textSecondary),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: TextField(
+                        controller: _searchController,
+                        onChanged: (val) {
+                          ref.read(eventSearchQueryProvider.notifier).state = val.trim();
+                        },
+                        decoration: InputDecoration(
+                          hintText: 'Search dinners, hackathons, concerts...',
+                          hintStyle: TextStyle(
+                            fontSize: 13,
+                            color: plaza.textSecondary.withValues(alpha: 0.8),
+                          ),
+                          border: InputBorder.none,
+                          isDense: true,
+                          contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                        ),
+                      ),
+                    ),
+                    if (_searchController.text.isNotEmpty)
+                      GestureDetector(
+                        onTap: () {
+                          _searchController.clear();
+                          ref.read(eventSearchQueryProvider.notifier).state = '';
+                        },
+                        child: Icon(Icons.close_rounded, size: 18, color: plaza.textSecondary),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+
+            // Category Chips (6 Pillars)
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: Row(
+                children: [
+                  _buildCategoryChip(
+                    label: 'All Events',
+                    isSelected: selectedCategory == null,
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      ref.read(eventCategoryFilterProvider.notifier).state = null;
+                    },
+                    isDark: isDark,
+                  ),
+                  const SizedBox(width: 8),
+                  ...EventCategory.values.where((c) => c != EventCategory.other).map((cat) {
+                    final isSel = selectedCategory == cat;
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: _buildCategoryChip(
+                        label: cat.displayName,
+                        isSelected: isSel,
+                        onTap: () {
+                          HapticFeedback.selectionClick();
+                          ref.read(eventCategoryFilterProvider.notifier).state =
+                              isSel ? null : cat;
+                        },
+                        isDark: isDark,
+                      ),
+                    );
+                  }),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+
+            // Date Filters Row (All, This Week, Upcoming)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
+                children: [
+                  _buildDateTab('All Upcoming', 'all', selectedDate, isDark),
+                  const SizedBox(width: 8),
+                  _buildDateTab('This Week ⚡', 'this_week', selectedDate, isDark),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+
+            // Events List
+            Expanded(
+              child: eventsAsync.when(
+                data: (events) {
+                  if (events.isEmpty) {
+                    return Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(32),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.event_busy_rounded, size: 64, color: plaza.textSecondary),
+                            const SizedBox(height: 16),
+                            const Text(
+                              'No events found in this category',
+                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              'Host your faculty dinner, tutorial, or party on Plaza!',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: plaza.textSecondary, fontSize: 14),
+                            ),
+                            const SizedBox(height: 20),
+                            ElevatedButton.icon(
+                              onPressed: () => context.push('/create-event'),
+                              icon: const Icon(Icons.add_rounded),
+                              label: const Text('Host an Event'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }
+
+                  return ListView.builder(
+                    physics: const BouncingScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 90),
+                    itemCount: events.length,
+                    itemBuilder: (context, index) {
+                      return EventCard(event: events[index]);
+                    },
+                  );
+                },
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (err, _) => Center(
+                  child: Text('Error loading events: $err'),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCategoryChip({
+    required String label,
+    required bool isSelected,
+    required VoidCallback onTap,
+    required bool isDark,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? (isDark ? Colors.white : Colors.black)
+              : (isDark ? Colors.white.withValues(alpha: 0.06) : Colors.black.withValues(alpha: 0.04)),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: isSelected
+                ? Colors.transparent
+                : (isDark ? Colors.white12 : Colors.black.withValues(alpha: 0.08)),
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: isSelected
+                ? (isDark ? Colors.black : Colors.white)
+                : (isDark ? Colors.white70 : Colors.black87),
+            fontWeight: isSelected ? FontWeight.w900 : FontWeight.w600,
+            fontSize: 12,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDateTab(String label, String value, String current, bool isDark) {
+    final isSelected = current == value;
+    return GestureDetector(
+      onTap: () {
+        HapticFeedback.selectionClick();
+        ref.read(eventDateFilterProvider.notifier).state = value;
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? (isDark ? Colors.white24 : Colors.black12)
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+          ),
+        ),
+      ),
+    );
+  }
+}

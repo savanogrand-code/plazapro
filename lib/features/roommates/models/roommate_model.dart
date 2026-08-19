@@ -1,0 +1,194 @@
+class RoommateHabits {
+  final String sleep; // 'early_bird' | 'night_owl' | 'flexible'
+  final String cleanliness; // 'neat' | 'moderate' | 'relaxed'
+  final String studyNoise; // 'silent' | 'music_ok' | 'flexible'
+  final String visitors; // 'no_overnight' | 'weekends_only' | 'welcome'
+  final String cooking; // 'cook_together' | 'cook_separate' | 'takeout'
+  final String lifestyle; // 'non_smoker' | 'non_drinker' | 'any'
+  final String genderPref; // 'male_only' | 'female_only' | 'any'
+
+  const RoommateHabits({
+    this.sleep = 'flexible',
+    this.cleanliness = 'moderate',
+    this.studyNoise = 'flexible',
+    this.visitors = 'weekends_only',
+    this.cooking = 'cook_separate',
+    this.lifestyle = 'non_smoker',
+    this.genderPref = 'any',
+  });
+
+  factory RoommateHabits.fromJson(Map<String, dynamic> json) {
+    return RoommateHabits(
+      sleep: json['sleep'] as String? ?? 'flexible',
+      cleanliness: json['cleanliness'] as String? ?? 'moderate',
+      studyNoise: json['study_noise'] as String? ?? 'flexible',
+      visitors: json['visitors'] as String? ?? 'weekends_only',
+      cooking: json['cooking'] as String? ?? 'cook_separate',
+      lifestyle: json['lifestyle'] as String? ?? 'non_smoker',
+      genderPref: json['gender_pref'] as String? ?? 'any',
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'sleep': sleep,
+      'cleanliness': cleanliness,
+      'study_noise': studyNoise,
+      'visitors': visitors,
+      'cooking': cooking,
+      'lifestyle': lifestyle,
+      'gender_pref': genderPref,
+    };
+  }
+
+  String get sleepLabel {
+    switch (sleep) {
+      case 'early_bird':
+        return '🌅 Early Bird (sleeps early)';
+      case 'night_owl':
+        return '🌙 Night Owl (stays up late)';
+      default:
+        return '⏰ Flexible Hours';
+    }
+  }
+
+  String get cleanlinessLabel {
+    switch (cleanliness) {
+      case 'neat':
+        return '🧼 Ultra Neat & Tidy';
+      case 'moderate':
+        return '✨ Moderately Clean';
+      default:
+        return '🛋️ Relaxed';
+    }
+  }
+
+  String get studyLabel {
+    switch (studyNoise) {
+      case 'silent':
+        return '🤫 Needs Pin-Drop Silence';
+      case 'music_ok':
+        return '🎧 Music / Group Study OK';
+      default:
+        return '📖 Flexible Study Mode';
+    }
+  }
+
+  String get visitorsLabel {
+    switch (visitors) {
+      case 'no_overnight':
+        return '🚫 No Overnight Guests';
+      case 'weekends_only':
+        return '👥 Guests on Weekends Only';
+      default:
+        return '🎉 Visitors Welcome';
+    }
+  }
+
+  String get cookingLabel {
+    switch (cooking) {
+      case 'cook_together':
+        return '🍲 Cook Together & Split Costs';
+      case 'cook_separate':
+        return '🍳 Cook Separately';
+      default:
+        return '🥡 Takeouts & Eateries';
+    }
+  }
+}
+
+class RoommateRequest {
+  final String id;
+  final String userId;
+  final String userName;
+  final String? userAvatar;
+  final String? gender;
+  final String? faculty;
+  final String? department;
+  final String? level;
+  final bool hasRoom; // true = has room to share, false = looking for room & partner
+  final String preferredLocation;
+  final int budgetMax;
+  final int rentSplit;
+  final RoommateHabits habits;
+  final String bioNote;
+  final List<String> photos;
+  final String status; // 'active', 'matched', 'closed'
+  final DateTime createdAt;
+
+  RoommateRequest({
+    required this.id,
+    required this.userId,
+    required this.userName,
+    this.userAvatar,
+    this.gender,
+    this.faculty,
+    this.department,
+    this.level,
+    required this.hasRoom,
+    required this.preferredLocation,
+    required this.budgetMax,
+    required this.rentSplit,
+    required this.habits,
+    required this.bioNote,
+    this.photos = const [],
+    this.status = 'active',
+    required this.createdAt,
+  });
+
+  factory RoommateRequest.fromJson(Map<String, dynamic> json) {
+    final habitsData = json['habits'] is Map<String, dynamic>
+        ? json['habits'] as Map<String, dynamic>
+        : <String, dynamic>{};
+
+    final rawPhotos = json['photos'];
+    List<String> parsedPhotos = [];
+    if (rawPhotos is List) {
+      parsedPhotos = rawPhotos.map((e) => e.toString()).toList();
+    }
+
+    return RoommateRequest(
+      id: json['id'] as String? ?? '',
+      userId: json['user_id'] as String? ?? '',
+      userName: json['user_name'] as String? ?? 'FULAFIA Student',
+      userAvatar: json['user_avatar'] as String?,
+      gender: json['gender'] as String?,
+      faculty: json['faculty'] as String?,
+      department: json['department'] as String?,
+      level: json['level'] as String?,
+      hasRoom: json['has_room'] as bool? ?? false,
+      preferredLocation: json['preferred_location'] as String? ?? 'Campus Area',
+      budgetMax: (json['budget_max'] as num?)?.toInt() ?? 0,
+      rentSplit: (json['rent_split'] as num?)?.toInt() ?? 0,
+      habits: RoommateHabits.fromJson(habitsData),
+      bioNote: json['bio_note'] as String? ?? '',
+      photos: parsedPhotos,
+      status: json['status'] as String? ?? 'active',
+      createdAt: json['created_at'] != null
+          ? DateTime.tryParse(json['created_at'].toString()) ?? DateTime.now()
+          : DateTime.now(),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'user_id': userId,
+      'user_name': userName,
+      'user_avatar': userAvatar,
+      'gender': gender,
+      'faculty': faculty,
+      'department': department,
+      'level': level,
+      'has_room': hasRoom,
+      'preferred_location': preferredLocation,
+      'budget_max': budgetMax,
+      'rent_split': rentSplit,
+      'habits': habits.toJson(),
+      'bio_note': bioNote,
+      'photos': photos,
+      'status': status,
+      'created_at': createdAt.toIso8601String(),
+    };
+  }
+}

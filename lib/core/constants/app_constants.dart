@@ -1,0 +1,12 @@
+/// Plaza App — Global Constants
+class AppConstants {
+  AppConstants._();
+
+  static const String appName = 'Plaza';
+  static const String appTagline = 'Find housing. Trade safely. Only verified.';
+
+  // Supabase — Replace with your actual credentials
+  static const String supabaseUrl = 'https://uroekdmwwuqfllalhbma.supabase.co';
+  static const String supabaseAnonKey =
+      'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVyb2VrZG13d3VxZmxsYWxoYm1hIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU4MTMwOTMsImV4cCI6MjEwMTM4OTA5M30.JdxGFWjr3JV4vV-tb6zuTpXiaoTz1xg1QAu5NH4PBSs';
+}

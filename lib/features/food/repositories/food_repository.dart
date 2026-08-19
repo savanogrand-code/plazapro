@@ -1,0 +1,49 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../models/food_model.dart';
+
+final foodRepositoryProvider = Provider<FoodRepository>((ref) {
+  return FoodRepository(Supabase.instance.client);
+});
+
+class FoodRepository {
+  final SupabaseClient _client;
+
+  FoodRepository(this._client);
+
+  Future<List<KitchenChef>> getChefs() async {
+    try {
+      final res = await _client.from('kitchen_chefs').select().order('rating', ascending: false);
+      final list = (res as List<dynamic>)
+          .map((json) => KitchenChef.fromJson(json as Map<String, dynamic>))
+          .toList();
+      return list;
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<List<FoodItem>> getFoodItems({
+    FoodCategory? category,
+    String? searchQuery,
+    String? kitchenId,
+  }) async {
+    try {
+      var query = _client.from('food_items').select().eq('is_available', true);
+      if (category != null && category != FoodCategory.other) {
+        query = query.eq('category', category.name);
+      }
+      if (kitchenId != null) {
+        query = query.eq('kitchen_id', kitchenId);
+      }
+
+      final res = await query;
+      final list = (res as List<dynamic>)
+          .map((json) => FoodItem.fromJson(json as Map<String, dynamic>))
+          .toList();
+      return list;
+    } catch (_) {
+      return [];
+    }
+  }
+}

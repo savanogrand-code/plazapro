@@ -1,0 +1,892 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import 'dart:ui';
+
+import 'package:plaza/core/theme/app_theme.dart';
+import 'package:plaza/core/theme/app_spacing.dart';
+import 'package:plaza/core/utils/location_service.dart';
+import 'package:plaza/features/chat/providers/chat_provider.dart';
+import 'package:plaza/features/chat/repositories/chat_repository.dart';
+import 'package:plaza/features/favorites/providers/favorites_provider.dart';
+import 'package:plaza/shared/widgets/report_bottom_sheet.dart';
+import 'package:plaza/shared/widgets/video_tour_player.dart';
+import 'package:go_router/go_router.dart';
+import 'package:plaza/features/auth/providers/auth_provider.dart';
+import 'package:plaza/features/favorites/widgets/save_to_collection_sheet.dart';
+import 'package:plaza/features/chat/providers/deal_provider.dart';
+import '../models/housing_listing.dart';
+
+class ListingDetailScreen extends ConsumerStatefulWidget {
+  final HousingListing listing;
+
+  const ListingDetailScreen({super.key, required this.listing});
+
+  @override
+  ConsumerState<ListingDetailScreen> createState() => _ListingDetailScreenState();
+}
+
+class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
+  final PageController _pageController = PageController();
+  int _currentPhotoIndex = 0;
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  void _openInspectionSheet(BuildContext context) {
+    HapticFeedback.mediumImpact();
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => _ScheduleInspectionSheet(listing: widget.listing),
+    );
+  }
+
+  void _shareListing(BuildContext context) {
+    HapticFeedback.lightImpact();
+    Clipboard.setData(ClipboardData(
+      text: 'Check out ${widget.listing.title} on Plaza! Rent: ₦${widget.listing.rentAmount}/yr - ${widget.listing.address ?? "FULAFIA Environs"} https://plaza.app/housing/${widget.listing.id}',
+    ));
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Lodge link copied to clipboard! Share with roommates or friends.'),
+        backgroundColor: Colors.green,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final plaza = context.plaza;
+    final isDark = theme.brightness == Brightness.dark;
+    final currencyFormatter = NumberFormat.currency(symbol: '₦', decimalDigits: 0);
+
+    return Scaffold(
+      backgroundColor: plaza.bg,
+      extendBodyBehindAppBar: true,
+      body: Stack(
+        children: [
+          CustomScrollView(
+            physics: const BouncingScrollPhysics(),
+            slivers: [
+              // ── Image Gallery App Bar ──
+              SliverAppBar(
+                expandedHeight: 340,
+                pinned: true,
+                stretch: true,
+                backgroundColor: plaza.bg,
+                elevation: 0,
+                leading: Padding(
+                  padding: const EdgeInsets.all(8.0),
+                  child: _buildGlassButton(Icons.arrow_back_ios_new_rounded, () => context.pop(), isDark),
+                ),
+                actions: [
+                  // Share Button
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8.0),
+                    child: _buildGlassButton(
+                      Icons.share_outlined,
+                      () => _shareListing(context),
+                      isDark,
+                    ),
+                  ),
+                  // Favorite Button
+                  Padding(
+                    padding: const EdgeInsets.all(8.0),
+                    child: Consumer(
+                      builder: (context, ref, child) {
+                        final isFav = ref.watch(isFavoriteProvider(widget.listing.id));
+                        return _buildGlassButton(
+                          isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                          () {
+                            HapticFeedback.lightImpact();
+                            if (isFav) {
+                              ref.read(toggleFavoriteControllerProvider.notifier).toggle(widget.listing.id, 'housing', true);
+                            } else {
+                              SaveToCollectionSheet.show(context, widget.listing.id, 'housing');
+                            }
+                          },
+                          isDark,
+                          iconColor: isFav ? Colors.redAccent : null,
+                        );
+                      },
+                    ),
+                  ),
+                  // More / Report Button
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8.0, top: 8.0, bottom: 8.0),
+                    child: _buildGlassButton(
+                      Icons.more_horiz_rounded,
+                      () => ReportBottomSheet.show(
+                        context,
+                        targetId: widget.listing.id,
+                        targetType: 'housing',
+                        reportedUserId: widget.listing.ownerId,
+                      ),
+                      isDark,
+                    ),
+                  ),
+                ],
+                flexibleSpace: FlexibleSpaceBar(
+                  stretchModes: const [StretchMode.zoomBackground],
+                  background: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      if (widget.listing.photos.isNotEmpty) ...[
+                        PageView.builder(
+                          controller: _pageController,
+                          onPageChanged: (idx) => setState(() => _currentPhotoIndex = idx),
+                          itemCount: widget.listing.photos.length,
+                          itemBuilder: (context, index) {
+                            return Image.network(
+                              widget.listing.photos[index],
+                              fit: BoxFit.cover,
+                              errorBuilder: (context, error, stackTrace) => Container(
+                                color: Colors.grey.shade300,
+                                child: const Icon(Icons.broken_image_rounded, color: Colors.grey, size: 60),
+                              ),
+                            );
+                          },
+                        ),
+                        // Photo counter
+                        Positioned(
+                          bottom: 30,
+                          right: 16,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                            decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.6), borderRadius: BorderRadius.circular(16)),
+                            child: Text(
+                              '${_currentPhotoIndex + 1} / ${widget.listing.photos.length}',
+                              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
+                            ),
+                          ),
+                        ),
+                      ] else
+                        Container(
+                          color: isDark ? Colors.grey.shade900 : Colors.grey.shade200,
+                          child: Icon(Icons.house_rounded, size: 80, color: isDark ? Colors.grey.shade800 : Colors.grey.shade400),
+                        ),
+
+                      // Floating Video Tour Button
+                      if (widget.listing.videoUrl != null)
+                        Positioned(
+                          bottom: 30,
+                          left: 16,
+                          child: GestureDetector(
+                            onTap: () {
+                              HapticFeedback.mediumImpact();
+                              VideoTourPlayer.show(context, widget.listing.videoUrl!);
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                              decoration: BoxDecoration(
+                                color: Colors.blueAccent.withValues(alpha: 0.9),
+                                borderRadius: BorderRadius.circular(20),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.blueAccent.withValues(alpha: 0.4),
+                                    blurRadius: 10,
+                                    offset: const Offset(0, 4),
+                                  ),
+                                ],
+                              ),
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.play_circle_fill_rounded, color: Colors.white, size: 18),
+                                  SizedBox(width: 6),
+                                  Text(
+                                    'Watch Video Tour',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w900,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+
+                      // Bottom gradient overlay to blend with content
+                      Positioned(
+                        bottom: 0,
+                        left: 0,
+                        right: 0,
+                        child: Container(
+                          height: 60,
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.bottomCenter,
+                              end: Alignment.topCenter,
+                              colors: [plaza.bg, Colors.transparent],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              // ── Content Area ──
+              SliverToBoxAdapter(
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: plaza.bg,
+                    borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+                  ),
+                  transform: Matrix4.translationValues(0.0, -24.0, 0.0),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.xl, AppSpacing.xl, 130),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Title
+                        Text(
+                          widget.listing.title,
+                          style: theme.textTheme.headlineSmall?.copyWith(
+                            fontWeight: FontWeight.w900,
+                            fontSize: 24,
+                            height: 1.2,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
+
+                        // Dynamic Rating & Verification Badges
+                        Consumer(
+                          builder: (context, ref, _) {
+                            final reviewsAsync = ref.watch(listingReviewsProvider(widget.listing.id));
+                            return reviewsAsync.when(
+                              data: (reviews) {
+                                final count = reviews.length;
+                                final avg = count > 0
+                                    ? reviews.map((r) => r.rating).reduce((a, b) => a + b) / count
+                                    : 5.0;
+                                return Row(
+                                  children: [
+                                    Icon(Icons.star_rounded, color: Colors.amber.shade500, size: 20),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      count > 0 ? avg.toStringAsFixed(1) : 'New',
+                                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      count > 0 ? '($count ${count == 1 ? 'review' : 'reviews'})' : '(No reviews yet)',
+                                      style: TextStyle(color: plaza.textSecondary, fontSize: 13),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    if (widget.listing.isVerified)
+                                      Row(
+                                        children: [
+                                          const Icon(Icons.verified_rounded, color: Colors.blue, size: 16),
+                                          const SizedBox(width: 4),
+                                          Text(
+                                            'Verified Lodge',
+                                            style: TextStyle(color: plaza.textSecondary, fontWeight: FontWeight.bold, fontSize: 13),
+                                          ),
+                                        ],
+                                      ),
+                                  ],
+                                );
+                              },
+                              loading: () => const SizedBox.shrink(),
+                              error: (error, stack) => const SizedBox.shrink(),
+                            );
+                          },
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+
+                        // Address / Location
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(Icons.location_on_rounded, color: plaza.accent, size: 20),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                widget.listing.address ?? 'FULAFIA Campus Vicinity',
+                                style: theme.textTheme.bodyLarge?.copyWith(color: plaza.textSecondary, fontSize: 14),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: AppSpacing.lg),
+
+                        const Divider(height: 1),
+                        const SizedBox(height: AppSpacing.lg),
+
+                        // Host Profile Snippet
+                        Consumer(
+                          builder: (context, ref, child) {
+                            final ownerProfileAsync = ref.watch(userProfileByIdProvider(widget.listing.ownerId));
+                            return ownerProfileAsync.when(
+                              data: (profile) => InkWell(
+                                onTap: () => context.push('/public-profile/${widget.listing.ownerId}'),
+                                borderRadius: BorderRadius.circular(16),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(vertical: 6.0),
+                                  child: Row(
+                                    children: [
+                                      CircleAvatar(
+                                        radius: 26,
+                                        backgroundColor: plaza.accent.withValues(alpha: 0.12),
+                                        backgroundImage: profile?.avatarUrl != null ? NetworkImage(profile!.avatarUrl!) : null,
+                                        child: profile?.avatarUrl == null ? Icon(Icons.person, color: plaza.accent, size: 26) : null,
+                                      ),
+                                      const SizedBox(width: 14),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              'Managed by ${profile?.fullName ?? 'Verified Landlord'}',
+                                              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
+                                            ),
+                                            Text(
+                                              'Property Agent · Member since ${profile != null ? DateFormat.y().format(profile.createdAt) : '2024'}',
+                                              style: TextStyle(color: plaza.textSecondary, fontSize: 12),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      const Icon(Icons.chevron_right_rounded, color: Colors.grey),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              loading: () => const SizedBox.shrink(),
+                              error: (error, stack) => const SizedBox.shrink(),
+                            );
+                          },
+                        ),
+
+                        const SizedBox(height: AppSpacing.lg),
+                        const Divider(height: 1),
+                        const SizedBox(height: AppSpacing.lg),
+
+                        // Quick Info Tags
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 10,
+                          children: [
+                            _buildInfoTag(Icons.category_rounded, widget.listing.category, isDark),
+                            if (widget.listing.noSuddenIncrement)
+                              _buildInfoTag(Icons.shield_rounded, 'Stable Rent Pledge', isDark, color: Colors.green),
+                            if (widget.listing.videoUrl != null)
+                              _buildInfoTag(Icons.videocam_rounded, 'Video Tour Available', isDark, color: Colors.blueAccent),
+                            Consumer(
+                              builder: (context, ref, child) {
+                                String dist = '?';
+                                if (widget.listing.latitude != null && widget.listing.longitude != null) {
+                                  final campusDist = LocationUtils.distanceInKm(
+                                    LocationUtils.campusLat,
+                                    LocationUtils.campusLng,
+                                    widget.listing.latitude!,
+                                    widget.listing.longitude!,
+                                  );
+                                  dist = '${campusDist?.toStringAsFixed(1) ?? '?'} km from campus';
+                                }
+                                return _buildInfoTag(Icons.map_rounded, dist, isDark);
+                              },
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: AppSpacing.xl),
+
+                        // Video Walkthrough Preview Card
+                        if (widget.listing.videoUrl != null) ...[
+                          const Text('Virtual Video Walkthrough', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+                          const SizedBox(height: 12),
+                          GestureDetector(
+                            onTap: () {
+                              HapticFeedback.mediumImpact();
+                              VideoTourPlayer.show(context, widget.listing.videoUrl!);
+                            },
+                            child: Container(
+                              height: 150,
+                              width: double.infinity,
+                              decoration: BoxDecoration(
+                                color: Colors.blue.withValues(alpha: 0.1),
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(color: Colors.blue.withValues(alpha: 0.3)),
+                                image: widget.listing.photos.isNotEmpty
+                                    ? DecorationImage(
+                                        image: NetworkImage(widget.listing.photos.first),
+                                        fit: BoxFit.cover,
+                                        colorFilter: ColorFilter.mode(Colors.black.withValues(alpha: 0.4), BlendMode.darken),
+                                      )
+                                    : null,
+                              ),
+                              child: const Center(
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(Icons.play_circle_fill_rounded, color: Colors.white, size: 50),
+                                    SizedBox(height: 6),
+                                    Text(
+                                      'Tap to Play Video Tour',
+                                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.xl),
+                          const Divider(height: 1),
+                          const SizedBox(height: AppSpacing.xl),
+                        ],
+
+                        // Description
+                        if (widget.listing.description != null && widget.listing.description!.isNotEmpty) ...[
+                          const Text('About this Accommodation', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+                          const SizedBox(height: AppSpacing.md),
+                          Text(
+                            widget.listing.description!,
+                            style: theme.textTheme.bodyMedium?.copyWith(height: 1.6, color: isDark ? Colors.white70 : Colors.black87),
+                          ),
+                          const SizedBox(height: AppSpacing.xl),
+                          const Divider(height: 1),
+                          const SizedBox(height: AppSpacing.xl),
+                        ],
+
+                        // Amenities
+                        if (widget.listing.amenities.isNotEmpty) ...[
+                          const Text('Facilities & Amenities', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+                          const SizedBox(height: AppSpacing.md),
+                          ...widget.listing.amenities.map((a) => Padding(
+                                padding: const EdgeInsets.only(bottom: 12.0),
+                                child: Row(
+                                  children: [
+                                    Icon(Icons.check_circle_outline_rounded, color: Colors.green, size: 22),
+                                    const SizedBox(width: 12),
+                                    Text(a, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                                  ],
+                                ),
+                              )),
+                          const SizedBox(height: AppSpacing.xl),
+                          const Divider(height: 1),
+                          const SizedBox(height: AppSpacing.xl),
+                        ],
+
+                        // House Rules
+                        if (widget.listing.houseRules != null && widget.listing.houseRules!.isNotEmpty) ...[
+                          const Text('Lodge Rules & Terms', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+                          const SizedBox(height: AppSpacing.md),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.grey.shade100,
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            child: Text(
+                              widget.listing.houseRules!,
+                              style: theme.textTheme.bodyMedium?.copyWith(height: 1.5),
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.xl),
+                          const Divider(height: 1),
+                          const SizedBox(height: AppSpacing.xl),
+                        ],
+
+                        // Student Reviews Section
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text('Verified Tenant Reviews', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+                            Consumer(builder: (context, ref, _) {
+                              final reviews = ref.watch(listingReviewsProvider(widget.listing.id)).value ?? [];
+                              return Text('${reviews.length} total', style: TextStyle(color: plaza.textSecondary, fontWeight: FontWeight.bold, fontSize: 13));
+                            }),
+                          ],
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                        Consumer(
+                          builder: (context, ref, _) {
+                            final reviewsAsync = ref.watch(listingReviewsProvider(widget.listing.id));
+                            return reviewsAsync.when(
+                              data: (reviews) {
+                                if (reviews.isEmpty) {
+                                  return Container(
+                                    width: double.infinity,
+                                    padding: const EdgeInsets.all(20),
+                                    decoration: BoxDecoration(
+                                      color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.black.withValues(alpha: 0.03),
+                                      borderRadius: BorderRadius.circular(16),
+                                    ),
+                                    child: Center(
+                                      child: Column(
+                                        children: [
+                                          Icon(Icons.rate_review_outlined, color: plaza.textSecondary, size: 36),
+                                          const SizedBox(height: 8),
+                                          Text(
+                                            'No tenant reviews yet for this lodge.',
+                                            style: TextStyle(color: plaza.textSecondary, fontWeight: FontWeight.w600, fontSize: 13),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  );
+                                }
+                                return Column(
+                                  children: reviews.map((rev) {
+                                    return Container(
+                                      margin: const EdgeInsets.only(bottom: 12),
+                                      padding: const EdgeInsets.all(14),
+                                      decoration: BoxDecoration(
+                                        color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
+                                        borderRadius: BorderRadius.circular(16),
+                                        border: Border.all(color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06)),
+                                      ),
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Row(
+                                            children: [
+                                              Row(
+                                                children: List.generate(
+                                                  5,
+                                                  (i) => Icon(
+                                                    i < rev.rating ? Icons.star_rounded : Icons.star_border_rounded,
+                                                    color: Colors.amber.shade500,
+                                                    size: 16,
+                                                  ),
+                                                ),
+                                              ),
+                                              const Spacer(),
+                                              Text(
+                                                DateFormat.yMMMd().format(rev.createdAt),
+                                                style: TextStyle(color: plaza.textSecondary, fontSize: 11),
+                                              ),
+                                            ],
+                                          ),
+                                          if (rev.comment != null && rev.comment!.isNotEmpty) ...[
+                                            const SizedBox(height: 8),
+                                            Text(rev.comment!, style: theme.textTheme.bodyMedium?.copyWith(height: 1.4)),
+                                          ],
+                                        ],
+                                      ),
+                                    );
+                                  }).toList(),
+                                );
+                              },
+                              loading: () => const Center(child: CircularProgressIndicator()),
+                              error: (error, stack) => Text('Error loading reviews: $error'),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+
+          // ── Bottom Fixed Action Bar ──
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: ClipRRect(
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+                child: Container(
+                  padding: EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.md, AppSpacing.xl, MediaQuery.of(context).padding.bottom + AppSpacing.sm),
+                  decoration: BoxDecoration(
+                    color: (isDark ? Colors.black : Colors.white).withValues(alpha: 0.88),
+                    border: Border(top: BorderSide(color: Colors.grey.withValues(alpha: 0.2))),
+                  ),
+                  child: Row(
+                    children: [
+                      // Price Column
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.baseline,
+                              textBaseline: TextBaseline.alphabetic,
+                              children: [
+                                Text(currencyFormatter.format(widget.listing.rentAmount), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 20)),
+                                Text(' / yr', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: plaza.textSecondary)),
+                              ],
+                            ),
+                            const Text('No agency fee required', style: TextStyle(fontSize: 10, color: Colors.green, fontWeight: FontWeight.bold)),
+                          ],
+                        ),
+                      ),
+
+                      // Schedule Inspection Button
+                      OutlinedButton.icon(
+                        onPressed: () => _openInspectionSheet(context),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: plaza.accent,
+                          side: BorderSide(color: plaza.accent),
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                        icon: const Icon(Icons.event_available_rounded, size: 18),
+                        label: const Text('Inspect', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                      ),
+                      const SizedBox(width: 8),
+
+                      // Contact or Manage Button
+                      Consumer(
+                        builder: (context, ref, child) {
+                          final currentUserId = ref.read(authUserProvider).value?.id;
+                          final isOwner = currentUserId == widget.listing.ownerId;
+                          final chatState = ref.watch(startChatControllerProvider);
+
+                          if (isOwner) {
+                            return ElevatedButton.icon(
+                              onPressed: () {
+                                HapticFeedback.mediumImpact();
+                                context.push('/my-listings');
+                              },
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: plaza.accent,
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                              ),
+                              icon: const Icon(Icons.settings_rounded, size: 18),
+                              label: const Text('Manage', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                            );
+                          }
+
+                          return ElevatedButton.icon(
+                            onPressed: chatState.isLoading
+                                ? null
+                                : () async {
+                                    HapticFeedback.mediumImpact();
+                                    final photoUrl = widget.listing.photos.isNotEmpty ? widget.listing.photos.first : '';
+                                    final convId = await ref.read(startChatControllerProvider.notifier).startChat(
+                                          listingId: widget.listing.id,
+                                          listingType: 'housing',
+                                          ownerId: widget.listing.ownerId,
+                                          initialMessage: '[INQUIRY:housing|${widget.listing.id}|${widget.listing.title}|₦${widget.listing.rentAmount}/${widget.listing.rentPeriod}|$photoUrl]',
+                                        );
+                                    if (convId != null && context.mounted) {
+                                      context.push('/chat/$convId', extra: 'Housing Inquiry: ${widget.listing.title}');
+                                    }
+                                  },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: plaza.accent,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            ),
+                            icon: const Icon(Icons.chat_bubble_rounded, size: 18),
+                            label: chatState.isLoading
+                                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                                : const Text('Contact', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildGlassButton(IconData icon, VoidCallback onTap, bool isDark, {Color? iconColor}) {
+    return GestureDetector(
+      onTap: onTap,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(24),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
+          child: Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: isDark ? Colors.black.withValues(alpha: 0.4) : Colors.white.withValues(alpha: 0.7),
+              shape: BoxShape.circle,
+              border: Border.all(color: Colors.grey.withValues(alpha: 0.2)),
+            ),
+            child: Icon(icon, size: 18, color: iconColor ?? (isDark ? Colors.white : Colors.black87)),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildInfoTag(IconData icon, String text, bool isDark, {Color? color}) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: (color ?? Colors.grey).withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: (color ?? Colors.grey).withValues(alpha: 0.2)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16, color: color ?? (isDark ? Colors.white70 : Colors.black87)),
+          const SizedBox(width: 8),
+          Text(
+            text,
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 12,
+              color: color ?? (isDark ? Colors.white70 : Colors.black87),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Schedule Inspection Sheet ──
+class _ScheduleInspectionSheet extends ConsumerStatefulWidget {
+  final HousingListing listing;
+  const _ScheduleInspectionSheet({required this.listing});
+
+  @override
+  ConsumerState<_ScheduleInspectionSheet> createState() => _ScheduleInspectionSheetState();
+}
+
+class _ScheduleInspectionSheetState extends ConsumerState<_ScheduleInspectionSheet> {
+  String _selectedDay = 'Tomorrow'; // 'Today', 'Tomorrow', 'This Weekend'
+  String _selectedTimeSlot = 'Morning (10:00 AM)';
+  bool _isSending = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final plaza = context.plaza;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: isDark ? Colors.grey.shade900 : Colors.white,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      child: SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(color: Colors.grey.withValues(alpha: 0.3), borderRadius: BorderRadius.circular(2)),
+              ),
+            ),
+            const SizedBox(height: 18),
+            const Text('Schedule a Lodge Inspection', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
+            const SizedBox(height: 4),
+            Text(
+              'Select your preferred day and time to physically inspect ${widget.listing.title}.',
+              style: TextStyle(color: plaza.textSecondary, fontSize: 12),
+            ),
+            const SizedBox(height: 18),
+
+            // Preferred Day
+            const Text('1. Preferred Day', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              children: [
+                _buildChoiceChip('Today', _selectedDay == 'Today', (s) => setState(() => _selectedDay = 'Today')),
+                _buildChoiceChip('Tomorrow', _selectedDay == 'Tomorrow', (s) => setState(() => _selectedDay = 'Tomorrow')),
+                _buildChoiceChip('This Saturday', _selectedDay == 'This Saturday', (s) => setState(() => _selectedDay = 'This Saturday')),
+              ],
+            ),
+            const SizedBox(height: 16),
+
+            // Preferred Time Slot
+            const Text('2. Preferred Time Slot', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              children: [
+                _buildChoiceChip('Morning (10:00 AM)', _selectedTimeSlot == 'Morning (10:00 AM)', (s) => setState(() => _selectedTimeSlot = 'Morning (10:00 AM)')),
+                _buildChoiceChip('Afternoon (2:00 PM)', _selectedTimeSlot == 'Afternoon (2:00 PM)', (s) => setState(() => _selectedTimeSlot = 'Afternoon (2:00 PM)')),
+                _buildChoiceChip('Evening (5:00 PM)', _selectedTimeSlot == 'Evening (5:00 PM)', (s) => setState(() => _selectedTimeSlot = 'Evening (5:00 PM)')),
+              ],
+            ),
+            const SizedBox(height: 24),
+
+            // Book Button
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: _isSending
+                    ? null
+                    : () async {
+                        setState(() => _isSending = true);
+                        HapticFeedback.mediumImpact();
+
+                        final convId = await ref.read(startChatControllerProvider.notifier).startChat(
+                              listingId: widget.listing.id,
+                              listingType: 'housing',
+                              ownerId: widget.listing.ownerId,
+                            );
+
+                        final user = ref.read(authUserProvider).value;
+                        if (convId != null && user != null) {
+                          // Send inspection message
+                          await ref.read(chatRepositoryProvider).sendMessage(
+                                convId,
+                                user.id,
+                                'Hi! I would like to schedule a lodge inspection for ${widget.listing.title} on $_selectedDay during the $_selectedTimeSlot slot. Is the caretaker available?',
+                              );
+                          if (!context.mounted) return;
+                          Navigator.pop(context);
+                          context.push('/chat/$convId', extra: 'Inspection Scheduled: ${widget.listing.title}');
+                        }
+                        if (mounted) setState(() => _isSending = false);
+                      },
+                icon: const Icon(Icons.send_rounded, size: 18),
+                label: _isSending
+                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                    : const Text('Send Inspection Request', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: plaza.accent,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildChoiceChip(String label, bool isSelected, Function(bool) onSelected) {
+    final plaza = context.plaza;
+    return ChoiceChip(
+      selected: isSelected,
+      label: Text(label),
+      labelStyle: TextStyle(
+        fontSize: 12,
+        fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+        color: isSelected ? Colors.white : plaza.textSecondary,
+      ),
+      selectedColor: plaza.accent,
+      onSelected: onSelected,
+    );
+  }
+}

@@ -1,0 +1,98 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../housing/models/housing_listing.dart';
+import '../../marketplace/models/marketplace_listing.dart';
+import '../../services/models/service_model.dart';
+import '../../services/repositories/service_repository.dart';
+
+enum AdminListingTab {
+  marketplace,
+  housing,
+  services,
+}
+
+final adminListingTabProvider = StateProvider<AdminListingTab>((ref) => AdminListingTab.marketplace);
+final adminListingSearchProvider = StateProvider<String>((ref) => '');
+
+final adminMarketplaceListingsProvider = FutureProvider<List<MarketplaceListing>>((ref) async {
+  try {
+    final res = await Supabase.instance.client
+        .from('marketplace_listings')
+        .select()
+        .order('created_at', ascending: false)
+        .limit(50);
+    return (res as List).map((e) => MarketplaceListing.fromJson(e)).toList();
+  } catch (e) {
+    return [];
+  }
+});
+
+final adminHousingListingsProvider = FutureProvider<List<HousingListing>>((ref) async {
+  try {
+    final res = await Supabase.instance.client
+        .from('listings')
+        .select()
+        .order('created_at', ascending: false)
+        .limit(50);
+    return (res as List).map((e) => HousingListing.fromJson(e)).toList();
+  } catch (e) {
+    return [];
+  }
+});
+
+final adminServicesListingsProvider = FutureProvider<List<CampusService>>((ref) async {
+  final repo = ref.watch(serviceRepositoryProvider);
+  return repo.getServices();
+});
+
+class AdminListingsController extends StateNotifier<AsyncValue<void>> {
+  final Ref ref;
+  AdminListingsController(this.ref) : super(const AsyncValue.data(null));
+
+  Future<bool> deleteMarketplaceListing(String id) async {
+    try {
+      await Supabase.instance.client.from('marketplace_listings').delete().eq('id', id);
+      ref.invalidate(adminMarketplaceListingsProvider);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> deleteHousingListing(String id) async {
+    try {
+      await Supabase.instance.client.from('listings').delete().eq('id', id);
+      ref.invalidate(adminHousingListingsProvider);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> toggleHousingStatus(String id, String currentStatus) async {
+    final newStatus = currentStatus == 'active' ? 'delisted' : 'active';
+    try {
+      await Supabase.instance.client.from('listings').update({'status': newStatus}).eq('id', id);
+      ref.invalidate(adminHousingListingsProvider);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> toggleMarketplaceStatus(String id, String currentStatus) async {
+    final newStatus = currentStatus == 'active' ? 'delisted' : 'active';
+    try {
+      await Supabase.instance.client.from('marketplace_listings').update({'status': newStatus}).eq('id', id);
+      ref.invalidate(adminMarketplaceListingsProvider);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+}
+
+final adminListingsControllerProvider =
+    StateNotifierProvider<AdminListingsController, AsyncValue<void>>((ref) {
+  return AdminListingsController(ref);
+});

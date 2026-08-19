@@ -1,0 +1,85 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:path/path.dart' as p;
+
+import '../models/housing_listing.dart';
+
+final housingRepositoryProvider = Provider<HousingRepository>((ref) {
+  return HousingRepository(Supabase.instance.client);
+});
+
+class HousingRepository {
+  final SupabaseClient _client;
+  static const _bucketName = 'listing-photos';
+
+  HousingRepository(this._client);
+
+  Future<List<HousingListing>> getActiveListings() async {
+    final response = await _client
+        .from('listings')
+        .select()
+        .eq('status', 'active')
+        .order('created_at', ascending: false);
+
+    return (response as List<dynamic>)
+        .map((json) => HousingListing.fromJson(json as Map<String, dynamic>))
+        .toList();
+  }
+
+  Future<HousingListing> getListingById(String id) async {
+    final response = await _client
+        .from('listings')
+        .select()
+        .eq('id', id)
+        .single();
+
+    return HousingListing.fromJson(response);
+  }
+
+  Future<String> uploadPhoto(String userId, XFile file) async {
+    final extension = p.extension(file.name);
+    final fileName =
+        '$userId/${DateTime.now().millisecondsSinceEpoch}$extension';
+
+    final bytes = await file.readAsBytes();
+
+    await _client.storage
+        .from(_bucketName)
+        .uploadBinary(
+          fileName,
+          bytes,
+          fileOptions: const FileOptions(cacheControl: '3600', upsert: true),
+        );
+
+    return _client.storage.from(_bucketName).getPublicUrl(fileName);
+  }
+
+  Future<HousingListing> createListing(Map<String, dynamic> listingData) async {
+    final response = await _client
+        .from('listings')
+        .insert(listingData)
+        .select()
+        .single();
+
+    return HousingListing.fromJson(response);
+  }
+
+  Future<void> updateListingStatus(String listingId, String status) async {
+    await _client.from('listings').update({
+      'status': status,
+      'updated_at': DateTime.now().toIso8601String(),
+    }).eq('id', listingId);
+  }
+
+  Future<void> updateListing(String listingId, Map<String, dynamic> data) async {
+    final updatePayload = Map<String, dynamic>.from(data);
+    updatePayload['updated_at'] = DateTime.now().toIso8601String();
+    await _client.from('listings').update(updatePayload).eq('id', listingId);
+  }
+
+  Future<void> deleteListing(String listingId) async {
+    await _client.from('listings').delete().eq('id', listingId);
+  }
+}
+

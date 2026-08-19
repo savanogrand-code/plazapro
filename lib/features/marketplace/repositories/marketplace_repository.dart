@@ -1,0 +1,90 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:path/path.dart' as p;
+
+import '../models/marketplace_listing.dart';
+
+final marketplaceRepositoryProvider = Provider<MarketplaceRepository>((ref) {
+  return MarketplaceRepository(Supabase.instance.client);
+});
+
+class MarketplaceRepository {
+  final SupabaseClient _client;
+  static const _bucketName = 'marketplace-photos';
+
+  MarketplaceRepository(this._client);
+
+  Future<List<MarketplaceListing>> getActiveListings() async {
+    final response = await _client
+        .from('marketplace_listings')
+        .select()
+        .eq('status', 'active')
+        .order('created_at', ascending: false);
+
+    return (response as List<dynamic>)
+        .map(
+          (json) => MarketplaceListing.fromJson(json as Map<String, dynamic>),
+        )
+        .toList();
+  }
+
+  Future<MarketplaceListing?> getListingById(String id) async {
+    try {
+      final response = await _client
+          .from('marketplace_listings')
+          .select()
+          .eq('id', id)
+          .maybeSingle();
+      if (response == null) return null;
+      return MarketplaceListing.fromJson(response);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<String> uploadPhoto(String userId, XFile file) async {
+    final extension = p.extension(file.name);
+    final fileName =
+        '$userId/${DateTime.now().millisecondsSinceEpoch}$extension';
+
+    final bytes = await file.readAsBytes();
+
+    await _client.storage
+        .from(_bucketName)
+        .uploadBinary(
+          fileName,
+          bytes,
+          fileOptions: const FileOptions(cacheControl: '3600', upsert: true),
+        );
+
+    return _client.storage.from(_bucketName).getPublicUrl(fileName);
+  }
+
+  Future<MarketplaceListing> createListing(Map<String, dynamic> data) async {
+    final response = await _client
+        .from('marketplace_listings')
+        .insert(data)
+        .select()
+        .single();
+
+    return MarketplaceListing.fromJson(response);
+  }
+
+  Future<void> updateListingStatus(String listingId, String status) async {
+    await _client.from('marketplace_listings').update({
+      'status': status,
+      'updated_at': DateTime.now().toIso8601String(),
+    }).eq('id', listingId);
+  }
+
+  Future<void> updateListing(String listingId, Map<String, dynamic> data) async {
+    final updatePayload = Map<String, dynamic>.from(data);
+    updatePayload['updated_at'] = DateTime.now().toIso8601String();
+    await _client.from('marketplace_listings').update(updatePayload).eq('id', listingId);
+  }
+
+  Future<void> deleteListing(String listingId) async {
+    await _client.from('marketplace_listings').delete().eq('id', listingId);
+  }
+}

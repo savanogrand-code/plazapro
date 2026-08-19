@@ -1,0 +1,457 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
+
+import 'package:plaza/core/theme/app_theme.dart';
+import 'package:plaza/core/theme/app_spacing.dart';
+import 'package:plaza/features/auth/providers/auth_provider.dart';
+import 'package:plaza/features/chat/providers/chat_provider.dart';
+import '../models/roommate_model.dart';
+import '../utils/compatibility_calc.dart';
+import '../providers/roommate_provider.dart';
+
+class RoommateDetailScreen extends ConsumerWidget {
+  final RoommateRequest request;
+
+  const RoommateDetailScreen({super.key, required this.request});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final plaza = context.plaza;
+    final isDark = theme.brightness == Brightness.dark;
+    final currencyFormatter = NumberFormat.currency(symbol: '₦', decimalDigits: 0);
+
+    final userHabits = ref.watch(currentUserHabitsProvider);
+    final matchResult = CompatibilityCalculator.calculate(userHabits, request.habits);
+    final isHighMatch = matchResult.scorePercentage >= 75;
+
+    return Scaffold(
+      backgroundColor: plaza.bg,
+      appBar: AppBar(
+        backgroundColor: plaza.bg,
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+          onPressed: () => context.pop(),
+        ),
+        title: Text(
+          request.userName,
+          style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18),
+        ),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        children: [
+          // ── Student Header Card ──
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(
+                color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06),
+              ),
+            ),
+            child: Column(
+              children: [
+                CircleAvatar(
+                  radius: 44,
+                  backgroundColor: plaza.accent.withValues(alpha: 0.15),
+                  backgroundImage: request.userAvatar != null
+                      ? NetworkImage(request.userAvatar!)
+                      : null,
+                  child: request.userAvatar == null
+                      ? Text(
+                          request.userName.isNotEmpty
+                              ? request.userName.substring(0, 1).toUpperCase()
+                              : 'S',
+                          style: TextStyle(
+                            color: plaza.accent,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 32,
+                          ),
+                        )
+                      : null,
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      request.userName,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w900,
+                        fontSize: 20,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    const Icon(Icons.verified_rounded, color: Colors.blue, size: 20),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '${request.department ?? "Student"} • ${request.faculty ?? "Faculty"} • ${request.level ?? "300L"}',
+                  style: TextStyle(
+                    color: plaza.textSecondary,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 16),
+
+                // Compatibility Score Highlight Gauge
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  decoration: BoxDecoration(
+                    color: isHighMatch
+                        ? Colors.green.withValues(alpha: 0.12)
+                        : Colors.orange.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: isHighMatch
+                          ? Colors.green.withValues(alpha: 0.3)
+                          : Colors.orange.withValues(alpha: 0.3),
+                    ),
+                  ),
+                  child: Column(
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(
+                                isHighMatch ? Icons.bolt_rounded : Icons.handshake_outlined,
+                                color: isHighMatch ? Colors.green : Colors.orange,
+                                size: 20,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                matchResult.verdict,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 14,
+                                  color: isHighMatch ? Colors.green : Colors.orange,
+                                ),
+                              ),
+                            ],
+                          ),
+                          Text(
+                            '${matchResult.scorePercentage}%',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w900,
+                              fontSize: 18,
+                              color: isHighMatch ? Colors.green : Colors.orange,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: LinearProgressIndicator(
+                          value: matchResult.scorePercentage / 100,
+                          backgroundColor: isHighMatch
+                              ? Colors.green.withValues(alpha: 0.2)
+                              : Colors.orange.withValues(alpha: 0.2),
+                          valueColor: AlwaysStoppedAnimation(
+                              isHighMatch ? Colors.green : Colors.orange),
+                          minHeight: 6,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xl),
+
+          // ── Accommodation Details ──
+          Text(
+            'Accommodation & Financials',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+              color: plaza.accent,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06),
+              ),
+            ),
+            child: Column(
+              children: [
+                _buildInfoRow(
+                  icon: request.hasRoom ? Icons.house_rounded : Icons.search_rounded,
+                  label: 'Status',
+                  value: request.hasRoom ? 'Has Room to Share' : 'Looking to Hunt Together',
+                  valueColor: request.hasRoom ? Colors.blue : Colors.purple,
+                ),
+                const Divider(height: 20),
+                _buildInfoRow(
+                  icon: Icons.location_on_outlined,
+                  label: 'Location / Lodge',
+                  value: request.preferredLocation,
+                ),
+                const Divider(height: 20),
+                _buildInfoRow(
+                  icon: Icons.payments_outlined,
+                  label: request.hasRoom ? 'Rent Split Share' : 'Max Budget',
+                  value: request.hasRoom
+                      ? '${currencyFormatter.format(request.rentSplit)} / person / yr'
+                      : '≤ ${currencyFormatter.format(request.budgetMax)} / yr',
+                  isBold: true,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xl),
+
+          // ── Matching Highlights ──
+          if (matchResult.matchingHighlights.isNotEmpty) ...[
+            Text(
+              'Shared Compatibility Highlights 🔥',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                color: plaza.accent,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.green.withValues(alpha: 0.06),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: Colors.green.withValues(alpha: 0.2)),
+              ),
+              child: Column(
+                children: matchResult.matchingHighlights
+                    .map((h) => Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.check_circle_rounded,
+                                  size: 16, color: Colors.green),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  h,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ))
+                    .toList(),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xl),
+          ],
+
+          // ── Lifestyle Habits Breakdown ──
+          Text(
+            'Daily Habits & House Rules',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+              color: plaza.accent,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06),
+              ),
+            ),
+            child: Column(
+              children: [
+                _buildInfoRow(
+                  icon: Icons.nightlight_round,
+                  label: 'Sleep Routine',
+                  value: request.habits.sleepLabel,
+                ),
+                const Divider(height: 20),
+                _buildInfoRow(
+                  icon: Icons.cleaning_services_rounded,
+                  label: 'Cleanliness',
+                  value: request.habits.cleanlinessLabel,
+                ),
+                const Divider(height: 20),
+                _buildInfoRow(
+                  icon: Icons.volume_down_rounded,
+                  label: 'Study Noise',
+                  value: request.habits.studyLabel,
+                ),
+                const Divider(height: 20),
+                _buildInfoRow(
+                  icon: Icons.people_outline_rounded,
+                  label: 'Visitors Rule',
+                  value: request.habits.visitorsLabel,
+                ),
+                const Divider(height: 20),
+                _buildInfoRow(
+                  icon: Icons.restaurant_rounded,
+                  label: 'Cooking Style',
+                  value: request.habits.cookingLabel,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xl),
+
+          // ── Photos Gallery if available ──
+          if (request.photos.isNotEmpty) ...[
+            Text(
+              'Lodge / Room Photos',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                color: plaza.accent,
+              ),
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              height: 140,
+              child: ListView.builder(
+                scrollDirection: Axis.horizontal,
+                itemCount: request.photos.length,
+                itemBuilder: (ctx, idx) => Container(
+                  width: 200,
+                  margin: const EdgeInsets.only(right: 12),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    image: DecorationImage(
+                      image: NetworkImage(request.photos[idx]),
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xl),
+          ],
+
+          // ── Bio Note ──
+          if (request.bioNote.isNotEmpty) ...[
+            Text(
+              'Personal Note',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                color: plaza.accent,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06),
+                ),
+              ),
+              child: Text(
+                request.bioNote,
+                style: const TextStyle(fontSize: 14, height: 1.4),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xxl),
+          ],
+
+          // ── Bottom Action Button ──
+          ElevatedButton.icon(
+            onPressed: () async {
+              HapticFeedback.mediumImpact();
+              final currentUserId = ref.read(authUserProvider).value?.id;
+              if (currentUserId == null) {
+                context.push('/login');
+                return;
+              }
+
+              if (currentUserId == request.userId) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('This is your own roommate request!')),
+                );
+                return;
+              }
+
+              final convId = await ref
+                  .read(startChatControllerProvider.notifier)
+                  .startChat(
+                    listingId: request.id,
+                    listingType: 'housing',
+                    ownerId: request.userId,
+                  );
+
+              if (convId != null && context.mounted) {
+                context.push('/chat/$convId', extra: request.userName);
+              }
+            },
+            icon: const Icon(Icons.chat_bubble_rounded, size: 20),
+            label: Text(
+              'Message ${request.userName}',
+              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
+            ),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: plaza.accent,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+            ),
+          ),
+          const SizedBox(height: 40),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildInfoRow({
+    required IconData icon,
+    required String label,
+    required String value,
+    Color? valueColor,
+    bool isBold = false,
+  }) {
+    return Row(
+      children: [
+        Icon(icon, size: 18, color: Colors.grey),
+        const SizedBox(width: 10),
+        Text(label, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+        const Spacer(),
+        Flexible(
+          child: Text(
+            value,
+            style: TextStyle(
+              fontWeight: isBold ? FontWeight.w900 : FontWeight.bold,
+              fontSize: 13,
+              color: valueColor,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
+    );
+  }
+}

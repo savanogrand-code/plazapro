@@ -1,0 +1,15 @@
+flutter_native_splash:
+  color: "#1A1A2E"
+  image: assets/images/plaza_icon.jpg
+  color_dark: "#0F0F1A"
+  image_dark: assets/images/plaza_icon.jpg
+
+  android_12:
+    color: "#1A1A2E"
+    image: assets/images/plaza_icon.jpg
+    color_dark: "#0F0F1A"
+    image_dark: assets/images/plaza_icon.jpg
+
+  web: true
+  ios: true
+  android: true

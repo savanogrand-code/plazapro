@@ -1,0 +1,148 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../models/food_model.dart';
+import '../repositories/food_repository.dart';
+
+final foodCategoryFilterProvider = StateProvider<FoodCategory?>((ref) => null);
+final foodSearchQueryProvider = StateProvider<String>((ref) => '');
+
+final chefsFeedProvider = FutureProvider<List<KitchenChef>>((ref) async {
+  final repo = ref.watch(foodRepositoryProvider);
+  return repo.getChefs();
+});
+
+final foodFeedProvider = FutureProvider<List<FoodItem>>((ref) async {
+  final repo = ref.watch(foodRepositoryProvider);
+  final cat = ref.watch(foodCategoryFilterProvider);
+  final search = ref.watch(foodSearchQueryProvider);
+
+  return repo.getFoodItems(category: cat, searchQuery: search);
+});
+
+final kitchenItemsProvider =
+    FutureProvider.family<List<FoodItem>, String>((ref, kitchenId) async {
+  final repo = ref.watch(foodRepositoryProvider);
+  return repo.getFoodItems(kitchenId: kitchenId);
+});
+
+class FoodCartNotifier extends StateNotifier<List<FoodCartItem>> {
+  FoodCartNotifier() : super([]);
+
+  void addToCart({
+    required FoodItem item,
+    int quantity = 1,
+    List<FoodExtraOption> selectedExtras = const [],
+    String specialInstructions = '',
+  }) {
+    // Check if item with same extras already exists
+    final index = state.indexWhere((c) => c.item.id == item.id);
+    if (index != -1) {
+      final existing = state[index];
+      final updated = existing.copyWith(
+        quantity: existing.quantity + quantity,
+        selectedExtras: selectedExtras.isNotEmpty ? selectedExtras : existing.selectedExtras,
+        specialInstructions: specialInstructions.isNotEmpty
+            ? specialInstructions
+            : existing.specialInstructions,
+      );
+      final newList = List<FoodCartItem>.from(state);
+      newList[index] = updated;
+      state = newList;
+    } else {
+      state = [
+        ...state,
+        FoodCartItem(
+          item: item,
+          quantity: quantity,
+          selectedExtras: selectedExtras,
+          specialInstructions: specialInstructions,
+        ),
+      ];
+    }
+  }
+
+  void updateQuantity(String itemId, int newQuantity) {
+    if (newQuantity <= 0) {
+      removeFromCart(itemId);
+      return;
+    }
+    state = [
+      for (final cartItem in state)
+        if (cartItem.item.id == itemId)
+          cartItem.copyWith(quantity: newQuantity)
+        else
+          cartItem,
+    ];
+  }
+
+  void removeFromCart(String itemId) {
+    state = state.where((c) => c.item.id != itemId).toList();
+  }
+
+  void clearCart() {
+    state = [];
+  }
+
+  int get subtotal {
+    return state.fold<int>(0, (sum, item) => sum + item.totalPerItem);
+  }
+
+  int get totalItemsCount {
+    return state.fold<int>(0, (sum, item) => sum + item.quantity);
+  }
+
+  String generateWhatsAppMessage({
+    required String studentName,
+    required String lodgeDeliveryAddress,
+    required String studentPhone,
+  }) {
+    if (state.isEmpty) return '';
+
+    final buffer = StringBuffer();
+    buffer.writeln('🍱 *NEW PLAZA CAMPUS FOOD ORDER* 🚀');
+    buffer.writeln('━━━━━━━━━━━━━━━━━━━━');
+    buffer.writeln('👤 *Customer:* $studentName');
+    buffer.writeln('📍 *Delivery Lodge:* $lodgeDeliveryAddress');
+    buffer.writeln('📞 *Phone:* $studentPhone');
+    buffer.writeln('━━━━━━━━━━━━━━━━━━━━');
+    buffer.writeln('*ORDER ITEMS:*');
+
+    for (var i = 0; i < state.length; i++) {
+      final c = state[i];
+      buffer.writeln('${i + 1}. *${c.quantity}x ${c.item.name}* - ₦${c.item.price * c.quantity}');
+      if (c.selectedExtras.isNotEmpty) {
+        final extrasStr = c.selectedExtras.map((e) => '+ ${e.name} (₦${e.price})').join(', ');
+        buffer.writeln('   _Extras: $extrasStr');
+      }
+      if (c.specialInstructions.isNotEmpty) {
+        buffer.writeln('   _Note: ${c.specialInstructions}_');
+      }
+    }
+
+    const deliveryFee = 300;
+    final total = subtotal + deliveryFee;
+
+    buffer.writeln('━━━━━━━━━━━━━━━━━━━━');
+    buffer.writeln('🍲 *Subtotal:* ₦$subtotal');
+    buffer.writeln('🛵 *Lodge Delivery:* ₦$deliveryFee');
+    buffer.writeln('💰 *TOTAL AMOUNT:* ₦$total');
+    buffer.writeln('━━━━━━━━━━━━━━━━━━━━');
+    buffer.writeln('Please confirm order preparation and send account details for payment. Thank you! 🙏');
+
+    return buffer.toString();
+  }
+}
+
+final foodCartProvider =
+    StateNotifierProvider<FoodCartNotifier, List<FoodCartItem>>((ref) {
+  return FoodCartNotifier();
+});
+
+final foodCartSubtotalProvider = Provider<int>((ref) {
+  final cart = ref.watch(foodCartProvider);
+  return cart.fold<int>(0, (sum, item) => sum + item.totalPerItem);
+});
+
+final foodCartTotalItemsProvider = Provider<int>((ref) {
+  final cart = ref.watch(foodCartProvider);
+  return cart.fold<int>(0, (sum, item) => sum + item.quantity);
+});
