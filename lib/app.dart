@@ -6,6 +6,7 @@ import 'core/theme/theme_provider.dart';
 import 'core/router/app_router.dart';
 import 'core/providers/notification_provider.dart';
 import 'core/services/notification_service.dart';
+import 'core/widgets/web_responsive_wrapper.dart';
 
 final scaffoldMessengerKey = GlobalKey<ScaffoldMessengerState>();
 
@@ -30,6 +31,9 @@ class PlazaApp extends ConsumerWidget {
       darkTheme: AppTheme.dark,
       themeMode: themeMode,
       routerConfig: router,
+      builder: (context, child) {
+        return WebResponsiveWrapper(child: child ?? const SizedBox.shrink());
+      },
     );
   }
 }
