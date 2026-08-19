@@ -15,6 +15,6 @@ echo "=== Installing Dependencies ==="
 flutter pub get
 
 echo "=== Building Flutter Web Release ==="
-flutter build web --release --base-href "/"
+flutter build web --release --no-wasm-dry-run --base-href "/"
 
 echo "=== Build Complete ==="

@@ -1,10 +1,22 @@
 {
   "buildCommand": "bash ./build.sh",
   "outputDirectory": "build/web",
-  "routes": [
+  "cleanUrls": false,
+  "rewrites": [
     {
-      "src": "/(.*)",
-      "dest": "/index.html"
+      "source": "/((?!assets/|canvaskit/|icons/|splash/|.*\\..*).*)",
+      "destination": "/index.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Cross-Origin-Opener-Policy",
+          "value": "same-origin-allow-popups"
+        }
+      ]
     }
   ]
 }
