@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../food/models/food_model.dart';
 import '../../food/repositories/food_repository.dart';
 
@@ -16,10 +17,26 @@ class AdminFoodController extends StateNotifier<AsyncValue<void>> {
   final Ref ref;
   AdminFoodController(this.ref) : super(const AsyncValue.data(null));
 
-  // In real Supabase, this would update is_open_now / status column
-  void toggleKitchenStatus(String kitchenId) {
-    // Invalidate chefs list
-    ref.invalidate(adminChefsListProvider);
+  Future<bool> toggleKitchenStatus(String kitchenId, bool isCurrentlyOpen) async {
+    try {
+      await Supabase.instance.client.from('kitchen_chefs').update({
+        'is_open_now': !isCurrentlyOpen,
+      }).eq('id', kitchenId);
+      ref.invalidate(adminChefsListProvider);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> deleteChef(String kitchenId) async {
+    try {
+      await Supabase.instance.client.from('kitchen_chefs').delete().eq('id', kitchenId);
+      ref.invalidate(adminChefsListProvider);
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 }
 

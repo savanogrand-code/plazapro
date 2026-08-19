@@ -1,47 +1,32 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/campus_announcement.dart';
 
-final _seedAnnouncements = <CampusAnnouncement>[
-  CampusAnnouncement(
-    id: 'ann-1',
-    title: 'Semester Revision Handouts Live',
-    message: 'Faculty of Science & Art past questions and revision packs are now uploaded on the Academics tab.',
-    priority: AnnouncementPriority.info,
-    category: 'Academics',
-    actionUrl: '/academics',
-    actionLabel: 'View Materials',
-    createdAt: DateTime.now().subtract(const Duration(hours: 3)),
-    displayOrder: 1,
-  ),
-  CampusAnnouncement(
-    id: 'ann-2',
-    title: 'Hostel Safety & Verification Advisory',
-    message: 'Always transact with Verified Students. Report unverified lodge caretaker demands immediately.',
-    priority: AnnouncementPriority.alert,
-    category: 'Safety',
-    actionUrl: '/verification',
-    actionLabel: 'Get Verified',
-    createdAt: DateTime.now().subtract(const Duration(days: 1)),
-    displayOrder: 2,
-    isPinned: true,
-  ),
-  CampusAnnouncement(
-    id: 'ann-3',
-    title: 'Campus Market Day This Saturday',
-    message: 'The weekly campus flea market is back. Sell your items, grab deals, and connect with fellow students.',
-    priority: AnnouncementPriority.info,
-    category: 'Events',
-    actionUrl: '/events',
-    actionLabel: 'See Events',
-    createdAt: DateTime.now().subtract(const Duration(hours: 6)),
-    displayOrder: 3,
-  ),
-];
+final announcementsStreamProvider = StreamProvider.autoDispose<List<CampusAnnouncement>>((ref) {
+  return Supabase.instance.client
+      .from('campus_announcements')
+      .stream(primaryKey: ['id'])
+      .order('display_order', ascending: true)
+      .map((data) => data.map((json) => CampusAnnouncement.fromJson(json)).toList());
+});
 
 class AnnouncementNotifier extends StateNotifier<List<CampusAnnouncement>> {
-  AnnouncementNotifier() : super(_seedAnnouncements);
+  final SupabaseClient _supabase;
+  AnnouncementNotifier(this._supabase) : super([]) {
+    fetchAnnouncements();
+  }
 
-  void addAnnouncement({
+  Future<void> fetchAnnouncements() async {
+    try {
+      final res = await _supabase
+          .from('campus_announcements')
+          .select()
+          .order('display_order', ascending: true);
+      state = (res as List).map((json) => CampusAnnouncement.fromJson(json)).toList();
+    } catch (_) {}
+  }
+
+  Future<void> addAnnouncement({
     required String title,
     required String message,
     required AnnouncementPriority priority,
@@ -51,75 +36,97 @@ class AnnouncementNotifier extends StateNotifier<List<CampusAnnouncement>> {
     DateTime? scheduledStart,
     DateTime? scheduledEnd,
     String? targetAudience,
-  }) {
+  }) async {
     final maxOrder = state.isEmpty ? 0 : state.map((a) => a.displayOrder).reduce((a, b) => a > b ? a : b);
-    final newAnn = CampusAnnouncement(
-      id: 'ann-${DateTime.now().millisecondsSinceEpoch}',
-      title: title,
-      message: message,
-      priority: priority,
-      category: category,
-      actionUrl: actionUrl,
-      actionLabel: actionLabel,
-      createdAt: DateTime.now(),
-      displayOrder: maxOrder + 1,
-      scheduledStart: scheduledStart,
-      scheduledEnd: scheduledEnd,
-      targetAudience: targetAudience,
-    );
-    state = [newAnn, ...state];
+    try {
+      final res = await _supabase.from('campus_announcements').insert({
+        'title': title,
+        'message': message,
+        'priority': priority.name,
+        'category': category,
+        'action_url': actionUrl,
+        'action_label': actionLabel,
+        'display_order': maxOrder + 1,
+        'is_pinned': false,
+        'scheduled_start': scheduledStart?.toIso8601String(),
+        'scheduled_end': scheduledEnd?.toIso8601String(),
+        'target_audience': targetAudience,
+      }).select().single();
+
+      final created = CampusAnnouncement.fromJson(res);
+      state = [created, ...state];
+    } catch (_) {
+      // Optimistic fallback
+      final newAnn = CampusAnnouncement(
+        id: 'ann-${DateTime.now().millisecondsSinceEpoch}',
+        title: title,
+        message: message,
+        priority: priority,
+        category: category,
+        actionUrl: actionUrl,
+        actionLabel: actionLabel,
+        createdAt: DateTime.now(),
+        displayOrder: maxOrder + 1,
+        scheduledStart: scheduledStart,
+        scheduledEnd: scheduledEnd,
+        targetAudience: targetAudience,
+      );
+      state = [newAnn, ...state];
+    }
   }
 
-  void toggleActive(String id) {
+  Future<void> toggleActive(String id) async {
+    final item = state.firstWhere((a) => a.id == id, orElse: () => state.first);
+    final newActive = !item.isActive;
     state = [
       for (final a in state)
-        if (a.id == id) a.copyWith(isActive: !a.isActive) else a
+        if (a.id == id) a.copyWith(isActive: newActive) else a
     ];
+    try {
+      await _supabase.from('campus_announcements').update({'is_active': newActive}).eq('id', id);
+    } catch (_) {}
   }
 
-  void togglePinned(String id) {
+  Future<void> togglePinned(String id) async {
+    final item = state.firstWhere((a) => a.id == id, orElse: () => state.first);
+    final newPinned = !item.isPinned;
     state = [
       for (final a in state)
-        if (a.id == id) a.copyWith(isPinned: !a.isPinned) else a.copyWith(isPinned: false)
+        if (a.id == id) a.copyWith(isPinned: newPinned) else a.copyWith(isPinned: false)
     ];
+    try {
+      await _supabase.from('campus_announcements').update({'is_pinned': newPinned}).eq('id', id);
+    } catch (_) {}
   }
 
-  void reorder(String id, int newOrder) {
+  Future<void> reorder(String id, int newOrder) async {
     state = [
       for (final a in state)
         if (a.id == id) a.copyWith(displayOrder: newOrder) else a
     ];
+    try {
+      await _supabase.from('campus_announcements').update({'display_order': newOrder}).eq('id', id);
+    } catch (_) {}
   }
 
-  void incrementImpressions(String id) {
+  Future<void> incrementImpressions(String id) async {
     state = [
       for (final a in state)
         if (a.id == id) a.copyWith(impressionCount: a.impressionCount + 1) else a
     ];
   }
 
-  void updateSchedule(String id, DateTime? start, DateTime? end) {
-    state = [
-      for (final a in state)
-        if (a.id == id) a.copyWith(scheduledStart: start, scheduledEnd: end) else a
-    ];
-  }
-
-  void updateTargetAudience(String id, String? audience) {
-    state = [
-      for (final a in state)
-        if (a.id == id) a.copyWith(targetAudience: audience) else a
-    ];
-  }
-
-  void deleteAnnouncement(String id) {
+  Future<void> deleteAnnouncement(String id) async {
     state = state.where((a) => a.id != id).toList();
+    try {
+      await _supabase.from('campus_announcements').delete().eq('id', id);
+    } catch (_) {}
   }
 }
 
 final announcementsProvider =
     StateNotifierProvider<AnnouncementNotifier, List<CampusAnnouncement>>((ref) {
-  return AnnouncementNotifier();
+  return AnnouncementNotifier(Supabase.instance.client);
 });
 
 final activeAnnouncementsProvider = Provider<List<CampusAnnouncement>>((ref) {

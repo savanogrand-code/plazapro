@@ -69,6 +69,16 @@ class AdminListingsController extends StateNotifier<AsyncValue<void>> {
     }
   }
 
+  Future<bool> deleteService(String id) async {
+    try {
+      await Supabase.instance.client.from('campus_services').delete().eq('id', id);
+      ref.invalidate(adminServicesListingsProvider);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<bool> toggleHousingStatus(String id, String currentStatus) async {
     final newStatus = currentStatus == 'active' ? 'delisted' : 'active';
     try {
@@ -85,6 +95,19 @@ class AdminListingsController extends StateNotifier<AsyncValue<void>> {
     try {
       await Supabase.instance.client.from('marketplace_listings').update({'status': newStatus}).eq('id', id);
       ref.invalidate(adminMarketplaceListingsProvider);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> toggleServiceStatus(String id, String currentStatus) async {
+    final newStatus = currentStatus == 'active' ? 'paused' : 'active';
+    try {
+      await Supabase.instance.client.from('campus_services').update({
+        'status': newStatus,
+      }).eq('id', id);
+      ref.invalidate(adminServicesListingsProvider);
       return true;
     } catch (_) {
       return false;

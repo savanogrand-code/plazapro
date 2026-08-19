@@ -76,6 +76,24 @@ class AdminFoodScreen extends ConsumerWidget {
                       tooltip: 'Inspect Menu',
                       onPressed: () => context.push('/kitchen/${chef.id}', extra: chef),
                     ),
+                    IconButton(
+                      icon: Icon(
+                        chef.isOpenNow ? Icons.store_rounded : Icons.storefront_outlined,
+                        color: chef.isOpenNow ? Colors.green : Colors.orange,
+                        size: 20,
+                      ),
+                      tooltip: chef.isOpenNow ? 'Close Kitchen' : 'Open Kitchen',
+                      onPressed: () {
+                        ref.read(adminFoodControllerProvider.notifier).toggleKitchenStatus(chef.id, chef.isOpenNow);
+                      },
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent, size: 20),
+                      tooltip: 'Delete Kitchen',
+                      onPressed: () {
+                        ref.read(adminFoodControllerProvider.notifier).deleteChef(chef.id);
+                      },
+                    ),
                   ],
                 ),
               );

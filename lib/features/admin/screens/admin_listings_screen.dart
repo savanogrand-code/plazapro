@@ -339,9 +339,24 @@ class _AdminListingsScreenState extends ConsumerState<AdminListingsScreen> with 
                 ),
               ),
               IconButton(
-                icon: const Icon(Icons.open_in_new_rounded, size: 20),
-                tooltip: 'View Service',
-                onPressed: () => context.push('/service/${item.id}', extra: item),
+                icon: Icon(
+                  item.status == 'active' ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                  color: item.status == 'active' ? Colors.orange : Colors.green,
+                  size: 20,
+                ),
+                tooltip: item.status == 'active' ? 'Pause Service' : 'Activate Service',
+                onPressed: () {
+                  HapticFeedback.lightImpact();
+                  ref.read(adminListingsControllerProvider.notifier).toggleServiceStatus(item.id, item.status);
+                },
+              ),
+              IconButton(
+                icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent, size: 20),
+                tooltip: 'Delete Permanently',
+                onPressed: () {
+                  HapticFeedback.lightImpact();
+                  ref.read(adminListingsControllerProvider.notifier).deleteService(item.id);
+                },
               ),
             ],
           ),
