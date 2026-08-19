@@ -15,6 +15,7 @@ import 'package:plaza/features/favorites/widgets/save_to_collection_sheet.dart';
 import 'package:plaza/features/marketplace/providers/marketplace_provider.dart';
 import 'package:plaza/features/marketplace/repositories/marketplace_repository.dart';
 import 'package:plaza/shared/widgets/report_bottom_sheet.dart';
+import 'package:plaza/shared/widgets/universal_share_sheet.dart';
 import '../models/marketplace_listing.dart';
 
 class MarketplaceDetailScreen extends ConsumerStatefulWidget {
@@ -41,14 +42,15 @@ class _MarketplaceDetailScreenState extends ConsumerState<MarketplaceDetailScree
 
   void _shareListing(BuildContext context) {
     HapticFeedback.lightImpact();
-    Clipboard.setData(ClipboardData(
-      text: 'Check out ${widget.listing.title} on Plaza Marketplace! Price: ₦${widget.listing.price} https://plaza.app/marketplace/${widget.listing.id}',
-    ));
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Marketplace link copied! Share with campus friends.'),
-        backgroundColor: Colors.green,
-      ),
+    UniversalShareSheet.show(
+      context,
+      title: widget.listing.title,
+      subtitle: '₦${NumberFormat("#,##0").format(widget.listing.price)} • Condition: ${widget.listing.condition.replaceAll('_', ' ').toUpperCase()}',
+      categoryLabel: 'Marketplace Item',
+      categoryColor: Colors.amber.shade700,
+      imageUrl: widget.listing.photos.isNotEmpty ? widget.listing.photos.first : null,
+      deepLink: 'https://plazapro.shop/marketplace/${widget.listing.id}',
+      shareText: 'Check out "${widget.listing.title}" for ₦${NumberFormat("#,##0").format(widget.listing.price)} on Plaza: https://plazapro.shop/marketplace/${widget.listing.id}',
     );
   }
 

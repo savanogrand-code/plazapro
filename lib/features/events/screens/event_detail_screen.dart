@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
+import 'package:plaza/shared/widgets/universal_share_sheet.dart';
 import '../models/event_model.dart';
 import '../providers/event_provider.dart';
 import '../widgets/ticket_pass_card.dart';
@@ -88,21 +89,25 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
             Text('Your pass for ${widget.event.title} is now in your Plaza ticket wallet.'),
             const SizedBox(height: 16),
             TicketPassCard(ticket: ticket),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  context.push('/my-tickets');
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Theme.of(context).colorScheme.primary,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                ),
+                child: const Text('View in My Tickets', style: TextStyle(fontWeight: FontWeight.bold)),
+              ),
+            ),
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.pop(ctx);
-              context.push('/my-tickets');
-            },
-            child: const Text('View All Tickets'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Done'),
-          ),
-        ],
       ),
     );
   }
@@ -136,6 +141,30 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                 ),
               ),
             ),
+            actions: [
+              Padding(
+                padding: const EdgeInsets.all(8.0),
+                child: CircleAvatar(
+                  backgroundColor: Colors.black.withValues(alpha: 0.6),
+                  child: IconButton(
+                    icon: const Icon(Icons.share_rounded, color: Colors.white, size: 18),
+                    tooltip: 'Share Event',
+                    onPressed: () {
+                      UniversalShareSheet.show(
+                        context,
+                        title: widget.event.title,
+                        subtitle: '${DateFormat("EEE, MMM d").format(widget.event.eventDate)} • ${widget.event.venue}',
+                        categoryLabel: 'Campus Event',
+                        categoryColor: Colors.purple,
+                        imageUrl: widget.event.bannerUrl,
+                        deepLink: 'https://plazapro.shop/events/${widget.event.id}',
+                        shareText: 'Join me at "${widget.event.title}" on ${DateFormat("MMM d").format(widget.event.eventDate)} at ${widget.event.venue}! Details & Tickets on Plaza: https://plazapro.shop/events/${widget.event.id}',
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ],
             flexibleSpace: FlexibleSpaceBar(
               background: Stack(
                 fit: StackFit.expand,

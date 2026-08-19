@@ -9,6 +9,7 @@ import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
 import 'package:plaza/features/auth/providers/auth_provider.dart';
 import 'package:plaza/features/chat/providers/chat_provider.dart';
+import 'package:plaza/shared/widgets/universal_share_sheet.dart';
 import '../models/service_model.dart';
 
 class ServiceDetailScreen extends ConsumerStatefulWidget {
@@ -88,13 +89,15 @@ class _ServiceDetailScreenState extends ConsumerState<ServiceDetailScreen> {
             tooltip: 'Share Service',
             onPressed: () {
               HapticFeedback.lightImpact();
-              Clipboard.setData(ClipboardData(
-                  text: 'Check out ${widget.service.title} by ${widget.service.providerName} on Plaza!'));
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Service link copied to clipboard!'),
-                  behavior: SnackBarBehavior.floating,
-                ),
+              UniversalShareSheet.show(
+                context,
+                title: widget.service.title,
+                subtitle: 'by ${widget.service.providerName} • Starts ₦${NumberFormat("#,##0").format(widget.service.startingPrice)}',
+                categoryLabel: 'Freelance Service',
+                categoryColor: Colors.teal,
+                imageUrl: widget.service.portfolioPhotos.isNotEmpty ? widget.service.portfolioPhotos.first : null,
+                deepLink: 'https://plazapro.shop/services/${widget.service.id}',
+                shareText: 'Book "${widget.service.title}" by ${widget.service.providerName} on Plaza Campus Hub: https://plazapro.shop/services/${widget.service.id}',
               );
             },
           ),

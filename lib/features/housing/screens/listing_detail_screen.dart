@@ -16,6 +16,7 @@ import 'package:go_router/go_router.dart';
 import 'package:plaza/features/auth/providers/auth_provider.dart';
 import 'package:plaza/features/favorites/widgets/save_to_collection_sheet.dart';
 import 'package:plaza/features/chat/providers/deal_provider.dart';
+import 'package:plaza/shared/widgets/universal_share_sheet.dart';
 import '../models/housing_listing.dart';
 
 class ListingDetailScreen extends ConsumerStatefulWidget {
@@ -49,14 +50,15 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
 
   void _shareListing(BuildContext context) {
     HapticFeedback.lightImpact();
-    Clipboard.setData(ClipboardData(
-      text: 'Check out ${widget.listing.title} on Plaza! Rent: ₦${widget.listing.rentAmount}/yr - ${widget.listing.address ?? "FULAFIA Environs"} https://plaza.app/housing/${widget.listing.id}',
-    ));
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Lodge link copied to clipboard! Share with roommates or friends.'),
-        backgroundColor: Colors.green,
-      ),
+    UniversalShareSheet.show(
+      context,
+      title: widget.listing.title,
+      subtitle: '₦${NumberFormat("#,##0").format(widget.listing.rentAmount)}/yr • ${widget.listing.address ?? "FULAFIA Campus"}',
+      categoryLabel: 'Campus Housing',
+      categoryColor: Colors.blue,
+      imageUrl: widget.listing.photos.isNotEmpty ? widget.listing.photos.first : null,
+      deepLink: 'https://plazapro.shop/housing/${widget.listing.id}',
+      shareText: 'Check out ${widget.listing.title} on Plaza! Rent: ₦${NumberFormat("#,##0").format(widget.listing.rentAmount)}/yr - ${widget.listing.address ?? "FULAFIA"} https://plazapro.shop/housing/${widget.listing.id}',
     );
   }
 

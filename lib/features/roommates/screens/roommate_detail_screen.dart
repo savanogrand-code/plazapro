@@ -8,6 +8,7 @@ import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
 import 'package:plaza/features/auth/providers/auth_provider.dart';
 import 'package:plaza/features/chat/providers/chat_provider.dart';
+import 'package:plaza/shared/widgets/universal_share_sheet.dart';
 import '../models/roommate_model.dart';
 import '../utils/compatibility_calc.dart';
 import '../providers/roommate_provider.dart';
@@ -41,6 +42,25 @@ class RoommateDetailScreen extends ConsumerWidget {
           request.userName,
           style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18),
         ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.share_outlined),
+            tooltip: 'Share Roommate Request',
+            onPressed: () {
+              HapticFeedback.lightImpact();
+              UniversalShareSheet.show(
+                context,
+                title: '${request.userName} (Roommate Match)',
+                subtitle: 'Budget: ₦${NumberFormat("#,##0").format(request.budgetMax)} • ${request.department ?? "Student"}',
+                categoryLabel: 'Roommate Match',
+                categoryColor: Colors.teal,
+                imageUrl: request.userAvatar,
+                deepLink: 'https://plazapro.shop/roommates/${request.id}',
+                shareText: 'Match with ${request.userName} for campus housing on Plaza Roommate Finder: https://plazapro.shop/roommates/${request.id}',
+              );
+            },
+          ),
+        ],
       ),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.lg),

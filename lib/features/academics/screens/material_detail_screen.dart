@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
+import 'package:plaza/shared/widgets/universal_share_sheet.dart';
 import '../models/academic_material.dart';
 import '../providers/academic_provider.dart';
 import '../repositories/academic_repository.dart';
@@ -101,13 +102,14 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
             tooltip: 'Share Course Material',
             onPressed: () {
               HapticFeedback.lightImpact();
-              Clipboard.setData(ClipboardData(
-                  text: 'Check out ${widget.material.courseCode}: ${widget.material.courseTitle} on Plaza!'));
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Course material link copied to clipboard! 📋'),
-                  behavior: SnackBarBehavior.floating,
-                ),
+              UniversalShareSheet.show(
+                context,
+                title: '${widget.material.courseCode}: ${widget.material.courseTitle}',
+                subtitle: '${widget.material.materialType.displayName} • ${widget.material.department}',
+                categoryLabel: 'Academic Material',
+                categoryColor: Colors.indigo,
+                deepLink: 'https://plazapro.shop/academics/${widget.material.id}',
+                shareText: 'Study ${widget.material.courseCode} (${widget.material.courseTitle}) on Plaza Academic Vault: https://plazapro.shop/academics/${widget.material.id}',
               );
             },
           ),
