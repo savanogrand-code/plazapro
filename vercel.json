@@ -1,1 +1,10 @@
-{"outputDirectory": "build/web", "rewrites": [{"source": "/(.*)", "destination": "/index.html"}]}
+{
+  "buildCommand": "bash ./build.sh",
+  "outputDirectory": "build/web",
+  "routes": [
+    {
+      "src": "/(.*)",
+      "dest": "/index.html"
+    }
+  ]
+}
