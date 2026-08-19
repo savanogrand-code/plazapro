@@ -1,11 +1,11 @@
 {
-    "name": "plaza",
-    "short_name": "plaza",
+    "name": "Plaza – Campus Super-App",
+    "short_name": "Plaza",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#0F172A",
+    "theme_color": "#1E3A8A",
+    "description": "Student housing, campus marketplace, past questions, events & student services.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
