@@ -4,6 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../profile/models/campus_badge.dart';
+import '../../profile/providers/achievement_provider.dart';
+import '../providers/admin_audit_provider.dart';
 
 final adminUsersListProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
   final supabase = Supabase.instance.client;
@@ -235,60 +238,196 @@ class AdminUserActionSheet extends ConsumerWidget {
     );
   }
 
-  Future<void> _awardBadge(BuildContext context, WidgetRef ref, String badgeId) async {
-    final supabase = Supabase.instance.client;
-    try {
-      await supabase.from('user_achievements').upsert({
-        'user_id': user['id'],
-        'badge_id': badgeId,
-      }, onConflict: 'user_id, badge_id');
-
-      if (context.mounted) {
-        Navigator.pop(context);
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Badge awarded!')));
-      }
-    } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
-      }
-    }
-  }
-
   void _showAwardDialog(BuildContext context, WidgetRef ref) {
-    showDialog(
+    final userId = user['id'] as String? ?? '';
+    final userName = user['full_name'] as String? ?? 'Campus User';
+
+    showModalBottomSheet(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Award Badge', style: TextStyle(fontWeight: FontWeight.bold)),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.rocket_launch_rounded, color: Colors.purple),
-              title: const Text('Early Adopter'),
-              onTap: () {
-                Navigator.pop(ctx);
-                _awardBadge(context, ref, 'early_adopter');
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.celebration_rounded, color: Colors.pink),
-              title: const Text('First Sale'),
-              onTap: () {
-                Navigator.pop(ctx);
-                _awardBadge(context, ref, 'first_sale');
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.stars_rounded, color: Colors.amber),
-              title: const Text('Top Seller'),
-              onTap: () {
-                Navigator.pop(ctx);
-                _awardBadge(context, ref, 'top_seller');
-              },
-            ),
-          ],
-        ),
-      ),
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        final isDark = Theme.of(ctx).brightness == Brightness.dark;
+        return Consumer(
+          builder: (context, ref, _) {
+            final badgesAsync = ref.watch(userAchievementsByIdProvider(userId));
+            final unlockedIds = badgesAsync.value ?? [];
+            final allBadges = CampusBadge.getBadgesWithUnlockedList(
+              unlockedIds,
+              isVerified: user['is_verified'] == true || user['verification_status'] == 'verified',
+            );
+
+            return Container(
+              height: MediaQuery.of(context).size.height * 0.7,
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: isDark ? const Color(0xFF1E1E2C) : Colors.white,
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+              ),
+              child: SafeArea(
+                top: false,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: Colors.grey.withValues(alpha: 0.3),
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Manage Badges: $userName',
+                      style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Tap any badge to award or revoke from this student.',
+                      style: TextStyle(color: isDark ? Colors.white60 : Colors.black54, fontSize: 12),
+                    ),
+                    const SizedBox(height: 16),
+                    Expanded(
+                      child: ListView.separated(
+                        itemCount: allBadges.length,
+                        separatorBuilder: (_, index) => const SizedBox(height: 10),
+                        itemBuilder: (context, index) {
+                          final badge = allBadges[index];
+                          final isUnlocked = badge.isUnlocked;
+
+                          return Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: isUnlocked
+                                  ? badge.color.withValues(alpha: isDark ? 0.15 : 0.08)
+                                  : (isDark ? Colors.white.withValues(alpha: 0.03) : Colors.black.withValues(alpha: 0.02)),
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: isUnlocked
+                                    ? badge.color.withValues(alpha: 0.4)
+                                    : (isDark ? Colors.white10 : Colors.black12),
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(10),
+                                  decoration: BoxDecoration(
+                                    color: isUnlocked ? badge.color.withValues(alpha: 0.2) : Colors.grey.withValues(alpha: 0.1),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: Icon(badge.iconData, color: isUnlocked ? badge.color : Colors.grey, size: 22),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Text(
+                                            badge.title,
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.w800,
+                                              fontSize: 14,
+                                              color: isUnlocked ? badge.color : (isDark ? Colors.white70 : Colors.black87),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 6),
+                                          if (isUnlocked)
+                                            Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                              decoration: BoxDecoration(
+                                                color: Colors.green.withValues(alpha: 0.15),
+                                                borderRadius: BorderRadius.circular(6),
+                                              ),
+                                              child: const Text(
+                                                'ACTIVE',
+                                                style: TextStyle(color: Colors.green, fontSize: 9, fontWeight: FontWeight.bold),
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        badge.description,
+                                        style: TextStyle(color: isDark ? Colors.white54 : Colors.black54, fontSize: 11),
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                ElevatedButton(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: isUnlocked ? Colors.red.shade900.withValues(alpha: 0.7) : badge.color,
+                                    foregroundColor: Colors.white,
+                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                    elevation: 0,
+                                  ),
+                                  onPressed: () async {
+                                    HapticFeedback.lightImpact();
+                                    final controller = ref.read(achievementControllerProvider.notifier);
+                                    final auditNotifier = ref.read(adminAuditLogProvider.notifier);
+
+                                    if (isUnlocked) {
+                                      final success = await controller.revokeBadge(badge.id, targetUserId: userId);
+                                      if (success) {
+                                        auditNotifier.recordAction(
+                                          adminName: 'Chief Admin',
+                                          action: 'Revoked Badge: ${badge.title}',
+                                          target: '$userName ($userId)',
+                                          category: 'Verification',
+                                        );
+                                        if (context.mounted) {
+                                          ScaffoldMessenger.of(context).showSnackBar(
+                                            SnackBar(content: Text('Revoked ${badge.title} from $userName')),
+                                          );
+                                        }
+                                      }
+                                    } else {
+                                      final success = await controller.awardBadge(badge.id, targetUserId: userId);
+                                      if (success) {
+                                        auditNotifier.recordAction(
+                                          adminName: 'Chief Admin',
+                                          action: 'Awarded Badge: ${badge.title}',
+                                          target: '$userName ($userId)',
+                                          category: 'Verification',
+                                        );
+                                        if (context.mounted) {
+                                          ScaffoldMessenger.of(context).showSnackBar(
+                                            SnackBar(
+                                              content: Text('🎉 Awarded ${badge.title} to $userName!'),
+                                              backgroundColor: Colors.green,
+                                            ),
+                                          );
+                                        }
+                                      }
+                                    }
+                                  },
+                                  child: Text(
+                                    isUnlocked ? 'Revoke' : 'Award',
+                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
     );
   }
 

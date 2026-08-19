@@ -13,6 +13,7 @@ import 'package:plaza/features/chat/models/review_model.dart';
 import 'package:plaza/shared/widgets/report_bottom_sheet.dart';
 import '../widgets/profile_share_dialog.dart';
 import '../models/campus_badge.dart';
+import '../providers/achievement_provider.dart';
 
 final publicHousingProvider = FutureProvider.autoDispose.family<List<HousingListing>, String>((ref, userId) async {
   final res = await Supabase.instance.client
@@ -48,6 +49,8 @@ class PublicProfileScreen extends ConsumerWidget {
     final housingAsync = ref.watch(publicHousingProvider(userId));
     final marketplaceAsync = ref.watch(publicMarketplaceProvider(userId));
     final reviewsAsync = ref.watch(userReviewsProvider(userId));
+    final achievementsAsync = ref.watch(userAchievementsByIdProvider(userId));
+    final unlockedBadgeIds = achievementsAsync.value ?? [];
 
     return Scaffold(
       backgroundColor: plaza.bg,
@@ -210,8 +213,8 @@ class PublicProfileScreen extends ConsumerWidget {
                         ],
                       ),
                       const SizedBox(height: 14),
-                      // Badges Shelf
-                      _buildPublicBadgesRow(context, profile, isDark),
+                      // Badges Row
+                      _buildPublicBadgesRow(context, profile, unlockedBadgeIds, isDark),
                     ],
                   ),
                 ),
@@ -529,14 +532,15 @@ class PublicProfileScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildPublicBadgesRow(BuildContext context, dynamic profile, bool isDark) {
-    final badges = CampusBadge.getBadgesForUser(
+  Widget _buildPublicBadgesRow(
+    BuildContext context,
+    dynamic profile,
+    List<String> unlockedBadgeIds,
+    bool isDark,
+  ) {
+    final badges = CampusBadge.getBadgesWithUnlockedList(
+      unlockedBadgeIds,
       isVerified: profile.isVerified,
-      hasHostedEvents: true, // Show verified active status
-      isTopSeller: true,
-      hasContributedAcademics: true,
-      isFastResponder: true,
-      hasRoomiePost: false,
     );
 
     return Wrap(

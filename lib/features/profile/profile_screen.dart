@@ -14,6 +14,7 @@ import '../create/widgets/create_bottom_sheet.dart';
 import '../housing/models/housing_listing.dart';
 import '../marketplace/models/marketplace_listing.dart';
 import 'models/campus_badge.dart';
+import 'providers/achievement_provider.dart';
 import 'widgets/profile_share_dialog.dart';
 
 final myActiveHousingProvider = FutureProvider.autoDispose.family<List<HousingListing>, String>((ref, userId) async {
@@ -102,6 +103,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
     final housingAsync = ref.watch(myActiveHousingProvider(profile.id));
     final marketplaceAsync = ref.watch(myActiveMarketplaceProvider(profile.id));
     final reviewsAsync = ref.watch(userReviewsProvider(profile.id));
+    final achievementsAsync = ref.watch(userAchievementsProvider);
+    final unlockedBadgeIds = achievementsAsync.value ?? [];
 
     final int activeListings = statsState.value?['active_listings'] ?? 0;
     final int itemsSold = statsState.value?['sold_listings'] ?? 0;
@@ -314,7 +317,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                     const SizedBox(height: 14),
 
                     // ── 4. Campus Trust Badges Strip ──
-                    _buildBadgesStrip(context, profile, plaza, isDark),
+                    _buildBadgesStrip(context, profile, unlockedBadgeIds, plaza, isDark),
                   ],
                 ),
               ),
@@ -351,7 +354,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
             _buildReviewsTab(context, reviewsAsync, isDark),
 
             // Tab 3: Badges
-            _buildBadgesTab(context, profile, isDark),
+            _buildBadgesTab(context, profile, unlockedBadgeIds, isDark),
           ],
         ),
       ),
@@ -372,14 +375,16 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
     );
   }
 
-  Widget _buildBadgesStrip(BuildContext context, UserProfile profile, PlazaThemeExtension plaza, bool isDark) {
-    final badges = CampusBadge.getBadgesForUser(
-      isVerified: profile.verificationStatus == 'verified',
-      hasHostedEvents: true,
-      isTopSeller: true,
-      hasContributedAcademics: true,
-      isFastResponder: true,
-      hasRoomiePost: false,
+  Widget _buildBadgesStrip(
+    BuildContext context,
+    UserProfile profile,
+    List<String> unlockedBadgeIds,
+    PlazaThemeExtension plaza,
+    bool isDark,
+  ) {
+    final badges = CampusBadge.getBadgesWithUnlockedList(
+      unlockedBadgeIds,
+      isVerified: profile.verificationStatus == 'verified' || profile.isVerified,
     );
 
     return SingleChildScrollView(
@@ -634,15 +639,16 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
   }
 
   // ── TAB 3: BADGES & ACHIEVEMENTS ──
-  Widget _buildBadgesTab(BuildContext context, UserProfile profile, bool isDark) {
+  Widget _buildBadgesTab(
+    BuildContext context,
+    UserProfile profile,
+    List<String> unlockedBadgeIds,
+    bool isDark,
+  ) {
     final plaza = context.plaza;
-    final badges = CampusBadge.getBadgesForUser(
-      isVerified: profile.verificationStatus == 'verified',
-      hasHostedEvents: true,
-      isTopSeller: true,
-      hasContributedAcademics: true,
-      isFastResponder: true,
-      hasRoomiePost: false,
+    final badges = CampusBadge.getBadgesWithUnlockedList(
+      unlockedBadgeIds,
+      isVerified: profile.verificationStatus == 'verified' || profile.isVerified,
     );
 
     return ListView.builder(

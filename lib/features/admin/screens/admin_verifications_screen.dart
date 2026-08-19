@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
@@ -291,11 +292,19 @@ class AdminVerificationsScreen extends ConsumerWidget {
       await ref
           .read(adminRepositoryProvider)
           .updateVerificationStatus(userId, 'verified');
+
+      try {
+        await Supabase.instance.client.from('user_achievements').upsert({
+          'user_id': userId,
+          'badge_id': 'verified_student',
+        }, onConflict: 'user_id, badge_id');
+      } catch (_) {}
+
       ref.invalidate(pendingVerificationsProvider);
       ref.invalidate(adminStatsProvider);
       scaffoldMsg.showSnackBar(
         const SnackBar(
-          content: Text('User verified successfully'),
+          content: Text('User verified successfully & Verified Student Badge awarded!'),
           backgroundColor: Colors.green,
         ),
       );

@@ -95,6 +95,15 @@ class EventRepository {
   Future<CampusEvent?> createEvent(Map<String, dynamic> data) async {
     try {
       final res = await _client.from('campus_events').insert(data).select().single();
+      final organizerId = _client.auth.currentUser?.id;
+      if (organizerId != null) {
+        try {
+          await _client.from('user_achievements').upsert({
+            'user_id': organizerId,
+            'badge_id': 'event_host',
+          }, onConflict: 'user_id, badge_id');
+        } catch (_) {}
+      }
       return CampusEvent.fromJson(res);
     } catch (e) {
       rethrow;

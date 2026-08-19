@@ -94,6 +94,15 @@ class AcademicRepository {
   Future<AcademicMaterial?> uploadMaterial(Map<String, dynamic> data) async {
     try {
       final res = await _client.from('academic_materials').insert(data).select().single();
+      final uploaderId = _client.auth.currentUser?.id;
+      if (uploaderId != null) {
+        try {
+          await _client.from('user_achievements').upsert({
+            'user_id': uploaderId,
+            'badge_id': 'study_rep',
+          }, onConflict: 'user_id, badge_id');
+        } catch (_) {}
+      }
       return AcademicMaterial.fromJson(res);
     } catch (e) {
       rethrow;
