@@ -49,6 +49,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
   }
 
   Future<void> _handleBookTicket() async {
+    if (_isBooking) return;
     setState(() => _isBooking = true);
     HapticFeedback.mediumImpact();
 

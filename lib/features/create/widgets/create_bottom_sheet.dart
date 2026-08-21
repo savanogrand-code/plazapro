@@ -21,6 +21,7 @@ class CreateBottomSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final plaza = context.plaza;
+    final isDark = theme.brightness == Brightness.dark;
     final profile = ref.watch(userProfileProvider).value;
     
     // Only landlords or 'both' can list housing
@@ -48,90 +49,167 @@ class CreateBottomSheet extends ConsumerWidget {
               ),
             ),
             
+            // Role Badge
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: (canListHousing ? Colors.green : plaza.accent).withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    canListHousing ? Icons.apartment_rounded : Icons.school_rounded,
+                    size: 14,
+                    color: canListHousing ? Colors.green : plaza.accent,
+                  ),
+                  const SizedBox(width: 5),
+                  Text(
+                    canListHousing ? 'LANDLORD & AGENT PORTAL' : 'STUDENT CREATOR HUB',
+                    style: TextStyle(
+                      color: canListHousing ? Colors.green : plaza.accent,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 0.5,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+            
             Text(
-              'What would you like to list?',
+              canListHousing ? 'Property Management & Listings' : 'What would you like to list?',
               style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
             ),
-            const SizedBox(height: AppSpacing.xl),
+            const SizedBox(height: AppSpacing.lg),
             
             if (canListHousing) ...[
               _buildCompactTile(
                 context,
-                title: 'Hostel / Housing',
-                description: 'List a room, self-contain, or flat for rent.',
+                title: 'Hostel / Lodge Listing',
+                description: 'Publish a new self-contain, single room, or flat.',
                 icon: Icons.home_work_rounded,
-                color: theme.colorScheme.primary,
+                color: Colors.green,
                 onTap: () {
                   context.pop();
                   context.push('/create-listing');
                 },
               ),
               const SizedBox(height: AppSpacing.md),
+              _buildCompactTile(
+                context,
+                title: 'Marketplace Item',
+                description: 'Sell furnishings, appliances, fans, or mattresses.',
+                icon: Icons.storefront_rounded,
+                color: plaza.accent,
+                onTap: () {
+                  context.pop();
+                  context.push('/create-marketplace-listing');
+                },
+              ),
+              const SizedBox(height: AppSpacing.md),
+              _buildCompactTile(
+                context,
+                title: 'Property & Campus Service',
+                description: 'Offer maintenance, plumbing, electrical, or cleaning.',
+                icon: Icons.handyman_rounded,
+                color: Colors.teal,
+                onTap: () {
+                  context.pop();
+                  context.push('/create-service');
+                },
+              ),
+            ] else ...[
+              _buildCompactTile(
+                context,
+                title: 'Marketplace Item',
+                description: 'Sell phones, electronics, textbooks, or room gear.',
+                icon: Icons.storefront_rounded,
+                color: plaza.accent,
+                onTap: () {
+                  context.pop();
+                  context.push('/create-marketplace-listing');
+                },
+              ),
+              const SizedBox(height: AppSpacing.md),
+              _buildCompactTile(
+                context,
+                title: 'Find a Roommate',
+                description: 'Post accommodation share or room hunt request.',
+                icon: Icons.people_alt_rounded,
+                color: Colors.teal,
+                onTap: () {
+                  context.pop();
+                  context.push('/create-roommate');
+                },
+              ),
+              const SizedBox(height: AppSpacing.md),
+              _buildCompactTile(
+                context,
+                title: 'Upload Course Material',
+                description: 'Publish past questions, handouts, or revision notes.',
+                icon: Icons.school_rounded,
+                color: Colors.blue,
+                onTap: () {
+                  context.pop();
+                  context.push('/upload-material');
+                },
+              ),
+              const SizedBox(height: AppSpacing.md),
+              _buildCompactTile(
+                context,
+                title: 'Host a Campus Event',
+                description: 'Publish departmental dinners, tutorials, or parties.',
+                icon: Icons.celebration_rounded,
+                color: Colors.purple,
+                onTap: () {
+                  context.pop();
+                  context.push('/create-event');
+                },
+              ),
+              const SizedBox(height: AppSpacing.md),
+              _buildCompactTile(
+                context,
+                title: 'Offer a Student Service',
+                description: 'List haircut, braiding, laptop repair, or graphics.',
+                icon: Icons.work_rounded,
+                color: Colors.deepOrange,
+                onTap: () {
+                  context.pop();
+                  context.push('/create-service');
+                },
+              ),
+              const SizedBox(height: AppSpacing.md),
+              InkWell(
+                onTap: () {
+                  context.pop();
+                  context.push('/profile-settings');
+                },
+                borderRadius: BorderRadius.circular(12),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.black.withValues(alpha: 0.03),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: isDark ? Colors.white10 : Colors.black12),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.info_outline_rounded, size: 16, color: Colors.blue),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Are you a Landlord or Property Agent? Switch role in Profile Settings to list hostels.',
+                          style: TextStyle(fontSize: 11, color: plaza.textSecondary),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ],
-            
-            _buildCompactTile(
-              context,
-              title: 'Marketplace Item',
-              description: 'Sell phones, electronics, furniture, or textbooks.',
-              icon: Icons.storefront_rounded,
-              color: plaza.accent,
-              onTap: () {
-                context.pop();
-                context.push('/create-marketplace-listing');
-              },
-            ),
-            const SizedBox(height: AppSpacing.md),
-
-            _buildCompactTile(
-              context,
-              title: 'Find a Roommate',
-              description: 'Post accommodation share or room hunt request.',
-              icon: Icons.people_alt_rounded,
-              color: Colors.teal,
-              onTap: () {
-                context.pop();
-                context.push('/create-roommate');
-              },
-            ),
-            const SizedBox(height: AppSpacing.md),
-
-            _buildCompactTile(
-              context,
-              title: 'Host an Event',
-              description: 'Publish faculty dinners, tutorials, or parties.',
-              icon: Icons.celebration_rounded,
-              color: Colors.purple,
-              onTap: () {
-                context.pop();
-                context.push('/create-event');
-              },
-            ),
-            const SizedBox(height: AppSpacing.md),
-
-            _buildCompactTile(
-              context,
-              title: 'Offer a Campus Service',
-              description: 'List haircut, braiding, laptop repair, or photography.',
-              icon: Icons.work_rounded,
-              color: Colors.deepOrange,
-              onTap: () {
-                context.pop();
-                context.push('/create-service');
-              },
-            ),
-            const SizedBox(height: AppSpacing.md),
-
-            _buildCompactTile(
-              context,
-              title: 'Upload Course Material',
-              description: 'Publish past questions, handouts, or revision summaries.',
-              icon: Icons.school_rounded,
-              color: Colors.blue,
-              onTap: () {
-                context.pop();
-                context.push('/upload-material');
-              },
-            ),
           ],
         ),
       ),

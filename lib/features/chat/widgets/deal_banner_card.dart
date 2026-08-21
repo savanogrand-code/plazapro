@@ -33,6 +33,7 @@ class _DealBannerCardState extends ConsumerState<DealBannerCard> {
   bool get isBuyer => widget.currentUserId == widget.offer.buyerId;
 
   Future<void> _handleAccept() async {
+    if (_isLoading) return;
     HapticFeedback.mediumImpact();
     setState(() => _isLoading = true);
     try {
@@ -47,6 +48,7 @@ class _DealBannerCardState extends ConsumerState<DealBannerCard> {
   }
 
   Future<void> _handleDecline() async {
+    if (_isLoading) return;
     HapticFeedback.lightImpact();
     setState(() => _isLoading = true);
     try {
@@ -61,6 +63,7 @@ class _DealBannerCardState extends ConsumerState<DealBannerCard> {
   }
 
   Future<void> _showCounterDialog() async {
+    if (_isLoading) return;
     final controller = TextEditingController(text: widget.offer.amount.toInt().toString());
     final result = await showDialog<double>(
       context: context,
@@ -114,6 +117,7 @@ class _DealBannerCardState extends ConsumerState<DealBannerCard> {
   }
 
   Future<void> _handleSellerConfirm() async {
+    if (_isLoading) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -155,6 +159,7 @@ class _DealBannerCardState extends ConsumerState<DealBannerCard> {
   }
 
   Future<void> _handleBuyerConfirm() async {
+    if (_isLoading) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(

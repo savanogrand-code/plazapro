@@ -291,7 +291,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                               padding: const EdgeInsets.symmetric(vertical: 10),
                               side: BorderSide(color: isDark ? Colors.white24 : Colors.black12),
                             ),
-                            child: const Text('Share Store', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                            child: Text(
+                              profile.role == 'landlord' ? 'Share Portfolio' : 'Share Store',
+                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                            ),
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -305,16 +308,69 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                             }
                           },
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: plaza.accent,
+                            backgroundColor: profile.role == 'landlord' ? Colors.green : plaza.accent,
                             foregroundColor: Colors.white,
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                           ),
-                          child: const Text('+ Sell', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                          child: Text(
+                            profile.role == 'landlord' ? '+ Add Lodge' : '+ Sell',
+                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                          ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 14),
+
+                    // ── 3.5 Landlord Quick Hub Banner (If Landlord) ──
+                    if (profile.role == 'landlord' || profile.role == 'both') ...[
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.green.withValues(alpha: isDark ? 0.12 : 0.08),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: Colors.green.withValues(alpha: 0.3)),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: Colors.green.withValues(alpha: 0.2),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(Icons.apartment_rounded, color: Colors.green, size: 20),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    'Property Host Center',
+                                    style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: Colors.green),
+                                  ),
+                                  Text(
+                                    '${housingAsync.value?.length ?? 0} Listed Lodges • ${housingAsync.value?.where((h) => h.status == 'active').length ?? 0} Active Lodges',
+                                    style: TextStyle(fontSize: 11, color: plaza.textSecondary),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: () => context.push('/create-listing'),
+                              style: TextButton.styleFrom(
+                                foregroundColor: Colors.green,
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                visualDensity: VisualDensity.compact,
+                              ),
+                              child: const Text('+ New Lodge', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                    ],
 
                     // ── 4. Campus Trust Badges Strip ──
                     _buildBadgesStrip(context, profile, unlockedBadgeIds, plaza, isDark),
@@ -329,14 +385,23 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
               delegate: _SliverTabBarDelegate(
                 TabBar(
                   controller: _tabController,
-                  indicatorColor: plaza.accent,
+                  indicatorColor: profile.role == 'landlord' ? Colors.green : plaza.accent,
                   indicatorWeight: 3,
-                  labelColor: plaza.accent,
+                  labelColor: profile.role == 'landlord' ? Colors.green : plaza.accent,
                   unselectedLabelColor: isDark ? Colors.white54 : Colors.black54,
-                  tabs: const [
-                    Tab(icon: Icon(Icons.grid_view_rounded, size: 20), text: 'My Shop'),
-                    Tab(icon: Icon(Icons.star_rounded, size: 20), text: 'Reviews'),
-                    Tab(icon: Icon(Icons.military_tech_rounded, size: 20), text: 'Trophies'),
+                  tabs: [
+                    Tab(
+                      icon: Icon(profile.role == 'landlord' ? Icons.apartment_rounded : Icons.grid_view_rounded, size: 20),
+                      text: profile.role == 'landlord' ? 'Properties' : 'My Shop',
+                    ),
+                    Tab(
+                      icon: const Icon(Icons.star_rounded, size: 20),
+                      text: profile.role == 'landlord' ? 'Tenant Reviews' : 'Reviews',
+                    ),
+                    Tab(
+                      icon: const Icon(Icons.military_tech_rounded, size: 20),
+                      text: profile.role == 'landlord' ? 'Trust Badges' : 'Trophies',
+                    ),
                   ],
                 ),
                 backgroundColor: plaza.bg,

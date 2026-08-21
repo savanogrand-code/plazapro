@@ -44,6 +44,7 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
   bool _isRecording = false;
   bool _isRecordingLocked = false;
   bool _isChatSold = false;
+  bool _isSending = false;
   Duration _recordDuration = Duration.zero;
   Timer? _recordTimer;
   double _dragOffset = 0.0;
@@ -287,6 +288,7 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
   }
 
   Future<void> _sendMessage([String? textOverride]) async {
+    if (_isSending) return;
     String text = textOverride ?? _messageController.text.trim();
     if (text.isEmpty) return;
 
@@ -300,17 +302,24 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
     final user = ref.read(authUserProvider).value;
     if (user == null) return;
 
+    setState(() => _isSending = true);
+    if (textOverride == null) _messageController.clear();
+
     try {
       await ref
           .read(chatRepositoryProvider)
           .sendMessage(widget.conversationId, user.id, text);
-      if (textOverride == null) _messageController.clear();
     } catch (e) {
+      if (textOverride == null && _messageController.text.isEmpty) {
+        _messageController.text = text.replaceFirst('[SAFETY_FLAG] ', '');
+      }
       if (mounted) {
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text('Failed to send message: $e')));
       }
+    } finally {
+      if (mounted) setState(() => _isSending = false);
     }
   }
 
@@ -1148,11 +1157,17 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
                       CircleAvatar(
                         backgroundColor: plaza.accent,
                         radius: 22,
-                        child: IconButton(
-                          icon: const Icon(Icons.send_rounded, color: Colors.white, size: 18),
-                          onPressed: () => _sendMessage(),
-                          tooltip: 'Send message',
-                        ),
+                        child: _isSending
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                              )
+                            : IconButton(
+                                icon: const Icon(Icons.send_rounded, color: Colors.white, size: 18),
+                                onPressed: _isSending ? null : () => _sendMessage(),
+                                tooltip: 'Send message',
+                              ),
                       )
                     else
                       Stack(
