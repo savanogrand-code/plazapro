@@ -105,14 +105,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ],
               ),
               actions: [
-                IconButton(
-                  icon: const Icon(Icons.map_outlined, size: 22),
-                  tooltip: 'Campus Map',
-                  onPressed: () {
-                    HapticFeedback.lightImpact();
-                    context.push('/map');
-                  },
-                ),
                 Consumer(
                   builder: (context, ref, child) {
                     final unreadCount = ref.watch(unreadNotificationsCountProvider);
