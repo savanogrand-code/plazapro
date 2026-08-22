@@ -66,22 +66,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               titleSpacing: AppSpacing.lg,
               title: Row(
                 children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(9),
-                    child: Image.asset(
-                      'assets/images/app_icon.png',
-                      width: 32,
-                      height: 32,
-                      fit: BoxFit.cover,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
                   Text(
                     'Plaza',
                     style: TextStyle(
                       fontWeight: FontWeight.w900,
-                      fontSize: 22,
-                      letterSpacing: -0.5,
+                      fontSize: 24,
+                      letterSpacing: -0.8,
                       color: isDark ? Colors.white : Colors.black87,
                     ),
                   ),
