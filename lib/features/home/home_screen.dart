@@ -283,7 +283,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     ];
 
     return SizedBox(
-      height: 78,
+      height: 80,
       child: ListView.separated(
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: 4),
         scrollDirection: Axis.horizontal,
@@ -296,41 +296,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           final label = m['label'] as String;
           final route = m['route'] as String;
 
-          return InkWell(
+          return _AnimatedHubTile(
+            index: index,
+            label: label,
+            icon: icon,
+            color: color,
+            isDark: isDark,
             onTap: () {
               HapticFeedback.lightImpact();
               context.push(route);
             },
-            borderRadius: BorderRadius.circular(16),
-            child: SizedBox(
-              width: 58,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: color.withValues(alpha: isDark ? 0.18 : 0.12),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: color.withValues(alpha: isDark ? 0.3 : 0.2)),
-                    ),
-                    child: Icon(icon, color: color, size: 22),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    label,
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                  ),
-                ],
-              ),
-            ),
           );
         },
       ),
@@ -383,6 +358,120 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
         );
       },
+    );
+  }
+}
+
+class _AnimatedHubTile extends StatefulWidget {
+  final int index;
+  final String label;
+  final IconData icon;
+  final Color color;
+  final bool isDark;
+  final VoidCallback onTap;
+
+  const _AnimatedHubTile({
+    required this.index,
+    required this.label,
+    required this.icon,
+    required this.color,
+    required this.isDark,
+    required this.onTap,
+  });
+
+  @override
+  State<_AnimatedHubTile> createState() => _AnimatedHubTileState();
+}
+
+class _AnimatedHubTileState extends State<_AnimatedHubTile> with SingleTickerProviderStateMixin {
+  late AnimationController _springController;
+  late Animation<double> _scaleAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _springController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 90),
+      reverseDuration: const Duration(milliseconds: 160),
+    );
+    _scaleAnimation = Tween<double>(begin: 1.0, end: 0.88).animate(
+      CurvedAnimation(parent: _springController, curve: Curves.easeInOutBack),
+    );
+  }
+
+  @override
+  void dispose() {
+    _springController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Staggered cascade entrance on load
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0.0, end: 1.0),
+      duration: Duration(milliseconds: 300 + (widget.index * 45)),
+      curve: Curves.easeOutBack,
+      builder: (context, animValue, child) {
+        return Opacity(
+          opacity: animValue.clamp(0.0, 1.0),
+          child: Transform.translate(
+            offset: Offset(0, (1.0 - animValue) * 16),
+            child: child,
+          ),
+        );
+      },
+      child: GestureDetector(
+        onTapDown: (_) => _springController.forward(),
+        onTapUp: (_) {
+          _springController.reverse();
+          widget.onTap();
+        },
+        onTapCancel: () => _springController.reverse(),
+        child: ScaleTransition(
+          scale: _scaleAnimation,
+          child: SizedBox(
+            width: 58,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: widget.color.withValues(alpha: widget.isDark ? 0.18 : 0.12),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: widget.color.withValues(alpha: widget.isDark ? 0.35 : 0.25),
+                      width: 1.2,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: widget.color.withValues(alpha: widget.isDark ? 0.22 : 0.12),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: Icon(widget.icon, color: widget.color, size: 22),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  widget.label,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
