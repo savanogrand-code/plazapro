@@ -6,8 +6,6 @@ import 'package:intl/intl.dart';
 
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
-import 'package:plaza/features/auth/providers/auth_provider.dart';
-import '../../core/theme/theme_provider.dart';
 
 import '../housing/providers/housing_provider.dart';
 import '../housing/models/housing_listing.dart';
@@ -15,8 +13,8 @@ import '../marketplace/providers/marketplace_provider.dart';
 import '../marketplace/models/marketplace_listing.dart';
 import '../food/providers/food_provider.dart';
 import '../food/models/food_model.dart';
-import '../../core/services/weather_service.dart';
 import '../favorites/providers/favorites_provider.dart';
+import '../notifications/providers/notifications_provider.dart';
 import 'widgets/campus_announcement_banner.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -34,12 +32,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final theme = Theme.of(context);
     final plaza = context.plaza;
     final isDark = theme.brightness == Brightness.dark;
-    final profile = ref.watch(userProfileProvider).value;
 
     final housingAsync = ref.watch(listingsProvider);
     final marketAsync = ref.watch(marketplaceListingsProvider);
     final chefsAsync = ref.watch(chefsFeedProvider);
-    final weatherAsync = ref.watch(campusWeatherProvider);
 
     final currencyFormatter = NumberFormat.currency(symbol: '₦', decimalDigits: 0);
 
@@ -59,19 +55,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         child: CustomScrollView(
           physics: const BouncingScrollPhysics(),
           slivers: [
-            // ── 1. Compact App Bar with Map, Notifications, and Theme ──
+            // ── 1. Clean, Uncongested Modern Header ──
             SliverAppBar(
               floating: true,
-              pinned: true,
+              pinned: false,
               backgroundColor: plaza.bg,
               surfaceTintColor: Colors.transparent,
               elevation: 0,
-              leadingWidth: 48,
-              leading: Padding(
-                padding: const EdgeInsets.only(left: 14.0),
-                child: Center(
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(10),
+              automaticallyImplyLeading: false,
+              titleSpacing: AppSpacing.lg,
+              title: Row(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(9),
                     child: Image.asset(
                       'assets/images/app_icon.png',
                       width: 32,
@@ -79,44 +75,32 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       fit: BoxFit.cover,
                     ),
                   ),
-                ),
-              ),
-              titleSpacing: 8,
-              title: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
+                  const SizedBox(width: 10),
                   Text(
-                    'Good ${DateTime.now().hour < 12 ? 'morning' : DateTime.now().hour < 17 ? 'afternoon' : 'evening'}${profile?.fullName != null ? ', ${(profile!.fullName ?? '').split(' ')[0]}' : ''}',
-                    style: theme.textTheme.titleMedium?.copyWith(
+                    'Plaza',
+                    style: TextStyle(
                       fontWeight: FontWeight.w900,
-                      fontSize: 17,
+                      fontSize: 22,
+                      letterSpacing: -0.5,
+                      color: isDark ? Colors.white : Colors.black87,
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                   ),
-                  weatherAsync.when(
-                    data: (w) => Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(w.icon, style: const TextStyle(fontSize: 11)),
-                        const SizedBox(width: 4),
-                        Flexible(
-                          child: Text(
-                            '${w.temperature.toStringAsFixed(0)}°C ${w.condition} · FULAFIA',
-                            style: TextStyle(
-                              color: plaza.textSecondary,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+                    decoration: BoxDecoration(
+                      color: plaza.accent.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(6),
                     ),
-                    loading: () => const SizedBox.shrink(),
-                    error: (error, stack) => const SizedBox.shrink(),
+                    child: Text(
+                      'FULAFIA',
+                      style: TextStyle(
+                        color: plaza.accent,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 0.8,
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -129,45 +113,62 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     context.push('/map');
                   },
                 ),
-                IconButton(
-                  icon: const Icon(Icons.notifications_none_rounded, size: 22),
-                  tooltip: 'Notifications',
-                  onPressed: () {
-                    HapticFeedback.lightImpact();
-                    context.push('/notifications');
-                  },
-                ),
-                IconButton(
-                  icon: Icon(
-                    isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
-                    size: 20,
-                  ),
-                  tooltip: 'Toggle Theme',
-                  onPressed: () {
-                    ref.read(themeModeProvider.notifier).toggle();
+                Consumer(
+                  builder: (context, ref, child) {
+                    final unreadCount = ref.watch(unreadNotificationsCountProvider);
+                    return Stack(
+                      clipBehavior: Clip.none,
+                      alignment: Alignment.center,
+                      children: [
+                        IconButton(
+                          icon: const Icon(Icons.notifications_none_rounded, size: 22),
+                          tooltip: 'Notifications',
+                          onPressed: () {
+                            HapticFeedback.lightImpact();
+                            context.push('/notifications');
+                          },
+                        ),
+                        if (unreadCount > 0)
+                          Positioned(
+                            top: 8,
+                            right: 8,
+                            child: Container(
+                              padding: const EdgeInsets.all(4),
+                              decoration: const BoxDecoration(
+                                color: Colors.red,
+                                shape: BoxShape.circle,
+                              ),
+                              constraints: const BoxConstraints(
+                                minWidth: 8,
+                                minHeight: 8,
+                              ),
+                            ),
+                          ),
+                      ],
+                    );
                   },
                 ),
                 const SizedBox(width: AppSpacing.sm),
               ],
             ),
 
-            // ── 2. Search Bar ──
+            // ── 2. Breathable Search Bar ──
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: 6),
                 child: InkWell(
                   onTap: () => context.push('/search'),
-                  borderRadius: AppSpacing.borderRadiusLg,
+                  borderRadius: BorderRadius.circular(16),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: 12),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                     decoration: BoxDecoration(
                       color: plaza.surfaceColor,
-                      borderRadius: AppSpacing.borderRadiusLg,
+                      borderRadius: BorderRadius.circular(16),
                       border: Border.all(color: plaza.borderColor),
                       boxShadow: [
                         BoxShadow(
                           color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.03),
-                          blurRadius: 8,
+                          blurRadius: 10,
                           offset: const Offset(0, 2),
                         ),
                       ],
@@ -175,34 +176,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     child: Row(
                       children: [
                         Icon(Icons.search_rounded, color: plaza.accent, size: 20),
-                        const SizedBox(width: AppSpacing.md),
+                        const SizedBox(width: 12),
                         Expanded(
                           child: Text(
                             'Search campus rooms, tech, food, past questions...',
                             style: theme.textTheme.bodyMedium?.copyWith(
                               color: plaza.textSecondary,
                               fontSize: 13,
+                              fontWeight: FontWeight.w500,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: plaza.bg,
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(color: plaza.borderColor),
-                          ),
-                          child: Text(
-                            '⌘K',
-                            style: TextStyle(
-                              color: plaza.textSecondary,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 10,
-                            ),
-                          ),
-                        ),
+                        Icon(Icons.tune_rounded, size: 18, color: plaza.textSecondary),
                       ],
                     ),
                   ),
