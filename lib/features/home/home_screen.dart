@@ -27,8 +27,6 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
-  int _selectedFeedIndex = 0; // 0: For You, 1: Hostels, 2: Marketplace, 3: Food
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -40,8 +38,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final marketAsync = ref.watch(marketplaceListingsProvider);
     final chefsAsync = ref.watch(chefsFeedProvider);
     final weatherAsync = ref.watch(campusWeatherProvider);
-
-    final currencyFormatter = NumberFormat.currency(symbol: '₦', decimalDigits: 0);
 
     return Scaffold(
       backgroundColor: plaza.bg,
@@ -204,134 +200,67 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               child: CampusAnnouncementBanner(),
             ),
 
-            // ── 4. Compact 2-Row Campus Hub (8 Modules) ──
+            // ── 4. 1-Row Compact Campus Hub (8 Modules) ──
             SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 12, AppSpacing.lg, 8),
-                child: Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: isDark ? Colors.white.withValues(alpha: 0.03) : Colors.white,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.05)),
-                  ),
-                  child: Column(
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(child: _buildHubTile(context, 'Hostels', Icons.apartment_rounded, Colors.blue, () => context.push('/housing'))),
-                          Expanded(child: _buildHubTile(context, 'Market', Icons.storefront_rounded, Colors.orange, () => context.push('/marketplace'))),
-                          Expanded(child: _buildHubTile(context, 'Food', Icons.restaurant_rounded, Colors.deepOrange, () => context.push('/food'))),
-                          Expanded(child: _buildHubTile(context, 'Services', Icons.handyman_rounded, Colors.teal, () => context.push('/services'))),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(child: _buildHubTile(context, 'Roomies', Icons.people_alt_rounded, Colors.green, () => context.push('/roommates'))),
-                          Expanded(child: _buildHubTile(context, 'Events', Icons.celebration_rounded, Colors.pink, () => context.push('/events'))),
-                          Expanded(child: _buildHubTile(context, 'Academics', Icons.school_rounded, Colors.indigo, () => context.push('/academics'))),
-                          Expanded(child: _buildHubTile(context, 'Map', Icons.map_rounded, Colors.blueGrey, () => context.push('/map'))),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+              child: _buildCampusHubBar(context, isDark),
             ),
 
-            // ── 5. Segmented Feed Selector ──
+            const SliverToBoxAdapter(child: SizedBox(height: 8)),
+
+            // ── 5. Featured Lodges & Hostels ──
+            _buildSectionHeader('Featured Lodges & Hostels', () => context.push('/housing')),
             SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 12, AppSpacing.lg, 12),
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      _buildFeedChip(0, 'For You', Icons.auto_awesome_rounded),
-                      const SizedBox(width: 8),
-                      _buildFeedChip(1, 'Hostels', Icons.apartment_rounded),
-                      const SizedBox(width: 8),
-                      _buildFeedChip(2, 'Marketplace', Icons.shopping_bag_outlined),
-                      const SizedBox(width: 8),
-                      _buildFeedChip(3, 'Kitchens', Icons.soup_kitchen_rounded),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-
-            // ── 6. Tabbed Dynamic Feed Body ──
-            if (_selectedFeedIndex == 0) ...[
-              // ── Tab 0: FOR YOU FEED ──
-              _buildSectionHeader('Featured Lodges & Hostels', () => context.push('/housing')),
-              SliverToBoxAdapter(
-                child: housingAsync.when(
-                  loading: () => const SizedBox(height: 200, child: Center(child: CircularProgressIndicator())),
-                  error: (e, _) => Center(child: Text('Error loading hostels: $e')),
-                  data: (listings) {
-                    if (listings.isEmpty) return const SizedBox.shrink();
-                    return SizedBox(
-                      height: 230,
-                      child: ListView.separated(
-                        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-                        scrollDirection: Axis.horizontal,
-                        itemCount: listings.length > 5 ? 5 : listings.length,
-                        separatorBuilder: (context, index) => const SizedBox(width: 12),
-                        itemBuilder: (context, index) => _FeaturedHousingCard(listing: listings[index]),
-                      ),
-                    );
-                  },
-                ),
-              ),
-
-              const SliverToBoxAdapter(child: SizedBox(height: 20)),
-              _buildSectionHeader('Trending Marketplace Items', () => context.push('/marketplace')),
-              _buildMarketplaceSliverGrid(marketAsync),
-            ] else if (_selectedFeedIndex == 1) ...[
-              // ── Tab 1: HOSTELS ONLY ──
-              housingAsync.when(
-                loading: () => const SliverToBoxAdapter(child: Center(child: CircularProgressIndicator())),
-                error: (e, _) => SliverToBoxAdapter(child: Center(child: Text('Error: $e'))),
+              child: housingAsync.when(
+                loading: () => const SizedBox(height: 180, child: Center(child: CircularProgressIndicator())),
+                error: (e, _) => Center(child: Text('Error loading hostels: $e')),
                 data: (listings) {
-                  if (listings.isEmpty) {
-                    return const SliverToBoxAdapter(child: Center(child: Padding(padding: EdgeInsets.all(40), child: Text('No hostels available.'))));
-                  }
-                  return SliverPadding(
-                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-                    sliver: SliverList(
-                      delegate: SliverChildBuilderDelegate(
-                        (context, index) => _CompactHousingTile(listing: listings[index], currency: currencyFormatter),
-                        childCount: listings.length,
-                      ),
+                  if (listings.isEmpty) return const SizedBox.shrink();
+                  return SizedBox(
+                    height: 220,
+                    child: ListView.separated(
+                      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                      scrollDirection: Axis.horizontal,
+                      itemCount: listings.length > 5 ? 5 : listings.length,
+                      separatorBuilder: (context, index) => const SizedBox(width: 12),
+                      itemBuilder: (context, index) => _FeaturedHousingCard(listing: listings[index]),
                     ),
                   );
                 },
               ),
-            ] else if (_selectedFeedIndex == 2) ...[
-              // ── Tab 2: MARKETPLACE ONLY ──
-              _buildMarketplaceSliverGrid(marketAsync),
-            ] else if (_selectedFeedIndex == 3) ...[
-              // ── Tab 3: KITCHENS & FOOD ONLY ──
-              chefsAsync.when(
-                loading: () => const SliverToBoxAdapter(child: Center(child: CircularProgressIndicator())),
-                error: (e, _) => SliverToBoxAdapter(child: Center(child: Text('Error: $e'))),
+            ),
+
+            const SliverToBoxAdapter(child: SizedBox(height: 14)),
+
+            // ── 6. Campus Kitchens & Dining ──
+            _buildSectionHeader('Campus Kitchens & Dining', () => context.push('/food')),
+            SliverToBoxAdapter(
+              child: chefsAsync.when(
+                loading: () => const SizedBox(height: 80, child: Center(child: CircularProgressIndicator())),
+                error: (e, _) => const SizedBox.shrink(),
                 data: (chefs) {
-                  if (chefs.isEmpty) {
-                    return const SliverToBoxAdapter(child: Center(child: Padding(padding: EdgeInsets.all(40), child: Text('No campus kitchens open right now.'))));
-                  }
-                  return SliverPadding(
-                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-                    sliver: SliverList(
-                      delegate: SliverChildBuilderDelegate(
-                        (context, index) => _KitchenCard(chef: chefs[index]),
-                        childCount: chefs.length,
+                  if (chefs.isEmpty) return const SizedBox.shrink();
+                  return SizedBox(
+                    height: 90,
+                    child: ListView.separated(
+                      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                      scrollDirection: Axis.horizontal,
+                      itemCount: chefs.length > 4 ? 4 : chefs.length,
+                      separatorBuilder: (context, index) => const SizedBox(width: 12),
+                      itemBuilder: (context, index) => SizedBox(
+                        width: 250,
+                        child: _KitchenCard(chef: chefs[index]),
                       ),
                     ),
                   );
                 },
               ),
-            ],
+            ),
+
+            const SliverToBoxAdapter(child: SizedBox(height: 14)),
+
+            // ── 7. Trending Marketplace Deals ──
+            _buildSectionHeader('Trending Marketplace Items', () => context.push('/marketplace')),
+            _buildMarketplaceSliverGrid(marketAsync),
 
             // Bottom space for floating navigation bar
             const SliverToBoxAdapter(child: SizedBox(height: 100)),
@@ -341,61 +270,70 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  Widget _buildHubTile(BuildContext context, String label, IconData icon, Color color, VoidCallback onTap) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+  Widget _buildCampusHubBar(BuildContext context, bool isDark) {
+    final modules = [
+      {'label': 'Hostels', 'icon': Icons.apartment_rounded, 'color': Colors.blue, 'route': '/housing'},
+      {'label': 'Market', 'icon': Icons.storefront_rounded, 'color': Colors.orange, 'route': '/marketplace'},
+      {'label': 'Food', 'icon': Icons.restaurant_rounded, 'color': Colors.deepOrange, 'route': '/food'},
+      {'label': 'Services', 'icon': Icons.handyman_rounded, 'color': Colors.teal, 'route': '/services'},
+      {'label': 'Roomies', 'icon': Icons.people_alt_rounded, 'color': Colors.green, 'route': '/roommates'},
+      {'label': 'Events', 'icon': Icons.celebration_rounded, 'color': Colors.pink, 'route': '/events'},
+      {'label': 'Academics', 'icon': Icons.school_rounded, 'color': Colors.indigo, 'route': '/academics'},
+      {'label': 'Map', 'icon': Icons.map_rounded, 'color': Colors.blueGrey, 'route': '/map'},
+    ];
 
-    return InkWell(
-      onTap: () {
-        HapticFeedback.lightImpact();
-        onTap();
-      },
-      borderRadius: BorderRadius.circular(14),
-      child: Container(
-        width: 70,
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Column(
-          children: [
-            Container(
-              height: 44,
-              width: 44,
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: isDark ? 0.18 : 0.12),
-                borderRadius: BorderRadius.circular(14),
+    return SizedBox(
+      height: 78,
+      child: ListView.separated(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: 4),
+        scrollDirection: Axis.horizontal,
+        itemCount: modules.length,
+        separatorBuilder: (context, index) => const SizedBox(width: 12),
+        itemBuilder: (context, index) {
+          final m = modules[index];
+          final color = m['color'] as Color;
+          final icon = m['icon'] as IconData;
+          final label = m['label'] as String;
+          final route = m['route'] as String;
+
+          return InkWell(
+            onTap: () {
+              HapticFeedback.lightImpact();
+              context.push(route);
+            },
+            borderRadius: BorderRadius.circular(16),
+            child: SizedBox(
+              width: 58,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: color.withValues(alpha: isDark ? 0.18 : 0.12),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: color.withValues(alpha: isDark ? 0.3 : 0.2)),
+                    ),
+                    child: Icon(icon, color: color, size: 22),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    label,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                  ),
+                ],
               ),
-              child: Icon(icon, color: color, size: 22),
             ),
-            const SizedBox(height: 6),
-            Text(
-              label,
-              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 11),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
-        ),
+          );
+        },
       ),
-    );
-  }
-
-  Widget _buildFeedChip(int index, String label, IconData icon) {
-    final isSelected = _selectedFeedIndex == index;
-    final plaza = context.plaza;
-
-    return FilterChip(
-      selected: isSelected,
-      avatar: Icon(icon, size: 16, color: isSelected ? Colors.white : plaza.textSecondary),
-      label: Text(label),
-      labelStyle: TextStyle(
-        fontSize: 12,
-        fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
-        color: isSelected ? Colors.white : plaza.textSecondary,
-      ),
-      selectedColor: plaza.accent,
-      showCheckmark: false,
-      onSelected: (selected) {
-        HapticFeedback.selectionClick();
-        setState(() => _selectedFeedIndex = index);
-      },
     );
   }
 
@@ -540,52 +478,6 @@ class _FeaturedHousingCard extends StatelessWidget {
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _CompactHousingTile extends StatelessWidget {
-  final HousingListing listing;
-  final NumberFormat currency;
-  const _CompactHousingTile({required this.listing, required this.currency});
-
-  @override
-  Widget build(BuildContext context) {
-    final plaza = context.plaza;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Material(
-        color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06)),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: ListTile(
-          onTap: () => context.push('/listing/${listing.id}', extra: listing),
-          contentPadding: const EdgeInsets.all(10),
-          leading: ClipRRect(
-            borderRadius: BorderRadius.circular(10),
-            child: listing.photos.isNotEmpty
-                ? Image.network(
-                    listing.photos.first,
-                    width: 60,
-                    height: 60,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) => Container(width: 60, height: 60, color: Colors.grey.shade300),
-                  )
-                : Container(width: 60, height: 60, color: plaza.accent.withValues(alpha: 0.1), child: Icon(Icons.apartment_rounded, color: plaza.accent)),
-          ),
-          title: Text(listing.title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-          subtitle: Text(listing.address ?? 'Campus Area', style: TextStyle(color: plaza.textSecondary, fontSize: 11)),
-          trailing: Text(
-            currency.format(listing.rentAmount),
-            style: TextStyle(color: plaza.accent, fontWeight: FontWeight.w900, fontSize: 13),
-          ),
         ),
       ),
     );
