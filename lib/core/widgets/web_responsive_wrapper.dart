@@ -112,27 +112,38 @@ class WebResponsiveWrapper extends StatelessWidget {
       child: Column(
         crossAxisAlignment: isLeft ? CrossAxisAlignment.end : CrossAxisAlignment.start,
         children: [
+          // Official Logo Emblem
+          ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: Image.asset(
+              'assets/images/app_icon.png',
+              width: 52,
+              height: 52,
+              fit: BoxFit.cover,
+            ),
+          ),
+          const SizedBox(height: 12),
           // Plaza Logo Text
           Text(
             'Plaza',
             style: TextStyle(
-              fontSize: 42,
+              fontSize: 38,
               fontWeight: FontWeight.w900,
               color: isDark
-                  ? Colors.white.withValues(alpha: 0.06)
-                  : Colors.black.withValues(alpha: 0.04),
+                  ? Colors.white.withValues(alpha: 0.12)
+                  : Colors.black.withValues(alpha: 0.08),
               letterSpacing: -1,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 4),
           Text(
             'Campus Super-App',
             style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
               color: isDark
-                  ? Colors.white.withValues(alpha: 0.04)
-                  : Colors.black.withValues(alpha: 0.03),
+                  ? Colors.white.withValues(alpha: 0.08)
+                  : Colors.black.withValues(alpha: 0.06),
               letterSpacing: 2,
             ),
           ),

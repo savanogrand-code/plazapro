@@ -66,7 +66,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               backgroundColor: plaza.bg,
               surfaceTintColor: Colors.transparent,
               elevation: 0,
-              titleSpacing: AppSpacing.lg,
+              leadingWidth: 48,
+              leading: Padding(
+                padding: const EdgeInsets.only(left: 14.0),
+                child: Center(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: Image.asset(
+                      'assets/images/app_icon.png',
+                      width: 32,
+                      height: 32,
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                ),
+              ),
+              titleSpacing: 8,
               title: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,

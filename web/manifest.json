@@ -9,7 +9,11 @@
     "background_color": "#0C0B0A",
     "theme_color": "#A16207",
     "prefer_related_applications": false,
-    "categories": ["education", "lifestyle", "shopping"],
+    "categories": [
+        "education",
+        "lifestyle",
+        "shopping"
+    ],
     "screenshots": [],
     "icons": [
         {
