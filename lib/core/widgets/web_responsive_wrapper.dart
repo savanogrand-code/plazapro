@@ -123,7 +123,7 @@ class WebResponsiveWrapper extends StatelessWidget {
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w800,
-              color: const Color(0xFFF59E0B),
+              color: const Color(0xFFA16207),
               letterSpacing: 2.5,
             ),
           ),
