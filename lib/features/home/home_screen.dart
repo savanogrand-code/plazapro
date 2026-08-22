@@ -6,6 +6,8 @@ import 'package:intl/intl.dart';
 
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
+import 'package:plaza/features/auth/providers/auth_provider.dart';
+import '../../core/services/weather_service.dart';
 
 import '../housing/providers/housing_provider.dart';
 import '../housing/models/housing_listing.dart';
@@ -32,10 +34,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final theme = Theme.of(context);
     final plaza = context.plaza;
     final isDark = theme.brightness == Brightness.dark;
+    final profile = ref.watch(userProfileProvider).value;
 
     final housingAsync = ref.watch(listingsProvider);
     final marketAsync = ref.watch(marketplaceListingsProvider);
     final chefsAsync = ref.watch(chefsFeedProvider);
+    final weatherAsync = ref.watch(campusWeatherProvider);
 
     final currencyFormatter = NumberFormat.currency(symbol: '₦', decimalDigits: 0);
 
@@ -55,46 +59,62 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         child: CustomScrollView(
           physics: const BouncingScrollPhysics(),
           slivers: [
-            // ── 1. Clean, Uncongested Modern Header ──
+            // ── 1. Compact Personalized App Bar ──
             SliverAppBar(
               floating: true,
-              pinned: false,
+              pinned: true,
               backgroundColor: plaza.bg,
               surfaceTintColor: Colors.transparent,
               elevation: 0,
               automaticallyImplyLeading: false,
               titleSpacing: AppSpacing.lg,
-              title: Row(
+              title: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    'Plaza',
-                    style: TextStyle(
+                    'Good ${DateTime.now().hour < 12 ? 'morning' : DateTime.now().hour < 17 ? 'afternoon' : 'evening'}${profile?.fullName != null ? ', ${(profile!.fullName ?? '').split(' ')[0]}' : ''}',
+                    style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w900,
-                      fontSize: 24,
-                      letterSpacing: -0.8,
-                      color: isDark ? Colors.white : Colors.black87,
+                      fontSize: 18,
                     ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(width: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
-                    decoration: BoxDecoration(
-                      color: plaza.accent.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(6),
+                  weatherAsync.when(
+                    data: (w) => Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(w.icon, style: const TextStyle(fontSize: 11)),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            '${w.temperature.toStringAsFixed(0)}°C ${w.condition} · FULAFIA',
+                            style: TextStyle(
+                              color: plaza.textSecondary,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
                     ),
-                    child: Text(
-                      'FULAFIA',
-                      style: TextStyle(
-                        color: plaza.accent,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 0.8,
-                      ),
-                    ),
+                    loading: () => const SizedBox.shrink(),
+                    error: (error, stack) => const SizedBox.shrink(),
                   ),
                 ],
               ),
               actions: [
+                IconButton(
+                  icon: const Icon(Icons.map_outlined, size: 22),
+                  tooltip: 'Campus Map',
+                  onPressed: () {
+                    HapticFeedback.lightImpact();
+                    context.push('/map');
+                  },
+                ),
                 Consumer(
                   builder: (context, ref, child) {
                     final unreadCount = ref.watch(unreadNotificationsCountProvider);
