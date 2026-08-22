@@ -545,9 +545,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
         if (index < marketList.length) {
           final item = marketList[index];
           final photo = item.photos.isNotEmpty ? item.photos.first : null;
+          final isSold = item.status == 'sold';
 
           return GestureDetector(
-            onTap: () => context.push('/marketplace/${item.id}'),
+            onTap: () {
+              HapticFeedback.lightImpact();
+              context.push('/marketplace/${item.id}');
+            },
             child: Container(
               decoration: BoxDecoration(
                 color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
@@ -559,12 +563,41 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
-                    child: photo != null
-                        ? Image.network(photo, fit: BoxFit.cover, width: double.infinity)
-                        : Container(
-                            color: plaza.accent.withValues(alpha: 0.08),
-                            child: Icon(Icons.shopping_bag_outlined, color: plaza.accent, size: 36),
+                    child: Stack(
+                      children: [
+                        photo != null
+                            ? Image.network(
+                                photo,
+                                fit: BoxFit.cover,
+                                width: double.infinity,
+                                height: double.infinity,
+                                errorBuilder: (context, error, stackTrace) => Container(
+                                  color: plaza.accent.withValues(alpha: 0.08),
+                                  child: Icon(Icons.shopping_bag_outlined, color: plaza.accent, size: 32),
+                                ),
+                              )
+                            : Container(
+                                color: plaza.accent.withValues(alpha: 0.08),
+                                child: Center(child: Icon(Icons.shopping_bag_outlined, color: plaza.accent, size: 36)),
+                              ),
+                        if (isSold)
+                          Positioned(
+                            top: 8,
+                            left: 8,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: Colors.black87,
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: const Text(
+                                'SOLD',
+                                style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w900),
+                              ),
+                            ),
                           ),
+                      ],
+                    ),
                   ),
                   Padding(
                     padding: const EdgeInsets.all(10),
@@ -573,7 +606,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                       children: [
                         Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                         const SizedBox(height: 2),
-                        Text(currencyFormatter.format(item.price), style: TextStyle(color: plaza.accent, fontWeight: FontWeight.w900, fontSize: 13)),
+                        Text(currencyFormatter.format(item.price), style: TextStyle(color: isSold ? Colors.grey : plaza.accent, fontWeight: FontWeight.w900, fontSize: 13)),
                       ],
                     ),
                   ),
@@ -584,9 +617,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
         } else {
           final lodge = housingList[index - marketList.length];
           final photo = lodge.photos.isNotEmpty ? lodge.photos.first : null;
+          final isRented = lodge.status == 'rented';
 
           return GestureDetector(
-            onTap: () => context.push('/listing/${lodge.id}'),
+            onTap: () {
+              HapticFeedback.lightImpact();
+              context.push('/listing/${lodge.id}');
+            },
             child: Container(
               decoration: BoxDecoration(
                 color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
@@ -598,12 +635,41 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
-                    child: photo != null
-                        ? Image.network(photo, fit: BoxFit.cover, width: double.infinity)
-                        : Container(
-                            color: Colors.green.withValues(alpha: 0.08),
-                            child: const Icon(Icons.apartment_rounded, color: Colors.green, size: 36),
+                    child: Stack(
+                      children: [
+                        photo != null
+                            ? Image.network(
+                                photo,
+                                fit: BoxFit.cover,
+                                width: double.infinity,
+                                height: double.infinity,
+                                errorBuilder: (context, error, stackTrace) => Container(
+                                  color: Colors.green.withValues(alpha: 0.08),
+                                  child: const Icon(Icons.apartment_rounded, color: Colors.green, size: 32),
+                                ),
+                              )
+                            : Container(
+                                color: Colors.green.withValues(alpha: 0.08),
+                                child: const Center(child: Icon(Icons.apartment_rounded, color: Colors.green, size: 36)),
+                              ),
+                        if (isRented)
+                          Positioned(
+                            top: 8,
+                            left: 8,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: Colors.redAccent,
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: const Text(
+                                'RENTED',
+                                style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w900),
+                              ),
+                            ),
                           ),
+                      ],
+                    ),
                   ),
                   Padding(
                     padding: const EdgeInsets.all(10),
@@ -612,7 +678,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                       children: [
                         Text(lodge.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                         const SizedBox(height: 2),
-                        Text('₦${lodge.rentAmount}/${lodge.rentPeriod}', style: const TextStyle(color: Colors.green, fontWeight: FontWeight.w900, fontSize: 13)),
+                        Text('₦${lodge.rentAmount}/${lodge.rentPeriod}', style: TextStyle(color: isRented ? Colors.grey : Colors.green, fontWeight: FontWeight.w900, fontSize: 13)),
                       ],
                     ),
                   ),
@@ -796,6 +862,6 @@ class _SliverTabBarDelegate extends SliverPersistentHeaderDelegate {
 
   @override
   bool shouldRebuild(_SliverTabBarDelegate oldDelegate) {
-    return false;
+    return oldDelegate.tabBar != tabBar || oldDelegate.backgroundColor != backgroundColor;
   }
 }
