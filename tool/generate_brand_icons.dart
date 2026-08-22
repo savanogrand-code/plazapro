@@ -68,5 +68,28 @@ void main() {
   File('web/icons/Icon-512.png').writeAsBytesSync(img.encodePng(pwa512));
   File('web/icons/Icon-maskable-512.png').writeAsBytesSync(img.encodePng(pwa512));
 
-  print('✅ Successfully generated all high-resolution brand icons!');
+  // 4. Web HTML Splash images
+  final splash1x = img.copyResize(canvas1024, width: 192, height: 192, interpolation: img.Interpolation.cubic);
+  final splash2x = img.copyResize(canvas1024, width: 384, height: 384, interpolation: img.Interpolation.cubic);
+  final splash3x = img.copyResize(canvas1024, width: 576, height: 576, interpolation: img.Interpolation.cubic);
+  final splash4x = img.copyResize(canvas1024, width: 768, height: 768, interpolation: img.Interpolation.cubic);
+
+  final splashBytes1x = img.encodePng(splash1x);
+  final splashBytes2x = img.encodePng(splash2x);
+  final splashBytes3x = img.encodePng(splash3x);
+  final splashBytes4x = img.encodePng(splash4x);
+
+  final splashDir = Directory('web/splash/img');
+  if (splashDir.existsSync()) {
+    File('web/splash/img/dark-1x.png').writeAsBytesSync(splashBytes1x);
+    File('web/splash/img/dark-2x.png').writeAsBytesSync(splashBytes2x);
+    File('web/splash/img/dark-3x.png').writeAsBytesSync(splashBytes3x);
+    File('web/splash/img/dark-4x.png').writeAsBytesSync(splashBytes4x);
+    File('web/splash/img/light-1x.png').writeAsBytesSync(splashBytes1x);
+    File('web/splash/img/light-2x.png').writeAsBytesSync(splashBytes2x);
+    File('web/splash/img/light-3x.png').writeAsBytesSync(splashBytes3x);
+    File('web/splash/img/light-4x.png').writeAsBytesSync(splashBytes4x);
+  }
+
+  print('✅ Successfully generated all high-resolution brand icons and unified web splash assets!');
 }

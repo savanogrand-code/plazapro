@@ -62,13 +62,14 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                 children: [
                   Row(
                     children: [
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: plaza.accent.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(12),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: Image.asset(
+                          'assets/images/app_icon.png',
+                          width: 28,
+                          height: 28,
+                          fit: BoxFit.cover,
                         ),
-                        child: Icon(Icons.apartment_rounded, color: plaza.accent, size: 22),
                       ),
                       const SizedBox(width: 8),
                       const Text(

@@ -2,10 +2,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 /// Wraps the entire app in a max-width container on web/desktop.
-/// On mobile, it renders the child as-is with no constraints.
+/// On mobile browsers, it renders the child as-is with no constraints.
 ///
 /// On wide screens (>480px), the app is centered at 430px max width
-/// with a branded gradient background filling the remaining space.
+/// with a branded background and asymmetric left/right informational panels.
 class WebResponsiveWrapper extends StatelessWidget {
   final Widget child;
 
@@ -20,8 +20,8 @@ class WebResponsiveWrapper extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        // If the screen is narrow enough (phone browser), skip wrapper
-        if (constraints.maxWidth <= _maxAppWidth + 20) {
+        // If the screen is phone-width (narrow browser), skip desktop wrapper
+        if (constraints.maxWidth <= _maxAppWidth + 40) {
           return child;
         }
 
@@ -31,21 +31,7 @@ class WebResponsiveWrapper extends StatelessWidget {
           width: double.infinity,
           height: double.infinity,
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: isDark
-                  ? [
-                      const Color(0xFF0A0A12),
-                      const Color(0xFF1A1520),
-                      const Color(0xFF0D0D15),
-                    ]
-                  : [
-                      const Color(0xFFF5F0E8),
-                      const Color(0xFFE8DDD0),
-                      const Color(0xFFF0EBE3),
-                    ],
-            ),
+            color: isDark ? const Color(0xFF070709) : const Color(0xFFEFECE6),
           ),
           child: Stack(
             children: [
@@ -61,9 +47,9 @@ class WebResponsiveWrapper extends StatelessWidget {
                     color: isDark ? const Color(0xFF0C0B0A) : const Color(0xFFF7F5F0),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withValues(alpha: isDark ? 0.5 : 0.15),
-                        blurRadius: 40,
-                        spreadRadius: 2,
+                        color: Colors.black.withValues(alpha: isDark ? 0.6 : 0.15),
+                        blurRadius: 50,
+                        spreadRadius: 4,
                       ),
                     ],
                   ),
@@ -80,93 +66,85 @@ class WebResponsiveWrapper extends StatelessWidget {
 
   Widget _buildSideBranding(BuildContext context, BoxConstraints constraints, bool isDark) {
     final sideWidth = (constraints.maxWidth - _maxAppWidth) / 2;
-    if (sideWidth < 80) return const SizedBox.shrink();
+    if (sideWidth < 120) return const SizedBox.shrink();
 
     return Positioned.fill(
       child: Row(
         children: [
-          // Left branding
+          // Left side: Primary Brand Identity (Only place the logo appears)
           SizedBox(
             width: sideWidth,
-            child: _buildBrandPanel(isDark, isLeft: true),
+            child: _buildLeftBrandPanel(isDark),
           ),
-          // Center gap (app area)
+          // Center gap (reserved for centered app frame)
           SizedBox(width: _maxAppWidth),
-          // Right branding
+          // Right side: Campus Ecosystem Features (No logo duplication)
           SizedBox(
             width: sideWidth,
-            child: _buildBrandPanel(isDark, isLeft: false),
+            child: _buildRightFeaturesPanel(isDark),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildBrandPanel(bool isDark, {required bool isLeft}) {
+  Widget _buildLeftBrandPanel(bool isDark) {
+    final primaryColor = isDark ? Colors.white : const Color(0xFF1C1917);
+    final secondaryColor = isDark ? Colors.white54 : const Color(0xFF78716C);
+
     return Padding(
-      padding: EdgeInsets.only(
-        left: isLeft ? 40 : 20,
-        right: isLeft ? 20 : 40,
-        top: 60,
-      ),
+      padding: const EdgeInsets.only(left: 48, right: 32, top: 80, bottom: 40),
       child: Column(
-        crossAxisAlignment: isLeft ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          // Official Logo Emblem
+          // Single Official Logo Emblem
           ClipRRect(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(16),
             child: Image.asset(
               'assets/images/app_icon.png',
-              width: 52,
-              height: 52,
+              width: 56,
+              height: 56,
               fit: BoxFit.cover,
             ),
           ),
-          const SizedBox(height: 12),
-          // Plaza Logo Text
+          const SizedBox(height: 16),
           Text(
             'Plaza',
             style: TextStyle(
-              fontSize: 38,
+              fontSize: 36,
               fontWeight: FontWeight.w900,
-              color: isDark
-                  ? Colors.white.withValues(alpha: 0.12)
-                  : Colors.black.withValues(alpha: 0.08),
+              color: primaryColor.withValues(alpha: 0.85),
               letterSpacing: -1,
             ),
           ),
           const SizedBox(height: 4),
           Text(
-            'Campus Super-App',
+            'CAMPUS SUPER-APP',
             style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              color: isDark
-                  ? Colors.white.withValues(alpha: 0.08)
-                  : Colors.black.withValues(alpha: 0.06),
-              letterSpacing: 2,
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+              color: const Color(0xFFA16207),
+              letterSpacing: 2.5,
             ),
           ),
-          const SizedBox(height: 30),
-
-          // Feature highlights
-          ..._buildFeatureList(isDark),
-
+          const SizedBox(height: 12),
+          Text(
+            'Federal University of Lafia\nCampus Commerce & Housing',
+            textAlign: TextAlign.end,
+            style: TextStyle(
+              fontSize: 13,
+              height: 1.4,
+              color: secondaryColor.withValues(alpha: 0.7),
+            ),
+          ),
           const Spacer(),
-
-          // Bottom tagline
-          Padding(
-            padding: const EdgeInsets.only(bottom: 40),
-            child: Text(
-              'plazapro.shop',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.bold,
-                color: isDark
-                    ? Colors.white.withValues(alpha: 0.05)
-                    : Colors.black.withValues(alpha: 0.04),
-                letterSpacing: 1,
-              ),
+          Text(
+            'plazapro.shop',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
+              color: secondaryColor.withValues(alpha: 0.5),
+              letterSpacing: 1.2,
             ),
           ),
         ],
@@ -174,30 +152,75 @@ class WebResponsiveWrapper extends StatelessWidget {
     );
   }
 
-  List<Widget> _buildFeatureList(bool isDark) {
+  Widget _buildRightFeaturesPanel(bool isDark) {
+    final primaryColor = isDark ? Colors.white : const Color(0xFF1C1917);
+    final secondaryColor = isDark ? Colors.white54 : const Color(0xFF78716C);
+
     final features = [
-      '🏠  Student Housing',
-      '🛍️  Campus Market',
-      '📚  Past Questions',
-      '🎉  Campus Events',
-      '🍱  Food Delivery',
-      '💼  Freelance Services',
+      {'icon': '🏠', 'title': 'Student Housing', 'desc': 'Verified hostels & rooms'},
+      {'icon': '🛍️', 'title': 'Marketplace', 'desc': 'Buy & sell gadgets & books'},
+      {'icon': '📚', 'title': 'Academics', 'desc': 'Past questions & handouts'},
+      {'icon': '🎉', 'title': 'Events', 'desc': 'Tickets & faculty dinners'},
+      {'icon': '🍱', 'title': 'Food Delivery', 'desc': 'Hot meals from campus chefs'},
+      {'icon': '💼', 'title': 'Campus Services', 'desc': 'Haircuts, repair & tutors'},
     ];
 
-    final textColor = isDark
-        ? Colors.white.withValues(alpha: 0.04)
-        : Colors.black.withValues(alpha: 0.03);
-
-    return features.map((f) => Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Text(
-        f,
-        style: TextStyle(
-          fontSize: 13,
-          fontWeight: FontWeight.w600,
-          color: textColor,
-        ),
+    return Padding(
+      padding: const EdgeInsets.only(left: 32, right: 48, top: 80, bottom: 40),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'EVERYTHING IN ONE PLACE',
+            style: TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.w900,
+              color: secondaryColor.withValues(alpha: 0.6),
+              letterSpacing: 1.5,
+            ),
+          ),
+          const SizedBox(height: 20),
+          ...features.map((f) => Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(f['icon']!, style: const TextStyle(fontSize: 16)),
+                const SizedBox(width: 10),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      f['title']!,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        color: primaryColor.withValues(alpha: 0.75),
+                      ),
+                    ),
+                    Text(
+                      f['desc']!,
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: secondaryColor.withValues(alpha: 0.6),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          )),
+          const Spacer(),
+          Text(
+            'Secure · Fast · PWA Ready',
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: secondaryColor.withValues(alpha: 0.5),
+            ),
+          ),
+        ],
       ),
-    )).toList();
+    );
   }
 }
