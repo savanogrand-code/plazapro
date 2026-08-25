@@ -8,14 +8,19 @@ import 'package:intl/intl.dart';
 import 'package:latlong2/latlong.dart';
 
 import 'package:plaza/core/theme/app_spacing.dart';
+import 'package:plaza/core/constants/app_constants.dart';
 import '../housing/providers/housing_provider.dart';
 import '../housing/models/housing_listing.dart';
 import '../marketplace/providers/marketplace_provider.dart';
 import '../marketplace/models/marketplace_listing.dart';
 
-const String _mapboxToken = 'pk.eyJ1Ijoic2F2YW5vZ3JhbmQtY29kZSIsImEiOiJjbXNqa3lna2QwOGg4NGtxdGtjZHE0cWU0In0.AVUtBJggKwTIc8C1lPsq2g';
-// Outdoors style provides much better terrain, green areas, and detail for areas without 3D buildings
-const String _mapboxStyle = 'https://api.mapbox.com/styles/v1/mapbox/outdoors-v12/tiles/{z}/{x}/{y}@2x?access_token=$_mapboxToken';
+String get _mapboxStyle {
+  final token = AppConstants.mapboxToken;
+  if (token.isEmpty) {
+    return 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+  }
+  return 'https://api.mapbox.com/styles/v1/mapbox/outdoors-v12/tiles/{z}/{x}/{y}@2x?access_token=$token';
+}
 
 const LatLng _campusCenter = LatLng(8.4966, 8.5156);
 

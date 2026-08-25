@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../constants/app_constants.dart';
 
 class ResendEmailResult {
@@ -37,6 +38,32 @@ class ResendService {
     String? replyTo,
     List<Map<String, dynamic>>? attachments,
   }) async {
+    // 1. Try Supabase Edge Function (Zero-Trust Server Execution)
+    try {
+      final res = await Supabase.instance.client.functions.invoke(
+        'send-email',
+        body: {
+          'to': to.trim(),
+          'subject': subject,
+          'html': html,
+          if (text != null && text.isNotEmpty) 'text': text,
+          'from': ?from,
+          'reply_to': ?replyTo,
+        },
+      );
+      if (res.status == 200 && res.data is Map) {
+        final data = res.data as Map;
+        return ResendEmailResult(
+          isSuccess: true,
+          emailId: data['id']?.toString(),
+          message: 'Dispatched securely via Supabase Edge Function',
+          statusCode: 200,
+        );
+      }
+    } catch (_) {
+      // Fallback to client-side direct call if Edge Function not deployed
+    }
+
     final apiKey = AppConstants.resendApiKey;
     if (apiKey.isEmpty || apiKey == 're_123456789_placeholder') {
       debugPrint('ResendService: Placeholder or empty API key. Email simulated to: $to (Subject: $subject)');

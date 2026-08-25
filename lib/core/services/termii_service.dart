@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../constants/app_constants.dart';
 
 class TermiiOtpResult {
   final bool isSuccess;
@@ -28,11 +30,11 @@ class TermiiVerifyResult {
 
 class TermiiService {
   static const String _baseUrl = 'https://api.ng.termii.com/api';
-  static const String _apiKey = 'TLOPQWKyqjNVlolJhfctEczNgrQcLrCXeomzfKtYkzgrnnEmwpqsLqqnqjLtcI';
+  static String get _apiKey => AppConstants.termiiApiKey;
   
   // Default to Termii's pre-approved direct route (N-Alert) until custom Sender ID 'Plaza' is verified
-  static const String defaultSenderId = 'N-Alert';
-  static const String customSenderId = 'Plaza';
+  static String get defaultSenderId => AppConstants.termiiDefaultSenderId;
+  static String get customSenderId => AppConstants.termiiCustomSenderId;
 
   /// Normalizes any Nigerian phone format (e.g. 08123456789, +2348123456789) to 2348123456789
   static String formatNigerianPhoneNumber(String phone) {
@@ -54,6 +56,31 @@ class TermiiService {
   }) async {
     final formattedPhone = formatNigerianPhoneNumber(rawPhoneNumber);
 
+    // 1. Try Supabase Edge Function (Zero-Trust Server Execution)
+    try {
+      final res = await Supabase.instance.client.functions.invoke(
+        'send-sms',
+        body: {
+          'action': 'send',
+          'phone': formattedPhone,
+          'viaWhatsApp': viaWhatsApp,
+        },
+      );
+      if (res.status == 200 && res.data is Map) {
+        final data = res.data as Map;
+        if (data['isSuccess'] == true) {
+          return TermiiOtpResult(
+            isSuccess: true,
+            pinId: data['pinId']?.toString(),
+            message: data['message']?.toString() ?? 'Verification code sent to $formattedPhone',
+          );
+        }
+      }
+    } catch (_) {
+      // Fallback to client-side direct call if Edge Function not deployed
+    }
+
+    // 2. Direct HTTP Fallback
     final payload = {
       'api_key': _apiKey,
       'message_type': 'NUMERIC',
@@ -101,6 +128,31 @@ class TermiiService {
     required String pinId,
     required String pin,
   }) async {
+    // 1. Try Supabase Edge Function (Zero-Trust Server Execution)
+    try {
+      final res = await Supabase.instance.client.functions.invoke(
+        'send-sms',
+        body: {
+          'action': 'verify',
+          'pinId': pinId,
+          'pin': pin.trim(),
+        },
+      );
+      if (res.status == 200 && res.data is Map) {
+        final data = res.data as Map;
+        if (data['isVerified'] == true) {
+          return TermiiVerifyResult(
+            isVerified: true,
+            phoneNumber: data['phoneNumber']?.toString(),
+            message: data['message']?.toString() ?? 'Phone number verified successfully!',
+          );
+        }
+      }
+    } catch (_) {
+      // Fallback to client-side direct call
+    }
+
+    // 2. Direct HTTP Fallback
     final payload = {
       'api_key': _apiKey,
       'pin_id': pinId,

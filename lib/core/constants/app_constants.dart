@@ -1,22 +1,67 @@
-/// Plaza App — Global Constants
+/// Plaza App — Global Configuration & Environment Settings
 class AppConstants {
   AppConstants._();
 
   static const String appName = 'Plaza';
   static const String appTagline = 'Find housing. Trade safely. Only verified.';
 
-  // Supabase — Replace with your actual credentials
-  static const String supabaseUrl = 'https://uroekdmwwuqfllalhbma.supabase.co';
-  static const String supabaseAnonKey =
-      'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVyb2VrZG13d3VxZmxsYWxoYm1hIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU4MTMwOTMsImV4cCI6MjEwMTM4OTA5M30.JdxGFWjr3JV4vV-tb6zuTpXiaoTz1xg1QAu5NH4PBSs';
-
-  // Resend Email API
-  static const String resendApiKey = String.fromEnvironment(
-    'RESEND_API_KEY',
-    defaultValue: 're_8ne5s2eA_LP3y9DgvhREheHWEU6GPMnyi',
+  // Supabase Configuration (Public Client Safe)
+  static const String supabaseUrl = String.fromEnvironment(
+    'SUPABASE_URL',
+    defaultValue: 'https://uroekdmwwuqfllalhbma.supabase.co',
   );
-  static const String resendSenderEmail = 'notifications@plazapro.shop';
-  static const String resendSenderName = 'Plaza FULAFIA';
-  static const String resendFallbackSender = 'onboarding@resend.dev';
-  static const String webAppUrl = 'https://plazapro.shop';
+  static const String supabaseAnonKey = String.fromEnvironment(
+    'SUPABASE_ANON_KEY',
+    defaultValue:
+        'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVyb2VrZG13d3VxZmxsYWxoYm1hIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU4MTMwOTMsImV4cCI6MjEwMTM4OTA5M30.JdxGFWjr3JV4vV-tb6zuTpXiaoTz1xg1QAu5NH4PBSs',
+  );
+
+  // Resend Email API (Loaded securely via .env / Supabase Edge Functions)
+  static const String resendApiKey = String.fromEnvironment('RESEND_API_KEY');
+  static const String resendSenderEmail = String.fromEnvironment(
+    'RESEND_SENDER_EMAIL',
+    defaultValue: 'notifications@plazapro.shop',
+  );
+  static const String resendSenderName = String.fromEnvironment(
+    'RESEND_SENDER_NAME',
+    defaultValue: 'Plaza FULAFIA',
+  );
+  static const String resendFallbackSender = String.fromEnvironment(
+    'RESEND_FALLBACK_SENDER',
+    defaultValue: 'onboarding@resend.dev',
+  );
+
+  // Termii SMS & OTP Gateway (Loaded securely via .env / Supabase Edge Functions)
+  static const String termiiApiKey = String.fromEnvironment('TERMII_API_KEY');
+  static const String termiiDefaultSenderId = String.fromEnvironment(
+    'TERMII_DEFAULT_SENDER_ID',
+    defaultValue: 'N-Alert',
+  );
+  static const String termiiCustomSenderId = String.fromEnvironment(
+    'TERMII_CUSTOM_SENDER_ID',
+    defaultValue: 'Plaza',
+  );
+
+  // Mapbox Interactive Map (Loaded securely via .env)
+  static const String mapboxToken = String.fromEnvironment('MAPBOX_TOKEN');
+
+  // Cloudinary Media Configuration
+  static const String cloudinaryCloudName = String.fromEnvironment(
+    'CLOUDINARY_CLOUD_NAME',
+    defaultValue: 'drjomxmbv',
+  );
+  static const String cloudinaryApiKey = String.fromEnvironment(
+    'CLOUDINARY_API_KEY',
+    defaultValue: '695925973387586',
+  );
+  static const String cloudinaryUploadPreset = String.fromEnvironment(
+    'CLOUDINARY_UPLOAD_PRESET',
+    defaultValue: 'plaza_housing_videos',
+  );
+
+  // Web App & Domain
+  static const String webAppUrl = String.fromEnvironment(
+    'WEB_APP_URL',
+    defaultValue: 'https://plazapro.shop',
+  );
 }

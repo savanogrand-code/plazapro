@@ -1,0 +1,114 @@
+// ==============================================================================
+// PLAZA FULAFIA — SUPABASE EDGE FUNCTION: send-sms
+// Sends & verifies 6-digit Nigerian OTPs via Termii REST API on the server.
+// Environment Variable Required: TERMII_API_KEY
+// ==============================================================================
+
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+
+const TERMII_API_KEY = Deno.env.get("TERMII_API_KEY") || "";
+const BASE_URL = "https://api.ng.termii.com/api";
+const DEFAULT_SENDER = "N-Alert";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+};
+
+serve(async (req: Request) => {
+  // Handle CORS preflight
+  if (req.method === "OPTIONS") {
+    return new Response("ok", { headers: corsHeaders });
+  }
+
+  try {
+    if (!TERMII_API_KEY) {
+      throw new Error("TERMII_API_KEY is not configured in Supabase Edge Function secrets.");
+    }
+
+    const { action, phone, pinId, pin, viaWhatsApp } = await req.json();
+
+    if (action === "send") {
+      if (!phone) {
+        return new Response(JSON.stringify({ error: "Missing phone number" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      const payload = {
+        api_key: TERMII_API_KEY,
+        message_type: "NUMERIC",
+        to: phone,
+        from: DEFAULT_SENDER,
+        channel: viaWhatsApp ? "whatsapp" : "generic",
+        pin_attempts: 5,
+        pin_time_to_live: 10,
+        pin_length: 6,
+        pin_placeholder: "< 123456 >",
+        message_text: "Your Plaza FULAFIA verification code is < 123456 >. Valid for 10 minutes. Do not share this code.",
+      };
+
+      const response = await fetch(`${BASE_URL}/sms/otp/send`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await response.json();
+
+      if (response.ok && data.pinId) {
+        return new Response(
+          JSON.stringify({ isSuccess: true, pinId: data.pinId, message: "Code sent successfully" }),
+          { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      return new Response(
+        JSON.stringify({ isSuccess: false, message: data.message || "Failed to send OTP" }),
+        { status: response.status, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    } else if (action === "verify") {
+      if (!pinId || !pin) {
+        return new Response(JSON.stringify({ error: "Missing pinId or pin" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      const payload = {
+        api_key: TERMII_API_KEY,
+        pin_id: pinId,
+        pin: pin.trim(),
+      };
+
+      const response = await fetch(`${BASE_URL}/sms/otp/verify`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await response.json();
+      const isVerified = data.verified === true || data.verified === "true";
+
+      return new Response(
+        JSON.stringify({
+          isVerified,
+          phoneNumber: data.msisdn,
+          message: isVerified ? "Phone verified successfully!" : (data.message || "Invalid or expired OTP code"),
+        }),
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    } else {
+      return new Response(JSON.stringify({ error: "Invalid action. Must be 'send' or 'verify'" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+  } catch (error: any) {
+    return new Response(JSON.stringify({ error: error.message }), {
+      status: 500,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+});
