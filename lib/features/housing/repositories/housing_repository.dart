@@ -55,6 +55,33 @@ class HousingRepository {
     return _client.storage.from(_bucketName).getPublicUrl(fileName);
   }
 
+  Future<String> uploadVideo(String userId, XFile file) async {
+    final extension = p.extension(file.name).isEmpty ? '.mp4' : p.extension(file.name);
+    final fileName = '$userId/video_${DateTime.now().millisecondsSinceEpoch}$extension';
+
+    final bytes = await file.readAsBytes();
+
+    try {
+      await _client.storage
+          .from('listing-videos')
+          .uploadBinary(
+            fileName,
+            bytes,
+            fileOptions: const FileOptions(cacheControl: '3600', upsert: true, contentType: 'video/mp4'),
+          );
+      return _client.storage.from('listing-videos').getPublicUrl(fileName);
+    } catch (_) {
+      await _client.storage
+          .from(_bucketName)
+          .uploadBinary(
+            fileName,
+            bytes,
+            fileOptions: const FileOptions(cacheControl: '3600', upsert: true, contentType: 'video/mp4'),
+          );
+      return _client.storage.from(_bucketName).getPublicUrl(fileName);
+    }
+  }
+
   Future<HousingListing> createListing(Map<String, dynamic> listingData) async {
     final response = await _client
         .from('listings')

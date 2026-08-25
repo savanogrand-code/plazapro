@@ -8,6 +8,8 @@ import 'package:image_picker/image_picker.dart';
 
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/services/cloudinary_service.dart';
+import 'package:plaza/features/auth/providers/auth_provider.dart';
+import '../repositories/housing_repository.dart';
 import '../providers/housing_provider.dart';
 
 class CreateListingScreen extends ConsumerStatefulWidget {
@@ -131,11 +133,21 @@ class _CreateListingScreenState extends ConsumerState<CreateListingScreen> {
     if (_videoFile != null) {
       setState(() => _isUploadingVideo = true);
       try {
+        // 1. Primary: Cloudinary (high-speed video CDN & adaptive streaming)
         uploadedVideoUrl = await CloudinaryService.uploadVideo(_videoFile!);
-      } catch (e) {
-        setState(() => _isUploadingVideo = false);
-        _showError('Video upload failed: $e');
-        return;
+      } catch (cloudinaryError) {
+        debugPrint('Cloudinary upload error: $cloudinaryError. Falling back to Supabase Storage...');
+        try {
+          // 2. Resilient Fallback: Supabase Storage
+          final userId = ref.read(authUserProvider).value?.id;
+          if (userId != null) {
+            uploadedVideoUrl = await ref.read(housingRepositoryProvider).uploadVideo(userId, _videoFile!);
+          }
+        } catch (supabaseError) {
+          setState(() => _isUploadingVideo = false);
+          _showError('Video upload failed: $cloudinaryError\nSupabase fallback error: $supabaseError');
+          return;
+        }
       } finally {
         if (mounted) setState(() => _isUploadingVideo = false);
       }
