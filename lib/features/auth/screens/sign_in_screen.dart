@@ -259,7 +259,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                           'https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg',
                           width: 20,
                           height: 20,
-                          errorBuilder: (_, __, ___) => const Icon(Icons.g_mobiledata_rounded, color: Colors.blue, size: 24),
+                          errorBuilder: (context, error, stackTrace) => const Icon(Icons.g_mobiledata_rounded, color: Colors.blue, size: 24),
                         ),
                         const SizedBox(width: 12),
                         const Text(
