@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:plaza/core/theme/app_theme.dart';
 import '../providers/auth_provider.dart';
+import '../widgets/phone_otp_bottom_sheet.dart';
 
 class SignInScreen extends ConsumerStatefulWidget {
   const SignInScreen({super.key});
@@ -218,7 +219,74 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                             width: 22,
                             child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
                           )
-                        : const Text('Sign In', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                        : const Text('Sign In with Email', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                  ),
+                ),
+                const SizedBox(height: 24),
+
+                // Divider
+                Row(
+                  children: [
+                    Expanded(child: Divider(color: isDark ? Colors.white12 : Colors.black12)),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      child: Text('OR CONTINUE WITH', style: TextStyle(color: plaza.textSecondary, fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 1)),
+                    ),
+                    Expanded(child: Divider(color: isDark ? Colors.white12 : Colors.black12)),
+                  ],
+                ),
+                const SizedBox(height: 20),
+
+                // Google Sign In Button
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton(
+                    onPressed: authState.isLoading
+                        ? null
+                        : () {
+                            HapticFeedback.lightImpact();
+                            ref.read(authControllerProvider.notifier).signInWithGoogle();
+                          },
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 15),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      side: BorderSide(color: isDark ? Colors.white24 : Colors.black12),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Image.network(
+                          'https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg',
+                          width: 20,
+                          height: 20,
+                          errorBuilder: (_, __, ___) => const Icon(Icons.g_mobiledata_rounded, color: Colors.blue, size: 24),
+                        ),
+                        const SizedBox(width: 12),
+                        const Text(
+                          'Continue with Google',
+                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+
+                // Termii Phone OTP Button
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: () {
+                      HapticFeedback.lightImpact();
+                      PhoneOtpBottomSheet.show(context);
+                    },
+                    icon: const Icon(Icons.phone_android_rounded, size: 20, color: Colors.green),
+                    label: const Text('Continue with Phone OTP (Termii)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 15),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      side: BorderSide(color: isDark ? Colors.white24 : Colors.black12),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 32),

@@ -39,6 +39,11 @@ class AuthController extends StateNotifier<AsyncValue<void>> {
     );
   }
 
+  Future<void> signInWithGoogle() async {
+    state = const AsyncValue.loading();
+    state = await AsyncValue.guard(() => _repository.signInWithGoogle());
+  }
+
   Future<void> signUp(String email, String password, String fullName) async {
     state = const AsyncValue.loading();
     state = await AsyncValue.guard(

@@ -39,6 +39,13 @@ class AuthRepository {
     );
   }
 
+  Future<bool> signInWithGoogle() async {
+    return await _client.auth.signInWithOAuth(
+      OAuthProvider.google,
+      redirectTo: kIsWeb ? null : 'io.supabase.plazapro://login-callback/',
+    );
+  }
+
   Future<void> signOut() async {
     await _client.auth.signOut();
   }

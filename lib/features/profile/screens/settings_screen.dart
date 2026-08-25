@@ -8,6 +8,7 @@ import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
 import 'package:plaza/core/theme/theme_provider.dart';
 import 'package:plaza/features/auth/providers/auth_provider.dart';
+import 'package:plaza/features/auth/widgets/phone_otp_bottom_sheet.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -117,6 +118,30 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => context.push('/verification'),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: Icon(
+                    profile?.phoneNumber != null ? Icons.phone_android_rounded : Icons.phone_outlined,
+                    color: profile?.phoneNumber != null ? Colors.green : Colors.grey,
+                  ),
+                  title: const Text('Phone & WhatsApp (Termii)',
+                      style: TextStyle(fontWeight: FontWeight.bold)),
+                  subtitle: Text(
+                    profile?.phoneNumber != null
+                        ? '+${profile!.phoneNumber} · Verified for SMS/WhatsApp alerts'
+                        : 'Not linked · Tap to verify Nigerian number',
+                    style: TextStyle(
+                      color: profile?.phoneNumber != null ? Colors.green : Colors.orange,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 12,
+                    ),
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () {
+                    HapticFeedback.lightImpact();
+                    PhoneOtpBottomSheet.show(context, isLinkingOnly: true);
+                  },
                 ),
                 const Divider(height: 1),
                 SwitchListTile(
