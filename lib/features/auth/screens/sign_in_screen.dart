@@ -281,7 +281,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       PhoneOtpBottomSheet.show(context);
                     },
                     icon: const Icon(Icons.phone_android_rounded, size: 20, color: Colors.green),
-                    label: const Text('Continue with Phone OTP (Termii)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                    label: const Text('Continue with Phone OTP', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 15),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),

@@ -9,4 +9,11 @@ class AppConstants {
   static const String supabaseUrl = 'https://uroekdmwwuqfllalhbma.supabase.co';
   static const String supabaseAnonKey =
       'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVyb2VrZG13d3VxZmxsYWxoYm1hIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU4MTMwOTMsImV4cCI6MjEwMTM4OTA5M30.JdxGFWjr3JV4vV-tb6zuTpXiaoTz1xg1QAu5NH4PBSs';
+
+  // Resend Email API
+  static const String resendApiKey = 're_123456789_placeholder';
+  static const String resendSenderEmail = 'notifications@plazapro.shop';
+  static const String resendSenderName = 'Plaza FULAFIA';
+  static const String resendFallbackSender = 'onboarding@resend.dev';
+  static const String webAppUrl = 'https://plazapro.shop';
 }

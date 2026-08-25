@@ -2,6 +2,7 @@ import 'dart:math';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/event_model.dart';
+import '../../../core/services/resend_service.dart';
 
 final eventRepositoryProvider = Provider<EventRepository>((ref) {
   return EventRepository(Supabase.instance.client);
@@ -87,7 +88,27 @@ class EventRepository {
 
     try {
       final res = await _client.from('event_tickets').insert(ticketData).select().single();
-      return EventTicket.fromJson(res);
+      final ticket = EventTicket.fromJson(res);
+
+      // Trigger Resend Event Ticket Confirmation Email in background
+      try {
+        final email = _client.auth.currentUser?.email;
+        if (email != null && email.isNotEmpty) {
+          ResendService.sendEventTicketEmail(
+            toEmail: email,
+            userName: userName,
+            eventTitle: event.title,
+            venue: event.venue,
+            eventDate: event.eventDate,
+            timeString: event.timeString ?? '4:00 PM',
+            ticketCode: randCode,
+            ticketType: ticketType,
+            pricePaid: pricePaid,
+          );
+        }
+      } catch (_) {}
+
+      return ticket;
     } catch (e) {
       rethrow;
     }

@@ -1,7 +1,9 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/offer_model.dart';
 import '../models/review_model.dart';
+import '../../../core/services/resend_service.dart';
 
 final dealRepositoryProvider = Provider<DealRepository>((ref) {
   return DealRepository(Supabase.instance.client);
@@ -110,6 +112,31 @@ class DealRepository {
         'sold_at': now,
         'sold_price': finalPrice,
       }).eq('id', listingId);
+    }
+
+    // 3. If deal is now fully completed, trigger Resend receipt
+    if (newStatus == 'completed') {
+      _dispatchDealCompletionEmails(offerId, listingId, listingType, finalPrice);
+    }
+  }
+
+  /// Helper to trigger deal completion receipts in background
+  void _dispatchDealCompletionEmails(String offerId, String listingId, String listingType, double price) async {
+    try {
+      final userEmail = _client.auth.currentUser?.email;
+      if (userEmail != null && userEmail.isNotEmpty) {
+        ResendService.sendDealReceiptEmail(
+          toEmail: userEmail,
+          userName: 'Campus Trader',
+          itemTitle: listingType == 'housing' ? 'Campus Hostel Lodge' : 'Marketplace Item',
+          amount: price.toInt(),
+          otherPartyName: 'Verified Student',
+          isBuyer: false,
+          dealId: offerId,
+        );
+      }
+    } catch (e) {
+      debugPrint('Error dispatching deal completion receipt: $e');
     }
   }
 

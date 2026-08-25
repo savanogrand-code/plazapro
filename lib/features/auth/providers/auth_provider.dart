@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/user_profile.dart';
 import '../repositories/auth_repository.dart';
+import '../../../core/services/resend_service.dart';
 
 /// Provides the current Supabase Auth User
 final authUserProvider = StreamProvider<User?>((ref) {
@@ -50,13 +51,21 @@ class AuthController extends StateNotifier<AsyncValue<void>> {
 
   Future<void> signUp(String email, String password, String fullName) async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(
-      () => _repository.signUpWithEmail(
+    state = await AsyncValue.guard(() async {
+      await _repository.signUpWithEmail(
         email: email,
         password: password,
         fullName: fullName,
-      ),
-    );
+      );
+      // Trigger Welcome Email in background
+      try {
+        ResendService.sendWelcomeEmail(
+          toEmail: email,
+          name: fullName,
+          role: 'student',
+        );
+      } catch (_) {}
+    });
   }
 
   Future<void> updateRole(
@@ -68,6 +77,20 @@ class AuthController extends StateNotifier<AsyncValue<void>> {
     state = await AsyncValue.guard(() async {
       await _repository.updateRole(userId, role, fullName: fullName);
       _ref.invalidate(userProfileProvider);
+
+      // Trigger Welcome Email on role completion if email available
+      try {
+        final email = _repository.currentUser?.email;
+        if (email != null && email.isNotEmpty) {
+          final profile = await _repository.getCachedProfile(userId);
+          final name = fullName ?? profile?.fullName ?? 'Student';
+          ResendService.sendWelcomeEmail(
+            toEmail: email,
+            name: name,
+            role: role,
+          );
+        }
+      } catch (_) {}
     });
   }
 

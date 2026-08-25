@@ -1,5 +1,6 @@
 class UserProfile {
   final String id;
+  final String? email;
   final String? fullName;
   final String? role; // 'student', 'landlord', 'both'
   final String? bio;
@@ -26,6 +27,7 @@ class UserProfile {
 
   UserProfile({
     required this.id,
+    this.email,
     this.fullName,
     this.role,
     this.bio,
@@ -51,6 +53,7 @@ class UserProfile {
   factory UserProfile.fromJson(Map<String, dynamic> json) {
     return UserProfile(
       id: json['id'] as String,
+      email: json['email'] as String?,
       fullName: json['full_name'] as String?,
       role: json['role'] as String?,
       bio: json['bio'] as String?,
@@ -82,6 +85,7 @@ class UserProfile {
   Map<String, dynamic> toJson() {
     return {
       'id': id,
+      if (email != null) 'email': email,
       if (fullName != null) 'full_name': fullName,
       if (role != null) 'role': role,
       if (bio != null) 'bio': bio,
@@ -106,6 +110,7 @@ class UserProfile {
 
   UserProfile copyWith({
     String? id,
+    String? email,
     String? fullName,
     String? role,
     String? bio,
@@ -129,6 +134,7 @@ class UserProfile {
   }) {
     return UserProfile(
       id: id ?? this.id,
+      email: email ?? this.email,
       fullName: fullName ?? this.fullName,
       role: role ?? this.role,
       bio: bio ?? this.bio,

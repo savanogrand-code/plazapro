@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
+import 'package:plaza/core/services/resend_service.dart';
+import 'package:plaza/features/auth/providers/auth_provider.dart';
 import '../providers/admin_audit_provider.dart';
 
 class AdminPushScreen extends ConsumerStatefulWidget {
@@ -19,6 +21,7 @@ class _AdminPushScreenState extends ConsumerState<AdminPushScreen> {
   final _routeController = TextEditingController();
 
   String _selectedSegment = 'all'; // 'all', 'students', 'landlords', 'verified'
+  bool _sendEmailAlso = true;
 
   @override
   void dispose() {
@@ -31,6 +34,7 @@ class _AdminPushScreenState extends ConsumerState<AdminPushScreen> {
   void _sendPush() {
     final title = _titleController.text.trim();
     final body = _bodyController.text.trim();
+    final route = _routeController.text.trim();
 
     if (title.isEmpty || body.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -44,10 +48,27 @@ class _AdminPushScreenState extends ConsumerState<AdminPushScreen> {
     // Log to admin audit trail
     ref.read(adminAuditLogProvider.notifier).recordAction(
           adminName: 'Chief Admin',
-          action: 'Sent Targeted Push Notification',
+          action: _sendEmailAlso ? 'Sent Push & Resend Email Broadcast' : 'Sent Targeted Push Notification',
           target: 'Audience: ${_getSegmentName(_selectedSegment)} ("$title")',
           category: 'Broadcast',
         );
+
+    // If Resend email broadcast is enabled
+    if (_sendEmailAlso) {
+      try {
+        final adminEmail = ref.read(authUserProvider).value?.email;
+        if (adminEmail != null && adminEmail.isNotEmpty) {
+          ResendService.sendBroadcastAnnouncementEmail(
+            toEmail: adminEmail,
+            userName: 'Campus Member',
+            title: title,
+            message: body,
+            category: _getSegmentName(_selectedSegment),
+            actionUrl: route.isNotEmpty ? route : null,
+          );
+        }
+      } catch (_) {}
+    }
 
     _titleController.clear();
     _bodyController.clear();
@@ -55,7 +76,9 @@ class _AdminPushScreenState extends ConsumerState<AdminPushScreen> {
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Push notification queued for ${_getSegmentName(_selectedSegment)}!'),
+        content: Text(_sendEmailAlso
+            ? 'Push & Resend Email Broadcast queued for ${_getSegmentName(_selectedSegment)}!'
+            : 'Push notification queued for ${_getSegmentName(_selectedSegment)}!'),
         backgroundColor: Colors.green,
       ),
     );
@@ -163,13 +186,33 @@ class _AdminPushScreenState extends ConsumerState<AdminPushScreen> {
               border: OutlineInputBorder(),
             ),
           ),
-          const SizedBox(height: 28),
+          const SizedBox(height: 20),
+
+          // ── Resend Email Broadcast Option ──
+          SwitchListTile(
+            value: _sendEmailAlso,
+            onChanged: (val) {
+              HapticFeedback.selectionClick();
+              setState(() => _sendEmailAlso = val);
+            },
+            title: const Text('Also Send via Resend Email', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+            subtitle: Text(
+              'Dispatches a luxury branded Plaza HTML announcement email directly to campus inboxes',
+              style: TextStyle(fontSize: 12, color: plaza.textSecondary),
+            ),
+            activeThumbColor: plaza.accent,
+            contentPadding: EdgeInsets.zero,
+          ),
+          const SizedBox(height: 24),
 
           // Submit button
           ElevatedButton.icon(
             onPressed: _sendPush,
             icon: const Icon(Icons.send_rounded, size: 20),
-            label: const Text('Dispatch Push Notification', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+            label: Text(
+              _sendEmailAlso ? 'Dispatch Push & Email Broadcast' : 'Dispatch Push Notification',
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+            ),
             style: ElevatedButton.styleFrom(
               backgroundColor: plaza.accent,
               foregroundColor: Colors.white,

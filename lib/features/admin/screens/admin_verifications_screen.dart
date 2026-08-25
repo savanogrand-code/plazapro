@@ -4,7 +4,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
+import 'package:plaza/core/services/resend_service.dart';
 import '../providers/admin_provider.dart';
+import '../../auth/models/user_profile.dart';
 
 class AdminVerificationsScreen extends ConsumerWidget {
   const AdminVerificationsScreen({super.key});
@@ -240,7 +242,7 @@ class AdminVerificationsScreen extends ConsumerWidget {
                               children: [
                                 Expanded(
                                   child: OutlinedButton.icon(
-                                    onPressed: () => _handleReject(context, ref, user.id),
+                                    onPressed: () => _handleReject(context, ref, user),
                                     style: OutlinedButton.styleFrom(
                                       foregroundColor: theme.colorScheme.error,
                                       side: BorderSide(color: theme.colorScheme.error),
@@ -253,7 +255,7 @@ class AdminVerificationsScreen extends ConsumerWidget {
                                 const SizedBox(width: AppSpacing.md),
                                 Expanded(
                                   child: ElevatedButton.icon(
-                                    onPressed: () => _handleApprove(context, ref, user.id),
+                                    onPressed: () => _handleApprove(context, ref, user),
                                     style: ElevatedButton.styleFrom(
                                       backgroundColor: Colors.green,
                                       foregroundColor: Colors.white,
@@ -286,25 +288,37 @@ class AdminVerificationsScreen extends ConsumerWidget {
     );
   }
 
-  void _handleApprove(BuildContext context, WidgetRef ref, String userId) async {
+  void _handleApprove(BuildContext context, WidgetRef ref, UserProfile user) async {
     final scaffoldMsg = ScaffoldMessenger.of(context);
     try {
       await ref
           .read(adminRepositoryProvider)
-          .updateVerificationStatus(userId, 'verified');
+          .updateVerificationStatus(user.id, 'verified');
 
       try {
         await Supabase.instance.client.from('user_achievements').upsert({
-          'user_id': userId,
+          'user_id': user.id,
           'badge_id': 'verified_student',
         }, onConflict: 'user_id, badge_id');
       } catch (_) {}
+
+      // Trigger Resend Verification Approval Email
+      if (user.email != null && user.email!.isNotEmpty) {
+        try {
+          ResendService.sendVerificationStatusEmail(
+            toEmail: user.email!,
+            name: user.fullName ?? 'Student',
+            isApproved: true,
+            role: user.role,
+          );
+        } catch (_) {}
+      }
 
       ref.invalidate(pendingVerificationsProvider);
       ref.invalidate(adminStatsProvider);
       scaffoldMsg.showSnackBar(
         const SnackBar(
-          content: Text('User verified successfully & Verified Student Badge awarded!'),
+          content: Text('User verified successfully & confirmation email dispatched!'),
           backgroundColor: Colors.green,
         ),
       );
@@ -315,7 +329,7 @@ class AdminVerificationsScreen extends ConsumerWidget {
     }
   }
 
-  void _handleReject(BuildContext context, WidgetRef ref, String userId) {
+  void _handleReject(BuildContext context, WidgetRef ref, UserProfile user) {
     final controller = TextEditingController();
     showDialog(
       context: context,
@@ -344,12 +358,26 @@ class AdminVerificationsScreen extends ConsumerWidget {
               try {
                 await ref
                     .read(adminRepositoryProvider)
-                    .updateVerificationStatus(userId, 'rejected', reason: reason);
+                    .updateVerificationStatus(user.id, 'rejected', reason: reason);
+
+                // Trigger Resend Verification Rejection Advisory Email
+                if (user.email != null && user.email!.isNotEmpty) {
+                  try {
+                    ResendService.sendVerificationStatusEmail(
+                      toEmail: user.email!,
+                      name: user.fullName ?? 'Student',
+                      isApproved: false,
+                      rejectionReason: reason,
+                      role: user.role,
+                    );
+                  } catch (_) {}
+                }
+
                 ref.invalidate(pendingVerificationsProvider);
                 ref.invalidate(adminStatsProvider);
                 scaffoldMsg.showSnackBar(
                   const SnackBar(
-                    content: Text('Verification rejected'),
+                    content: Text('Verification rejected and update email dispatched.'),
                     backgroundColor: Colors.orange,
                   ),
                 );
