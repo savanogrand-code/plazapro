@@ -15,12 +15,13 @@ class MarketplaceRepository {
 
   MarketplaceRepository(this._client);
 
-  Future<List<MarketplaceListing>> getActiveListings() async {
+  Future<List<MarketplaceListing>> getActiveListings({int limit = 25}) async {
     final response = await _client
         .from('marketplace_listings')
         .select()
         .eq('status', 'active')
-        .order('created_at', ascending: false);
+        .order('created_at', ascending: false)
+        .limit(limit);
 
     return (response as List<dynamic>)
         .map(

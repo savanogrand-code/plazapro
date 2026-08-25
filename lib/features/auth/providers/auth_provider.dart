@@ -10,12 +10,16 @@ final authUserProvider = StreamProvider<User?>((ref) {
   return repository.authStateChanges.map((state) => state.session?.user);
 });
 
-/// Provides the current UserProfile based on the authenticated User
+/// Provides the current UserProfile based on the authenticated User.
+/// Uses synchronous session check and local disk cache to avoid blocking UI on startup.
 final userProfileProvider = FutureProvider<UserProfile?>((ref) async {
-  final user = ref.watch(authUserProvider).value;
-  if (user == null) return null;
-
   final repository = ref.watch(authRepositoryProvider);
+  final user = ref.watch(authUserProvider).value ?? repository.currentUser;
+  if (user == null) {
+    // Check if there's a cached profile for smooth splash transition
+    return await repository.getCachedProfile();
+  }
+
   return await repository.getProfile(user.id);
 });
 

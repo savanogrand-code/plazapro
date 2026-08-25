@@ -1,24 +1,29 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../features/auth/providers/auth_provider.dart';
 
 class RouterNotifier extends ChangeNotifier {
   final Ref _ref;
   bool _isAuthLoading = true;
-  bool _isProfileLoading = true;
+  bool _isProfileLoading = false;
 
   RouterNotifier(this._ref) {
-    _isAuthLoading = _ref.read(authUserProvider).isLoading;
-    _isProfileLoading = _ref.read(userProfileProvider).isLoading;
+    final currentSessionUser = Supabase.instance.client.auth.currentUser;
+    _isAuthLoading = currentSessionUser == null && _ref.read(authUserProvider).isLoading;
+    _isProfileLoading = currentSessionUser != null &&
+        _ref.read(userProfileProvider).isLoading &&
+        _ref.read(userProfileProvider).value == null;
 
     _ref.listen(authUserProvider, (_, next) {
-      _isAuthLoading = next.isLoading;
+      final hasUser = next.value != null || Supabase.instance.client.auth.currentUser != null;
+      _isAuthLoading = next.isLoading && !hasUser;
       notifyListeners();
     });
 
     _ref.listen(userProfileProvider, (_, next) {
-      _isProfileLoading = next.isLoading;
+      _isProfileLoading = next.isLoading && next.value == null;
       notifyListeners();
     });
   }

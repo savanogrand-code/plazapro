@@ -4,7 +4,7 @@ import 'package:plaza/core/constants/app_constants.dart';
 void main() async {
   await Supabase.initialize(
     url: AppConstants.supabaseUrl,
-    anonKey: AppConstants.supabaseAnonKey,
+    publishableKey: AppConstants.supabaseAnonKey,
   );
 
   final client = Supabase.instance.client;

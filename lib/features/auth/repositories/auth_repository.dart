@@ -1,5 +1,7 @@
+import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/user_profile.dart';
@@ -10,6 +12,8 @@ final authRepositoryProvider = Provider<AuthRepository>((ref) {
 
 class AuthRepository {
   final SupabaseClient _client;
+  static const String _cachedProfileKeyPrefix = 'plaza_cached_profile_';
+  static const String _lastActiveUserIdKey = 'plaza_last_active_user_id';
 
   AuthRepository(this._client);
 
@@ -47,18 +51,75 @@ class AuthRepository {
   }
 
   Future<void> signOut() async {
+    try {
+      await clearCachedProfile();
+    } catch (_) {}
     await _client.auth.signOut();
   }
 
-  Future<UserProfile?> getProfile(String userId) async {
-    final response = await _client
-        .from('profiles')
-        .select()
-        .eq('id', userId)
-        .maybeSingle();
+  /// Retrieves cached UserProfile synchronously from local disk if available
+  Future<UserProfile?> getCachedProfile([String? userId]) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final targetId = userId ?? prefs.getString(_lastActiveUserIdKey) ?? currentUser?.id;
+      if (targetId == null) return null;
 
-    if (response == null) return null;
-    return UserProfile.fromJson(response);
+      final jsonStr = prefs.getString('$_cachedProfileKeyPrefix$targetId');
+      if (jsonStr != null && jsonStr.isNotEmpty) {
+        final decoded = jsonDecode(jsonStr) as Map<String, dynamic>;
+        return UserProfile.fromJson(decoded);
+      }
+    } catch (e) {
+      debugPrint('Error loading cached profile: $e');
+    }
+    return null;
+  }
+
+  /// Persists UserProfile locally to disk for instant next-time rendering
+  Future<void> cacheProfile(UserProfile profile) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('$_cachedProfileKeyPrefix${profile.id}', jsonEncode(profile.toJson()));
+      await prefs.setString(_lastActiveUserIdKey, profile.id);
+    } catch (e) {
+      debugPrint('Error saving cached profile: $e');
+    }
+  }
+
+  /// Clears cached profile from disk on logout
+  Future<void> clearCachedProfile([String? userId]) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final targetId = userId ?? prefs.getString(_lastActiveUserIdKey) ?? currentUser?.id;
+      if (targetId != null) {
+        await prefs.remove('$_cachedProfileKeyPrefix$targetId');
+      }
+      await prefs.remove(_lastActiveUserIdKey);
+    } catch (_) {}
+  }
+
+  /// Fetches UserProfile with Stale-While-Revalidate: saves to cache and falls back to cache on failure
+  Future<UserProfile?> getProfile(String userId) async {
+    try {
+      final response = await _client
+          .from('profiles')
+          .select()
+          .eq('id', userId)
+          .maybeSingle();
+
+      if (response != null) {
+        final profile = UserProfile.fromJson(response);
+        // Persist to local disk cache in background
+        cacheProfile(profile);
+        return profile;
+      }
+    } catch (e) {
+      debugPrint('getProfile network error (using cached profile fallback): $e');
+      // If network fails or times out, return locally cached profile
+      final cached = await getCachedProfile(userId);
+      if (cached != null) return cached;
+    }
+    return null;
   }
 
   Future<void> updateRole(

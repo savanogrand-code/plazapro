@@ -26,6 +26,7 @@ class RoommateRepository {
     String? gender,
     String? location,
     int? maxBudget,
+    int limit = 25,
   }) async {
     try {
       var query = _client.from('roommate_requests').select().eq('status', 'active');
@@ -36,7 +37,7 @@ class RoommateRepository {
         query = query.eq('gender', gender);
       }
 
-      final response = await query.order('created_at', ascending: false);
+      final response = await query.order('created_at', ascending: false).limit(limit);
       final list = (response as List<dynamic>)
           .map((json) => RoommateRequest.fromJson(json as Map<String, dynamic>))
           .toList();

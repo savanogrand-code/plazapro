@@ -26,13 +26,14 @@ class EventRepository {
     EventCategory? category,
     String? dateFilter, // 'all', 'this_week', 'upcoming'
     String? searchQuery,
+    int limit = 25,
   }) async {
     try {
       var query = _client.from('campus_events').select().eq('status', 'active');
       if (category != null && category != EventCategory.other) {
         query = query.eq('category', category.name);
       }
-      final response = await query.order('event_date', ascending: true);
+      final response = await query.order('event_date', ascending: true).limit(limit);
       final list = (response as List<dynamic>)
           .map((json) => CampusEvent.fromJson(json as Map<String, dynamic>))
           .toList();

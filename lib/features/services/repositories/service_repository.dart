@@ -30,6 +30,7 @@ class ServiceRepository {
     String? deliveryType,
     String? searchQuery,
     int? maxPrice,
+    int limit = 25,
   }) async {
     try {
       var query = _client.from('campus_services').select().eq('status', 'active');
@@ -41,7 +42,7 @@ class ServiceRepository {
         query = query.eq('delivery_type', deliveryType);
       }
 
-      final res = await query.order('created_at', ascending: false);
+      final res = await query.order('created_at', ascending: false).limit(limit);
       final list = (res as List<dynamic>)
           .map((json) => CampusService.fromJson(json as Map<String, dynamic>))
           .toList();

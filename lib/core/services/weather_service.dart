@@ -36,13 +36,14 @@ class WeatherService {
   // FULAFIA Campus coordinates (Lafia, Nasarawa State, Nigeria)
   static const double lat = 8.4932;
   static const double lon = 8.5153;
+  static CampusWeather? _cachedWeather;
 
   static Future<CampusWeather> fetchFulafiaWeather() async {
     try {
       final url = Uri.parse(
         'https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current=temperature_2m,relative_humidity_2m,weather_code',
       );
-      final res = await http.get(url).timeout(const Duration(seconds: 4));
+      final res = await http.get(url).timeout(const Duration(seconds: 2));
       if (res.statusCode == 200) {
         final data = jsonDecode(res.body);
         final current = data['current'];
@@ -51,18 +52,20 @@ class WeatherService {
         final int code = (current['weather_code'] as num).toInt();
 
         final parsed = _mapWeatherCode(code, temp);
-        return CampusWeather(
+        final weather = CampusWeather(
           temperature: temp,
           humidity: hum,
           condition: parsed['condition']!,
           icon: parsed['icon']!,
           tip: parsed['tip']!,
         );
+        _cachedWeather = weather;
+        return weather;
       }
     } catch (_) {
       // Fallback on network timeout/offline
     }
-    return CampusWeather.fallback();
+    return _cachedWeather ?? CampusWeather.fallback();
   }
 
   static Map<String, String> _mapWeatherCode(int code, double temp) {

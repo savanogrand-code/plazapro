@@ -11,9 +11,13 @@ class FoodRepository {
 
   FoodRepository(this._client);
 
-  Future<List<KitchenChef>> getChefs() async {
+  Future<List<KitchenChef>> getChefs({int limit = 20}) async {
     try {
-      final res = await _client.from('kitchen_chefs').select().order('rating', ascending: false);
+      final res = await _client
+          .from('kitchen_chefs')
+          .select()
+          .order('rating', ascending: false)
+          .limit(limit);
       final list = (res as List<dynamic>)
           .map((json) => KitchenChef.fromJson(json as Map<String, dynamic>))
           .toList();
@@ -27,6 +31,7 @@ class FoodRepository {
     FoodCategory? category,
     String? searchQuery,
     String? kitchenId,
+    int limit = 30,
   }) async {
     try {
       var query = _client.from('food_items').select().eq('is_available', true);
@@ -37,7 +42,7 @@ class FoodRepository {
         query = query.eq('kitchen_id', kitchenId);
       }
 
-      final res = await query;
+      final res = await query.limit(limit);
       final list = (res as List<dynamic>)
           .map((json) => FoodItem.fromJson(json as Map<String, dynamic>))
           .toList();

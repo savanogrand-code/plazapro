@@ -28,6 +28,7 @@ class AcademicRepository {
     String? level,
     StudyMaterialType? materialType,
     String? searchQuery,
+    int limit = 30,
   }) async {
     try {
       var query = _client.from('academic_materials').select();
@@ -41,7 +42,7 @@ class AcademicRepository {
         query = query.eq('material_type', materialType.name);
       }
 
-      final response = await query.order('download_count', ascending: false);
+      final response = await query.order('download_count', ascending: false).limit(limit);
       final list = (response as List<dynamic>)
           .map((json) => AcademicMaterial.fromJson(json as Map<String, dynamic>))
           .toList();

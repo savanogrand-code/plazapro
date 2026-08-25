@@ -15,12 +15,13 @@ class HousingRepository {
 
   HousingRepository(this._client);
 
-  Future<List<HousingListing>> getActiveListings() async {
+  Future<List<HousingListing>> getActiveListings({int limit = 25}) async {
     final response = await _client
         .from('listings')
         .select()
         .eq('status', 'active')
-        .order('created_at', ascending: false);
+        .order('created_at', ascending: false)
+        .limit(limit);
 
     return (response as List<dynamic>)
         .map((json) => HousingListing.fromJson(json as Map<String, dynamic>))

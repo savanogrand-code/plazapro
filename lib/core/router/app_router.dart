@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../features/auth/providers/auth_provider.dart';
 import '../../features/auth/screens/role_selection_screen.dart';
@@ -90,15 +91,10 @@ final routerProvider = Provider<GoRouter>((ref) {
     initialLocation: '/splash',
     refreshListenable: notifier,
     redirect: (context, state) {
-      final isAuthLoading = ref.read(authUserProvider).isLoading;
-      final isProfileLoading = ref.read(userProfileProvider).isLoading;
-
-      if (isAuthLoading || isProfileLoading) {
-        return '/splash';
-      }
-
-      final user = ref.read(authUserProvider).value;
+      final user = ref.read(authUserProvider).value ?? Supabase.instance.client.auth.currentUser;
       final profile = ref.read(userProfileProvider).value;
+      final isAuthLoading = ref.read(authUserProvider).isLoading && user == null;
+      final isProfileLoading = ref.read(userProfileProvider).isLoading && profile == null;
 
       final isGoingToAuth =
           state.matchedLocation == '/welcome' ||
@@ -107,8 +103,18 @@ final routerProvider = Provider<GoRouter>((ref) {
 
       final isGoingToSplash = state.matchedLocation == '/splash';
 
+      // Only hold splash on genuine first-time uninitialized state
+      if (user == null && isAuthLoading) {
+        return isGoingToSplash ? null : '/splash';
+      }
+
       if (user == null) {
         return isGoingToAuth ? null : '/welcome';
+      }
+
+      // If user is authenticated but profile is still loading for the very first time (no cache)
+      if (profile == null && isProfileLoading) {
+        return isGoingToSplash ? null : '/splash';
       }
 
       if (profile != null && profile.isSuspended) {

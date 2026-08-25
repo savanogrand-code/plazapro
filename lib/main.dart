@@ -4,11 +4,16 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'package:google_fonts/google_fonts.dart';
+
 import 'app.dart';
 import 'core/constants/app_constants.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Configure GoogleFonts to allow runtime fetching without blocking UI thread
+  GoogleFonts.config.allowRuntimeFetching = true;
 
   // Lock to portrait orientation (mobile only — web doesn't support this)
   if (!kIsWeb) {

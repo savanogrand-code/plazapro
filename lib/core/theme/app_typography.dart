@@ -7,67 +7,67 @@ class AppTypography {
   AppTypography._();
 
   // ─── DM Sans (UI text) ────────────────────────────────────────────
-  static TextStyle get bodySmall => GoogleFonts.dmSans(
+  static final TextStyle bodySmall = GoogleFonts.dmSans(
     fontSize: 12,
     fontWeight: FontWeight.w400,
     height: 1.5,
   );
 
-  static TextStyle get bodyMedium => GoogleFonts.dmSans(
+  static final TextStyle bodyMedium = GoogleFonts.dmSans(
     fontSize: 14,
     fontWeight: FontWeight.w400,
     height: 1.5,
   );
 
-  static TextStyle get bodyLarge => GoogleFonts.dmSans(
+  static final TextStyle bodyLarge = GoogleFonts.dmSans(
     fontSize: 16,
     fontWeight: FontWeight.w400,
     height: 1.5,
   );
 
-  static TextStyle get labelSmall => GoogleFonts.dmSans(
+  static final TextStyle labelSmall = GoogleFonts.dmSans(
     fontSize: 11,
     fontWeight: FontWeight.w500,
     letterSpacing: 0.5,
   );
 
-  static TextStyle get labelMedium => GoogleFonts.dmSans(
+  static final TextStyle labelMedium = GoogleFonts.dmSans(
     fontSize: 12,
     fontWeight: FontWeight.w500,
     letterSpacing: 0.4,
   );
 
-  static TextStyle get labelLarge => GoogleFonts.dmSans(
+  static final TextStyle labelLarge = GoogleFonts.dmSans(
     fontSize: 14,
     fontWeight: FontWeight.w500,
     letterSpacing: 0.1,
   );
 
-  static TextStyle get titleSmall =>
+  static final TextStyle titleSmall =
       GoogleFonts.dmSans(fontSize: 14, fontWeight: FontWeight.w600);
 
-  static TextStyle get titleMedium =>
+  static final TextStyle titleMedium =
       GoogleFonts.dmSans(fontSize: 16, fontWeight: FontWeight.w600);
 
-  static TextStyle get titleLarge =>
+  static final TextStyle titleLarge =
       GoogleFonts.dmSans(fontSize: 22, fontWeight: FontWeight.w600);
 
   // ─── Instrument Serif (Display headings) ──────────────────────────
-  static TextStyle get displaySmall =>
+  static final TextStyle displaySmall =
       GoogleFonts.instrumentSerif(fontSize: 28, fontWeight: FontWeight.w400);
 
-  static TextStyle get displayMedium =>
+  static final TextStyle displayMedium =
       GoogleFonts.instrumentSerif(fontSize: 36, fontWeight: FontWeight.w400);
 
-  static TextStyle get displayLarge =>
+  static final TextStyle displayLarge =
       GoogleFonts.instrumentSerif(fontSize: 45, fontWeight: FontWeight.w400);
 
-  static TextStyle get headlineSmall =>
+  static final TextStyle headlineSmall =
       GoogleFonts.instrumentSerif(fontSize: 24, fontWeight: FontWeight.w400);
 
-  static TextStyle get headlineMedium =>
+  static final TextStyle headlineMedium =
       GoogleFonts.instrumentSerif(fontSize: 28, fontWeight: FontWeight.w400);
 
-  static TextStyle get headlineLarge =>
+  static final TextStyle headlineLarge =
       GoogleFonts.instrumentSerif(fontSize: 32, fontWeight: FontWeight.w400);
 }
