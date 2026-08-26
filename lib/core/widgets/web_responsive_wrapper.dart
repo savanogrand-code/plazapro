@@ -129,7 +129,7 @@ class WebResponsiveWrapper extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            'Federal University of Lafia\nCampus Commerce & Housing',
+            'The Premier Multi-Campus\nCommerce & Housing Network',
             textAlign: TextAlign.end,
             style: TextStyle(
               fontSize: 13,
@@ -157,12 +157,12 @@ class WebResponsiveWrapper extends StatelessWidget {
     final secondaryColor = isDark ? Colors.white54 : const Color(0xFF78716C);
 
     final features = [
-      {'icon': '🏠', 'title': 'Student Housing', 'desc': 'Verified hostels & rooms'},
-      {'icon': '🛍️', 'title': 'Marketplace', 'desc': 'Buy & sell gadgets & books'},
-      {'icon': '📚', 'title': 'Academics', 'desc': 'Past questions & handouts'},
-      {'icon': '🎉', 'title': 'Events', 'desc': 'Tickets & faculty dinners'},
-      {'icon': '🍱', 'title': 'Food Delivery', 'desc': 'Hot meals from campus chefs'},
-      {'icon': '💼', 'title': 'Campus Services', 'desc': 'Haircuts, repair & tutors'},
+      {'icon': Icons.apartment_rounded, 'title': 'Student Housing', 'desc': 'Verified hostels & rooms'},
+      {'icon': Icons.shopping_bag_outlined, 'title': 'Marketplace', 'desc': 'Buy & sell gadgets & books'},
+      {'icon': Icons.menu_book_rounded, 'title': 'Academics', 'desc': 'Past questions & handouts'},
+      {'icon': Icons.local_activity_outlined, 'title': 'Events', 'desc': 'Tickets & campus dinners'},
+      {'icon': Icons.restaurant_rounded, 'title': 'Food Delivery', 'desc': 'Hot meals from campus chefs'},
+      {'icon': Icons.work_outline_rounded, 'title': 'Campus Services', 'desc': 'Haircuts, repair & tutors'},
     ];
 
     return Padding(
@@ -185,13 +185,17 @@ class WebResponsiveWrapper extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(f['icon']!, style: const TextStyle(fontSize: 16)),
-                const SizedBox(width: 10),
+                Icon(
+                  f['icon'] as IconData,
+                  size: 20,
+                  color: primaryColor.withValues(alpha: 0.75),
+                ),
+                const SizedBox(width: 12),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      f['title']!,
+                      f['title'] as String,
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w800,
@@ -199,7 +203,7 @@ class WebResponsiveWrapper extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      f['desc']!,
+                      f['desc'] as String,
                       style: TextStyle(
                         fontSize: 11,
                         color: secondaryColor.withValues(alpha: 0.6),
