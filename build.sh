@@ -8,13 +8,20 @@ fi
 
 export PATH="$PATH:$(pwd)/flutter/bin"
 
-echo "=== Flutter Doctor ==="
-flutter doctor -v
-
 echo "=== Installing Dependencies ==="
 flutter pub get
 
 echo "=== Building Flutter Web Release ==="
-flutter build web --release --no-wasm-dry-run --base-href "/"
+flutter build web --release --no-wasm-dry-run --base-href "/app/"
+
+echo "=== Preparing Hybrid Output (Landing Page + Web App) ==="
+mkdir -p build/temp_app
+mv build/web/* build/temp_app/ 2>/dev/null || true
+mkdir -p build/web/app
+mv build/temp_app/* build/web/app/ 2>/dev/null || true
+rm -rf build/temp_app
+
+echo "=== Copying Standalone Landing Page to Root ==="
+cp -r landing/* build/web/
 
 echo "=== Build Complete ==="
