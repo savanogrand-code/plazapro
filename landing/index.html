@@ -405,8 +405,8 @@
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
                 </div>
                 <div>
-                  <div style="font-weight: 700; font-size: 0.9rem;">Prestige Executive Lodge</div>
-                  <div style="font-size: 0.75rem; color: var(--text-muted);">Opposite Campus Gate 2, Lafia</div>
+                  <div style="font-weight: 700; font-size: 0.92rem; color: var(--text-primary);">Prestige Executive Lodge</div>
+                  <div style="font-size: 0.76rem; color: var(--text-muted);">Opposite Campus Gate 2, Lafia</div>
                 </div>
               </div>
               <span class="demo-verified-chip">
@@ -415,20 +415,53 @@
               </span>
             </div>
             
-            <div style="border-radius: 12px; overflow: hidden; margin: 12px 0; position: relative;">
-              <img src="assets/images/1.jpg" alt="Lodge Room Preview" style="width: 100%; height: 190px; object-fit: cover;">
-              <div style="position: absolute; bottom: 8px; right: 8px; background: rgba(0,0,0,0.8); padding: 4px 10px; border-radius: 6px; font-size: 0.72rem; font-weight: 700; display: flex; align-items: center; gap: 6px;">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-                <span>4K Video Tour Attached</span>
+            <!-- Video Walkthrough Player Frame -->
+            <div style="border-radius: 14px; overflow: hidden; margin: 14px 0; position: relative; border: 1px solid var(--border-subtle); background: #000; box-shadow: 0 10px 25px rgba(0,0,0,0.6);">
+              <img src="assets/images/lodge_video_preview.jpg" alt="Prestige Executive Lodge Room Walkthrough" style="width: 100%; height: 210px; object-fit: cover; display: block; filter: brightness(0.92);">
+              
+              <!-- Video Player Gradient & Overlay Controls -->
+              <div style="position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0.1) 0%, rgba(0,0,0,0.65) 100%); display: flex; flex-direction: column; justify-content: space-between; padding: 14px;">
+                
+                <!-- Top Tags -->
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <span style="background: rgba(12,11,10,0.85); backdrop-filter: blur(8px); padding: 4px 10px; border-radius: var(--radius-full); font-size: 0.72rem; font-weight: 700; color: var(--accent-gold); border: 1px solid var(--border-card); display: flex; align-items: center; gap: 5px;">
+                    <span style="width: 6px; height: 6px; border-radius: 50%; background: var(--color-green);"></span>
+                    4K Video Tour Attached
+                  </span>
+                  <span style="background: rgba(0,0,0,0.7); padding: 3px 8px; border-radius: 4px; font-size: 0.7rem; font-weight: 600; color: var(--text-primary);">01:45</span>
+                </div>
+
+                <!-- Center Play Button -->
+                <div style="align-self: center; width: 48px; height: 48px; border-radius: 50%; background: rgba(212,165,116,0.9); box-shadow: 0 0 25px rgba(212,165,116,0.5); display: flex; align-items: center; justify-content: center; cursor: pointer; transform: scale(1); transition: transform 0.2s ease;">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="#0C0B0A" style="margin-left: 3px;"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                </div>
+
+                <!-- Bottom Scrubber Simulation -->
+                <div>
+                  <div style="height: 3px; background: rgba(255,255,255,0.25); border-radius: 2px; overflow: hidden; margin-bottom: 6px;">
+                    <div style="width: 45%; height: 100%; background: var(--accent-gold);"></div>
+                  </div>
+                  <div style="display: flex; justify-content: space-between; font-size: 0.7rem; color: rgba(255,255,255,0.8); font-weight: 500;">
+                    <span>Interior Bedroom & Ensuite Inspection</span>
+                    <span>HD 60FPS</span>
+                  </div>
+                </div>
+
               </div>
             </div>
 
-            <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 6px;">
+            <div class="feature-card-pills" style="margin-bottom: 14px;">
+              <span class="feature-mini-pill">Borehole Water</span>
+              <span class="feature-mini-pill">Dedicated Meter</span>
+              <span class="feature-mini-pill">Fenced & Gated</span>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 6px; border-top: 1px solid var(--border-subtle);">
               <div>
                 <span class="demo-price-tag">₦120,000</span>
-                <span style="font-size: 0.75rem; color: var(--text-muted);">/ year</span>
+                <span style="font-size: 0.76rem; color: var(--text-muted);">/ year</span>
               </div>
-              <span class="btn btn-sm btn-secondary">Chat Caretaker</span>
+              <a href="https://plazapro.shop/app" class="btn btn-sm btn-primary" target="_blank" rel="noopener">Chat Caretaker</a>
             </div>
           </div>
         </div>
@@ -477,8 +510,8 @@
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/></svg>
                 </div>
                 <div>
-                  <div style="font-weight: 700; font-size: 0.9rem;">iPhone 12 Pro (128GB, Pacific Blue)</div>
-                  <div style="font-size: 0.75rem; color: var(--text-muted);">Posted by David · 400L Biochemistry</div>
+                  <div style="font-weight: 700; font-size: 0.92rem; color: var(--text-primary);">iPhone 12 Pro (128GB, Pacific Blue)</div>
+                  <div style="font-size: 0.76rem; color: var(--text-muted);">Posted by David · 400L Biochemistry · FULAFIA</div>
                 </div>
               </div>
               <span class="demo-verified-chip">
@@ -487,24 +520,33 @@
               </span>
             </div>
             
-            <div style="background: #1C1A18; border-radius: 12px; padding: 14px; margin: 12px 0; border: 1px dashed rgba(212,165,116,0.3);">
+            <!-- High-Res Product Image Frame -->
+            <div style="border-radius: 14px; overflow: hidden; margin: 14px 0; position: relative; border: 1px solid var(--border-subtle); background: #0E0D0B;">
+              <img src="assets/images/iphone_12_pacific_blue.jpg" alt="Apple iPhone 12 Pro Pacific Blue Student Listing" style="width: 100%; height: 195px; object-fit: cover; display: block;">
+              <div style="position: absolute; bottom: 8px; right: 8px; background: rgba(12,11,10,0.85); backdrop-filter: blur(6px); padding: 3px 9px; border-radius: 6px; font-size: 0.72rem; font-weight: 700; color: var(--accent-gold); border: 1px solid var(--border-card);">
+                Pristine Condition (94% Battery)
+              </div>
+            </div>
+
+            <!-- In-App Deal Negotiation Receipt -->
+            <div style="background: #181614; border-radius: 12px; padding: 14px; margin-bottom: 14px; border: 1px dashed rgba(212,165,116,0.35);">
               <div style="display: flex; justify-content: space-between; font-size: 0.82rem; margin-bottom: 6px;">
                 <span style="color: var(--text-muted);">Listed Price:</span>
-                <span style="font-weight: 700; text-decoration: line-through;">₦310,000</span>
+                <span style="font-weight: 700; text-decoration: line-through; color: var(--text-muted);">₦310,000</span>
               </div>
-              <div style="display: flex; justify-content: space-between; font-size: 0.82rem; margin-bottom: 6px;">
-                <span style="color: var(--accent-gold);">Agreed Offer:</span>
-                <span style="font-weight: 800; color: var(--accent-gold);">₦295,000</span>
+              <div style="display: flex; justify-content: space-between; font-size: 0.84rem; margin-bottom: 6px;">
+                <span style="color: var(--accent-gold); font-weight: 600;">Agreed Deal Offer:</span>
+                <span style="font-weight: 800; color: var(--accent-gold); font-size: 0.95rem;">₦295,000</span>
               </div>
-              <div style="display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--color-green);">
+              <div style="display: flex; justify-content: space-between; font-size: 0.76rem; color: var(--color-green); font-weight: 600;">
                 <span>Status:</span>
                 <span>Official Deal Receipt Emailed</span>
               </div>
             </div>
 
-            <div style="display: flex; justify-content: space-between; align-items: center;">
-              <span style="font-size: 0.8rem; color: var(--text-muted);">Safe Zone: Library Foyer</span>
-              <span class="btn btn-sm btn-primary">Make Offer</span>
+            <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 6px; border-top: 1px solid var(--border-subtle);">
+              <span style="font-size: 0.78rem; color: var(--text-muted);">Safe Zone: Library Foyer</span>
+              <a href="https://plazapro.shop/app" class="btn btn-sm btn-primary" target="_blank" rel="noopener">Make Offer</a>
             </div>
           </div>
         </div>
