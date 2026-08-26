@@ -952,6 +952,87 @@ section {
   color: var(--accent-gold);
 }
 
+/* ─── Multi-Property Housing Walkthrough Slider ────────────────────────── */
+.property-slider-container {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  user-select: none;
+  touch-action: pan-y;
+}
+
+.property-slides-track {
+  display: flex;
+  transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
+}
+
+.property-slide {
+  min-width: 100%;
+  box-sizing: border-box;
+}
+
+.property-slider-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.property-slider-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.property-nav-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: var(--transition-fast);
+}
+
+.property-nav-btn:hover {
+  background: rgba(212, 165, 116, 0.2);
+  border-color: var(--accent-gold);
+  color: var(--accent-gold);
+}
+
+.property-nav-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+.property-slider-indicators {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 14px;
+}
+
+.property-indicator-dot {
+  width: 8px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.2);
+  transition: all var(--transition-fast);
+  cursor: pointer;
+}
+
+.property-indicator-dot.active {
+  width: 26px;
+  background: var(--accent-gold);
+  box-shadow: 0 0 10px rgba(212, 165, 116, 0.4);
+}
+
 /* ─── Section 4: How It Works Timeline ────────────────────────────────── */
 .how-it-works-grid {
   display: grid;

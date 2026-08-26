@@ -1,6 +1,6 @@
 /**
- * Plaza Multi-Campus Tertiary Super-App Landing Page
- * Interactive Logic: Tabbed Product Showcase, Campus Directory Search, Scroll Observers, FAQ
+ * Plaza Campus Super-App Landing Page JavaScript
+ * Features: Multi-property carousel with touch swipe & auto-rotation, scroll animations, mobile drawer, FAQ
  */
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -38,46 +38,126 @@ document.addEventListener('DOMContentLoaded', () => {
   if (mobileBackdrop) mobileBackdrop.addEventListener('click', closeMobileNav);
   mobileLinks.forEach(link => link.addEventListener('click', closeMobileNav));
 
-  // 3. Interactive Hero Product Showcase Tab Switcher
-  const showcaseTabs = document.querySelectorAll('.showcase-tab-btn');
-  const showcasePanes = document.querySelectorAll('.showcase-pane');
+  // 3. Multi-Property Housing Walkthrough Slider (Touch Swipe + Auto-Slide)
+  const propertyTrack = document.getElementById('property-track');
+  const propertySlider = document.getElementById('property-slider');
+  const prevBtn = document.getElementById('prop-prev-btn');
+  const nextBtn = document.getElementById('prop-next-btn');
+  const slideCountLabel = document.getElementById('property-slide-count');
+  const indicatorDots = document.querySelectorAll('#prop-indicators .property-indicator-dot');
 
-  showcaseTabs.forEach(tab => {
-    tab.addEventListener('click', () => {
-      const targetPaneId = tab.getAttribute('data-target');
+  let currentSlide = 0;
+  const totalSlides = 3;
+  let autoSlideTimer = null;
 
-      showcaseTabs.forEach(t => t.classList.remove('active'));
-      showcasePanes.forEach(p => p.classList.remove('active'));
+  function updateSlider(index) {
+    if (index < 0) index = totalSlides - 1;
+    if (index >= totalSlides) index = 0;
+    currentSlide = index;
 
-      tab.classList.add('active');
-      const targetPane = document.getElementById(targetPaneId);
-      if (targetPane) targetPane.classList.add('active');
-    });
-  });
+    if (propertyTrack) {
+      propertyTrack.style.transform = `translateX(-${currentSlide * 100}%)`;
+    }
 
-  // 4. Searchable Nigerian Campus Directory Filter
-  const directorySearchInput = document.getElementById('campus-search-input');
-  const campusCards = document.querySelectorAll('.campus-directory-card');
+    if (slideCountLabel) {
+      slideCountLabel.innerText = `${currentSlide + 1} of ${totalSlides}`;
+    }
 
-  if (directorySearchInput) {
-    directorySearchInput.addEventListener('input', (e) => {
-      const query = e.target.value.toLowerCase().trim();
-
-      campusCards.forEach(card => {
-        const acronym = (card.getAttribute('data-acronym') || '').toLowerCase();
-        const name = (card.getAttribute('data-name') || '').toLowerCase();
-        const state = (card.getAttribute('data-state') || '').toLowerCase();
-
-        if (acronym.includes(query) || name.includes(query) || state.includes(query)) {
-          card.style.display = 'block';
-        } else {
-          card.style.display = 'none';
-        }
-      });
+    indicatorDots.forEach((dot, idx) => {
+      if (idx === currentSlide) {
+        dot.classList.add('active');
+      } else {
+        dot.classList.remove('active');
+      }
     });
   }
 
-  // 5. Scroll-Triggered Reveal Animations (IntersectionObserver)
+  function nextSlide() {
+    updateSlider(currentSlide + 1);
+  }
+
+  function prevSlide() {
+    updateSlider(currentSlide - 1);
+  }
+
+  function startAutoSlide() {
+    stopAutoSlide();
+    autoSlideTimer = setInterval(nextSlide, 5000);
+  }
+
+  function stopAutoSlide() {
+    if (autoSlideTimer) {
+      clearInterval(autoSlideTimer);
+      autoSlideTimer = null;
+    }
+  }
+
+  if (nextBtn) {
+    nextBtn.addEventListener('click', () => {
+      nextSlide();
+      startAutoSlide();
+    });
+  }
+
+  if (prevBtn) {
+    prevBtn.addEventListener('click', () => {
+      prevSlide();
+      startAutoSlide();
+    });
+  }
+
+  indicatorDots.forEach((dot) => {
+    dot.addEventListener('click', () => {
+      const slideIndex = parseInt(dot.getAttribute('data-slide') || '0');
+      updateSlider(slideIndex);
+      startAutoSlide();
+    });
+  });
+
+  // Touch Swipe Gesture Detection for Mobile
+  let startX = 0;
+  let startY = 0;
+  let isSwiping = false;
+
+  if (propertySlider) {
+    propertySlider.addEventListener('touchstart', (e) => {
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+      isSwiping = true;
+      stopAutoSlide();
+    }, { passive: true });
+
+    propertySlider.addEventListener('touchmove', (e) => {
+      if (!isSwiping) return;
+      const currentX = e.touches[0].clientX;
+      const currentY = e.touches[0].clientY;
+      const diffX = startX - currentX;
+      const diffY = startY - currentY;
+
+      // Ensure horizontal swipe
+      if (Math.abs(diffX) > Math.abs(diffY) && Math.abs(diffX) > 40) {
+        if (diffX > 0) {
+          nextSlide();
+        } else {
+          prevSlide();
+        }
+        isSwiping = false;
+      }
+    }, { passive: true });
+
+    propertySlider.addEventListener('touchend', () => {
+      isSwiping = false;
+      startAutoSlide();
+    });
+
+    // Pause on Hover
+    propertySlider.addEventListener('mouseenter', stopAutoSlide);
+    propertySlider.addEventListener('mouseleave', startAutoSlide);
+  }
+
+  startAutoSlide();
+
+  // 4. Scroll-Triggered Reveal Animations (IntersectionObserver)
   const animatedElements = document.querySelectorAll('.animate-on-scroll');
   const observerOptions = {
     root: null,
@@ -96,6 +176,44 @@ document.addEventListener('DOMContentLoaded', () => {
 
   animatedElements.forEach(el => observer.observe(el));
 
+  // 5. Count-up Animation for Statistics
+  const statNumbers = document.querySelectorAll('.hero-stat-number');
+  let hasAnimatedStats = false;
+
+  const statsObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting && !hasAnimatedStats) {
+        hasAnimatedStats = true;
+        statNumbers.forEach(stat => {
+          const target = parseInt(stat.getAttribute('data-target') || '100');
+          const suffix = stat.getAttribute('data-suffix') || '';
+          const prefix = stat.getAttribute('data-prefix') || '';
+          const duration = 1600;
+          const frameDuration = 1000 / 60;
+          const totalFrames = Math.round(duration / frameDuration);
+          let frame = 0;
+
+          const counter = setInterval(() => {
+            frame++;
+            const progress = frame / totalFrames;
+            const easeProgress = progress * (2 - progress);
+            const currentCount = Math.round(target * easeProgress);
+
+            stat.innerText = `${prefix}${currentCount.toLocaleString()}${suffix}`;
+
+            if (frame === totalFrames) {
+              clearInterval(counter);
+              stat.innerText = `${prefix}${target.toLocaleString()}${suffix}`;
+            }
+          }, frameDuration);
+        });
+      }
+    });
+  }, { threshold: 0.3 });
+
+  const statsRow = document.querySelector('.hero-stats-row');
+  if (statsRow) statsObserver.observe(statsRow);
+
   // 6. Interactive FAQ Accordion
   const faqItems = document.querySelectorAll('.faq-item');
   faqItems.forEach(item => {
@@ -109,7 +227,28 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // 7. Smooth Internal Anchor Scrolling
+  // 7. QR / Download Modal
+  const downloadBtns = document.querySelectorAll('[data-action="download-app"]');
+  const qrModal = document.getElementById('qr-modal');
+  const modalClose = document.querySelector('.modal-close');
+
+  if (downloadBtns && qrModal) {
+    downloadBtns.forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        qrModal.classList.add('open');
+      });
+    });
+  }
+
+  if (modalClose && qrModal) {
+    modalClose.addEventListener('click', () => qrModal.classList.remove('open'));
+    qrModal.addEventListener('click', (e) => {
+      if (e.target === qrModal) qrModal.classList.remove('open');
+    });
+  }
+
+  // 8. Smooth Internal Anchor Scrolling
   document.querySelectorAll('a[href^="#"]').forEach(anchor => {
     anchor.addEventListener('click', function(e) {
       const targetId = this.getAttribute('href');
@@ -122,5 +261,5 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  console.log('🏛️ Plaza Multi-Campus Platform Loaded');
+  console.log('🏛️ Plaza Campus Platform Initialized');
 });
