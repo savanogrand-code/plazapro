@@ -18,23 +18,23 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
     {
       'icon': Icons.apartment_rounded,
       'color': Colors.blue,
-      'title': 'Verified Campus Housing',
-      'subtitle': 'Browse verified student hostels near FULAFIA with virtual video tours and guaranteed rent prices.',
-      'badge': '🏠 Virtual Video Tours',
+      'title': 'Premium Student Housing',
+      'subtitle': 'Discover verified off-campus hostels, apartments, and lodges with transparent pricing and direct caretaker chats.',
+      'badge': 'Virtual Video Tours',
     },
     {
       'icon': Icons.shopping_bag_rounded,
       'color': Colors.orange,
       'title': 'Student Marketplace',
       'subtitle': 'Buy and sell textbooks, electronics, gadgets, and furniture safely with fellow students on campus.',
-      'badge': '🛍️ 0% Listing Fees',
+      'badge': '0% Listing Fees',
     },
     {
       'icon': Icons.verified_user_rounded,
       'color': Colors.green,
       'title': 'Scam-Free Community',
       'subtitle': 'Every landlord and student seller is verified with Student ID or NIN for absolute peace of mind.',
-      'badge': '🛡️ 100% Student Verified',
+      'badge': '100% Student Verified',
     },
   ];
 

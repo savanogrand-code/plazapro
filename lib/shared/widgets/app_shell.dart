@@ -1,5 +1,6 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -81,8 +82,7 @@ class AppShell extends ConsumerWidget {
       padding: EdgeInsets.fromLTRB(16, 0, 16, MediaQuery.of(context).padding.bottom > 0 ? MediaQuery.of(context).padding.bottom : 16),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(32),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 25, sigmaY: 25),
+        child: _buildBlur(
           child: Container(
             height: 70,
             padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -162,6 +162,14 @@ class AppShell extends ConsumerWidget {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildBlur({required Widget child}) {
+    if (kIsWeb) return child;
+    return BackdropFilter(
+      filter: ImageFilter.blur(sigmaX: 25, sigmaY: 25),
+      child: child,
     );
   }
 

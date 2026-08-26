@@ -605,6 +605,7 @@ class _MarketplaceMiniCard extends ConsumerWidget {
                       width: double.infinity,
                       height: double.infinity,
                       fit: BoxFit.cover,
+                      cacheWidth: 400,
                       errorBuilder: (context, error, stackTrace) => Container(
                         color: Colors.grey.shade300,
                         child: const Center(child: Icon(Icons.broken_image_rounded, color: Colors.grey)),
@@ -699,7 +700,7 @@ class _KitchenCard extends StatelessWidget {
           ),
           title: Text(chef.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
           subtitle: Text(
-            '${chef.specialty} • ${chef.deliveryTime} delivery',
+          subtitle: Text('${chef.specialty} • ${chef.deliveryTime} delivery', style: TextStyle(color: plaza.textSecondary, fontSize: 11)),
             style: TextStyle(color: plaza.textSecondary, fontSize: 11),
           ),
           trailing: Container(
