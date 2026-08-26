@@ -1,13 +1,13 @@
 /**
- * Plaza Landing Page JavaScript
- * Features: Scroll animations, count-up stats, navbar blur, mobile drawer, FAQ accordion, Testimonial rotater
+ * Plaza Multi-Campus Tertiary Super-App Landing Page
+ * Interactive Logic: Tabbed Product Showcase, Campus Directory Search, Scroll Observers, FAQ
  */
 
 document.addEventListener('DOMContentLoaded', () => {
-  // 1. Navbar Scroll Blur Effect
-  const navbar = document.querySelector('.navbar');
+  // 1. Navbar Glass Blur on Scroll
+  const navbar = document.getElementById('navbar');
   window.addEventListener('scroll', () => {
-    if (window.scrollY > 40) {
+    if (window.scrollY > 30) {
       navbar.classList.add('scrolled');
     } else {
       navbar.classList.remove('scrolled');
@@ -15,34 +15,73 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // 2. Mobile Navigation Drawer
-  const hamburger = document.querySelector('.nav-hamburger');
-  const mobileDrawer = document.querySelector('.mobile-nav-drawer');
-  const mobileBackdrop = document.querySelector('.mobile-nav-backdrop');
-  const mobileClose = document.querySelector('.mobile-nav-close');
+  const hamburger = document.getElementById('nav-hamburger');
+  const mobileDrawer = document.getElementById('mobile-nav-drawer');
+  const mobileBackdrop = document.getElementById('mobile-nav-backdrop');
+  const mobileClose = document.getElementById('mobile-nav-close');
   const mobileLinks = document.querySelectorAll('.mobile-nav-list a');
 
-  function openMobileMenu() {
+  function openMobileNav() {
     mobileDrawer.classList.add('open');
     mobileBackdrop.classList.add('open');
     document.body.style.overflow = 'hidden';
   }
 
-  function closeMobileMenu() {
+  function closeMobileNav() {
     mobileDrawer.classList.remove('open');
     mobileBackdrop.classList.remove('open');
     document.body.style.overflow = '';
   }
 
-  if (hamburger) hamburger.addEventListener('click', openMobileMenu);
-  if (mobileClose) mobileClose.addEventListener('click', closeMobileMenu);
-  if (mobileBackdrop) mobileBackdrop.addEventListener('click', closeMobileMenu);
-  mobileLinks.forEach(link => link.addEventListener('click', closeMobileMenu));
+  if (hamburger) hamburger.addEventListener('click', openMobileNav);
+  if (mobileClose) mobileClose.addEventListener('click', closeMobileNav);
+  if (mobileBackdrop) mobileBackdrop.addEventListener('click', closeMobileNav);
+  mobileLinks.forEach(link => link.addEventListener('click', closeMobileNav));
 
-  // 3. Scroll-triggered Reveal Animations (Intersection Observer)
+  // 3. Interactive Hero Product Showcase Tab Switcher
+  const showcaseTabs = document.querySelectorAll('.showcase-tab-btn');
+  const showcasePanes = document.querySelectorAll('.showcase-pane');
+
+  showcaseTabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      const targetPaneId = tab.getAttribute('data-target');
+
+      showcaseTabs.forEach(t => t.classList.remove('active'));
+      showcasePanes.forEach(p => p.classList.remove('active'));
+
+      tab.classList.add('active');
+      const targetPane = document.getElementById(targetPaneId);
+      if (targetPane) targetPane.classList.add('active');
+    });
+  });
+
+  // 4. Searchable Nigerian Campus Directory Filter
+  const directorySearchInput = document.getElementById('campus-search-input');
+  const campusCards = document.querySelectorAll('.campus-directory-card');
+
+  if (directorySearchInput) {
+    directorySearchInput.addEventListener('input', (e) => {
+      const query = e.target.value.toLowerCase().trim();
+
+      campusCards.forEach(card => {
+        const acronym = (card.getAttribute('data-acronym') || '').toLowerCase();
+        const name = (card.getAttribute('data-name') || '').toLowerCase();
+        const state = (card.getAttribute('data-state') || '').toLowerCase();
+
+        if (acronym.includes(query) || name.includes(query) || state.includes(query)) {
+          card.style.display = 'block';
+        } else {
+          card.style.display = 'none';
+        }
+      });
+    });
+  }
+
+  // 5. Scroll-Triggered Reveal Animations (IntersectionObserver)
   const animatedElements = document.querySelectorAll('.animate-on-scroll');
   const observerOptions = {
     root: null,
-    rootMargin: '0px 0px -80px 0px',
+    rootMargin: '0px 0px -60px 0px',
     threshold: 0.1
   };
 
@@ -57,95 +96,31 @@ document.addEventListener('DOMContentLoaded', () => {
 
   animatedElements.forEach(el => observer.observe(el));
 
-  // 4. Count-up Animation for Statistics
-  const statNumbers = document.querySelectorAll('.hero-stat-number, .stat-counter');
-  let hasAnimatedStats = false;
-
-  const statsObserver = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
-      if (entry.isIntersecting && !hasAnimatedStats) {
-        hasAnimatedStats = true;
-        statNumbers.forEach(stat => {
-          const target = parseInt(stat.getAttribute('data-target') || stat.innerText.replace(/[^0-9]/g, ''));
-          const suffix = stat.getAttribute('data-suffix') || '+';
-          const prefix = stat.getAttribute('data-prefix') || '';
-          const duration = 1800; // ms
-          const frameDuration = 1000 / 60;
-          const totalFrames = Math.round(duration / frameDuration);
-          let frame = 0;
-
-          const counter = setInterval(() => {
-            frame++;
-            const progress = frame / totalFrames;
-            const currentCount = Math.round(target * easeOutQuad(progress));
-
-            stat.innerText = `${prefix}${currentCount.toLocaleString()}${suffix}`;
-
-            if (frame === totalFrames) {
-              clearInterval(counter);
-              stat.innerText = `${prefix}${target.toLocaleString()}${suffix}`;
-            }
-          }, frameDuration);
-        });
-      }
-    });
-  }, { threshold: 0.3 });
-
-  const statsSection = document.querySelector('.hero-stats-row') || document.querySelector('.trust-bar');
-  if (statsSection) statsObserver.observe(statsSection);
-
-  function easeOutQuad(t) {
-    return t * (2 - t);
-  }
-
-  // 5. FAQ Accordion
+  // 6. Interactive FAQ Accordion
   const faqItems = document.querySelectorAll('.faq-item');
   faqItems.forEach(item => {
     const header = item.querySelector('.faq-header');
     header.addEventListener('click', () => {
       const isActive = item.classList.contains('active');
-      faqItems.forEach(otherItem => otherItem.classList.remove('active'));
+      faqItems.forEach(other => other.classList.remove('active'));
       if (!isActive) {
         item.classList.add('active');
       }
     });
   });
 
-  // 6. Smooth Scroll for all internal hash anchors
+  // 7. Smooth Internal Anchor Scrolling
   document.querySelectorAll('a[href^="#"]').forEach(anchor => {
     anchor.addEventListener('click', function(e) {
       const targetId = this.getAttribute('href');
       if (targetId === '#') return;
-      const targetElement = document.querySelector(targetId);
-      if (targetElement) {
+      const targetEl = document.querySelector(targetId);
+      if (targetEl) {
         e.preventDefault();
-        targetElement.scrollIntoView({
-          behavior: 'smooth'
-        });
+        targetEl.scrollIntoView({ behavior: 'smooth' });
       }
     });
   });
 
-  // 7. Interactive Modal Dialog for Download / App Access
-  const downloadTriggers = document.querySelectorAll('[data-action="download-app"]');
-  const qrModal = document.getElementById('qr-modal');
-  const modalClose = document.querySelector('.modal-close');
-
-  if (downloadTriggers.length > 0 && qrModal) {
-    downloadTriggers.forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        e.preventDefault();
-        qrModal.classList.add('open');
-      });
-    });
-  }
-
-  if (modalClose && qrModal) {
-    modalClose.addEventListener('click', () => qrModal.classList.remove('open'));
-    qrModal.addEventListener('click', (e) => {
-      if (e.target === qrModal) qrModal.classList.remove('open');
-    });
-  }
-
-  console.log('🏛️ Plaza Campus Super-App Landing Page Initialized');
+  console.log('🏛️ Plaza Multi-Campus Platform Loaded');
 });
