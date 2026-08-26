@@ -1,7 +1,7 @@
 {
   "buildCommand": "bash ./build.sh",
   "outputDirectory": "build/web",
-  "cleanUrls": false,
+  "cleanUrls": true,
   "rewrites": [
     {
       "source": "/app/(.*)",
@@ -10,11 +10,23 @@
     {
       "source": "/app",
       "destination": "/app/index.html"
+    },
+    {
+      "source": "/privacy",
+      "destination": "/privacy.html"
+    },
+    {
+      "source": "/terms",
+      "destination": "/terms.html"
+    },
+    {
+      "source": "/contact",
+      "destination": "/contact.html"
     }
   ],
   "headers": [
     {
-      "source": "/(index.html|app/index.html|app/flutter_service_worker.js|app/flutter_bootstrap.js|manifest.json)",
+      "source": "/(index.html|app/index.html|privacy.html|terms.html|contact.html|app/flutter_service_worker.js|app/flutter_bootstrap.js|manifest.json)",
       "headers": [
         {
           "key": "Cache-Control",
