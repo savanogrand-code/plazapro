@@ -16,11 +16,25 @@ class MarketplaceRepository {
 
   MarketplaceRepository(this._client);
 
-  Future<List<MarketplaceListing>> getActiveListings({int limit = 25}) async {
-    final response = await _client
+  Future<List<MarketplaceListing>> getActiveListings({
+    int limit = 25,
+    String? category,
+    String? query,
+  }) async {
+    var queryBuilder = _client
         .from('marketplace_listings')
         .select()
-        .eq('status', 'active')
+        .eq('status', 'active');
+
+    if (category != null && category != 'All' && category.isNotEmpty) {
+      queryBuilder = queryBuilder.eq('category', category);
+    }
+
+    if (query != null && query.isNotEmpty) {
+      queryBuilder = queryBuilder.ilike('title', '%$query%');
+    }
+
+    final response = await queryBuilder
         .order('created_at', ascending: false)
         .limit(limit);
 

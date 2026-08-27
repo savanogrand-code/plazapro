@@ -51,7 +51,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       );
     }
 
-    final conversationsState = ref.watch(userConversationsStreamProvider);
+    final conversationsState = ref.watch(enrichedConversationsProvider);
 
     return Scaffold(
       backgroundColor: plaza.bg,
@@ -136,7 +136,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           Expanded(
             child: conversationsState.when(
               data: (conversations) {
-                final filtered = conversations.where((conv) {
+                final filtered = conversations.where((enrichedConv) {
+                  final conv = enrichedConv.conversation;
                   final matchesFilter = _filterType == 'All' || conv.listingType == _filterType;
                   return matchesFilter;
                 }).toList();
@@ -189,8 +190,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                     ),
                   ),
                   itemBuilder: (context, index) {
-                    final conv = filtered[index];
-                    return _ModernConversationTile(conversation: conv, searchQuery: _searchQuery);
+                    final enrichedConv = filtered[index];
+                    return _ModernConversationTile(enrichedConversation: enrichedConv, searchQuery: _searchQuery);
                   },
                 );
               },
@@ -252,11 +253,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 }
 
 class _ModernConversationTile extends ConsumerWidget {
-  final Conversation conversation;
+  final EnrichedConversation enrichedConversation;
   final String searchQuery;
 
   const _ModernConversationTile({
-    required this.conversation,
+    required this.enrichedConversation,
     required this.searchQuery,
   });
 
@@ -266,13 +267,10 @@ class _ModernConversationTile extends ConsumerWidget {
     final plaza = context.plaza;
     final isDark = theme.brightness == Brightness.dark;
 
-    final currentUser = ref.watch(authUserProvider).value;
-    final otherUserId = conversation.participant1 == currentUser?.id
-        ? conversation.participant2
-        : conversation.participant1;
-
-    final otherUserProfileAsync = ref.watch(userProfileByIdProvider(otherUserId));
-    final listingInfoAsync = ref.watch(conversationListingInfoProvider(conversation.id));
+    final conversation = enrichedConversation.conversation;
+    final otherUserProfile = enrichedConversation.otherUser;
+    final listingInfo = enrichedConversation.listingInfo;
+    final lastMessage = enrichedConversation.lastMessage;
 
     String timeText = '';
     if (conversation.lastMessageAt != null) {
@@ -287,17 +285,16 @@ class _ModernConversationTile extends ConsumerWidget {
       }
     }
 
-    final otherName = otherUserProfileAsync.value?.fullName ?? 'Plaza User';
+    final otherName = otherUserProfile != null ? (otherUserProfile['full_name'] as String? ?? 'Plaza User') : 'Plaza User';
 
     // Search query match
     if (searchQuery.isNotEmpty &&
         !otherName.toLowerCase().contains(searchQuery) &&
-        !(listingInfoAsync.value?.title.toLowerCase().contains(searchQuery) ?? false)) {
+        !(listingInfo?.title.toLowerCase().contains(searchQuery) ?? false)) {
       return const SizedBox.shrink();
     }
 
     final isHousing = conversation.listingType == 'housing';
-    final lastMsgAsync = ref.watch(conversationLastMessageProvider(conversation.id));
 
     Widget lastMsgSnippetWidget = Text(
       'New conversation started',
@@ -306,8 +303,8 @@ class _ModernConversationTile extends ConsumerWidget {
       overflow: TextOverflow.ellipsis,
     );
 
-    if (lastMsgAsync.value != null) {
-      final msg = lastMsgAsync.value!;
+    if (lastMessage != null) {
+      final msg = lastMessage;
       String text = msg.content;
       IconData? icon;
 
@@ -419,10 +416,10 @@ class _ModernConversationTile extends ConsumerWidget {
                   CircleAvatar(
                     radius: 26,
                     backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.15),
-                    backgroundImage: otherUserProfileAsync.value?.avatarUrl != null
-                        ? CachedNetworkImageProvider(CloudinaryUrl.avatar(otherUserProfileAsync.value!.avatarUrl!))
+                    backgroundImage: (otherUserProfile != null && otherUserProfile['avatar_url'] != null)
+                        ? CachedNetworkImageProvider(CloudinaryUrl.avatar(otherUserProfile['avatar_url'] as String))
                         : null,
-                    child: otherUserProfileAsync.value?.avatarUrl == null
+                    child: (otherUserProfile == null || otherUserProfile['avatar_url'] == null)
                         ? Text(
                             otherName.isNotEmpty ? otherName.substring(0, 1).toUpperCase() : 'U',
                             style: TextStyle(
@@ -488,7 +485,7 @@ class _ModernConversationTile extends ConsumerWidget {
                     const SizedBox(height: 3),
 
                     // Attached listing pill
-                    if (listingInfoAsync.value != null) ...[
+                    if (listingInfo != null) ...[
                       Row(
                         children: [
                           Icon(
@@ -499,7 +496,7 @@ class _ModernConversationTile extends ConsumerWidget {
                           const SizedBox(width: AppSpacing.xs),
                           Expanded(
                             child: Text(
-                              listingInfoAsync.value!.title,
+                              listingInfo.title,
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,

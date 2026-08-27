@@ -47,7 +47,7 @@ class _MarketplaceFeedState extends ConsumerState<MarketplaceFeed> {
     final theme = Theme.of(context);
     final plaza = context.plaza;
     final isDark = theme.brightness == Brightness.dark;
-    final listingsState = ref.watch(marketplaceListingsProvider);
+    final listingsState = ref.watch(marketplaceListingsProvider((query: _searchQuery, category: _selectedCategory)));
 
     return Column(
       children: [
@@ -177,20 +177,10 @@ class _MarketplaceFeedState extends ConsumerState<MarketplaceFeed> {
             color: plaza.accent,
             onRefresh: () async {
               ref.invalidate(marketplaceListingsProvider);
-              await ref.read(marketplaceListingsProvider.future);
+              await ref.read(marketplaceListingsProvider((query: _searchQuery, category: _selectedCategory)).future);
             },
             child: listingsState.when(
-              data: (allListings) {
-                final filtered = allListings.where((item) {
-                  final matchQuery = _searchQuery.isEmpty ||
-                      item.title.toLowerCase().contains(_searchQuery) ||
-                      (item.description?.toLowerCase().contains(_searchQuery) ?? false) ||
-                      (item.locationText?.toLowerCase().contains(_searchQuery) ?? false);
-                  final matchCategory = _selectedCategory == 'All' ||
-                      item.category.toLowerCase() == _selectedCategory.toLowerCase();
-                  return matchQuery && matchCategory;
-                }).toList();
-
+              data: (filtered) {
                 if (filtered.isEmpty) {
                   return ListView(
                     children: [

@@ -12,6 +12,103 @@ final userConversationsStreamProvider = StreamProvider<List<Conversation>>((ref)
   return repo.streamUserConversations(user.id);
 });
 
+class EnrichedConversation {
+  final Conversation conversation;
+  final dynamic otherUser;
+  final ChatListingInfo? listingInfo;
+  final ChatMessage? lastMessage;
+
+  EnrichedConversation({
+    required this.conversation,
+    this.otherUser,
+    this.listingInfo,
+    this.lastMessage,
+  });
+}
+
+final enrichedConversationsProvider = FutureProvider<List<EnrichedConversation>>((ref) async {
+  final conversationsAsync = ref.watch(userConversationsStreamProvider);
+  if (!conversationsAsync.hasValue) return [];
+  
+  final conversations = conversationsAsync.value!;
+  if (conversations.isEmpty) return [];
+  
+  final client = Supabase.instance.client;
+  final currentUser = ref.read(authUserProvider).value;
+  if (currentUser == null) return [];
+  
+  final otherUserIds = conversations.map((c) => 
+      c.participant1 == currentUser.id ? c.participant2 : c.participant1
+  ).toSet().toList();
+  
+  final conversationIds = conversations.map((c) => c.id).toList();
+  
+  // 1. Fetch all profiles
+  final profilesRes = await client.from('profiles').select().inFilter('id', otherUserIds);
+  final profilesMap = {for (var p in profilesRes) p['id'] as String: p};
+  
+  // 2. Fetch all last messages
+  // We can just get all messages for these conversations and group by conversation_id, getting the latest
+  final messagesRes = await client.from('messages')
+      .select()
+      .inFilter('conversation_id', conversationIds)
+      .order('created_at', ascending: false);
+      
+  final messagesMap = <String, ChatMessage>{};
+  for (var m in messagesRes) {
+    final msg = ChatMessage.fromJson(m);
+    if (!messagesMap.containsKey(msg.conversationId)) {
+      messagesMap[msg.conversationId] = msg;
+    }
+  }
+  
+  // 3. Fetch listings (batch by type)
+  final housingIds = conversations.where((c) => c.listingType == 'housing').map((c) => c.listingId).toSet().toList();
+  final marketIds = conversations.where((c) => c.listingType == 'marketplace').map((c) => c.listingId).toSet().toList();
+  
+  final listingsMap = <String, ChatListingInfo>{};
+  
+  if (housingIds.isNotEmpty) {
+    final housingRes = await client.from('listings').select('id, title, rent_amount, rent_period, photos').inFilter('id', housingIds);
+    for (var h in housingRes) {
+      final photos = h['photos'] as List<dynamic>?;
+      listingsMap[h['id'] as String] = ChatListingInfo(
+        id: h['id'] as String,
+        title: h['title'] as String? ?? 'Housing Listing',
+        price: h['rent_amount'] as int? ?? 0,
+        priceUnit: h['rent_period'] == 'yearly' ? 'yr' : 'mo',
+        photoUrl: photos != null && photos.isNotEmpty ? photos.first as String : null,
+        type: 'housing',
+      );
+    }
+  }
+  
+  if (marketIds.isNotEmpty) {
+    final marketRes = await client.from('marketplace_listings').select('id, title, price, photos').inFilter('id', marketIds);
+    for (var m in marketRes) {
+      final photos = m['photos'] as List<dynamic>?;
+      listingsMap[m['id'] as String] = ChatListingInfo(
+        id: m['id'] as String,
+        title: m['title'] as String? ?? 'Marketplace Item',
+        price: m['price'] as int? ?? 0,
+        photoUrl: photos != null && photos.isNotEmpty ? photos.first as String : null,
+        type: 'marketplace',
+      );
+    }
+  }
+  
+  // Assemble
+  return conversations.map((c) {
+    final otherUserId = c.participant1 == currentUser.id ? c.participant2 : c.participant1;
+    return EnrichedConversation(
+      conversation: c,
+      otherUser: profilesMap[otherUserId],
+      listingInfo: listingsMap[c.listingId],
+      lastMessage: messagesMap[c.id],
+    );
+  }).toList();
+});
+
 final chatMessagesStreamProvider =
     StreamProvider.family<List<ChatMessage>, String>((ref, conversationId) {
       final repo = ref.watch(chatRepositoryProvider);

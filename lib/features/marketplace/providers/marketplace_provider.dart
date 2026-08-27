@@ -6,11 +6,17 @@ import '../repositories/marketplace_repository.dart';
 
 final draftBubbleProvider = StateProvider<bool>((ref) => false);
 
-final marketplaceListingsProvider = FutureProvider<List<MarketplaceListing>>((
+typedef MarketplaceFilter = ({String query, String category});
+
+final marketplaceListingsProvider = FutureProvider.family<List<MarketplaceListing>, MarketplaceFilter>((
   ref,
+  filter,
 ) async {
   final repository = ref.watch(marketplaceRepositoryProvider);
-  return await repository.getActiveListings();
+  return await repository.getActiveListings(
+    query: filter.query,
+    category: filter.category,
+  );
 });
 
 class CreateMarketplaceListingController
