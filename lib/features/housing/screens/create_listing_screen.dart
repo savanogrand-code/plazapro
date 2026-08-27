@@ -293,6 +293,7 @@ class _CreateListingScreenState extends ConsumerState<CreateListingScreen> {
           ],
         ),
       ),
+      ),
     );
   }
 

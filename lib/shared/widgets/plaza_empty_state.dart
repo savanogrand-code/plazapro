@@ -21,7 +21,7 @@ class PlazaEmptyState extends StatelessWidget {
           children: [
             Icon(icon, size: 64, color: plaza.textSecondary.withOpacity(0.3)),
             const SizedBox(height: AppSpacing.lg),
-            Text(title, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: plaza.textPrimary)),
+            Text(title, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: (Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.black87))),
             const SizedBox(height: AppSpacing.sm),
             Text(subtitle, textAlign: TextAlign.center, style: TextStyle(color: plaza.textSecondary, fontSize: 14)),
           ],

@@ -292,10 +292,11 @@ class _CreateMarketplaceListingScreenState
           ],
         ),
       ),
+      ),
     );
   }
 
-  // ── STEP 1: Photos ──
+  // 📸 STEP 1: Photos 📸──
   Widget _buildStepPhotos(bool isDark) {
     return _StepWrapper(
       title: 'Show off your item',

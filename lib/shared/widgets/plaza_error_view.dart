@@ -20,7 +20,7 @@ class PlazaErrorView extends StatelessWidget {
           children: [
             Icon(Icons.wifi_off_rounded, size: 48, color: plaza.textSecondary.withOpacity(0.5)),
             const SizedBox(height: AppSpacing.lg),
-            Text('Oops, something went wrong', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: plaza.textPrimary)),
+            Text('Oops, something went wrong', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: (Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.black87))),
             const SizedBox(height: AppSpacing.sm),
             Text(message, textAlign: TextAlign.center, style: TextStyle(color: plaza.textSecondary, fontSize: 14)),
             if (onRetry != null) ...[
