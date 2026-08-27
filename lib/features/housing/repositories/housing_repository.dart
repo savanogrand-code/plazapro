@@ -3,6 +3,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:path/path.dart' as p;
 
+import '../../../core/services/cloudinary_service.dart';
 import '../models/housing_listing.dart';
 
 final housingRepositoryProvider = Provider<HousingRepository>((ref) {
@@ -39,6 +40,15 @@ class HousingRepository {
   }
 
   Future<String> uploadPhoto(String userId, XFile file) async {
+    try {
+      final cloudinaryUrl = await CloudinaryService.uploadListingPhoto(file, folder: 'plaza/listings');
+      if (cloudinaryUrl != null) {
+        return cloudinaryUrl;
+      }
+    } catch (e) {
+      // Fallback to Supabase
+    }
+
     final extension = p.extension(file.name);
     final fileName =
         '$userId/${DateTime.now().millisecondsSinceEpoch}$extension';

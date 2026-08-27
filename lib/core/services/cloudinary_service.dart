@@ -147,5 +147,129 @@ class CloudinaryService {
   static String? getVideoThumbnailUrl(String? videoUrl) {
     if (videoUrl == null || !videoUrl.contains('cloudinary.com')) return null;
     return videoUrl.replaceAll(RegExp(r'\.(mp4|mov|mkv|webm|avi)$', caseSensitive: false), '.jpg');
+  /// Upload a listing photo (housing or marketplace) to Cloudinary
+  static Future<String?> uploadListingPhoto(XFile imageFile, {String folder = 'plaza/listings'}) async {
+    try {
+      final uri = Uri.parse('https://api.cloudinary.com/v1_1/$cloudName/image/upload');
+      final request = http.MultipartRequest('POST', uri);
+
+      request.fields['upload_preset'] = 'plaza_listings';
+      request.fields['folder'] = folder;
+
+      if (kIsWeb) {
+        final bytes = await imageFile.readAsBytes();
+        request.files.add(
+          http.MultipartFile.fromBytes(
+            'file',
+            bytes,
+            filename: imageFile.name,
+          ),
+        );
+      } else {
+        request.files.add(
+          await http.MultipartFile.fromPath(
+            'file',
+            imageFile.path,
+            filename: imageFile.name,
+          ),
+        );
+      }
+
+      final streamedResponse = await request.send();
+      final response = await http.Response.fromStream(streamedResponse);
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final data = jsonDecode(response.body) as Map<String, dynamic>;
+        return data['secure_url'] as String?;
+      }
+      return null;
+    } catch (e) {
+      debugPrint('Cloudinary Listing Photo Upload Exception: $e');
+      return null;
+    }
+  }
+
+  /// Upload a profile avatar to Cloudinary
+  static Future<String?> uploadProfileAvatar(XFile imageFile) async {
+    try {
+      final uri = Uri.parse('https://api.cloudinary.com/v1_1/$cloudName/image/upload');
+      final request = http.MultipartRequest('POST', uri);
+
+      request.fields['upload_preset'] = 'plaza_profiles';
+      request.fields['folder'] = 'plaza/profiles';
+
+      if (kIsWeb) {
+        final bytes = await imageFile.readAsBytes();
+        request.files.add(
+          http.MultipartFile.fromBytes(
+            'file',
+            bytes,
+            filename: imageFile.name,
+          ),
+        );
+      } else {
+        request.files.add(
+          await http.MultipartFile.fromPath(
+            'file',
+            imageFile.path,
+            filename: imageFile.name,
+          ),
+        );
+      }
+
+      final streamedResponse = await request.send();
+      final response = await http.Response.fromStream(streamedResponse);
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final data = jsonDecode(response.body) as Map<String, dynamic>;
+        return data['secure_url'] as String?;
+      }
+      return null;
+    } catch (e) {
+      debugPrint('Cloudinary Avatar Upload Exception: $e');
+      return null;
+    }
+  }
+
+  /// Upload a marketplace photo to Cloudinary
+  static Future<String?> uploadMarketplacePhoto(XFile imageFile) async {
+    try {
+      final uri = Uri.parse('https://api.cloudinary.com/v1_1/$cloudName/image/upload');
+      final request = http.MultipartRequest('POST', uri);
+
+      request.fields['upload_preset'] = 'plaza_listings';
+      request.fields['folder'] = 'plaza/marketplace';
+
+      if (kIsWeb) {
+        final bytes = await imageFile.readAsBytes();
+        request.files.add(
+          http.MultipartFile.fromBytes(
+            'file',
+            bytes,
+            filename: imageFile.name,
+          ),
+        );
+      } else {
+        request.files.add(
+          await http.MultipartFile.fromPath(
+            'file',
+            imageFile.path,
+            filename: imageFile.name,
+          ),
+        );
+      }
+
+      final streamedResponse = await request.send();
+      final response = await http.Response.fromStream(streamedResponse);
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final data = jsonDecode(response.body) as Map<String, dynamic>;
+        return data['secure_url'] as String?;
+      }
+      return null;
+    } catch (e) {
+      debugPrint('Cloudinary Marketplace Photo Upload Exception: $e');
+      return null;
+    }
   }
 }

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../core/utils/cloudinary_url_helper.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -128,7 +130,7 @@ class PublicProfileScreen extends ConsumerWidget {
                             radius: 36,
                             backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.15),
                             backgroundImage: profile.avatarUrl != null
-                                ? NetworkImage(profile.avatarUrl!)
+                                ? CachedNetworkImageProvider(CloudinaryUrl.avatar(profile.avatarUrl!))
                                 : null,
                             child: profile.avatarUrl == null
                                 ? Text(
@@ -317,7 +319,18 @@ class PublicProfileScreen extends ConsumerWidget {
                         height: 72,
                         color: isDark ? Colors.grey.shade900 : Colors.grey.shade200,
                         child: listing.photos.isNotEmpty
-                            ? Image.network(listing.photos.first, fit: BoxFit.cover)
+                            ? CachedNetworkImage(
+  imageUrl: CloudinaryUrl.thumbnail(listing.photos.first),
+  memCacheWidth: 400, fit: BoxFit.cover,
+  placeholder: (context, url) => Container(
+    color: Colors.grey.shade200,
+    child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+  ),
+  errorWidget: (context, url, error) => Container(
+    color: Colors.grey.shade300,
+    child: const Center(child: Icon(Icons.broken_image_rounded, color: Colors.grey)),
+  ),
+)
                             : const Icon(Icons.house_rounded, color: Colors.grey),
                       ),
                     ),
@@ -403,7 +416,18 @@ class PublicProfileScreen extends ConsumerWidget {
                         height: 72,
                         color: isDark ? Colors.grey.shade900 : Colors.grey.shade200,
                         child: listing.photos.isNotEmpty
-                            ? Image.network(listing.photos.first, fit: BoxFit.cover)
+                            ? CachedNetworkImage(
+  imageUrl: CloudinaryUrl.thumbnail(listing.photos.first),
+  memCacheWidth: 400, fit: BoxFit.cover,
+  placeholder: (context, url) => Container(
+    color: Colors.grey.shade200,
+    child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+  ),
+  errorWidget: (context, url, error) => Container(
+    color: Colors.grey.shade300,
+    child: const Center(child: Icon(Icons.broken_image_rounded, color: Colors.grey)),
+  ),
+)
                             : const Icon(Icons.shopping_bag_rounded, color: Colors.grey),
                       ),
                     ),

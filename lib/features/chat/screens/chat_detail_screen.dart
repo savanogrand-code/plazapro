@@ -121,7 +121,7 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
 
   Future<void> _pickAndSendImage(ImageSource source) async {
     try {
-      final XFile? xfile = await _picker.pickImage(source: source);
+      final XFile? xfile = await _picker.pickImage(source: source, imageQuality: 80, maxWidth: 1600);
       if (xfile == null) return;
 
       if (mounted) {

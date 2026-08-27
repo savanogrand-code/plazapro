@@ -1,5 +1,7 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import '../../../core/utils/cloudinary_url_helper.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -366,14 +368,18 @@ class _MarketplaceDetailScreenState extends ConsumerState<MarketplaceDetailScree
                           itemCount: widget.listing.photos.length,
                           onPageChanged: (index) => setState(() => _currentPhotoIndex = index),
                           itemBuilder: (context, index) {
-                            return Image.network(
-                              widget.listing.photos[index],
-                              fit: BoxFit.cover,
-                              errorBuilder: (context, error, stackTrace) => Container(
-                                color: isDark ? Colors.grey.shade900 : Colors.grey.shade200,
-                                child: Icon(Icons.image_not_supported_rounded, size: 60, color: Colors.grey.shade500),
-                              ),
-                            );
+                            return CachedNetworkImage(
+  imageUrl: CloudinaryUrl.detail(widget.listing.photos[index]),
+  memCacheWidth: 800, fit: BoxFit.cover,
+  placeholder: (context, url) => Container(
+    color: Colors.grey.shade200,
+    child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+  ),
+  errorWidget: (context, url, error) => Container(
+    color: Colors.grey.shade300,
+    child: const Center(child: Icon(Icons.broken_image_rounded, color: Colors.grey)),
+  ),
+);
                           },
                         ),
                         // Page indicator Pill
@@ -565,7 +571,7 @@ class _MarketplaceDetailScreenState extends ConsumerState<MarketplaceDetailScree
                                       CircleAvatar(
                                         radius: 24,
                                         backgroundColor: plaza.accent.withValues(alpha: 0.12),
-                                        backgroundImage: profile?.avatarUrl != null ? NetworkImage(profile!.avatarUrl!) : null,
+                                        backgroundImage: profile?.avatarUrl != null ? CachedNetworkImageProvider(CloudinaryUrl.avatar(profile!.avatarUrl!)) : null,
                                         child: profile?.avatarUrl == null ? Icon(Icons.person, color: plaza.accent, size: 24) : null,
                                       ),
                                       const SizedBox(width: 12),

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../core/utils/cloudinary_url_helper.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -146,14 +148,18 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                           onPageChanged: (idx) => setState(() => _currentPhotoIndex = idx),
                           itemCount: widget.listing.photos.length,
                           itemBuilder: (context, index) {
-                            return Image.network(
-                              widget.listing.photos[index],
-                              fit: BoxFit.cover,
-                              errorBuilder: (context, error, stackTrace) => Container(
-                                color: Colors.grey.shade300,
-                                child: const Icon(Icons.broken_image_rounded, color: Colors.grey, size: 60),
-                              ),
-                            );
+                            return CachedNetworkImage(
+  imageUrl: CloudinaryUrl.detail(widget.listing.photos[index]),
+  memCacheWidth: 800, fit: BoxFit.cover,
+  placeholder: (context, url) => Container(
+    color: Colors.grey.shade200,
+    child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+  ),
+  errorWidget: (context, url, error) => Container(
+    color: Colors.grey.shade300,
+    child: const Center(child: Icon(Icons.broken_image_rounded, color: Colors.grey)),
+  ),
+);
                           },
                         ),
                         // Photo counter
@@ -341,7 +347,7 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                                       CircleAvatar(
                                         radius: 26,
                                         backgroundColor: plaza.accent.withValues(alpha: 0.12),
-                                        backgroundImage: profile?.avatarUrl != null ? NetworkImage(profile!.avatarUrl!) : null,
+                                        backgroundImage: profile?.avatarUrl != null ? CachedNetworkImageProvider(CloudinaryUrl.avatar(profile!.avatarUrl!)) : null,
                                         child: profile?.avatarUrl == null ? Icon(Icons.person, color: plaza.accent, size: 26) : null,
                                       ),
                                       const SizedBox(width: 14),
@@ -422,7 +428,7 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                                 border: Border.all(color: Colors.blue.withValues(alpha: 0.3)),
                                 image: widget.listing.photos.isNotEmpty
                                     ? DecorationImage(
-                                        image: NetworkImage(widget.listing.photos.first),
+                                        image: CachedNetworkImageProvider(CloudinaryUrl.avatar(widget.listing.photos.first)),
                                         fit: BoxFit.cover,
                                         colorFilter: ColorFilter.mode(Colors.black.withValues(alpha: 0.4), BlendMode.darken),
                                       )

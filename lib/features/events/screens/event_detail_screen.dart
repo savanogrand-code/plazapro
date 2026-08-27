@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../../core/utils/cloudinary_url_helper.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -170,10 +172,18 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
               background: Stack(
                 fit: StackFit.expand,
                 children: [
-                  Image.network(
-                    widget.event.bannerUrl,
-                    fit: BoxFit.cover,
-                  ),
+                  CachedNetworkImage(
+  imageUrl: CloudinaryUrl.detail(widget.event.bannerUrl),
+  memCacheWidth: 800, fit: BoxFit.cover,
+  placeholder: (context, url) => Container(
+    color: Colors.grey.shade200,
+    child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+  ),
+  errorWidget: (context, url, error) => Container(
+    color: Colors.grey.shade300,
+    child: const Center(child: Icon(Icons.broken_image_rounded, color: Colors.grey)),
+  ),
+),
                   DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
@@ -274,7 +284,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                         radius: 20,
                         backgroundColor: plaza.accent.withValues(alpha: 0.15),
                         backgroundImage: widget.event.organizerAvatar != null
-                            ? NetworkImage(widget.event.organizerAvatar!)
+                            ? CachedNetworkImageProvider(CloudinaryUrl.avatar(widget.event.organizerAvatar!))
                             : null,
                         child: widget.event.organizerAvatar == null
                             ? Text(

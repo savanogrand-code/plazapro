@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../core/utils/cloudinary_url_helper.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -107,7 +109,7 @@ class AdminVerificationsScreen extends ConsumerWidget {
                               radius: 24,
                               backgroundColor: plaza.accent.withValues(alpha: 0.15),
                               backgroundImage: user.avatarUrl != null 
-                                  ? NetworkImage(user.avatarUrl!) 
+                                  ? CachedNetworkImageProvider(CloudinaryUrl.avatar(user.avatarUrl!)) 
                                   : null,
                               child: user.avatarUrl == null 
                                   ? Icon(Icons.person, color: plaza.accent, size: 28)
@@ -430,19 +432,18 @@ class _DocCard extends StatelessWidget {
                   InteractiveViewer(
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(12),
-                      child: Image.network(
-                        url,
-                        fit: BoxFit.contain,
-                        loadingBuilder: (context, child, progress) {
-                          if (progress == null) return child;
-                          return Container(
-                            color: plaza.surfaceColor,
-                            width: double.infinity,
-                            height: 300,
-                            child: const Center(child: CircularProgressIndicator()),
-                          );
-                        },
-                      ),
+                      child: CachedNetworkImage(
+  imageUrl: CloudinaryUrl.thumbnail(url),
+  memCacheWidth: 800, fit: BoxFit.contain, width: double.infinity, height: 300,
+  placeholder: (context, url) => Container(
+    color: Colors.grey.shade200,
+    child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+  ),
+  errorWidget: (context, url, error) => Container(
+    color: Colors.grey.shade300,
+    child: const Center(child: Icon(Icons.broken_image_rounded, color: Colors.grey)),
+  ),
+),
                     ),
                   ),
                   Positioned(

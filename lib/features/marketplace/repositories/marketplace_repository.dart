@@ -3,6 +3,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:path/path.dart' as p;
 
+import '../../../core/services/cloudinary_service.dart';
 import '../models/marketplace_listing.dart';
 
 final marketplaceRepositoryProvider = Provider<MarketplaceRepository>((ref) {
@@ -45,6 +46,15 @@ class MarketplaceRepository {
   }
 
   Future<String> uploadPhoto(String userId, XFile file) async {
+    try {
+      final cloudinaryUrl = await CloudinaryService.uploadMarketplacePhoto(file);
+      if (cloudinaryUrl != null) {
+        return cloudinaryUrl;
+      }
+    } catch (e) {
+      // Fallback to Supabase
+    }
+
     final extension = p.extension(file.name);
     final fileName =
         '$userId/${DateTime.now().millisecondsSinceEpoch}$extension';

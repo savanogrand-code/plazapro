@@ -1,6 +1,8 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../../../core/utils/cloudinary_url_helper.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -123,7 +125,7 @@ class _CreateMarketplaceListingScreenState
   }
 
   Future<void> _pickPhotos() async {
-    final pickedFiles = await _picker.pickMultiImage();
+    final pickedFiles = await _picker.pickMultiImage(imageQuality: 80, maxWidth: 1600);
     if (pickedFiles.isNotEmpty) {
       setState(() => _photos.addAll(pickedFiles));
     }
@@ -369,7 +371,18 @@ class _CreateMarketplaceListingScreenState
                         ClipRRect(
                           borderRadius: BorderRadius.circular(14),
                           child: kIsWeb
-                              ? Image.network(_photos[index].path, fit: BoxFit.cover)
+                              ? CachedNetworkImage(
+  imageUrl: CloudinaryUrl.thumbnail(_photos[index].path),
+  memCacheWidth: 400, fit: BoxFit.cover,
+  placeholder: (context, url) => Container(
+    color: Colors.grey.shade200,
+    child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+  ),
+  errorWidget: (context, url, error) => Container(
+    color: Colors.grey.shade300,
+    child: const Center(child: Icon(Icons.broken_image_rounded, color: Colors.grey)),
+  ),
+)
                               : Image.file(File(_photos[index].path), fit: BoxFit.cover),
                         ),
                         Positioned(
@@ -681,7 +694,7 @@ class _CreateMarketplaceListingScreenState
                     image: _photos.isNotEmpty
                         ? DecorationImage(
                             image: kIsWeb
-                                ? NetworkImage(_photos.first.path) as ImageProvider
+                                ? CachedNetworkImageProvider(CloudinaryUrl.avatar(_photos.first.path)) as ImageProvider
                                 : FileImage(File(_photos.first.path)),
                             fit: BoxFit.cover,
                           )

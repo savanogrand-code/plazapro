@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../core/utils/cloudinary_url_helper.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -335,25 +337,18 @@ class _ModernMarketplaceCardState extends State<_ModernMarketplaceCard> with Sin
                 fit: StackFit.expand,
                 children: [
                   listing.photos.isNotEmpty
-                      ? Image.network(
-                          listing.photos.first,
-                          fit: BoxFit.cover,
-                          loadingBuilder: (context, child, loadingProgress) {
-                            if (loadingProgress == null) return child;
-                            return Container(
-                              color: isDark ? Colors.grey.shade900 : Colors.grey.shade200,
-                              child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
-                            );
-                          },
-                          errorBuilder: (context, error, stackTrace) => Container(
-                            color: isDark ? Colors.grey.shade900 : Colors.grey.shade200,
-                            child: Icon(
-                              Icons.image_not_supported_rounded,
-                              color: Colors.grey.shade500,
-                              size: 32,
-                            ),
-                          ),
-                        )
+                      ? CachedNetworkImage(
+  imageUrl: CloudinaryUrl.thumbnail(listing.photos.first),
+  memCacheWidth: 400, fit: BoxFit.cover,
+  placeholder: (context, url) => Container(
+    color: Colors.grey.shade200,
+    child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+  ),
+  errorWidget: (context, url, error) => Container(
+    color: Colors.grey.shade300,
+    child: const Center(child: Icon(Icons.broken_image_rounded, color: Colors.grey)),
+  ),
+)
                       : Container(
                           color: isDark ? Colors.grey.shade900 : Colors.grey.shade200,
                           child: Icon(

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../core/utils/cloudinary_url_helper.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -185,7 +187,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                             child: CircleAvatar(
                               radius: 35,
                               backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.15),
-                              backgroundImage: profile.avatarUrl != null ? NetworkImage(profile.avatarUrl!) : null,
+                              backgroundImage: profile.avatarUrl != null ? CachedNetworkImageProvider(CloudinaryUrl.avatar(profile.avatarUrl!)) : null,
                               child: profile.avatarUrl == null
                                   ? Text(
                                       (profile.fullName ?? 'U').isNotEmpty
@@ -566,16 +568,18 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                     child: Stack(
                       children: [
                         photo != null
-                            ? Image.network(
-                                photo,
-                                fit: BoxFit.cover,
-                                width: double.infinity,
-                                height: double.infinity,
-                                errorBuilder: (context, error, stackTrace) => Container(
-                                  color: plaza.accent.withValues(alpha: 0.08),
-                                  child: Icon(Icons.shopping_bag_outlined, color: plaza.accent, size: 32),
-                                ),
-                              )
+                            ? CachedNetworkImage(
+  imageUrl: CloudinaryUrl.thumbnail(photo),
+  memCacheWidth: 400, fit: BoxFit.cover, width: double.infinity, height: double.infinity,
+  placeholder: (context, url) => Container(
+    color: Colors.grey.shade200,
+    child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+  ),
+  errorWidget: (context, url, error) => Container(
+    color: Colors.grey.shade300,
+    child: const Center(child: Icon(Icons.broken_image_rounded, color: Colors.grey)),
+  ),
+)
                             : Container(
                                 color: plaza.accent.withValues(alpha: 0.08),
                                 child: Center(child: Icon(Icons.shopping_bag_outlined, color: plaza.accent, size: 36)),
@@ -638,16 +642,18 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                     child: Stack(
                       children: [
                         photo != null
-                            ? Image.network(
-                                photo,
-                                fit: BoxFit.cover,
-                                width: double.infinity,
-                                height: double.infinity,
-                                errorBuilder: (context, error, stackTrace) => Container(
-                                  color: Colors.green.withValues(alpha: 0.08),
-                                  child: const Icon(Icons.apartment_rounded, color: Colors.green, size: 32),
-                                ),
-                              )
+                            ? CachedNetworkImage(
+  imageUrl: CloudinaryUrl.thumbnail(photo),
+  memCacheWidth: 400, fit: BoxFit.cover, width: double.infinity, height: double.infinity,
+  placeholder: (context, url) => Container(
+    color: Colors.grey.shade200,
+    child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+  ),
+  errorWidget: (context, url, error) => Container(
+    color: Colors.grey.shade300,
+    child: const Center(child: Icon(Icons.broken_image_rounded, color: Colors.grey)),
+  ),
+)
                             : Container(
                                 color: Colors.green.withValues(alpha: 0.08),
                                 child: const Center(child: Icon(Icons.apartment_rounded, color: Colors.green, size: 36)),

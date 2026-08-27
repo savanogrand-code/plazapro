@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../core/utils/cloudinary_url_helper.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_theme.dart';
@@ -216,7 +218,18 @@ class _ModernFavoriteCard extends ConsumerWidget {
                     height: 72,
                     color: isDark ? Colors.grey.shade900 : Colors.grey.shade200,
                     child: photo != null
-                        ? Image.network(photo, fit: BoxFit.cover)
+                        ? CachedNetworkImage(
+  imageUrl: CloudinaryUrl.detail(photo),
+  memCacheWidth: 800, fit: BoxFit.cover,
+  placeholder: (context, url) => Container(
+    color: Colors.grey.shade200,
+    child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+  ),
+  errorWidget: (context, url, error) => Container(
+    color: Colors.grey.shade300,
+    child: const Center(child: Icon(Icons.broken_image_rounded, color: Colors.grey)),
+  ),
+)
                         : Icon(isHousing ? Icons.house_rounded : Icons.shopping_bag_rounded, color: Colors.grey),
                   ),
                 ),

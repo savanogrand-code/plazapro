@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../core/utils/cloudinary_url_helper.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -503,17 +505,18 @@ class _FeaturedHousingCard extends StatelessWidget {
             Stack(
               children: [
                 if (listing.photos.isNotEmpty)
-                  Image.network(
-                    listing.photos.first,
-                    height: 120,
-                    width: double.infinity,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) => Container(
-                      height: 120,
-                      color: Colors.grey.shade300,
-                      child: const Icon(Icons.broken_image_rounded, color: Colors.grey),
-                    ),
-                  )
+                  CachedNetworkImage(
+  imageUrl: CloudinaryUrl.thumbnail(listing.photos.first),
+  memCacheWidth: 400, height: 120, width: double.infinity, fit: BoxFit.cover, height: 120,
+  placeholder: (context, url) => Container(
+    color: Colors.grey.shade200,
+    child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+  ),
+  errorWidget: (context, url, error) => Container(
+    color: Colors.grey.shade300,
+    child: const Center(child: Icon(Icons.broken_image_rounded, color: Colors.grey)),
+  ),
+)
                 else
                   Container(
                     height: 120,
@@ -600,17 +603,18 @@ class _MarketplaceMiniCard extends ConsumerWidget {
               child: Stack(
                 children: [
                   if (listing.photos.isNotEmpty)
-                    Image.network(
-                      listing.photos.first,
-                      width: double.infinity,
-                      height: double.infinity,
-                      fit: BoxFit.cover,
-                      cacheWidth: 400,
-                      errorBuilder: (context, error, stackTrace) => Container(
-                        color: Colors.grey.shade300,
-                        child: const Center(child: Icon(Icons.broken_image_rounded, color: Colors.grey)),
-                      ),
-                    )
+                    CachedNetworkImage(
+  imageUrl: CloudinaryUrl.thumbnail(listing.photos.first),
+  memCacheWidth: 400, width: double.infinity, height: double.infinity, fit: BoxFit.cover,
+  placeholder: (context, url) => Container(
+    color: Colors.grey.shade200,
+    child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+  ),
+  errorWidget: (context, url, error) => Container(
+    color: Colors.grey.shade300,
+    child: const Center(child: Icon(Icons.broken_image_rounded, color: Colors.grey)),
+  ),
+)
                   else
                     Container(
                       color: plaza.accent.withValues(alpha: 0.08),

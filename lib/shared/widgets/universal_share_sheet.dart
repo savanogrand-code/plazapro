@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../core/utils/cloudinary_url_helper.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
@@ -147,18 +149,18 @@ class UniversalShareSheet extends StatelessWidget {
                     if (imageUrl != null && imageUrl!.isNotEmpty)
                       ClipRRect(
                         borderRadius: BorderRadius.circular(12),
-                        child: Image.network(
-                          imageUrl!,
-                          width: 52,
-                          height: 52,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, error, stack) => Container(
-                            width: 52,
-                            height: 52,
-                            color: plaza.accent.withValues(alpha: 0.15),
-                            child: Icon(Icons.qr_code_2_rounded, color: plaza.accent),
-                          ),
-                        ),
+                        child: CachedNetworkImage(
+  imageUrl: CloudinaryUrl.thumbnail(imageUrl!),
+  memCacheWidth: 400, width: 52, height: 52, fit: BoxFit.cover, width: 52, height: 52,
+  placeholder: (context, url) => Container(
+    color: Colors.grey.shade200,
+    child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+  ),
+  errorWidget: (context, url, error) => Container(
+    color: Colors.grey.shade300,
+    child: const Center(child: Icon(Icons.broken_image_rounded, color: Colors.grey)),
+  ),
+),
                       )
                     else
                       Container(

@@ -10,6 +10,9 @@ import 'package:path/path.dart' as path;
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
 import 'package:plaza/features/auth/providers/auth_provider.dart';
+import '../../../core/services/cloudinary_service.dart';
+import '../../../core/utils/cloudinary_url_helper.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 
 class EditProfileScreen extends ConsumerStatefulWidget {
   const EditProfileScreen({super.key});
@@ -84,30 +87,41 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       String? uploadedUrl = _avatarUrl;
 
       if (_selectedImage != null) {
-        final ext = path.extension(_selectedImage!.path).isEmpty
-            ? '.jpg'
-            : path.extension(_selectedImage!.path);
-        final fileName = '$userId-${DateTime.now().millisecondsSinceEpoch}$ext';
-        final filePath = fileName;
-
-        if (kIsWeb) {
-          final bytes = await _selectedImage!.readAsBytes();
-          await Supabase.instance.client.storage.from('avatars').uploadBinary(
-                filePath,
-                bytes,
-                fileOptions: const FileOptions(upsert: true),
-              );
-        } else {
-          await Supabase.instance.client.storage.from('avatars').upload(
-                filePath,
-                File(_selectedImage!.path),
-                fileOptions: const FileOptions(upsert: true),
-              );
+        try {
+          final cloudinaryUrl = await CloudinaryService.uploadProfileAvatar(_selectedImage!);
+          if (cloudinaryUrl != null) {
+            uploadedUrl = cloudinaryUrl;
+          }
+        } catch (e) {
+          // Fallback to Supabase
         }
 
-        uploadedUrl = Supabase.instance.client.storage
-            .from('avatars')
-            .getPublicUrl(filePath);
+        if (uploadedUrl == _avatarUrl) {
+          final ext = path.extension(_selectedImage!.path).isEmpty
+              ? '.jpg'
+              : path.extension(_selectedImage!.path);
+          final fileName = '$userId-${DateTime.now().millisecondsSinceEpoch}$ext';
+          final filePath = fileName;
+
+          if (kIsWeb) {
+            final bytes = await _selectedImage!.readAsBytes();
+            await Supabase.instance.client.storage.from('avatars').uploadBinary(
+                  filePath,
+                  bytes,
+                  fileOptions: const FileOptions(upsert: true),
+                );
+          } else {
+            await Supabase.instance.client.storage.from('avatars').upload(
+                  filePath,
+                  File(_selectedImage!.path),
+                  fileOptions: const FileOptions(upsert: true),
+                );
+          }
+
+          uploadedUrl = Supabase.instance.client.storage
+              .from('avatars')
+              .getPublicUrl(filePath);
+        }
       }
 
       final updateData = <String, dynamic>{
@@ -190,7 +204,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                                   : FileImage(File(_selectedImage!.path))
                                       as ImageProvider)
                               : (_avatarUrl != null
-                                  ? NetworkImage(_avatarUrl!)
+                                  ? CachedNetworkImageProvider(CloudinaryUrl.avatar(_avatarUrl!))
                                   : null),
                           child: _selectedImage == null && _avatarUrl == null
                               ? Icon(Icons.person, size: 54, color: plaza.accent)
