@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
+import '../../../core/utils/cloudinary_url_helper.dart';
 import '../providers/admin_food_provider.dart';
 
 class AdminFoodScreen extends ConsumerWidget {
@@ -50,7 +52,7 @@ class AdminFoodScreen extends ConsumerWidget {
                   children: [
                     CircleAvatar(
                       radius: 24,
-                      backgroundImage: NetworkImage(chef.avatarUrl),
+                      backgroundImage: CachedNetworkImageProvider(CloudinaryUrl.avatar(chef.avatarUrl)),
                     ),
                     const SizedBox(width: 14),
                     Expanded(

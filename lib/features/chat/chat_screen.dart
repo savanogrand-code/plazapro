@@ -5,6 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import 'package:plaza/features/profile/screens/public_profile_screen.dart';
+import 'package:plaza/shared/widgets/universal_share_sheet.dart';
+import '../../core/utils/cloudinary_url_helper.dart';
+import 'package:cached_network_image/cached_network_image.dart';
+
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
 import 'package:plaza/core/theme/app_colors.dart';
@@ -415,7 +420,7 @@ class _ModernConversationTile extends ConsumerWidget {
                     radius: 26,
                     backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.15),
                     backgroundImage: otherUserProfileAsync.value?.avatarUrl != null
-                        ? NetworkImage(otherUserProfileAsync.value!.avatarUrl!)
+                        ? CachedNetworkImageProvider(CloudinaryUrl.avatar(otherUserProfileAsync.value!.avatarUrl!))
                         : null,
                     child: otherUserProfileAsync.value?.avatarUrl == null
                         ? Text(

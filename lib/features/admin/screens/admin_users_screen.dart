@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/utils/cloudinary_url_helper.dart';
 import '../../profile/models/campus_badge.dart';
 import '../../profile/providers/achievement_provider.dart';
 import '../providers/admin_audit_provider.dart';
@@ -150,7 +152,7 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
                               backgroundColor: isSuspended
                                   ? Colors.red.withValues(alpha: 0.15)
                                   : (isAdmin ? Colors.purple.withValues(alpha: 0.15) : plaza.accent.withValues(alpha: 0.15)),
-                              backgroundImage: user['avatar_url'] != null ? NetworkImage(user['avatar_url']) : null,
+                              backgroundImage: user['avatar_url'] != null ? CachedNetworkImageProvider(CloudinaryUrl.avatar(user['avatar_url'])) : null,
                               child: user['avatar_url'] == null
                                   ? Icon(
                                       isSuspended

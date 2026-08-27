@@ -6,9 +6,11 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 
 import 'package:plaza/core/theme/app_spacing.dart';
 import 'package:plaza/core/constants/app_constants.dart';
+import '../../core/utils/cloudinary_url_helper.dart';
 import '../housing/providers/housing_provider.dart';
 import '../housing/models/housing_listing.dart';
 import '../marketplace/providers/marketplace_provider.dart';
@@ -445,7 +447,7 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
               decoration: BoxDecoration(
                 color: color.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(14),
-                image: imageUrl != null ? DecorationImage(image: NetworkImage(imageUrl), fit: BoxFit.cover) : null,
+                image: imageUrl != null ? DecorationImage(image: CachedNetworkImageProvider(CloudinaryUrl.thumbnail(imageUrl)), fit: BoxFit.cover) : null,
               ),
               child: imageUrl == null ? Icon(icon, color: color) : null,
             ),
@@ -522,7 +524,7 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(20),
                     boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.1), blurRadius: 10, offset: const Offset(0, 5))],
-                    image: DecorationImage(image: NetworkImage(photos[idx]), fit: BoxFit.cover),
+                    image: DecorationImage(image: CachedNetworkImageProvider(CloudinaryUrl.thumbnail(photos[idx])), fit: BoxFit.cover),
                   ),
                 ),
               ),
