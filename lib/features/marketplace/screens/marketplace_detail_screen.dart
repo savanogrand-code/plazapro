@@ -18,6 +18,7 @@ import 'package:plaza/features/marketplace/providers/marketplace_provider.dart';
 import 'package:plaza/features/marketplace/repositories/marketplace_repository.dart';
 import 'package:plaza/shared/widgets/report_bottom_sheet.dart';
 import 'package:plaza/shared/widgets/universal_share_sheet.dart';
+import 'edit_marketplace_screen.dart';
 import '../models/marketplace_listing.dart';
 
 class MarketplaceDetailScreen extends ConsumerStatefulWidget {
@@ -685,7 +686,7 @@ class _MarketplaceDetailScreenState extends ConsumerState<MarketplaceDetailScree
                                 Navigator.push(
                                   context,
                                   MaterialPageRoute(
-                                    builder: (context) => plaza.features.marketplace.screens.edit_marketplace_screen.EditMarketplaceScreen(listing: widget.listing),
+                                    builder: (context) => EditMarketplaceScreen(listing: widget.listing),
                                   ),
                                 );
                               },

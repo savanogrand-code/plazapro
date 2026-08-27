@@ -33,7 +33,6 @@ import '../../features/create/screens/create_menu_screen.dart';
 import '../../features/profile/profile_screen.dart';
 import '../../features/profile/screens/edit_profile_screen.dart';
 import '../../features/profile/screens/settings_screen.dart';
-import '../../features/notifications/screens/notifications_screen.dart';
 import '../../features/roommates/screens/roommates_screen.dart';
 import '../../features/roommates/screens/create_roommate_screen.dart';
 import '../../features/roommates/screens/roommate_detail_screen.dart';
@@ -164,10 +163,6 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/role-selection',
         builder: (context, state) => const RoleSelectionScreen(),
-      ),
-      GoRoute(
-        path: '/notifications',
-        builder: (context, state) => const NotificationsScreen(),
       ),
       GoRoute(
         path: '/verification',

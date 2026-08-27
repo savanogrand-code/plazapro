@@ -224,27 +224,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                             ),
                           ),
                         ),
-                        const SizedBox(width: AppSpacing.sm),
-                        ElevatedButton(
-                          onPressed: () {
-                            HapticFeedback.lightImpact();
-                            if (profile.role == 'landlord') {
-                              context.push('/create-listing');
-                            } else {
-                              context.push('/create-marketplace-listing');
-                            }
-                          },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: profile.role == 'landlord' ? AppColors.success : plaza.accent,
-                            foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: 10),
-                          ),
-                          child: Text(
-                            profile.role == 'landlord' ? '+ Add Lodge' : '+ Sell',
-                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
-                          ),
-                        ),
                       ],
                     ),
                     const SizedBox(height: 14),
@@ -299,8 +278,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                       const SizedBox(height: 14),
                     ],
 
-                    // ── 4. Campus Trust Badges Strip ──
-                    _buildBadgesStrip(context, profile, unlockedBadgeIds, plaza, isDark),
                   ],
                 ),
               ),
@@ -690,6 +667,51 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
       },
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (e, _) => Center(child: Text('Error: $e')),
+    );
+  }
+
+  void _showEditUsernameDialog(BuildContext context, String currentName) {
+    final controller = TextEditingController(text: currentName);
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Edit Username'),
+          content: TextField(
+            controller: controller,
+            decoration: const InputDecoration(hintText: 'Enter new username'),
+            textCapitalization: TextCapitalization.words,
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                final newName = controller.text.trim();
+                if (newName.isNotEmpty && newName != currentName) {
+                  try {
+                    await Supabase.instance.client
+                        .from('profiles')
+                        .update({'full_name': newName})
+                        .eq('id', Supabase.instance.client.auth.currentUser!.id);
+                    if (mounted) {
+                      ref.invalidate(userProfileProvider);
+                    }
+                  } catch (e) {
+                    if (mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error updating name: $e')));
+                    }
+                  }
+                }
+                if (mounted) Navigator.pop(context);
+              },
+              child: const Text('Save'),
+            ),
+          ],
+        );
+      },
     );
   }
 
