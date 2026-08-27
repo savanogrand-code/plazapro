@@ -155,11 +155,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                                       overflow: TextOverflow.ellipsis,
                                     ),
                                   ),
-                                  IconButton(
-                                    icon: const Icon(Icons.edit_outlined, size: 20),
-                                    onPressed: () => _showEditUsernameDialog(context, profile.fullName ?? ''),
-                                    visualDensity: VisualDensity.compact,
-                                  ),
                                 ],
                               ),
                               Row(
@@ -262,16 +257,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                                   ),
                                 ],
                               ),
-                            ),
-                            TextButton(
-                              onPressed: () => context.push('/create-listing'),
-                              style: TextButton.styleFrom(
-                                foregroundColor: AppColors.success,
-                                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: AppSpacing.xs),
-                                visualDensity: VisualDensity.compact,
-                              ),
-                              child: const Text('+ New Lodge', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
-                            ),
                           ],
                         ),
                       ),
@@ -321,63 +306,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
         ),
       ),
     );
-  }
-
-  Widget _buildStatColumn(String value, String label) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(value, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
-        const SizedBox(height: 2),
-        Text(
-          label,
-          style: TextStyle(color: context.plaza.textSecondary, fontSize: 11, fontWeight: FontWeight.w600),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildBadgesStrip(
-    BuildContext context,
-    UserProfile profile,
-    List<String> unlockedBadgeIds,
-    PlazaThemeExtension plaza,
-    bool isDark,
-  ) {
-    final badges = CampusBadge.getBadgesWithUnlockedList(
-      unlockedBadgeIds,
-      isVerified: profile.verificationStatus == 'verified' || profile.isVerified,
-    );
-
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: badges.where((b) => b.isUnlocked).map((badge) {
-          return Container(
-            margin: const EdgeInsets.only(right: AppSpacing.sm),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(
-              color: badge.color.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: badge.color.withValues(alpha: 0.3)),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(badge.iconData, size: 14, color: badge.color),
-                const SizedBox(width: 5),
-                Text(
-                  badge.title,
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: badge.color),
-                ),
-              ],
-            ),
-          );
-        }).toList(),
-      ),
-    );
-  }
-
   // ── TAB 1: MY SHOP GRID ──
   Widget _buildShopGrid(
     BuildContext context,
@@ -636,24 +564,37 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      Row(
-                        children: List.generate(
-                          5,
-                          (i) => Icon(
-                            i < rev.rating ? Icons.star_rounded : Icons.star_border_rounded,
-                            color: Colors.amber.shade500,
-                            size: 16,
+                  Consumer(builder: (context, ref, _) {
+                    final reviewerAsync = ref.watch(userProfileByIdProvider(rev.reviewerId));
+                    return reviewerAsync.when(
+                      data: (reviewer) => Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 12,
+                            backgroundImage: reviewer?.avatarUrl != null ? CachedNetworkImageProvider(CloudinaryUrl.avatar(reviewer!.avatarUrl!)) : null,
+                            child: reviewer?.avatarUrl == null ? const Icon(Icons.person, size: 12) : null,
                           ),
-                        ),
+                          const SizedBox(width: 8),
+                          Text(reviewer?.fullName ?? 'Student', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                          const Spacer(),
+                          // Keep the existing date text here
+                          Text(DateFormat.yMMMd().format(rev.createdAt), style: TextStyle(color: plaza.textSecondary, fontSize: 11)),
+                        ],
                       ),
-                      const Spacer(),
-                      Text(
-                        DateFormat.yMMMd().format(rev.createdAt),
-                        style: TextStyle(color: plaza.textSecondary, fontSize: 11),
+                      loading: () => const SizedBox.shrink(),
+                      error: (_, __) => const SizedBox.shrink(),
+                    );
+                  }),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: List.generate(
+                      5,
+                      (i) => Icon(
+                        i < rev.rating ? Icons.star_rounded : Icons.star_border_rounded,
+                        color: Colors.amber.shade500,
+                        size: 16,
                       ),
-                    ],
+                    ),
                   ),
                   if (rev.comment != null && rev.comment!.isNotEmpty) ...[
                     const SizedBox(height: AppSpacing.sm),
@@ -667,122 +608,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
       },
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (e, _) => Center(child: Text('Error: $e')),
-    );
-  }
-
-  void _showEditUsernameDialog(BuildContext context, String currentName) {
-    final controller = TextEditingController(text: currentName);
-    showDialog(
-      context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: const Text('Edit Username'),
-          content: TextField(
-            controller: controller,
-            decoration: const InputDecoration(hintText: 'Enter new username'),
-            textCapitalization: TextCapitalization.words,
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              onPressed: () async {
-                final newName = controller.text.trim();
-                if (newName.isNotEmpty && newName != currentName) {
-                  try {
-                    await Supabase.instance.client
-                        .from('profiles')
-                        .update({'full_name': newName})
-                        .eq('id', Supabase.instance.client.auth.currentUser!.id);
-                    if (mounted) {
-                      ref.invalidate(userProfileProvider);
-                    }
-                  } catch (e) {
-                    if (mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error updating name: $e')));
-                    }
-                  }
-                }
-                if (mounted) Navigator.pop(context);
-              },
-              child: const Text('Save'),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  // ── TAB 3: BADGES & ACHIEVEMENTS ──
-  Widget _buildBadgesTab(
-    BuildContext context,
-    UserProfile profile,
-    List<String> unlockedBadgeIds,
-    bool isDark,
-  ) {
-    final plaza = context.plaza;
-    final badges = CampusBadge.getBadgesWithUnlockedList(
-      unlockedBadgeIds,
-      isVerified: profile.verificationStatus == 'verified' || profile.isVerified,
-    );
-
-    return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
-      itemCount: badges.length,
-      itemBuilder: (context, index) {
-        final b = badges[index];
-        return Container(
-          margin: const EdgeInsets.only(bottom: AppSpacing.md),
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: b.isUnlocked
-                ? b.color.withValues(alpha: isDark ? 0.12 : 0.06)
-                : (isDark ? Colors.white.withValues(alpha: 0.02) : Colors.black.withValues(alpha: 0.02)),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: b.isUnlocked ? b.color.withValues(alpha: 0.3) : (isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.05)),
-            ),
-          ),
-          child: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: b.isUnlocked ? b.color.withValues(alpha: 0.2) : Colors.grey.withValues(alpha: 0.1),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(b.iconData, color: b.isUnlocked ? b.color : Colors.grey, size: 24),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Text(b.title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
-                        const Spacer(),
-                        if (b.isUnlocked)
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: 2),
-                            decoration: BoxDecoration(color: b.color, borderRadius: BorderRadius.circular(8)),
-                            child: const Text('UNLOCKED', style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold)),
-                          )
-                        else
-                          Text('Locked', style: TextStyle(color: plaza.textSecondary, fontSize: 11)),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(b.description, style: TextStyle(color: plaza.textSecondary, fontSize: 12, height: 1.3)),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        );
-      },
     );
   }
 }
