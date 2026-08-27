@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../core/utils/cloudinary_url_helper.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -24,6 +25,7 @@ class HousingScreen extends ConsumerStatefulWidget {
 
 class _HousingScreenState extends ConsumerState<HousingScreen> {
   final _searchController = TextEditingController();
+  Timer? _debounce;
 
   @override
   void initState() {
@@ -39,6 +41,7 @@ class _HousingScreenState extends ConsumerState<HousingScreen> {
 
   @override
   void dispose() {
+    _debounce?.cancel();
     _searchController.dispose();
     super.dispose();
   }
@@ -132,7 +135,12 @@ class _HousingScreenState extends ConsumerState<HousingScreen> {
                         Expanded(
                           child: TextField(
                             controller: _searchController,
-                            onChanged: (val) => filtersNotifier.state = filters.copyWith(searchQuery: val),
+                            onChanged: (val) {
+                              _debounce?.cancel();
+                              _debounce = Timer(const Duration(milliseconds: 300), () {
+                                filtersNotifier.state = filters.copyWith(searchQuery: val);
+                              });
+                            },
                             style: const TextStyle(fontSize: 14),
                             decoration: InputDecoration(
                               hintText: 'Search lodges, streets, landmarks...',

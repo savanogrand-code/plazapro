@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,9 +17,11 @@ class RoommatesScreen extends ConsumerStatefulWidget {
 
 class _RoommatesScreenState extends ConsumerState<RoommatesScreen> {
   final TextEditingController _searchController = TextEditingController();
+  Timer? _debounce;
 
   @override
   void dispose() {
+    _debounce?.cancel();
     _searchController.dispose();
     super.dispose();
   }
@@ -90,8 +93,11 @@ class _RoommatesScreenState extends ConsumerState<RoommatesScreen> {
                       child: TextField(
                         controller: _searchController,
                         onChanged: (val) {
-                          ref.read(roommateFilterProvider.notifier).state =
-                              filter.copyWith(searchQuery: val.trim());
+                          _debounce?.cancel();
+                          _debounce = Timer(const Duration(milliseconds: 300), () {
+                            ref.read(roommateFilterProvider.notifier).state =
+                                filter.copyWith(searchQuery: val.trim());
+                          });
                         },
                         decoration: InputDecoration(
                           hintText: 'Search location (e.g. Campus Gate, Mararaba)...',

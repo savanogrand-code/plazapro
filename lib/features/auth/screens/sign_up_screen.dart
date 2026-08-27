@@ -207,12 +207,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Image.network(
-                          'https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg',
-                          width: 20,
-                          height: 20,
-                          errorBuilder: (context, error, stackTrace) => const Icon(Icons.g_mobiledata_rounded, color: Colors.blue, size: 24),
-                        ),
+                        const Icon(Icons.g_mobiledata_rounded, size: 24, color: Colors.red),
                         const SizedBox(width: 12),
                         const Text(
                           'Sign Up with Google',

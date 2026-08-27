@@ -13,7 +13,7 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   // Configure GoogleFonts to allow runtime fetching without blocking UI thread
-  GoogleFonts.config.allowRuntimeFetching = true;
+  GoogleFonts.config.allowRuntimeFetching = false;
 
   // Lock to portrait orientation (mobile only — web doesn't support this)
   if (!kIsWeb) {

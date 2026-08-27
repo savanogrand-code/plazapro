@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,9 +18,11 @@ class ServicesScreen extends ConsumerStatefulWidget {
 
 class _ServicesScreenState extends ConsumerState<ServicesScreen> {
   final TextEditingController _searchController = TextEditingController();
+  Timer? _debounce;
 
   @override
   void dispose() {
+    _debounce?.cancel();
     _searchController.dispose();
     super.dispose();
   }
@@ -99,8 +102,11 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen> {
                         : null,
                   ),
                   onChanged: (val) {
-                    ref.read(serviceFilterProvider.notifier).state =
-                        filter.copyWith(searchQuery: val);
+                    _debounce?.cancel();
+                    _debounce = Timer(const Duration(milliseconds: 300), () {
+                      ref.read(serviceFilterProvider.notifier).state =
+                          filter.copyWith(searchQuery: val);
+                    });
                   },
                 ),
               ),

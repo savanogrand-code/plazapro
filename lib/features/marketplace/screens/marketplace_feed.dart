@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../core/utils/cloudinary_url_helper.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -23,6 +24,13 @@ class MarketplaceFeed extends ConsumerStatefulWidget {
 class _MarketplaceFeedState extends ConsumerState<MarketplaceFeed> {
   String _searchQuery = '';
   String _selectedCategory = 'All';
+  Timer? _debounce;
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    super.dispose();
+  }
 
   final List<Map<String, dynamic>> _categories = [
     {'label': 'All', 'id': 'All', 'icon': Icons.grid_view_rounded},
@@ -72,7 +80,12 @@ class _MarketplaceFeedState extends ConsumerState<MarketplaceFeed> {
                       const SizedBox(width: 12),
                       Expanded(
                         child: TextField(
-                          onChanged: (val) => setState(() => _searchQuery = val.trim().toLowerCase()),
+                          onChanged: (val) {
+                            _debounce?.cancel();
+                            _debounce = Timer(const Duration(milliseconds: 300), () {
+                              setState(() => _searchQuery = val.trim().toLowerCase());
+                            });
+                          },
                           style: const TextStyle(fontSize: 16),
                           decoration: InputDecoration(
                             hintText: 'Search laptops, textbooks, furniture...',
@@ -309,7 +322,10 @@ class _ModernMarketplaceCardState extends State<_ModernMarketplaceCard> with Sin
 
     return GestureDetector(
       onTap: () => context.push('/marketplace/${listing.id}', extra: listing),
-      onDoubleTap: _triggerHeart,
+      onDoubleTap: () {
+        _triggerHeart();
+        ref.read(toggleFavoriteControllerProvider.notifier).toggleSimple(listing.id, 'marketplace');
+      },
       child: Container(
         decoration: BoxDecoration(
           color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.white,

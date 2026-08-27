@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,6 +19,7 @@ class AcademicsScreen extends ConsumerStatefulWidget {
 class _AcademicsScreenState extends ConsumerState<AcademicsScreen> {
   final TextEditingController _searchController = TextEditingController();
   bool _showOnlyBookmarks = false;
+  Timer? _debounce;
 
   final List<String> _faculties = [
     'All',
@@ -40,6 +42,7 @@ class _AcademicsScreenState extends ConsumerState<AcademicsScreen> {
 
   @override
   void dispose() {
+    _debounce?.cancel();
     _searchController.dispose();
     super.dispose();
   }
@@ -123,8 +126,11 @@ class _AcademicsScreenState extends ConsumerState<AcademicsScreen> {
                       child: TextField(
                         controller: _searchController,
                         onChanged: (val) {
-                          ref.read(academicFilterProvider.notifier).state =
-                              filter.copyWith(searchQuery: val.trim());
+                          _debounce?.cancel();
+                          _debounce = Timer(const Duration(milliseconds: 300), () {
+                            ref.read(academicFilterProvider.notifier).state =
+                                filter.copyWith(searchQuery: val.trim());
+                          });
                         },
                         decoration: InputDecoration(
                           hintText: 'Search course code (e.g. GST 111, CSC 201)...',

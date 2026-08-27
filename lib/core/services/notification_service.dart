@@ -11,7 +11,7 @@ import '../router/app_router.dart';
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   await Firebase.initializeApp();
   if (kDebugMode) {
-    print('FCM Background message: ${message.messageId}');
+    debugPrint('FCM Background message: ${message.messageId}');
   }
 }
 
@@ -50,7 +50,7 @@ class FCMNotificationService {
               final data = jsonDecode(response.payload!) as Map<String, dynamic>;
               _handleNotificationNavigation(data);
             } catch (e) {
-              if (kDebugMode) print('Error decoding notification payload: $e');
+              if (kDebugMode) debugPrint('Error decoding notification payload: $e');
             }
           }
         },
@@ -114,7 +114,7 @@ class FCMNotificationService {
       _isInitialized = true;
     } catch (e) {
       if (kDebugMode) {
-        print('NotificationService initialization error: $e');
+        debugPrint('NotificationService initialization error: $e');
       }
     }
   }
@@ -128,12 +128,12 @@ class FCMNotificationService {
             .update({'fcm_token': token})
             .eq('id', user.id);
         if (kDebugMode) {
-          print('FCM Token synced to Supabase profile: $token');
+          debugPrint('FCM Token synced to Supabase profile: $token');
         }
       }
     } catch (e) {
       if (kDebugMode) {
-        print('Error updating FCM token in Supabase: $e');
+        debugPrint('Error updating FCM token in Supabase: $e');
       }
     }
   }

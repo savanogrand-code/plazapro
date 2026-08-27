@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,6 +22,13 @@ class ChatScreen extends ConsumerStatefulWidget {
 class _ChatScreenState extends ConsumerState<ChatScreen> {
   String _searchQuery = '';
   String _filterType = 'All'; // All, housing, marketplace
+  Timer? _debounce;
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -67,7 +75,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: TextField(
-                      onChanged: (val) => setState(() => _searchQuery = val.trim().toLowerCase()),
+                      onChanged: (val) {
+                        _debounce?.cancel();
+                        _debounce = Timer(const Duration(milliseconds: 300), () {
+                          setState(() => _searchQuery = val.trim().toLowerCase());
+                        });
+                      },
                       style: const TextStyle(fontSize: 15),
                       decoration: InputDecoration(
                         hintText: 'Search conversations...',
