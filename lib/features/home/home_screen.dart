@@ -507,7 +507,7 @@ class _FeaturedHousingCard extends StatelessWidget {
                 if (listing.photos.isNotEmpty)
                   CachedNetworkImage(
   imageUrl: CloudinaryUrl.thumbnail(listing.photos.first),
-  memCacheWidth: 400, height: 120, width: double.infinity, fit: BoxFit.cover, height: 120,
+  memCacheWidth: 400, width: double.infinity, fit: BoxFit.cover, height: 120,
   placeholder: (context, url) => Container(
     color: Colors.grey.shade200,
     child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
@@ -703,10 +703,7 @@ class _KitchenCard extends StatelessWidget {
             child: const Icon(Icons.soup_kitchen_rounded, color: Colors.deepOrange, size: 24),
           ),
           title: Text(chef.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-          subtitle: Text(
           subtitle: Text('${chef.specialty} • ${chef.deliveryTime} delivery', style: TextStyle(color: plaza.textSecondary, fontSize: 11)),
-            style: TextStyle(color: plaza.textSecondary, fontSize: 11),
-          ),
           trailing: Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(

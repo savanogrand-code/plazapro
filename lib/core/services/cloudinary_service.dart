@@ -147,6 +147,8 @@ class CloudinaryService {
   static String? getVideoThumbnailUrl(String? videoUrl) {
     if (videoUrl == null || !videoUrl.contains('cloudinary.com')) return null;
     return videoUrl.replaceAll(RegExp(r'\.(mp4|mov|mkv|webm|avi)$', caseSensitive: false), '.jpg');
+  }
+
   /// Upload a listing photo (housing or marketplace) to Cloudinary
   static Future<String?> uploadListingPhoto(XFile imageFile, {String folder = 'plaza/listings'}) async {
     try {

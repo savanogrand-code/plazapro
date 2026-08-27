@@ -151,7 +151,7 @@ class UniversalShareSheet extends StatelessWidget {
                         borderRadius: BorderRadius.circular(12),
                         child: CachedNetworkImage(
   imageUrl: CloudinaryUrl.thumbnail(imageUrl!),
-  memCacheWidth: 400, width: 52, height: 52, fit: BoxFit.cover, width: 52, height: 52,
+  memCacheWidth: 400, fit: BoxFit.cover, width: 52, height: 52,
   placeholder: (context, url) => Container(
     color: Colors.grey.shade200,
     child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
