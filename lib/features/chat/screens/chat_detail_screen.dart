@@ -66,7 +66,9 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final user = ref.read(authUserProvider).value;
       if (user != null) {
-        ref.read(chatRepositoryProvider).markMessagesAsRead(widget.conversationId, user.id);
+        ref
+            .read(chatRepositoryProvider)
+            .markMessagesAsRead(widget.conversationId, user.id);
       }
     });
   }
@@ -87,7 +89,9 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('Microphone permission is required to send voice notes.'),
+              content: Text(
+                'Microphone permission is required to send voice notes.',
+              ),
               backgroundColor: Colors.orange,
             ),
           );
@@ -98,10 +102,13 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
       String filePath = '';
       if (!kIsWeb) {
         final dir = await getTemporaryDirectory();
-        filePath = '${dir.path}/audio_${DateTime.now().millisecondsSinceEpoch}.m4a';
+        filePath =
+            '${dir.path}/audio_${DateTime.now().millisecondsSinceEpoch}.m4a';
       }
       await _audioRecorder.start(
-        const RecordConfig(encoder: kIsWeb ? AudioEncoder.opus : AudioEncoder.aacLc),
+        const RecordConfig(
+          encoder: kIsWeb ? AudioEncoder.opus : AudioEncoder.aacLc,
+        ),
         path: filePath,
       );
       setState(() {
@@ -112,34 +119,43 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
       });
       _recordTimer?.cancel();
       _recordTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-        if (mounted) setState(() => _recordDuration = Duration(seconds: timer.tick));
+        if (mounted)
+          setState(() => _recordDuration = Duration(seconds: timer.tick));
       });
     } catch (e) {
       debugPrint("Error starting record: $e");
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not start recording: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not start recording: $e')),
+        );
       }
     }
   }
 
   Future<void> _pickAndSendImage(ImageSource source) async {
     try {
-      final XFile? xfile = await _picker.pickImage(source: source, imageQuality: 80, maxWidth: 1600);
+      final XFile? xfile = await _picker.pickImage(
+        source: source,
+        imageQuality: 80,
+        maxWidth: 1600,
+      );
       if (xfile == null) return;
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Uploading image...')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Uploading image...')));
       }
 
-      final url = await ref.read(chatRepositoryProvider).uploadChatMedia(widget.conversationId, xfile);
+      final url = await ref
+          .read(chatRepositoryProvider)
+          .uploadChatMedia(widget.conversationId, xfile);
       _sendMessage('[MEDIA:$url]');
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to upload image: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Failed to upload image: $e')));
       }
     }
   }
@@ -201,20 +217,18 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
   }
 
   void _showFullScreenImage(String url) {
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (ctx) => Scaffold(
-        backgroundColor: Colors.black,
-        appBar: AppBar(
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (ctx) => Scaffold(
           backgroundColor: Colors.black,
-          iconTheme: const IconThemeData(color: Colors.white),
-        ),
-        body: Center(
-          child: InteractiveViewer(
-            child: Image.network(url),
+          appBar: AppBar(
+            backgroundColor: Colors.black,
+            iconTheme: const IconThemeData(color: Colors.white),
           ),
+          body: Center(child: InteractiveViewer(child: Image.network(url))),
         ),
       ),
-    ));
+    );
   }
 
   Future<void> _cancelRecording() async {
@@ -262,18 +276,22 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
         if (kIsWeb) {
           final response = await http.get(Uri.parse(filePath));
           final bytes = response.bodyBytes;
-          await client.storage.from('chat-media').uploadBinary(
-            fileName,
-            bytes,
-            fileOptions: const FileOptions(contentType: 'audio/webm'),
-          );
+          await client.storage
+              .from('chat-media')
+              .uploadBinary(
+                fileName,
+                bytes,
+                fileOptions: const FileOptions(contentType: 'audio/webm'),
+              );
         } else {
           final file = File(filePath);
           await client.storage.from('chat-media').upload(fileName, file);
         }
         publicUrl = client.storage.from('chat-media').getPublicUrl(fileName);
       } catch (storageError) {
-        debugPrint('Supabase storage upload failed, attempting Cloudinary fallback: $storageError');
+        debugPrint(
+          'Supabase storage upload failed, attempting Cloudinary fallback: $storageError',
+        );
         // 2. Seamless fallback to Cloudinary
         publicUrl = await CloudinaryService.uploadAudioFile(filePath);
       }
@@ -281,11 +299,18 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
       if (publicUrl != null) {
         _sendMessage('[AUDIO:$publicUrl]');
       } else {
-        throw Exception('Could not upload voice note to storage or Cloudinary.');
+        throw Exception(
+          'Could not upload voice note to storage or Cloudinary.',
+        );
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed to send audio: $e'), backgroundColor: Colors.red));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to send audio: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
       }
     }
   }
@@ -296,7 +321,10 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
     if (text.isEmpty) return;
 
     final lowerText = text.toLowerCase();
-    if (lowerText.contains('opay') || lowerText.contains('transfer') || lowerText.contains('bank') || lowerText.contains('account')) {
+    if (lowerText.contains('opay') ||
+        lowerText.contains('transfer') ||
+        lowerText.contains('bank') ||
+        lowerText.contains('account')) {
       if (!text.startsWith('[SAFETY_FLAG]')) {
         text = '[SAFETY_FLAG] $text';
       }
@@ -332,8 +360,13 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
       context: context,
       builder: (context) {
         return AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: const Text('Make an Offer', style: TextStyle(fontWeight: FontWeight.bold)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          title: const Text(
+            'Make an Offer',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
           content: TextField(
             controller: controller,
             keyboardType: TextInputType.number,
@@ -341,7 +374,9 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
             decoration: InputDecoration(
               labelText: 'Offer Amount',
               prefixText: '₦ ',
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
             ),
             autofocus: true,
           ),
@@ -355,7 +390,9 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: context.plaza.accent,
                 foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
               ),
               child: const Text('Send Offer'),
             ),
@@ -364,22 +401,30 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
       },
     );
 
-    if (amount != null && amount.isNotEmpty && double.tryParse(amount) != null) {
+    if (amount != null &&
+        amount.isNotEmpty &&
+        double.tryParse(amount) != null) {
       final parsedAmount = double.parse(amount);
       final user = ref.read(authUserProvider).value;
-      final conv = ref.read(conversationByIdProvider(widget.conversationId)).value;
-      final sellerId = ref.read(conversationSellerIdProvider(widget.conversationId)).value;
-      
+      final conv = ref
+          .read(conversationByIdProvider(widget.conversationId))
+          .value;
+      final sellerId = ref
+          .read(conversationSellerIdProvider(widget.conversationId))
+          .value;
+
       if (user != null && conv != null && sellerId != null) {
         try {
-          await ref.read(dealRepositoryProvider).createOffer(
-            conversationId: widget.conversationId,
-            listingId: conv.listingId,
-            listingType: conv.listingType,
-            buyerId: user.id,
-            sellerId: sellerId,
-            amount: parsedAmount,
-          );
+          await ref
+              .read(dealRepositoryProvider)
+              .createOffer(
+                conversationId: widget.conversationId,
+                listingId: conv.listingId,
+                listingType: conv.listingType,
+                buyerId: user.id,
+                sellerId: sellerId,
+                amount: parsedAmount,
+              );
         } catch (e) {
           debugPrint('Error creating structured offer: $e');
         }
@@ -400,20 +445,34 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
     final theme = Theme.of(context);
     final plaza = context.plaza;
     final isDark = theme.brightness == Brightness.dark;
-    final currencyFormatter = NumberFormat.currency(symbol: '₦', decimalDigits: 0);
+    final currencyFormatter = NumberFormat.currency(
+      symbol: '₦',
+      decimalDigits: 0,
+    );
 
-    final messagesStream = ref.watch(chatMessagesStreamProvider(widget.conversationId));
+    final messagesStream = ref.watch(
+      chatMessagesStreamProvider(widget.conversationId),
+    );
     final currentUser = ref.watch(authUserProvider).value;
-    final sellerIdAsync = ref.watch(conversationSellerIdProvider(widget.conversationId));
-    final isSeller = currentUser != null && sellerIdAsync.value == currentUser.id;
+    final sellerIdAsync = ref.watch(
+      conversationSellerIdProvider(widget.conversationId),
+    );
+    final isSeller =
+        currentUser != null && sellerIdAsync.value == currentUser.id;
 
-    final conversationAsync = ref.watch(conversationByIdProvider(widget.conversationId));
+    final conversationAsync = ref.watch(
+      conversationByIdProvider(widget.conversationId),
+    );
     final conversation = conversationAsync.value;
     final otherUserId = conversation != null && currentUser != null
-        ? (conversation.participant1 == currentUser.id ? conversation.participant2 : conversation.participant1)
+        ? (conversation.participant1 == currentUser.id
+              ? conversation.participant2
+              : conversation.participant1)
         : null;
 
-    final listingInfoAsync = ref.watch(conversationListingInfoProvider(widget.conversationId));
+    final listingInfoAsync = ref.watch(
+      conversationListingInfoProvider(widget.conversationId),
+    );
 
     return Scaffold(
       backgroundColor: plaza.bg,
@@ -425,9 +484,13 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
           children: [
             CircleAvatar(
               radius: 18,
-              backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.15),
+              backgroundColor: theme.colorScheme.primary.withValues(
+                alpha: 0.15,
+              ),
               child: Text(
-                widget.title.isNotEmpty ? widget.title.substring(0, 1).toUpperCase() : 'U',
+                widget.title.isNotEmpty
+                    ? widget.title.substring(0, 1).toUpperCase()
+                    : 'U',
                 style: TextStyle(
                   color: theme.colorScheme.primary,
                   fontWeight: FontWeight.bold,
@@ -442,13 +505,20 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
                 children: [
                   Text(
                     widget.title,
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                    ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                   const Text(
                     'Online on Plaza',
-                    style: TextStyle(fontSize: 11, color: Colors.green, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: Colors.green,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ],
               ),
@@ -458,7 +528,10 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
         actions: [
           if (otherUserId != null)
             IconButton(
-              icon: const Icon(Icons.report_gmailerrorred_rounded, color: Colors.redAccent),
+              icon: const Icon(
+                Icons.report_gmailerrorred_rounded,
+                color: Colors.redAccent,
+              ),
               onPressed: () {
                 ReportBottomSheet.show(
                   context,
@@ -471,7 +544,9 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
             ),
           if (isSeller)
             IconButton(
-              icon: Icon(_isChatSold ? Icons.lock_rounded : Icons.lock_open_rounded),
+              icon: Icon(
+                _isChatSold ? Icons.lock_rounded : Icons.lock_open_rounded,
+              ),
               onPressed: () {
                 setState(() => _isChatSold = !_isChatSold);
               },
@@ -494,11 +569,20 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
                   }
                 },
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 10,
+                  ),
                   decoration: BoxDecoration(
-                    color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.white,
+                    color: isDark
+                        ? Colors.white.withValues(alpha: 0.05)
+                        : Colors.white,
                     border: Border(
-                      bottom: BorderSide(color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06)),
+                      bottom: BorderSide(
+                        color: isDark
+                            ? Colors.white10
+                            : Colors.black.withValues(alpha: 0.06),
+                      ),
                     ),
                   ),
                   child: Row(
@@ -508,11 +592,15 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
                         child: Container(
                           width: 48,
                           height: 48,
-                          color: isDark ? Colors.grey.shade900 : Colors.grey.shade200,
+                          color: isDark
+                              ? Colors.grey.shade900
+                              : Colors.grey.shade200,
                           child: info.photoUrl != null
                               ? Image.network(info.photoUrl!, fit: BoxFit.cover)
                               : Icon(
-                                  info.type == 'housing' ? Icons.house_rounded : Icons.shopping_bag_rounded,
+                                  info.type == 'housing'
+                                      ? Icons.house_rounded
+                                      : Icons.shopping_bag_rounded,
                                   color: Colors.grey,
                                 ),
                         ),
@@ -524,7 +612,10 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
                           children: [
                             Text(
                               info.title,
-                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 14,
+                              ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -558,10 +649,13 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
           // ── Real-Time Structured Deal & Offer Banner ──
           Consumer(
             builder: (context, ref, _) {
-              final offerAsync = ref.watch(conversationOfferStreamProvider(widget.conversationId));
+              final offerAsync = ref.watch(
+                conversationOfferStreamProvider(widget.conversationId),
+              );
               return offerAsync.when(
                 data: (offer) {
-                  if (offer == null || currentUser == null) return const SizedBox.shrink();
+                  if (offer == null || currentUser == null)
+                    return const SizedBox.shrink();
                   return DealBannerCard(
                     offer: offer,
                     currentUserId: currentUser.id,
@@ -586,7 +680,11 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
             ),
             child: Row(
               children: [
-                Icon(Icons.shield_rounded, color: Colors.orange.shade900, size: 20),
+                Icon(
+                  Icons.shield_rounded,
+                  color: Colors.orange.shade900,
+                  size: 20,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -611,7 +709,11 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.chat_bubble_outline_rounded, size: 48, color: plaza.textSecondary),
+                        Icon(
+                          Icons.chat_bubble_outline_rounded,
+                          size: 48,
+                          color: plaza.textSecondary,
+                        ),
                         const SizedBox(height: 12),
                         Text(
                           'No messages yet. Say hello!',
@@ -632,7 +734,10 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
                   controller: _scrollController,
                   reverse: true,
                   physics: const BouncingScrollPhysics(),
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
                   itemCount: sortedMessages.length,
                   itemBuilder: (context, index) {
                     final msg = sortedMessages[index];
@@ -662,12 +767,22 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
                 if (!isSeller) ...[
                   _buildChip('Is this available?', isDark),
                   _buildChip('Can I inspect today?', isDark),
-                  _buildChip('Make an Offer', isDark, isSpecial: true, onTap: _showOfferDialog),
+                  _buildChip(
+                    'Make an Offer',
+                    isDark,
+                    isSpecial: true,
+                    onTap: _showOfferDialog,
+                  ),
                 ] else ...[
                   _buildChip('Yes, still available!', isDark),
                   _buildChip('When would you like to inspect/meet?', isDark),
                 ],
-                _buildChip('Propose Meetup', isDark, isSpecial: true, onTap: _showMeetupDialog),
+                _buildChip(
+                  'Propose Meetup',
+                  isDark,
+                  isSpecial: true,
+                  onTap: _showMeetupDialog,
+                ),
               ],
             ),
           ),
@@ -701,7 +816,12 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
     );
   }
 
-  Widget _buildChip(String text, bool isDark, {bool isSpecial = false, VoidCallback? onTap}) {
+  Widget _buildChip(
+    String text,
+    bool isDark, {
+    bool isSpecial = false,
+    VoidCallback? onTap,
+  }) {
     return Padding(
       padding: const EdgeInsets.only(right: 8.0),
       child: GestureDetector(
@@ -718,9 +838,13 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
           decoration: BoxDecoration(
             color: isSpecial
                 ? context.plaza.accent.withValues(alpha: 0.15)
-                : (isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.04)),
+                : (isDark
+                      ? Colors.white.withValues(alpha: 0.08)
+                      : Colors.black.withValues(alpha: 0.04)),
             borderRadius: BorderRadius.circular(16),
-            border: isSpecial ? Border.all(color: context.plaza.accent.withValues(alpha: 0.3)) : null,
+            border: isSpecial
+                ? Border.all(color: context.plaza.accent.withValues(alpha: 0.3))
+                : null,
           ),
           child: Text(
             text,
