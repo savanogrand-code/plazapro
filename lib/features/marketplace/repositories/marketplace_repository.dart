@@ -22,7 +22,7 @@ class MarketplaceRepository {
       final response = await _client
           .from('marketplace_listings')
           .select()
-          .eq('status', 'available')
+          .eq('status', 'active')
           .order('created_at', ascending: false)
           .limit(limit);
       return response.map((json) => MarketplaceListing.fromJson(json)).toList();

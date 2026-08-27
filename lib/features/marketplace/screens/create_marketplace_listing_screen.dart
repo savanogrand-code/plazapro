@@ -380,18 +380,7 @@ class _CreateMarketplaceListingScreenState
                         ClipRRect(
                           borderRadius: BorderRadius.circular(14),
                           child: kIsWeb
-                              ? CachedNetworkImage(
-  imageUrl: CloudinaryUrl.thumbnail(_photos[index].path),
-  memCacheWidth: 400, fit: BoxFit.cover,
-  placeholder: (context, url) => Container(
-    color: Colors.grey.shade200,
-    child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
-  ),
-  errorWidget: (context, url, error) => Container(
-    color: Colors.grey.shade300,
-    child: const Center(child: Icon(Icons.broken_image_rounded, color: Colors.grey)),
-  ),
-)
+                              ? Image.network(_photos[index].path, fit: BoxFit.cover)
                               : Image.file(File(_photos[index].path), fit: BoxFit.cover),
                         ),
                         Positioned(
