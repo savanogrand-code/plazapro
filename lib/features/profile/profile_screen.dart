@@ -257,6 +257,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                                   ),
                                 ],
                               ),
+                            ),
                           ],
                         ),
                       ),
@@ -306,6 +307,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
         ),
       ),
     );
+  }
+
   // ── TAB 1: MY SHOP GRID ──
   Widget _buildShopGrid(
     BuildContext context,
