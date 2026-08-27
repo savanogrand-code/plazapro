@@ -9,6 +9,11 @@ final listingsProvider = FutureProvider<List<HousingListing>>((ref) async {
   return await repository.getActiveListings();
 });
 
+final featuredHousingProvider = FutureProvider.autoDispose<List<HousingListing>>((ref) async {
+  final repository = ref.read(housingRepositoryProvider);
+  return repository.getFeaturedListings(limit: 5);
+});
+
 class CreateListingController extends StateNotifier<AsyncValue<void>> {
   final HousingRepository _repository;
   final Ref _ref;

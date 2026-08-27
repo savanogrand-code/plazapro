@@ -19,6 +19,11 @@ final marketplaceListingsProvider = FutureProvider.family<List<MarketplaceListin
   );
 });
 
+final trendingMarketplaceProvider = FutureProvider.autoDispose<List<MarketplaceListing>>((ref) async {
+  final repository = ref.read(marketplaceRepositoryProvider);
+  return repository.getTrendingListings(limit: 6);
+});
+
 class CreateMarketplaceListingController
     extends StateNotifier<AsyncValue<void>> {
   final MarketplaceRepository _repository;

@@ -39,8 +39,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final isDark = theme.brightness == Brightness.dark;
     final profile = ref.watch(userProfileProvider).value;
 
-    final housingAsync = ref.watch(listingsProvider);
-    final marketAsync = ref.watch(marketplaceListingsProvider((query: '', category: 'All')));
+    final housingAsync = ref.watch(featuredHousingProvider);
+    final marketAsync = ref.watch(trendingMarketplaceProvider);
     final chefsAsync = ref.watch(chefsFeedProvider);
     final weatherAsync = ref.watch(campusWeatherProvider);
 
@@ -49,12 +49,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       body: RefreshIndicator(
         color: plaza.accent,
         onRefresh: () async {
-          ref.invalidate(listingsProvider);
-          ref.invalidate(marketplaceListingsProvider);
+          ref.invalidate(featuredHousingProvider);
+          ref.invalidate(trendingMarketplaceProvider);
           ref.invalidate(chefsFeedProvider);
           await Future.wait([
-            ref.read(listingsProvider.future),
-            ref.read(marketplaceListingsProvider((query: '', category: 'All')).future),
+            ref.read(featuredHousingProvider.future),
+            ref.read(trendingMarketplaceProvider.future),
             ref.read(chefsFeedProvider.future),
           ]);
         },

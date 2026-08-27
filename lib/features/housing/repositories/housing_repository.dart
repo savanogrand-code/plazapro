@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -15,6 +16,20 @@ class HousingRepository {
   static const _bucketName = 'listing-photos';
 
   HousingRepository(this._client);
+
+  Future<List<HousingListing>> getFeaturedListings({int limit = 5}) async {
+    try {
+      final response = await _client
+          .from('listings')
+          .select()
+          .order('created_at', ascending: false)
+          .limit(limit);
+      return response.map((json) => HousingListing.fromJson(json)).toList();
+    } catch (e) {
+      debugPrint('Housing Fetch Error: $e');
+      rethrow;
+    }
+  }
 
   Future<List<HousingListing>> getActiveListings({int limit = 25}) async {
     final response = await _client

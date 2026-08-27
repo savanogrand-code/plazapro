@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -15,6 +16,21 @@ class MarketplaceRepository {
   static const _bucketName = 'marketplace-photos';
 
   MarketplaceRepository(this._client);
+
+  Future<List<MarketplaceListing>> getTrendingListings({int limit = 6}) async {
+    try {
+      final response = await _client
+          .from('marketplace_listings')
+          .select()
+          .eq('status', 'available')
+          .order('created_at', ascending: false)
+          .limit(limit);
+      return response.map((json) => MarketplaceListing.fromJson(json)).toList();
+    } catch (e) {
+      debugPrint('Marketplace Fetch Error: $e');
+      rethrow;
+    }
+  }
 
   Future<List<MarketplaceListing>> getActiveListings({
     int limit = 25,
