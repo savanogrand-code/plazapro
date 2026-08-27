@@ -661,7 +661,12 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                             return ElevatedButton.icon(
                               onPressed: () {
                                 HapticFeedback.mediumImpact();
-                                context.push('/my-listings');
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => plaza.features.housing.screens.edit_housing_screen.EditHousingScreen(listing: widget.listing),
+                                  ),
+                                );
                               },
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: plaza.accent,
@@ -669,8 +674,8 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                               ),
-                              icon: const Icon(Icons.settings_rounded, size: 18),
-                              label: const Text('Manage', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                              icon: const Icon(Icons.edit_rounded, size: 18),
+                              label: const Text('Edit Post', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
                             );
                           }
 

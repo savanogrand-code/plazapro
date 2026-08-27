@@ -680,15 +680,23 @@ class _MarketplaceDetailScreenState extends ConsumerState<MarketplaceDetailScree
 
                           if (isOwner) {
                             return ElevatedButton.icon(
-                              onPressed: () => _showOwnerOptions(context),
+                              onPressed: () {
+                                HapticFeedback.mediumImpact();
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => plaza.features.marketplace.screens.edit_marketplace_screen.EditMarketplaceScreen(listing: widget.listing),
+                                  ),
+                                );
+                              },
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: plaza.accent,
                                 foregroundColor: Colors.white,
                                 padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                               ),
-                              icon: const Icon(Icons.settings_suggest_rounded, size: 18),
-                              label: const Text('Manage Item', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+                              icon: const Icon(Icons.edit_rounded, size: 18),
+                              label: const Text('Edit Post', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
                             );
                           }
 

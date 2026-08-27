@@ -116,41 +116,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     context.push('/map');
                   },
                 ),
-                Consumer(
-                  builder: (context, ref, child) {
-                    final unreadCount = ref.watch(unreadNotificationsCountProvider);
-                    return Stack(
-                      clipBehavior: Clip.none,
-                      alignment: Alignment.center,
-                      children: [
-                        IconButton(
-                          icon: const Icon(Icons.notifications_none_rounded, size: 22),
-                          tooltip: 'Notifications',
-                          onPressed: () {
-                            HapticFeedback.lightImpact();
-                            context.push('/notifications');
-                          },
-                        ),
-                        if (unreadCount > 0)
-                          Positioned(
-                            top: 8,
-                            right: 8,
-                            child: Container(
-                              padding: const EdgeInsets.all(AppSpacing.xs),
-                              decoration: const BoxDecoration(
-                                color: AppColors.error,
-                                shape: BoxShape.circle,
-                              ),
-                              constraints: const BoxConstraints(
-                                minWidth: 8,
-                                minHeight: 8,
-                              ),
-                            ),
-                          ),
-                      ],
-                    );
-                  },
-                ),
                 const SizedBox(width: AppSpacing.sm),
               ],
             ),
@@ -279,11 +244,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final modules = [
       {'label': 'Hostels', 'icon': Icons.apartment_rounded, 'color': AppColors.info, 'route': '/housing'},
       {'label': 'Market', 'icon': Icons.storefront_rounded, 'color': AppColors.warning, 'route': '/marketplace'},
-      {'label': 'Food', 'icon': Icons.restaurant_rounded, 'color': Colors.deepOrange, 'route': '/food'},
+      {'label': 'Food', 'icon': Icons.restaurant_rounded, 'color': Colors.deepOrange, 'route': '/food', 'comingSoon': true},
       {'label': 'Services', 'icon': Icons.handyman_rounded, 'color': Colors.teal, 'route': '/services'},
       {'label': 'Roomies', 'icon': Icons.people_alt_rounded, 'color': AppColors.success, 'route': '/roommates'},
-      {'label': 'Events', 'icon': Icons.celebration_rounded, 'color': Colors.pink, 'route': '/events'},
-      {'label': 'Academics', 'icon': Icons.school_rounded, 'color': Colors.indigo, 'route': '/academics'},
+      {'label': 'Events', 'icon': Icons.celebration_rounded, 'color': Colors.pink, 'route': '/events', 'comingSoon': true},
+      {'label': 'Academics', 'icon': Icons.school_rounded, 'color': Colors.indigo, 'route': '/academics', 'comingSoon': true},
       {'label': 'Map', 'icon': Icons.map_rounded, 'color': Colors.blueGrey, 'route': '/map'},
     ];
 
@@ -300,6 +265,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           final icon = m['icon'] as IconData;
           final label = m['label'] as String;
           final route = m['route'] as String;
+          final isComingSoon = m['comingSoon'] as bool? ?? false;
 
           return _AnimatedHubTile(
             index: index,
@@ -307,9 +273,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             icon: icon,
             color: color,
             isDark: isDark,
+            isComingSoon: isComingSoon,
             onTap: () {
               HapticFeedback.lightImpact();
-              context.push(route);
+              if (isComingSoon) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Coming Soon!'), duration: Duration(seconds: 2)),
+                );
+              } else {
+                context.push(route);
+              }
             },
           );
         },
@@ -373,6 +346,7 @@ class _AnimatedHubTile extends StatefulWidget {
   final IconData icon;
   final Color color;
   final bool isDark;
+  final bool isComingSoon;
   final VoidCallback onTap;
 
   const _AnimatedHubTile({
@@ -381,6 +355,7 @@ class _AnimatedHubTile extends StatefulWidget {
     required this.icon,
     required this.color,
     required this.isDark,
+    this.isComingSoon = false,
     required this.onTap,
   });
 
@@ -441,25 +416,43 @@ class _AnimatedHubTileState extends State<_AnimatedHubTile> with SingleTickerPro
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: widget.color.withValues(alpha: widget.isDark ? 0.18 : 0.12),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: widget.color.withValues(alpha: widget.isDark ? 0.35 : 0.25),
-                      width: 1.2,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: widget.color.withValues(alpha: widget.isDark ? 0.22 : 0.12),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: widget.color.withValues(alpha: widget.isDark ? 0.18 : 0.12),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: widget.color.withValues(alpha: widget.isDark ? 0.35 : 0.25),
+                          width: 1.2,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: widget.color.withValues(alpha: widget.isDark ? 0.22 : 0.12),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                  child: Icon(widget.icon, color: widget.color, size: 22),
+                      child: Icon(widget.icon, color: widget.color, size: 22),
+                    ),
+                    if (widget.isComingSoon)
+                      Positioned(
+                        top: -4,
+                        right: -12,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: Colors.black87,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: const Text('Soon', style: TextStyle(color: Colors.white, fontSize: 8, fontWeight: FontWeight.bold)),
+                        ),
+                      ),
+                  ],
                 ),
                 const SizedBox(height: 5),
                 Text(

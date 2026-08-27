@@ -12,6 +12,7 @@ class MarketplaceListing {
   final double? longitude;
   final String status;
   final DateTime createdAt;
+  final DateTime? updatedAt;
 
   MarketplaceListing({
     required this.id,
@@ -27,6 +28,7 @@ class MarketplaceListing {
     this.longitude,
     this.status = 'active',
     required this.createdAt,
+    this.updatedAt,
   });
 
   factory MarketplaceListing.fromJson(Map<String, dynamic> json) {
@@ -48,6 +50,7 @@ class MarketplaceListing {
       longitude: (json['longitude'] as num?)?.toDouble(),
       status: json['status'] as String? ?? 'active',
       createdAt: DateTime.parse(json['created_at'] as String),
+      updatedAt: json['updated_at'] != null ? DateTime.parse(json['updated_at'] as String) : null,
     );
   }
 

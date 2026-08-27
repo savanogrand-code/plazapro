@@ -35,7 +35,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
+    _tabController = TabController(length: 2, vsync: this);
   }
 
   @override
@@ -349,15 +349,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                   tabs: [
                     Tab(
                       icon: Icon(profile.role == 'landlord' ? Icons.apartment_rounded : Icons.grid_view_rounded, size: 20),
-                      text: profile.role == 'landlord' ? 'Properties' : 'My Shop',
+                      text: profile.role == 'landlord' ? 'Listings' : 'My Shop',
                     ),
                     Tab(
                       icon: const Icon(Icons.star_rounded, size: 20),
                       text: profile.role == 'landlord' ? 'Tenant Reviews' : 'Reviews',
-                    ),
-                    Tab(
-                      icon: const Icon(Icons.military_tech_rounded, size: 20),
-                      text: profile.role == 'landlord' ? 'Trust Badges' : 'Trophies',
                     ),
                   ],
                 ),
@@ -374,9 +370,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
 
             // Tab 2: Reviews
             _buildReviewsTab(context, reviewsAsync, isDark),
-
-            // Tab 3: Badges
-            _buildBadgesTab(context, profile, unlockedBadgeIds, isDark),
           ],
         ),
       ),
