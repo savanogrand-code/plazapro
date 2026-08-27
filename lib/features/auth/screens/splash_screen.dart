@@ -17,16 +17,6 @@ class SplashScreen extends ConsumerWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(22),
-              child: Image.asset(
-                'assets/images/app_icon.png',
-                width: 88,
-                height: 88,
-                fit: BoxFit.cover,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.lg),
             Text(
               'Plaza',
               style: TextStyle(

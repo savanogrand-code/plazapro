@@ -32,6 +32,8 @@ class _CreateListingScreenState extends ConsumerState<CreateListingScreen> {
   final _descController = TextEditingController();
   final _rulesController = TextEditingController();
 
+  final _formKey = GlobalKey<FormState>();
+
   String _category = 'single_room';
   String _rentPeriod = 'yearly';
   bool _noSuddenIncrement = false;
@@ -124,6 +126,10 @@ class _CreateListingScreenState extends ConsumerState<CreateListingScreen> {
   }
 
   Future<void> _submit() async {
+    if (!_formKey.currentState!.validate()) {
+      return;
+    }
+
     if (_photos.length < 3) {
       _showError('Please upload at least 3 photos');
       return;
@@ -208,10 +214,13 @@ class _CreateListingScreenState extends ConsumerState<CreateListingScreen> {
         leading: IconButton(icon: const Icon(Icons.close_rounded), onPressed: () => context.pop()),
       ),
       body: SafeArea(
-        child: Column(
-          children: [
-            // Progress Bar
-            Padding(
+        child: Form(
+          key: _formKey,
+          autovalidateMode: AutovalidateMode.onUserInteraction,
+          child: Column(
+            children: [
+              // Progress Bar
+              Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 8.0),
               child: Row(
                 children: List.generate(_totalSteps, (index) {
@@ -325,7 +334,7 @@ class _CreateListingScreenState extends ConsumerState<CreateListingScreen> {
           const SizedBox(height: 32),
           const Text('Give your place a title', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
           const SizedBox(height: 12),
-          TextField(
+          TextFormField(
             controller: _titleController,
             style: const TextStyle(fontSize: 18),
             decoration: InputDecoration(
@@ -335,6 +344,10 @@ class _CreateListingScreenState extends ConsumerState<CreateListingScreen> {
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
               contentPadding: const EdgeInsets.all(20),
             ),
+            validator: (val) {
+              if (val == null || val.trim().isEmpty) return 'Please enter a title';
+              return null;
+            },
           ),
         ],
       ),
@@ -354,7 +367,7 @@ class _CreateListingScreenState extends ConsumerState<CreateListingScreen> {
             children: [
               Expanded(
                 flex: 2,
-                child: TextField(
+                child: TextFormField(
                   controller: _rentController,
                   keyboardType: TextInputType.number,
                   style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
@@ -367,6 +380,11 @@ class _CreateListingScreenState extends ConsumerState<CreateListingScreen> {
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
                     contentPadding: const EdgeInsets.all(20),
                   ),
+                  validator: (val) {
+                    if (val == null || val.trim().isEmpty) return 'Please enter rent amount';
+                    if (int.tryParse(val) == null) return 'Enter a valid number';
+                    return null;
+                  },
                 ),
               ),
               const SizedBox(width: 16),
@@ -396,7 +414,7 @@ class _CreateListingScreenState extends ConsumerState<CreateListingScreen> {
           const SizedBox(height: 32),
           const Text('Where is it located?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
           const SizedBox(height: 12),
-          TextField(
+          TextFormField(
             controller: _addressController,
             style: const TextStyle(fontSize: 18),
             decoration: InputDecoration(
@@ -407,6 +425,10 @@ class _CreateListingScreenState extends ConsumerState<CreateListingScreen> {
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
               contentPadding: const EdgeInsets.all(20),
             ),
+            validator: (val) {
+              if (val == null || val.trim().isEmpty) return 'Please enter an address';
+              return null;
+            },
           ),
           const SizedBox(height: 32),
           Container(
@@ -455,7 +477,7 @@ class _CreateListingScreenState extends ConsumerState<CreateListingScreen> {
           const SizedBox(height: 24),
           const Text('Description', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
           const SizedBox(height: 12),
-          TextField(
+          TextFormField(
             controller: _descController,
             maxLines: 5,
             style: const TextStyle(fontSize: 16),
@@ -466,11 +488,15 @@ class _CreateListingScreenState extends ConsumerState<CreateListingScreen> {
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
               contentPadding: const EdgeInsets.all(20),
             ),
+            validator: (val) {
+              if (val == null || val.trim().isEmpty) return 'Please enter a description';
+              return null;
+            },
           ),
           const SizedBox(height: 32),
           const Text('House Rules', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
           const SizedBox(height: 12),
-          TextField(
+          TextFormField(
             controller: _rulesController,
             maxLines: 3,
             style: const TextStyle(fontSize: 16),
@@ -481,6 +507,10 @@ class _CreateListingScreenState extends ConsumerState<CreateListingScreen> {
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
               contentPadding: const EdgeInsets.all(20),
             ),
+            validator: (val) {
+              if (val == null || val.trim().isEmpty) return 'Please enter house rules';
+              return null;
+            },
           ),
         ],
       ),

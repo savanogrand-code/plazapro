@@ -30,6 +30,7 @@ class _CreateMarketplaceListingScreenState
   final _priceController = TextEditingController();
   final _descController = TextEditingController();
   final _locationController = TextEditingController();
+  final _formKey = GlobalKey<FormState>();
 
   String _category = 'electronics';
   String _condition = 'like_new';
@@ -132,6 +133,10 @@ class _CreateMarketplaceListingScreenState
   }
 
   void _submit() {
+    if (!_formKey.currentState!.validate()) {
+      return;
+    }
+
     if (_photos.isEmpty) {
       _showError('Please upload at least 1 photo');
       return;
@@ -195,9 +200,12 @@ class _CreateMarketplaceListingScreenState
         ),
       ),
       body: SafeArea(
-        child: Column(
-          children: [
-            // ── Progress Bar ──
+        child: Form(
+          key: _formKey,
+          autovalidateMode: AutovalidateMode.onUserInteraction,
+          child: Column(
+            children: [
+              // ── Progress Bar ──
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 8.0),
               child: Row(
@@ -492,7 +500,7 @@ class _CreateMarketplaceListingScreenState
           const SizedBox(height: 28),
           const Text('Listing Title', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
           const SizedBox(height: 10),
-          TextField(
+          TextFormField(
             controller: _titleController,
             style: const TextStyle(fontSize: 17),
             decoration: InputDecoration(
@@ -505,6 +513,10 @@ class _CreateMarketplaceListingScreenState
               ),
               contentPadding: const EdgeInsets.all(18),
             ),
+            validator: (val) {
+              if (val == null || val.trim().isEmpty) return 'Please enter a title';
+              return null;
+            },
           ),
         ],
       ),
@@ -522,7 +534,7 @@ class _CreateMarketplaceListingScreenState
           const SizedBox(height: 24),
           const Text('Price (₦)', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
           const SizedBox(height: 10),
-          TextField(
+          TextFormField(
             controller: _priceController,
             keyboardType: TextInputType.number,
             style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900),
@@ -542,6 +554,11 @@ class _CreateMarketplaceListingScreenState
               ),
               contentPadding: const EdgeInsets.all(20),
             ),
+            validator: (val) {
+              if (val == null || val.trim().isEmpty) return 'Please enter a price';
+              if (int.tryParse(val) == null) return 'Enter a valid number';
+              return null;
+            },
           ),
           const SizedBox(height: 28),
           const Text('Condition', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
@@ -633,7 +650,7 @@ class _CreateMarketplaceListingScreenState
           const SizedBox(height: 20),
           const Text('Pickup Location / Landmark', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
           const SizedBox(height: 10),
-          TextField(
+          TextFormField(
             controller: _locationController,
             style: const TextStyle(fontSize: 16),
             decoration: InputDecoration(
@@ -647,11 +664,15 @@ class _CreateMarketplaceListingScreenState
               ),
               contentPadding: const EdgeInsets.all(18),
             ),
+            validator: (val) {
+              if (val == null || val.trim().isEmpty) return 'Please enter a pickup location';
+              return null;
+            },
           ),
           const SizedBox(height: 24),
           const Text('Item Description (Optional)', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
           const SizedBox(height: 10),
-          TextField(
+          TextFormField(
             controller: _descController,
             maxLines: 4,
             style: const TextStyle(fontSize: 15),
