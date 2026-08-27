@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../core/utils/cloudinary_url_helper.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -31,6 +32,38 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
+  final ScrollController _trendingScrollController = ScrollController();
+  Timer? _carouselTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _startCarouselTimer();
+  }
+
+  void _startCarouselTimer() {
+    _carouselTimer = Timer.periodic(const Duration(seconds: 3), (timer) {
+      if (_trendingScrollController.hasClients) {
+        final double maxScroll = _trendingScrollController.position.maxScrollExtent;
+        final double currentScroll = _trendingScrollController.offset;
+        const double jumpSize = 192.0; // 180 width + 12 spacing
+
+        if (currentScroll + jumpSize >= maxScroll) {
+          _trendingScrollController.animateTo(0, duration: const Duration(milliseconds: 500), curve: Curves.easeInOut);
+        } else {
+          _trendingScrollController.animateTo(currentScroll + jumpSize, duration: const Duration(milliseconds: 500), curve: Curves.easeInOut);
+        }
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _carouselTimer?.cancel();
+    _trendingScrollController.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -48,14 +81,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       body: RefreshIndicator(
         color: plaza.accent,
         onRefresh: () async {
-          ref.invalidate(featuredHousingProvider);
-          ref.invalidate(trendingMarketplaceProvider);
+          ref.read(featuredHousingProvider.notifier).refresh();
+          ref.read(trendingMarketplaceProvider.notifier).refresh();
           ref.invalidate(chefsFeedProvider);
-          await Future.wait([
-            ref.read(featuredHousingProvider.future),
-            ref.read(trendingMarketplaceProvider.future),
-            ref.read(chefsFeedProvider.future),
-          ]);
+          await ref.read(chefsFeedProvider.future);
         },
         child: CustomScrollView(
           physics: const BouncingScrollPhysics(),
@@ -308,31 +337,35 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   Widget _buildMarketplaceSliverGrid(AsyncValue<List<MarketplaceListing>> marketAsync) {
-    return marketAsync.when(
-      loading: () => const SliverToBoxAdapter(child: Center(child: CircularProgressIndicator())),
-      error: (e, _) => SliverToBoxAdapter(child: PlazaErrorView(message: e.toString())),
-      data: (items) {
-        if (items.isEmpty) {
-          return const SliverToBoxAdapter(
-            child: Center(child: Padding(padding: EdgeInsets.all(40), child: Text('No marketplace items yet.'))),
+    return SliverToBoxAdapter(
+      child: marketAsync.when(
+        loading: () => const SizedBox(height: 260, child: Center(child: CircularProgressIndicator())),
+        error: (e, _) => PlazaErrorView(message: e.toString()),
+        data: (items) {
+          if (items.isEmpty) {
+            return const SizedBox(
+              height: 260,
+              child: Center(child: Padding(padding: EdgeInsets.all(40), child: Text('No marketplace items yet.'))),
+            );
+          }
+          return SizedBox(
+            height: 260,
+            child: ListView.separated(
+              controller: _trendingScrollController,
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+              scrollDirection: Axis.horizontal,
+              itemCount: items.length,
+              separatorBuilder: (context, index) => const SizedBox(width: AppSpacing.md),
+              itemBuilder: (context, index) {
+                return SizedBox(
+                  width: 180,
+                  child: _MarketplaceMiniCard(listing: items[index]),
+                );
+              },
+            ),
           );
-        }
-        return SliverPadding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-          sliver: SliverGrid(
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12,
-              childAspectRatio: 0.70,
-            ),
-            delegate: SliverChildBuilderDelegate(
-              (context, index) => _MarketplaceMiniCard(listing: items[index]),
-              childCount: items.length,
-            ),
-          ),
-        );
-      },
+        },
+      ),
     );
   }
 }

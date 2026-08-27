@@ -4,14 +4,53 @@ import '../../auth/providers/auth_provider.dart';
 import '../models/housing_listing.dart';
 import '../repositories/housing_repository.dart';
 
+import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart';
+
 final listingsProvider = FutureProvider<List<HousingListing>>((ref) async {
   final repository = ref.watch(housingRepositoryProvider);
   return await repository.getActiveListings();
 });
 
-final featuredHousingProvider = FutureProvider.autoDispose<List<HousingListing>>((ref) async {
-  final repository = ref.read(housingRepositoryProvider);
-  return repository.getFeaturedListings(limit: 5);
+class FeaturedHousingNotifier extends StateNotifier<AsyncValue<List<HousingListing>>> {
+  final HousingRepository repository;
+
+  FeaturedHousingNotifier(this.repository) : super(const AsyncValue.loading()) {
+    _init();
+  }
+
+  Future<void> _init() async {
+    state = const AsyncValue.loading();
+    final prefs = await SharedPreferences.getInstance();
+    
+    try {
+      final cachedString = prefs.getString('cache_featured_housing');
+      if (cachedString != null) {
+        final List<dynamic> decoded = jsonDecode(cachedString);
+        final cachedList = decoded.map((e) => HousingListing.fromJson(e as Map<String, dynamic>)).toList();
+        state = AsyncValue.data(cachedList);
+      }
+    } catch (_) {}
+
+    try {
+      final newList = await repository.getFeaturedListings(limit: 5);
+      state = AsyncValue.data(newList);
+      prefs.setString('cache_featured_housing', jsonEncode(newList.map((e) => e.toJson()).toList()));
+    } catch (e, st) {
+      if (!state.hasValue) {
+        state = AsyncValue.error(e, st);
+      }
+    }
+  }
+
+  Future<void> refresh() async {
+    await _init();
+  }
+}
+
+final featuredHousingProvider = StateNotifierProvider.autoDispose<FeaturedHousingNotifier, AsyncValue<List<HousingListing>>>((ref) {
+  final repository = ref.watch(housingRepositoryProvider);
+  return FeaturedHousingNotifier(repository);
 });
 
 class CreateListingController extends StateNotifier<AsyncValue<void>> {

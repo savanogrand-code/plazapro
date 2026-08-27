@@ -4,6 +4,9 @@ import '../../auth/providers/auth_provider.dart';
 import '../models/marketplace_listing.dart';
 import '../repositories/marketplace_repository.dart';
 
+import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart';
+
 final draftBubbleProvider = StateProvider<bool>((ref) => false);
 
 typedef MarketplaceFilter = ({String query, String category});
@@ -19,9 +22,45 @@ final marketplaceListingsProvider = FutureProvider.family<List<MarketplaceListin
   );
 });
 
-final trendingMarketplaceProvider = FutureProvider.autoDispose<List<MarketplaceListing>>((ref) async {
-  final repository = ref.read(marketplaceRepositoryProvider);
-  return repository.getTrendingListings(limit: 6);
+class TrendingMarketplaceNotifier extends StateNotifier<AsyncValue<List<MarketplaceListing>>> {
+  final MarketplaceRepository repository;
+
+  TrendingMarketplaceNotifier(this.repository) : super(const AsyncValue.loading()) {
+    _init();
+  }
+
+  Future<void> _init() async {
+    state = const AsyncValue.loading();
+    final prefs = await SharedPreferences.getInstance();
+    
+    try {
+      final cachedString = prefs.getString('cache_trending_marketplace');
+      if (cachedString != null) {
+        final List<dynamic> decoded = jsonDecode(cachedString);
+        final cachedList = decoded.map((e) => MarketplaceListing.fromJson(e as Map<String, dynamic>)).toList();
+        state = AsyncValue.data(cachedList);
+      }
+    } catch (_) {}
+
+    try {
+      final newList = await repository.getTrendingListings(limit: 6);
+      state = AsyncValue.data(newList);
+      prefs.setString('cache_trending_marketplace', jsonEncode(newList.map((e) => e.toJson()).toList()));
+    } catch (e, st) {
+      if (!state.hasValue) {
+        state = AsyncValue.error(e, st);
+      }
+    }
+  }
+
+  Future<void> refresh() async {
+    await _init();
+  }
+}
+
+final trendingMarketplaceProvider = StateNotifierProvider.autoDispose<TrendingMarketplaceNotifier, AsyncValue<List<MarketplaceListing>>>((ref) {
+  final repository = ref.watch(marketplaceRepositoryProvider);
+  return TrendingMarketplaceNotifier(repository);
 });
 
 class CreateMarketplaceListingController
