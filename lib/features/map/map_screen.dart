@@ -59,17 +59,7 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
   }
 
   LatLng _getListingPosition(dynamic listing, int index) {
-    final lat = listing is HousingListing
-        ? (listing.latitude ?? _campusCenter.latitude + (index * 0.0015 - 0.005))
-        : (listing is MarketplaceListing
-            ? (listing.latitude ?? _campusCenter.latitude + (index * 0.0012 + 0.002))
-            : _campusCenter.latitude);
-    final lng = listing is HousingListing
-        ? (listing.longitude ?? _campusCenter.longitude + (index * 0.0018 - 0.003))
-        : (listing is MarketplaceListing
-            ? (listing.longitude ?? _campusCenter.longitude + (index * 0.001 + 0.003))
-            : _campusCenter.longitude);
-    return LatLng(lat, lng);
+    return LatLng(listing.latitude!, listing.longitude!);
   }
 
   void _selectItem(dynamic item, String type, [LatLng? pos]) {
@@ -118,8 +108,12 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
     final housingAsync = ref.watch(listingsProvider);
     final marketplaceState = ref.watch(marketplaceListingsProvider((query: '', category: 'All')));
     
-    final housingList = housingAsync.valueOrNull ?? [];
-    final marketList = marketplaceState.valueOrNull ?? [];
+    final housingList = (housingAsync.valueOrNull ?? [])
+        .where((item) => item.latitude != null && item.longitude != null)
+        .toList();
+    final marketList = (marketplaceState.valueOrNull ?? [])
+        .where((item) => item.latitude != null && item.longitude != null)
+        .toList();
 
     return Scaffold(
       backgroundColor: const Color(0xFFF5F5F7), // Apple Maps light gray background

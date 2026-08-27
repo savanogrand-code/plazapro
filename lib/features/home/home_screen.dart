@@ -19,7 +19,6 @@ import '../marketplace/models/marketplace_listing.dart';
 import '../food/providers/food_provider.dart';
 import '../food/models/food_model.dart';
 import '../favorites/providers/favorites_provider.dart';
-import 'package:plaza/features/notifications/providers/notifications_provider.dart';
 import 'package:animate_do/animate_do.dart';
 import 'widgets/campus_announcement_banner.dart';
 import '../../shared/widgets/plaza_error_view.dart';
