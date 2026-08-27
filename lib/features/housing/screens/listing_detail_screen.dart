@@ -20,6 +20,7 @@ import 'package:plaza/features/favorites/widgets/save_to_collection_sheet.dart';
 import 'package:plaza/features/chat/providers/deal_provider.dart';
 import 'package:plaza/shared/widgets/universal_share_sheet.dart';
 import '../models/housing_listing.dart';
+import 'edit_housing_screen.dart';
 
 class ListingDetailScreen extends ConsumerStatefulWidget {
   final HousingListing listing;
@@ -664,7 +665,7 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                                 Navigator.push(
                                   context,
                                   MaterialPageRoute(
-                                    builder: (context) => plaza.features.housing.screens.edit_housing_screen.EditHousingScreen(listing: widget.listing),
+                                    builder: (context) => EditHousingScreen(listing: widget.listing),
                                   ),
                                 );
                               },

@@ -122,52 +122,67 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                 padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl, vertical: AppSpacing.sm),
                 child: Column(
                   children: [
-                    // ── 1. Top Identity Row (Avatar + 3 Stats) ──
+                    // ── 1. Top Identity Row (Avatar & Bio) ──
                     Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        // Avatar with Gradient Ring
-                        Container(
-                          padding: const EdgeInsets.all(3),
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            gradient: LinearGradient(
-                              colors: [plaza.accent, Colors.blue.shade400],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            ),
-                          ),
-                          child: CircleAvatar(
-                            radius: 38,
-                            backgroundColor: plaza.bg,
-                            child: CircleAvatar(
-                              radius: 35,
-                              backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.15),
-                              backgroundImage: profile.avatarUrl != null ? CachedNetworkImageProvider(CloudinaryUrl.avatar(profile.avatarUrl!)) : null,
-                              child: profile.avatarUrl == null
-                                  ? Text(
-                                      (profile.fullName ?? 'U').isNotEmpty
-                                          ? (profile.fullName ?? 'U').substring(0, 1).toUpperCase()
-                                          : 'U',
-                                      style: TextStyle(
-                                        color: theme.colorScheme.primary,
-                                        fontWeight: FontWeight.w900,
-                                        fontSize: 26,
-                                      ),
-                                    )
-                                  : null,
-                            ),
-                          ),
+                        // Avatar
+                        CircleAvatar(
+                          radius: 40,
+                          backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.15),
+                          backgroundImage: profile.avatarUrl != null ? CachedNetworkImageProvider(CloudinaryUrl.avatar(profile.avatarUrl!)) : null,
+                          child: profile.avatarUrl == null
+                              ? Text(
+                                  (profile.fullName ?? 'U').isNotEmpty
+                                      ? (profile.fullName ?? 'U').substring(0, 1).toUpperCase()
+                                      : 'U',
+                                  style: TextStyle(color: theme.colorScheme.primary, fontWeight: FontWeight.w900, fontSize: 26),
+                                )
+                              : null,
                         ),
-                        const SizedBox(width: AppSpacing.xl),
-
-                        // 3-Stat Counter Strip
+                        const SizedBox(width: AppSpacing.lg),
                         Expanded(
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceAround,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              _buildStatColumn('$activeListings', 'Listings'),
-                              _buildStatColumn('$itemsSold', 'Deals Sold'),
-                              _buildStatColumn('${avgRating.toStringAsFixed(1)} ★', 'Trust Rating'),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      profile.fullName ?? 'Plaza Student',
+                                      style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                  IconButton(
+                                    icon: const Icon(Icons.edit_outlined, size: 20),
+                                    onPressed: () => _showEditUsernameDialog(context, profile.fullName ?? ''),
+                                    visualDensity: VisualDensity.compact,
+                                  ),
+                                ],
+                              ),
+                              Row(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: 2),
+                                    decoration: BoxDecoration(
+                                      color: (profile.role == 'landlord' ? AppColors.success : AppColors.info).withValues(alpha: 0.12),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Text(
+                                      profile.role == 'landlord' ? 'Verified Host / Agent' : 'Student Creator',
+                                      style: TextStyle(
+                                        color: profile.role == 'landlord' ? AppColors.success : AppColors.info,
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 10,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: AppSpacing.sm),
+                                  Text('FULAFIA', style: TextStyle(color: plaza.textSecondary, fontSize: 12)),
+                                ],
+                              ),
                             ],
                           ),
                         ),
@@ -175,52 +190,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                     ),
                     const SizedBox(height: 14),
 
-                    // ── 2. Bio & Student Metadata ──
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            profile.fullName ?? 'Plaza Student',
-                            style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
-                          ),
-                          const SizedBox(height: 3),
-                          Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: 2),
-                                decoration: BoxDecoration(
-                                  color: (profile.role == 'landlord' ? AppColors.success : AppColors.info).withValues(alpha: 0.12),
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Text(
-                                  profile.role == 'landlord' ? 'Verified Host / Agent' : 'Student Creator',
-                                  style: TextStyle(
-                                    color: profile.role == 'landlord' ? AppColors.success : AppColors.info,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 10,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: AppSpacing.sm),
-                              Text(
-                                'FULAFIA Campus',
-                                style: TextStyle(color: plaza.textSecondary, fontSize: 12),
-                              ),
-                            ],
-                          ),
-                          if (profile.bio != null && profile.bio!.isNotEmpty) ...[
-                            const SizedBox(height: 6),
-                            Text(
-                              profile.bio!,
-                              style: theme.textTheme.bodyMedium?.copyWith(height: 1.3, fontSize: 13),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 14),
+
 
                     // ── 3. Action Buttons Row ──
                     Row(
