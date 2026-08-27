@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:plaza/core/theme/app_spacing.dart';
+import 'package:plaza/core/theme/app_colors.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -47,7 +49,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
       builder: (context) => Padding(
         padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
         child: Container(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(AppSpacing.xxl),
           decoration: BoxDecoration(
             color: Theme.of(context).scaffoldBackgroundColor,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
@@ -63,11 +65,11 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                   decoration: BoxDecoration(color: Colors.grey.withValues(alpha: 0.3), borderRadius: BorderRadius.circular(2)),
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: AppSpacing.xl),
               const Text('Reset Password', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 20)),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.sm),
               const Text('Enter your email address and we will send you a link to reset your password.', style: TextStyle(color: Colors.grey, fontSize: 13)),
-              const SizedBox(height: 20),
+              const SizedBox(height: AppSpacing.xl),
               TextField(
                 controller: resetEmailController,
                 keyboardType: TextInputType.emailAddress,
@@ -78,7 +80,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                   filled: true,
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: AppSpacing.xxl),
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
@@ -92,7 +94,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
                               content: Text('Password reset link sent to $email'),
-                              backgroundColor: Colors.green,
+                              backgroundColor: AppColors.success,
                             ),
                           );
                         }
@@ -101,7 +103,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
                               content: Text('Failed to send reset email: $e'),
-                              backgroundColor: Colors.red,
+                              backgroundColor: AppColors.error,
                             ),
                           );
                         }
@@ -109,13 +111,13 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                     }
                   },
                   style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   ),
                   child: const Text('Send Reset Link', style: TextStyle(fontWeight: FontWeight.bold)),
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.md),
             ],
           ),
         ),
@@ -154,15 +156,15 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
       body: SafeArea(
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.all(24.0),
+          padding: const EdgeInsets.all(AppSpacing.xxl.0),
           child: Form(
             key: _formKey,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.md),
                 const Text('Welcome Back 👋', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 30, height: 1.2)),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpacing.sm),
                 Text(
                   'Sign in to access your hostels, saved items, and chats.',
                   style: TextStyle(color: plaza.textSecondary, fontSize: 14, height: 1.4),
@@ -217,7 +219,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                     child: Text('Forgot Password?', style: TextStyle(color: plaza.accent, fontWeight: FontWeight.bold, fontSize: 13)),
                   ),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: AppSpacing.xxl),
 
                 // Submit Button
                 SizedBox(
@@ -227,7 +229,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: plaza.accent,
                       foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                       elevation: 0,
                     ),
@@ -240,7 +242,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                         : const Text('Sign In with Email', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                   ),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: AppSpacing.xxl),
 
                 // Divider
                 Row(
@@ -253,7 +255,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                     Expanded(child: Divider(color: isDark ? Colors.white12 : Colors.black12)),
                   ],
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: AppSpacing.xl),
 
                 // Google Sign In Button
                 SizedBox(
@@ -273,8 +275,8 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(Icons.g_mobiledata_rounded, size: 24, color: Colors.red),
-                        const SizedBox(width: 12),
+                        const Icon(Icons.g_mobiledata_rounded, size: 24, color: AppColors.error),
+                        const SizedBox(width: AppSpacing.md),
                         const Text(
                           'Continue with Google',
                           style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
@@ -283,7 +285,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.md),
 
                 // Termii Phone OTP Button
                 SizedBox(
@@ -293,7 +295,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       HapticFeedback.lightImpact();
                       PhoneOtpBottomSheet.show(context);
                     },
-                    icon: const Icon(Icons.phone_android_rounded, size: 20, color: Colors.green),
+                    icon: const Icon(Icons.phone_android_rounded, size: 20, color: AppColors.success),
                     label: const Text('Continue with Phone OTP', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 15),
@@ -302,7 +304,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 32),
+                const SizedBox(height: AppSpacing.xxxl),
 
                 // Switch to Sign Up
                 Row(

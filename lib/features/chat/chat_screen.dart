@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
+import 'package:plaza/core/theme/app_colors.dart';
 import 'package:plaza/features/auth/providers/auth_provider.dart';
 import 'providers/chat_provider.dart';
 import 'repositories/chat_repository.dart';
@@ -64,7 +65,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: 10),
               decoration: BoxDecoration(
                 color: isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.04),
                 borderRadius: BorderRadius.circular(20),
@@ -107,23 +108,23 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           // ── Filter Chips ──
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 20),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
             physics: const BouncingScrollPhysics(),
             child: Row(
               children: [
                 _buildFilterChip('All', null, 'All', isDark),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.sm),
                 _buildFilterChip('Housing', Icons.house_rounded, 'housing', isDark),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.sm),
                 _buildFilterChip('Marketplace', Icons.storefront_rounded, 'marketplace', isDark),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.sm),
                 _buildFilterChip('Roommates', Icons.people_rounded, 'roommates', isDark),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.sm),
                 _buildFilterChip('Services', Icons.handyman_rounded, 'services', isDark),
               ],
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.md),
           Divider(height: 1, color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06)),
 
           // ── Conversations List ──
@@ -141,7 +142,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Container(
-                          padding: const EdgeInsets.all(24),
+                          padding: const EdgeInsets.all(AppSpacing.xxl),
                           decoration: BoxDecoration(
                             color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.black.withValues(alpha: 0.03),
                             shape: BoxShape.circle,
@@ -173,7 +174,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
                 return ListView.separated(
                   physics: const BouncingScrollPhysics(),
-                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
                   itemCount: filtered.length,
                   separatorBuilder: (context, index) => Padding(
                     padding: const EdgeInsets.only(left: 88.0, right: 20.0),
@@ -208,7 +209,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       },
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: AppSpacing.sm),
         decoration: BoxDecoration(
           color: isSelected
               ? (isDark ? Colors.white : Colors.black)
@@ -335,7 +336,7 @@ class _ModernConversationTile extends ConsumerWidget {
         lastMsgSnippetWidget = Row(
           children: [
             Icon(icon, size: 14, color: color),
-            const SizedBox(width: 4),
+            const SizedBox(width: AppSpacing.xs),
             Expanded(
               child: Text(
                 text,
@@ -376,7 +377,7 @@ class _ModernConversationTile extends ConsumerWidget {
       direction: DismissDirection.endToStart,
       background: Container(
         alignment: Alignment.centerRight,
-        padding: const EdgeInsets.only(right: 24),
+        padding: const EdgeInsets.only(right: AppSpacing.xxl),
         color: Colors.red.shade400,
         child: const Icon(Icons.delete_outline_rounded, color: Colors.white, size: 28),
       ),
@@ -389,7 +390,7 @@ class _ModernConversationTile extends ConsumerWidget {
             actions: [
               TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
               ElevatedButton(
-                style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+                style: ElevatedButton.styleFrom(backgroundColor: AppColors.error, foregroundColor: Colors.white),
                 onPressed: () => Navigator.pop(ctx, true),
                 child: const Text('Delete'),
               ),
@@ -404,7 +405,7 @@ class _ModernConversationTile extends ConsumerWidget {
       child: InkWell(
         onTap: () => context.push('/chat/${conversation.id}'),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl, vertical: AppSpacing.md),
           child: Row(
             children: [
               // ── Avatar & Listing type micro-badge ──
@@ -446,7 +447,7 @@ class _ModernConversationTile extends ConsumerWidget {
                   ),
                 ],
               ),
-              const SizedBox(width: 16),
+              const SizedBox(width: AppSpacing.lg),
 
               // ── User name, Listing subtitle & snippet ──
               Expanded(
@@ -488,9 +489,9 @@ class _ModernConversationTile extends ConsumerWidget {
                           Icon(
                             isHousing ? Icons.apartment_rounded : Icons.inventory_2_rounded,
                             size: 13,
-                            color: isHousing ? Colors.blue : Colors.orange,
+                            color: isHousing ? AppColors.info : AppColors.warning,
                           ),
-                          const SizedBox(width: 4),
+                          const SizedBox(width: AppSpacing.xs),
                           Expanded(
                             child: Text(
                               listingInfoAsync.value!.title,

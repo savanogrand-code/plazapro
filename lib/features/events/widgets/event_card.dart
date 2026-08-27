@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 
 import 'package:plaza/core/theme/app_theme.dart';
+import '../../../core/utils/cloudinary_url_helper.dart';
 import '../models/event_model.dart';
 
 class EventCard extends StatelessWidget {
@@ -55,7 +57,7 @@ class EventCard extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: Colors.grey.shade900,
                     image: DecorationImage(
-                      image: NetworkImage(event.bannerUrl),
+                      image: CachedNetworkImageProvider(CloudinaryUrl.thumbnail(event.bannerUrl)),
                       fit: BoxFit.cover,
                     ),
                   ),
@@ -222,7 +224,7 @@ class EventCard extends StatelessWidget {
                         radius: 12,
                         backgroundColor: plaza.accent.withValues(alpha: 0.15),
                         backgroundImage: event.organizerAvatar != null
-                            ? NetworkImage(event.organizerAvatar!)
+                            ? CachedNetworkImageProvider(CloudinaryUrl.avatar(event.organizerAvatar!))
                             : null,
                         child: event.organizerAvatar == null
                             ? Text(

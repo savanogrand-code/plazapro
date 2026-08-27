@@ -9,6 +9,7 @@ import 'package:intl/intl.dart';
 
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
+import 'package:plaza/core/theme/app_colors.dart';
 import 'package:plaza/features/favorites/providers/favorites_provider.dart';
 import 'package:plaza/features/favorites/widgets/save_to_collection_sheet.dart';
 import '../providers/marketplace_provider.dart';
@@ -59,7 +60,7 @@ class _MarketplaceFeedState extends ConsumerState<MarketplaceFeed> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl, vertical: 14),
                   decoration: BoxDecoration(
                     color: isDark ? Colors.white.withValues(alpha: 0.08) : Colors.white,
                     borderRadius: BorderRadius.circular(40),
@@ -77,7 +78,7 @@ class _MarketplaceFeedState extends ConsumerState<MarketplaceFeed> {
                   child: Row(
                     children: [
                       Icon(Icons.search_rounded, color: isDark ? Colors.white : Colors.black, size: 22),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: AppSpacing.md),
                       Expanded(
                         child: TextField(
                           onChanged: (val) {
@@ -114,7 +115,7 @@ class _MarketplaceFeedState extends ConsumerState<MarketplaceFeed> {
                 height: 64,
                 child: ListView.builder(
                   scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
                   itemCount: _categories.length,
                   itemBuilder: (context, index) {
                     final cat = _categories[index];
@@ -125,7 +126,7 @@ class _MarketplaceFeedState extends ConsumerState<MarketplaceFeed> {
                         setState(() => _selectedCategory = cat['id'] as String);
                       },
                       child: Container(
-                        margin: const EdgeInsets.only(right: 24),
+                        margin: const EdgeInsets.only(right: AppSpacing.xxl),
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
@@ -136,7 +137,7 @@ class _MarketplaceFeedState extends ConsumerState<MarketplaceFeed> {
                                   ? (isDark ? Colors.white : Colors.black)
                                   : (isDark ? Colors.white38 : Colors.black38),
                             ),
-                            const SizedBox(height: 4),
+                            const SizedBox(height: AppSpacing.xs),
                             Text(
                               cat['label'] as String,
                               style: TextStyle(
@@ -147,7 +148,7 @@ class _MarketplaceFeedState extends ConsumerState<MarketplaceFeed> {
                                     : (isDark ? Colors.white38 : Colors.black38),
                               ),
                             ),
-                            const SizedBox(height: 4),
+                            const SizedBox(height: AppSpacing.xs),
                             AnimatedContainer(
                               duration: const Duration(milliseconds: 200),
                               height: 2,
@@ -164,7 +165,7 @@ class _MarketplaceFeedState extends ConsumerState<MarketplaceFeed> {
                   },
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.sm),
               Divider(height: 1, color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06)),
             ],
           ),
@@ -304,11 +305,11 @@ class _ModernMarketplaceCardState extends State<_ModernMarketplaceCard> with Sin
     String conditionLabel;
     switch (listing.condition.toLowerCase()) {
       case 'new':
-        conditionColor = Colors.green;
+        conditionColor = AppColors.success;
         conditionLabel = 'Brand New';
         break;
       case 'like_new':
-        conditionColor = Colors.blue;
+        conditionColor = AppColors.info;
         conditionLabel = 'Like New';
         break;
       case 'fair':
@@ -379,7 +380,7 @@ class _ModernMarketplaceCardState extends State<_ModernMarketplaceCard> with Sin
                     top: 8,
                     left: 8,
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: AppSpacing.xs),
                       decoration: BoxDecoration(
                         color: Colors.black.withValues(alpha: 0.65),
                         borderRadius: BorderRadius.circular(8),
@@ -432,7 +433,7 @@ class _ModernMarketplaceCardState extends State<_ModernMarketplaceCard> with Sin
                             ),
                             child: Icon(
                               isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                              color: isFav ? Colors.redAccent : Colors.white,
+                              color: isFav ? AppColors.errorAccent : Colors.white,
                               size: 16,
                             ),
                           ),
@@ -448,7 +449,7 @@ class _ModernMarketplaceCardState extends State<_ModernMarketplaceCard> with Sin
                         scale: _scaleAnimation,
                         child: const Icon(
                           Icons.favorite_rounded,
-                          color: Colors.redAccent,
+                          color: AppColors.errorAccent,
                           size: 56,
                           shadows: [Shadow(color: Colors.black38, blurRadius: 12)],
                         ),
@@ -509,7 +510,7 @@ class _ModernMarketplaceCardState extends State<_ModernMarketplaceCard> with Sin
                       color: isDark ? Colors.white : Colors.black87,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: AppSpacing.xs),
 
                   // Price
                   Text(

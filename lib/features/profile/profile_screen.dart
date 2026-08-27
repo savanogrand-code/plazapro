@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:plaza/core/theme/app_spacing.dart';
+import 'package:plaza/core/theme/app_colors.dart';
 import '../../core/utils/cloudinary_url_helper.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/services.dart';
@@ -17,55 +19,8 @@ import '../housing/models/housing_listing.dart';
 import '../marketplace/models/marketplace_listing.dart';
 import 'models/campus_badge.dart';
 import 'providers/achievement_provider.dart';
+import 'providers/profile_providers.dart';
 import 'widgets/profile_share_dialog.dart';
-
-final myActiveHousingProvider = FutureProvider.autoDispose.family<List<HousingListing>, String>((ref, userId) async {
-  final res = await Supabase.instance.client
-      .from('listings')
-      .select()
-      .eq('owner_id', userId)
-      .order('created_at', ascending: false);
-  return (res as List).map((e) => HousingListing.fromJson(e)).toList();
-});
-
-final myActiveMarketplaceProvider = FutureProvider.autoDispose.family<List<MarketplaceListing>, String>((ref, userId) async {
-  final res = await Supabase.instance.client
-      .from('marketplace_listings')
-      .select()
-      .eq('seller_id', userId)
-      .order('created_at', ascending: false);
-  return (res as List).map((e) => MarketplaceListing.fromJson(e)).toList();
-});
-
-final userStatsProvider = FutureProvider.autoDispose.family<Map<String, int>, String>((ref, userId) async {
-  final supabase = Supabase.instance.client;
-
-  final housingRes = await supabase.from('listings').select('id, status, rent_amount').eq('owner_id', userId);
-  final marketplaceRes = await supabase.from('marketplace_listings').select('id, status, price').eq('seller_id', userId);
-
-  int soldCount = 0;
-  int totalRevenue = 0;
-
-  for (var h in housingRes) {
-    if (h['status'] == 'rented') {
-      soldCount++;
-      totalRevenue += (h['rent_amount'] as int? ?? 0);
-    }
-  }
-  for (var m in marketplaceRes) {
-    if (m['status'] == 'sold') {
-      soldCount++;
-      totalRevenue += (m['price'] as int? ?? 0);
-    }
-  }
-
-  return {
-    'total_listings': housingRes.length + marketplaceRes.length,
-    'sold_listings': soldCount,
-    'active_listings': (housingRes.length + marketplaceRes.length) - soldCount,
-    'total_revenue': totalRevenue,
-  };
-});
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
@@ -131,7 +86,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
             ),
             if (isVerified) ...[
               const SizedBox(width: 5),
-              const Icon(Icons.verified_rounded, color: Colors.blue, size: 18),
+              const Icon(Icons.verified_rounded, color: AppColors.info, size: 18),
             ],
           ],
         ),
@@ -156,7 +111,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
             tooltip: 'Settings & Security',
             onPressed: () => context.push('/profile-settings'),
           ),
-          const SizedBox(width: 4),
+          const SizedBox(width: AppSpacing.xs),
         ],
       ),
       body: NestedScrollView(
@@ -164,7 +119,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
           return [
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl, vertical: AppSpacing.sm),
                 child: Column(
                   children: [
                     // ── 1. Top Identity Row (Avatar + 3 Stats) ──
@@ -203,7 +158,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                             ),
                           ),
                         ),
-                        const SizedBox(width: 20),
+                        const SizedBox(width: AppSpacing.xl),
 
                         // 3-Stat Counter Strip
                         Expanded(
@@ -234,21 +189,21 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                           Row(
                             children: [
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: 2),
                                 decoration: BoxDecoration(
-                                  color: (profile.role == 'landlord' ? Colors.green : Colors.blue).withValues(alpha: 0.12),
+                                  color: (profile.role == 'landlord' ? AppColors.success : AppColors.info).withValues(alpha: 0.12),
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: Text(
                                   profile.role == 'landlord' ? 'Verified Host / Agent' : 'Student Creator',
                                   style: TextStyle(
-                                    color: profile.role == 'landlord' ? Colors.green : Colors.blue,
+                                    color: profile.role == 'landlord' ? AppColors.success : AppColors.info,
                                     fontWeight: FontWeight.bold,
                                     fontSize: 10,
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: 8),
+                              const SizedBox(width: AppSpacing.sm),
                               Text(
                                 'FULAFIA Campus',
                                 style: TextStyle(color: plaza.textSecondary, fontSize: 12),
@@ -281,7 +236,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                             child: const Text('Edit Profile', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
                           ),
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: AppSpacing.sm),
                         Expanded(
                           child: OutlinedButton(
                             onPressed: () {
@@ -299,7 +254,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                             ),
                           ),
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: AppSpacing.sm),
                         ElevatedButton(
                           onPressed: () {
                             HapticFeedback.lightImpact();
@@ -310,10 +265,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                             }
                           },
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: profile.role == 'landlord' ? Colors.green : plaza.accent,
+                            backgroundColor: profile.role == 'landlord' ? AppColors.success : plaza.accent,
                             foregroundColor: Colors.white,
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: 10),
                           ),
                           child: Text(
                             profile.role == 'landlord' ? '+ Add Lodge' : '+ Sell',
@@ -327,7 +282,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                     // ── 3.5 Landlord Quick Hub Banner (If Landlord) ──
                     if (profile.role == 'landlord' || profile.role == 'both') ...[
                       Container(
-                        padding: const EdgeInsets.all(12),
+                        padding: const EdgeInsets.all(AppSpacing.md),
                         decoration: BoxDecoration(
                           color: Colors.green.withValues(alpha: isDark ? 0.12 : 0.08),
                           borderRadius: BorderRadius.circular(14),
@@ -336,21 +291,21 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                         child: Row(
                           children: [
                             Container(
-                              padding: const EdgeInsets.all(8),
+                              padding: const EdgeInsets.all(AppSpacing.sm),
                               decoration: BoxDecoration(
                                 color: Colors.green.withValues(alpha: 0.2),
                                 shape: BoxShape.circle,
                               ),
-                              child: const Icon(Icons.apartment_rounded, color: Colors.green, size: 20),
+                              child: const Icon(Icons.apartment_rounded, color: AppColors.success, size: 20),
                             ),
-                            const SizedBox(width: 12),
+                            const SizedBox(width: AppSpacing.md),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   const Text(
                                     'Property Host Center',
-                                    style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: Colors.green),
+                                    style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: AppColors.success),
                                   ),
                                   Text(
                                     '${housingAsync.value?.length ?? 0} Listed Lodges • ${housingAsync.value?.where((h) => h.status == 'active').length ?? 0} Active Lodges',
@@ -362,8 +317,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                             TextButton(
                               onPressed: () => context.push('/create-listing'),
                               style: TextButton.styleFrom(
-                                foregroundColor: Colors.green,
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                foregroundColor: AppColors.success,
+                                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: AppSpacing.xs),
                                 visualDensity: VisualDensity.compact,
                               ),
                               child: const Text('+ New Lodge', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
@@ -387,9 +342,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
               delegate: _SliverTabBarDelegate(
                 TabBar(
                   controller: _tabController,
-                  indicatorColor: profile.role == 'landlord' ? Colors.green : plaza.accent,
+                  indicatorColor: profile.role == 'landlord' ? AppColors.success : plaza.accent,
                   indicatorWeight: 3,
-                  labelColor: profile.role == 'landlord' ? Colors.green : plaza.accent,
+                  labelColor: profile.role == 'landlord' ? AppColors.success : plaza.accent,
                   unselectedLabelColor: isDark ? Colors.white54 : Colors.black54,
                   tabs: [
                     Tab(
@@ -459,7 +414,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
       child: Row(
         children: badges.where((b) => b.isUnlocked).map((badge) {
           return Container(
-            margin: const EdgeInsets.only(right: 8),
+            margin: const EdgeInsets.only(right: AppSpacing.sm),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             decoration: BoxDecoration(
               color: badge.color.withValues(alpha: 0.12),
@@ -504,7 +459,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
     if (totalItems == 0) {
       return Center(
         child: Padding(
-          padding: const EdgeInsets.all(32),
+          padding: const EdgeInsets.all(AppSpacing.xxxl),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -656,7 +611,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
 )
                             : Container(
                                 color: Colors.green.withValues(alpha: 0.08),
-                                child: const Center(child: Icon(Icons.apartment_rounded, color: Colors.green, size: 36)),
+                                child: const Center(child: Icon(Icons.apartment_rounded, color: AppColors.success, size: 36)),
                               ),
                         if (isRented)
                           Positioned(
@@ -665,7 +620,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                             child: Container(
                               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                               decoration: BoxDecoration(
-                                color: Colors.redAccent,
+                                color: AppColors.errorAccent,
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: const Text(
@@ -684,7 +639,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                       children: [
                         Text(lodge.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                         const SizedBox(height: 2),
-                        Text('₦${lodge.rentAmount}/${lodge.rentPeriod}', style: TextStyle(color: isRented ? Colors.grey : Colors.green, fontWeight: FontWeight.w900, fontSize: 13)),
+                        Text('₦${lodge.rentAmount}/${lodge.rentPeriod}', style: TextStyle(color: isRented ? Colors.grey : AppColors.success, fontWeight: FontWeight.w900, fontSize: 13)),
                       ],
                     ),
                   ),
@@ -706,7 +661,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
         if (reviews.isEmpty) {
           return Center(
             child: Padding(
-              padding: const EdgeInsets.all(32),
+              padding: const EdgeInsets.all(AppSpacing.xxxl),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -731,7 +686,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
           itemBuilder: (context, index) {
             final rev = reviews[index];
             return Container(
-              margin: const EdgeInsets.only(bottom: 12),
+              margin: const EdgeInsets.only(bottom: AppSpacing.md),
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
                 color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
@@ -761,7 +716,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                     ],
                   ),
                   if (rev.comment != null && rev.comment!.isNotEmpty) ...[
-                    const SizedBox(height: 8),
+                    const SizedBox(height: AppSpacing.sm),
                     Text(rev.comment!, style: Theme.of(context).textTheme.bodyMedium?.copyWith(height: 1.4)),
                   ],
                 ],
@@ -794,7 +749,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
       itemBuilder: (context, index) {
         final b = badges[index];
         return Container(
-          margin: const EdgeInsets.only(bottom: 12),
+          margin: const EdgeInsets.only(bottom: AppSpacing.md),
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             color: b.isUnlocked
@@ -826,7 +781,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                         const Spacer(),
                         if (b.isUnlocked)
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: 2),
                             decoration: BoxDecoration(color: b.color, borderRadius: BorderRadius.circular(8)),
                             child: const Text('UNLOCKED', style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold)),
                           )
@@ -834,7 +789,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                           Text('Locked', style: TextStyle(color: plaza.textSecondary, fontSize: 11)),
                       ],
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: AppSpacing.xs),
                     Text(b.description, style: TextStyle(color: plaza.textSecondary, fontSize: 12, height: 1.3)),
                   ],
                 ),

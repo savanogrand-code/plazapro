@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
+import 'package:plaza/core/theme/app_colors.dart';
 import 'package:plaza/features/auth/providers/auth_provider.dart';
 import '../../core/services/weather_service.dart';
 
@@ -84,7 +85,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(w.icon, style: const TextStyle(fontSize: 11)),
-                        const SizedBox(width: 4),
+                        const SizedBox(width: AppSpacing.xs),
                         Flexible(
                           child: Text(
                             '${w.temperature.toStringAsFixed(0)}°C ${w.condition} · FULAFIA',
@@ -133,9 +134,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             top: 8,
                             right: 8,
                             child: Container(
-                              padding: const EdgeInsets.all(4),
+                              padding: const EdgeInsets.all(AppSpacing.xs),
                               decoration: const BoxDecoration(
-                                color: Colors.red,
+                                color: AppColors.error,
                                 shape: BoxShape.circle,
                               ),
                               constraints: const BoxConstraints(
@@ -160,7 +161,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   onTap: () => context.push('/search'),
                   borderRadius: BorderRadius.circular(16),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.md),
                     decoration: BoxDecoration(
                       color: plaza.surfaceColor,
                       borderRadius: BorderRadius.circular(16),
@@ -176,7 +177,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     child: Row(
                       children: [
                         Icon(Icons.search_rounded, color: plaza.accent, size: 20),
-                        const SizedBox(width: 12),
+                        const SizedBox(width: AppSpacing.md),
                         Expanded(
                           child: Text(
                             'Search campus rooms, tech, food, past questions...',
@@ -207,7 +208,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               child: _buildCampusHubBar(context, isDark),
             ),
 
-            const SliverToBoxAdapter(child: SizedBox(height: 8)),
+            const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.sm)),
 
             // ── 5. Featured Lodges & Hostels ──
             _buildSectionHeader('Featured Lodges & Hostels', () => context.push('/housing')),
@@ -223,7 +224,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
                       scrollDirection: Axis.horizontal,
                       itemCount: listings.length > 5 ? 5 : listings.length,
-                      separatorBuilder: (context, index) => const SizedBox(width: 12),
+                      separatorBuilder: (context, index) => const SizedBox(width: AppSpacing.md),
                       itemBuilder: (context, index) => _FeaturedHousingCard(listing: listings[index]),
                     ),
                   );
@@ -247,7 +248,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
                       scrollDirection: Axis.horizontal,
                       itemCount: chefs.length > 4 ? 4 : chefs.length,
-                      separatorBuilder: (context, index) => const SizedBox(width: 12),
+                      separatorBuilder: (context, index) => const SizedBox(width: AppSpacing.md),
                       itemBuilder: (context, index) => SizedBox(
                         width: 250,
                         child: _KitchenCard(chef: chefs[index]),
@@ -274,23 +275,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   Widget _buildCampusHubBar(BuildContext context, bool isDark) {
     final modules = [
-      {'label': 'Hostels', 'icon': Icons.apartment_rounded, 'color': Colors.blue, 'route': '/housing'},
-      {'label': 'Market', 'icon': Icons.storefront_rounded, 'color': Colors.orange, 'route': '/marketplace'},
+      {'label': 'Hostels', 'icon': Icons.apartment_rounded, 'color': AppColors.info, 'route': '/housing'},
+      {'label': 'Market', 'icon': Icons.storefront_rounded, 'color': AppColors.warning, 'route': '/marketplace'},
       {'label': 'Food', 'icon': Icons.restaurant_rounded, 'color': Colors.deepOrange, 'route': '/food'},
       {'label': 'Services', 'icon': Icons.handyman_rounded, 'color': Colors.teal, 'route': '/services'},
-      {'label': 'Roomies', 'icon': Icons.people_alt_rounded, 'color': Colors.green, 'route': '/roommates'},
+      {'label': 'Roomies', 'icon': Icons.people_alt_rounded, 'color': AppColors.success, 'route': '/roommates'},
       {'label': 'Events', 'icon': Icons.celebration_rounded, 'color': Colors.pink, 'route': '/events'},
       {'label': 'Academics', 'icon': Icons.school_rounded, 'color': Colors.indigo, 'route': '/academics'},
-      {'label': 'Map', 'icon': Icons.map_rounded, 'color': Colors.blueGrey, 'route': '/map'},
+      {'label': 'Map', 'icon': Icons.map_rounded, 'color': AppColors.infoGrey, 'route': '/map'},
     ];
 
     return SizedBox(
       height: 80,
       child: ListView.separated(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.xs),
         scrollDirection: Axis.horizontal,
         itemCount: modules.length,
-        separatorBuilder: (context, index) => const SizedBox(width: 12),
+        separatorBuilder: (context, index) => const SizedBox(width: AppSpacing.md),
         itemBuilder: (context, index) {
           final m = modules[index];
           final color = m['color'] as Color;
@@ -530,7 +531,7 @@ class _FeaturedHousingCard extends StatelessWidget {
                     right: 8,
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(color: Colors.blue, borderRadius: BorderRadius.circular(8)),
+                      decoration: BoxDecoration(color: AppColors.info, borderRadius: BorderRadius.circular(8)),
                       child: const Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -632,14 +633,14 @@ class _MarketplaceMiniCard extends ConsumerWidget {
                             ref.read(toggleFavoriteControllerProvider.notifier).toggleSimple(listing.id, 'marketplace');
                           },
                           child: Container(
-                            padding: const EdgeInsets.all(4),
+                            padding: const EdgeInsets.all(AppSpacing.xs),
                             decoration: BoxDecoration(
                               color: Colors.black.withValues(alpha: 0.5),
                               shape: BoxShape.circle,
                             ),
                             child: Icon(
                               isSaved ? Icons.favorite : Icons.favorite_border,
-                              color: isSaved ? Colors.redAccent : Colors.white,
+                              color: isSaved ? AppColors.errorAccent : Colors.white,
                               size: 14,
                             ),
                           ),
@@ -651,7 +652,7 @@ class _MarketplaceMiniCard extends ConsumerWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.all(8),
+              padding: const EdgeInsets.all(AppSpacing.sm),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -696,7 +697,7 @@ class _KitchenCard extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: ListTile(
           onTap: () => context.push('/kitchen/${chef.id}', extra: chef),
-          contentPadding: const EdgeInsets.all(12),
+          contentPadding: const EdgeInsets.all(AppSpacing.md),
           leading: CircleAvatar(
             radius: 24,
             backgroundColor: Colors.deepOrange.withValues(alpha: 0.15),
@@ -705,15 +706,15 @@ class _KitchenCard extends StatelessWidget {
           title: Text(chef.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
           subtitle: Text('${chef.specialty} • ${chef.deliveryTime} delivery', style: TextStyle(color: plaza.textSecondary, fontSize: 11)),
           trailing: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: AppSpacing.xs),
             decoration: BoxDecoration(
-              color: (chef.isOpenNow ? Colors.green : Colors.grey).withValues(alpha: 0.15),
+              color: (chef.isOpenNow ? AppColors.success : Colors.grey).withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(6),
             ),
             child: Text(
               chef.isOpenNow ? 'OPEN' : 'CLOSED',
               style: TextStyle(
-                color: chef.isOpenNow ? Colors.green : Colors.grey,
+                color: chef.isOpenNow ? AppColors.success : Colors.grey,
                 fontWeight: FontWeight.bold,
                 fontSize: 10,
               ),

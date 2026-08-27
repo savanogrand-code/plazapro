@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:plaza/core/theme/app_spacing.dart';
+import 'package:plaza/core/theme/app_colors.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -74,15 +76,15 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
       body: SafeArea(
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.all(24.0),
+          padding: const EdgeInsets.all(AppSpacing.xxl.0),
           child: Form(
             key: _formKey,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.md),
                 const Text('Create Account ✨', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 30, height: 1.2)),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpacing.sm),
                 Text(
                   'Join thousands of FULAFIA students discovering verified hostels and deals.',
                   style: TextStyle(color: plaza.textSecondary, fontSize: 14, height: 1.4),
@@ -161,7 +163,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: plaza.accent,
                       foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                       elevation: 0,
                     ),
@@ -174,7 +176,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                         : const Text('Create Account with Email', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                   ),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: AppSpacing.xxl),
 
                 // Divider
                 Row(
@@ -187,7 +189,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                     Expanded(child: Divider(color: isDark ? Colors.white12 : Colors.black12)),
                   ],
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: AppSpacing.xl),
 
                 // Google Sign Up Button
                 SizedBox(
@@ -207,8 +209,8 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(Icons.g_mobiledata_rounded, size: 24, color: Colors.red),
-                        const SizedBox(width: 12),
+                        const Icon(Icons.g_mobiledata_rounded, size: 24, color: AppColors.error),
+                        const SizedBox(width: AppSpacing.md),
                         const Text(
                           'Sign Up with Google',
                           style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
@@ -217,7 +219,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.md),
 
                 // Termii Phone OTP Button
                 SizedBox(
@@ -227,7 +229,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                       HapticFeedback.lightImpact();
                       PhoneOtpBottomSheet.show(context);
                     },
-                    icon: const Icon(Icons.phone_android_rounded, size: 20, color: Colors.green),
+                    icon: const Icon(Icons.phone_android_rounded, size: 20, color: AppColors.success),
                     label: const Text('Sign Up with Phone OTP (Termii)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 15),
@@ -236,7 +238,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 32),
+                const SizedBox(height: AppSpacing.xxxl),
 
                 // Switch to Sign In
                 Row(
