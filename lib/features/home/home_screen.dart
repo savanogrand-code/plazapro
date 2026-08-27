@@ -38,7 +38,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final profile = ref.watch(userProfileProvider).value;
 
     final housingAsync = ref.watch(listingsProvider);
-    final marketAsync = ref.watch(marketplaceListingsProvider);
+    final marketAsync = ref.watch(marketplaceListingsProvider((query: '', category: 'All')));
     final chefsAsync = ref.watch(chefsFeedProvider);
     final weatherAsync = ref.watch(campusWeatherProvider);
 
@@ -52,7 +52,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ref.invalidate(chefsFeedProvider);
           await Future.wait([
             ref.read(listingsProvider.future),
-            ref.read(marketplaceListingsProvider.future),
+            ref.read(marketplaceListingsProvider((query: '', category: 'All')).future),
+            ref.read(chefsFeedProvider.future),
           ]);
         },
         child: CustomScrollView(

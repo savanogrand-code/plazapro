@@ -116,10 +116,10 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
     final isDark = theme.brightness == Brightness.dark;
     
     final housingAsync = ref.watch(listingsProvider);
-    final marketplaceAsync = ref.watch(marketplaceListingsProvider);
+    final marketplaceState = ref.watch(marketplaceListingsProvider((query: '', category: 'All')));
     
     final housingList = housingAsync.valueOrNull ?? [];
-    final marketList = marketplaceAsync.valueOrNull ?? [];
+    final marketList = marketplaceState.valueOrNull ?? [];
 
     return Scaffold(
       backgroundColor: const Color(0xFFF5F5F7), // Apple Maps light gray background

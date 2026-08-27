@@ -226,7 +226,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     final verifiedOnly = ref.watch(searchVerifiedOnlyProvider);
 
     final housingAsync = ref.watch(listingsProvider);
-    final marketplaceAsync = ref.watch(marketplaceListingsProvider);
+    final marketplaceState = ref.watch(marketplaceListingsProvider((query: '', category: 'All')));
 
     return Scaffold(
       backgroundColor: plaza.bg,
