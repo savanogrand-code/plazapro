@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import 'package:plaza/core/theme/app_theme.dart';
+import '../../../core/utils/cloudinary_url_helper.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import '../models/roommate_model.dart';
 import '../utils/compatibility_calc.dart';
 import '../providers/roommate_provider.dart';
@@ -63,7 +65,7 @@ class RoommateCard extends ConsumerWidget {
                     radius: 24,
                     backgroundColor: plaza.accent.withValues(alpha: 0.15),
                     backgroundImage: request.userAvatar != null
-                        ? NetworkImage(request.userAvatar!)
+                        ? CachedNetworkImageProvider(CloudinaryUrl.avatar(request.userAvatar!))
                         : null,
                     child: request.userAvatar == null
                         ? Text(
@@ -243,7 +245,7 @@ class RoommateCard extends ConsumerWidget {
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(10),
                         image: DecorationImage(
-                          image: NetworkImage(request.photos[idx]),
+                          image: CachedNetworkImageProvider(CloudinaryUrl.thumbnail(request.photos[idx])),
                           fit: BoxFit.cover,
                         ),
                       ),

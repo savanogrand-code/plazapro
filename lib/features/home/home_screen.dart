@@ -282,7 +282,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       {'label': 'Roomies', 'icon': Icons.people_alt_rounded, 'color': AppColors.success, 'route': '/roommates'},
       {'label': 'Events', 'icon': Icons.celebration_rounded, 'color': Colors.pink, 'route': '/events'},
       {'label': 'Academics', 'icon': Icons.school_rounded, 'color': Colors.indigo, 'route': '/academics'},
-      {'label': 'Map', 'icon': Icons.map_rounded, 'color': AppColors.infoGrey, 'route': '/map'},
+      {'label': 'Map', 'icon': Icons.map_rounded, 'color': Colors.blueGrey, 'route': '/map'},
     ];
 
     return SizedBox(
@@ -640,7 +640,7 @@ class _MarketplaceMiniCard extends ConsumerWidget {
                             ),
                             child: Icon(
                               isSaved ? Icons.favorite : Icons.favorite_border,
-                              color: isSaved ? AppColors.errorAccent : Colors.white,
+                              color: isSaved ? AppColors.error : Colors.white,
                               size: 14,
                             ),
                           ),

@@ -9,6 +9,8 @@ import 'package:plaza/core/theme/app_spacing.dart';
 import 'package:plaza/features/auth/providers/auth_provider.dart';
 import 'package:plaza/features/chat/providers/chat_provider.dart';
 import 'package:plaza/shared/widgets/universal_share_sheet.dart';
+import '../../../core/utils/cloudinary_url_helper.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import '../models/roommate_model.dart';
 import '../utils/compatibility_calc.dart';
 import '../providers/roommate_provider.dart';
@@ -81,7 +83,7 @@ class RoommateDetailScreen extends ConsumerWidget {
                   radius: 44,
                   backgroundColor: plaza.accent.withValues(alpha: 0.15),
                   backgroundImage: request.userAvatar != null
-                      ? NetworkImage(request.userAvatar!)
+                      ? CachedNetworkImageProvider(CloudinaryUrl.avatar(request.userAvatar!))
                       : null,
                   child: request.userAvatar == null
                       ? Text(
@@ -359,7 +361,7 @@ class RoommateDetailScreen extends ConsumerWidget {
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(16),
                     image: DecorationImage(
-                      image: NetworkImage(request.photos[idx]),
+                      image: CachedNetworkImageProvider(CloudinaryUrl.thumbnail(request.photos[idx])),
                       fit: BoxFit.cover,
                     ),
                   ),

@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import 'package:plaza/core/theme/app_theme.dart';
+import '../../../core/utils/cloudinary_url_helper.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import '../models/service_model.dart';
 
 class ServiceCard extends StatelessWidget {
@@ -56,7 +58,7 @@ class ServiceCard extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: Colors.grey.shade900,
                     image: DecorationImage(
-                      image: NetworkImage(bannerPhoto),
+                      image: CachedNetworkImageProvider(CloudinaryUrl.thumbnail(bannerPhoto)),
                       fit: BoxFit.cover,
                     ),
                   ),
@@ -166,7 +168,7 @@ class ServiceCard extends StatelessWidget {
                         radius: 14,
                         backgroundColor: plaza.accent.withValues(alpha: 0.15),
                         backgroundImage: service.providerAvatar != null
-                            ? NetworkImage(service.providerAvatar!)
+                            ? CachedNetworkImageProvider(CloudinaryUrl.avatar(service.providerAvatar!))
                             : null,
                         child: service.providerAvatar == null
                             ? Text(

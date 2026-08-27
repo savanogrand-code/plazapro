@@ -462,7 +462,7 @@ class _AirbnbListingCardState extends ConsumerState<_AirbnbListingCard> {
                           ),
                           child: Icon(
                             isSaved ? Icons.favorite : Icons.favorite_border,
-                            color: isSaved ? AppColors.errorAccent : Colors.white,
+                            color: isSaved ? AppColors.error : Colors.white,
                             size: 18,
                           ),
                         ),

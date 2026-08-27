@@ -250,16 +250,16 @@ class _MarketplaceFeedState extends ConsumerState<MarketplaceFeed> {
   }
 }
 
-class _ModernMarketplaceCard extends StatefulWidget {
+class _ModernMarketplaceCard extends ConsumerStatefulWidget {
   final MarketplaceListing listing;
 
   const _ModernMarketplaceCard({required this.listing});
 
   @override
-  State<_ModernMarketplaceCard> createState() => _ModernMarketplaceCardState();
+  ConsumerState<_ModernMarketplaceCard> createState() => _ModernMarketplaceCardState();
 }
 
-class _ModernMarketplaceCardState extends State<_ModernMarketplaceCard> with SingleTickerProviderStateMixin {
+class _ModernMarketplaceCardState extends ConsumerState<_ModernMarketplaceCard> with SingleTickerProviderStateMixin {
   bool _showHeart = false;
   late AnimationController _heartAnimController;
   late Animation<double> _scaleAnimation;
@@ -433,7 +433,7 @@ class _ModernMarketplaceCardState extends State<_ModernMarketplaceCard> with Sin
                             ),
                             child: Icon(
                               isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                              color: isFav ? AppColors.errorAccent : Colors.white,
+                              color: isFav ? AppColors.error : Colors.white,
                               size: 16,
                             ),
                           ),
@@ -447,9 +447,9 @@ class _ModernMarketplaceCardState extends State<_ModernMarketplaceCard> with Sin
                     Center(
                       child: ScaleTransition(
                         scale: _scaleAnimation,
-                        child: const Icon(
+                        child: Icon(
                           Icons.favorite_rounded,
-                          color: AppColors.errorAccent,
+                          color: AppColors.error,
                           size: 56,
                           shadows: [Shadow(color: Colors.black38, blurRadius: 12)],
                         ),

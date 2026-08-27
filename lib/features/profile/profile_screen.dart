@@ -620,7 +620,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                             child: Container(
                               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                               decoration: BoxDecoration(
-                                color: AppColors.errorAccent,
+                                color: AppColors.error,
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: const Text(
