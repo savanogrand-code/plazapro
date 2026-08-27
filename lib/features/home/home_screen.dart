@@ -242,18 +242,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   Widget _buildCampusHubBar(BuildContext context, bool isDark) {
     final modules = [
-      {'label': 'Hostels', 'icon': Icons.apartment_rounded, 'color': AppColors.info, 'route': '/housing'},
-      {'label': 'Market', 'icon': Icons.storefront_rounded, 'color': AppColors.warning, 'route': '/marketplace'},
       {'label': 'Food', 'icon': Icons.restaurant_rounded, 'color': Colors.deepOrange, 'route': '/food', 'comingSoon': true},
       {'label': 'Services', 'icon': Icons.handyman_rounded, 'color': Colors.teal, 'route': '/services'},
       {'label': 'Roomies', 'icon': Icons.people_alt_rounded, 'color': AppColors.success, 'route': '/roommates'},
       {'label': 'Events', 'icon': Icons.celebration_rounded, 'color': Colors.pink, 'route': '/events', 'comingSoon': true},
       {'label': 'Academics', 'icon': Icons.school_rounded, 'color': Colors.indigo, 'route': '/academics', 'comingSoon': true},
-      {'label': 'Map', 'icon': Icons.map_rounded, 'color': Colors.blueGrey, 'route': '/map'},
     ];
 
     return SizedBox(
-      height: 80,
+      height: 52,
       child: ListView.separated(
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.xs),
         scrollDirection: Axis.horizontal,
@@ -411,60 +408,40 @@ class _AnimatedHubTileState extends State<_AnimatedHubTile> with SingleTickerPro
         onTapCancel: () => _springController.reverse(),
         child: ScaleTransition(
           scale: _scaleAnimation,
-          child: SizedBox(
-            width: 58,
-            child: Column(
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            decoration: BoxDecoration(
+              color: widget.color.withValues(alpha: widget.isDark ? 0.18 : 0.12),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: widget.color.withValues(alpha: widget.isDark ? 0.35 : 0.25),
+                width: 1.2,
+              ),
+            ),
+            child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: widget.color.withValues(alpha: widget.isDark ? 0.18 : 0.12),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: widget.color.withValues(alpha: widget.isDark ? 0.35 : 0.25),
-                          width: 1.2,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: widget.color.withValues(alpha: widget.isDark ? 0.22 : 0.12),
-                            blurRadius: 8,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      child: Icon(widget.icon, color: widget.color, size: 22),
-                    ),
-                    if (widget.isComingSoon)
-                      Positioned(
-                        top: -4,
-                        right: -12,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: Colors.black87,
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: const Text('Soon', style: TextStyle(color: Colors.white, fontSize: 8, fontWeight: FontWeight.bold)),
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 5),
+                Icon(widget.icon, color: widget.color, size: 18),
+                const SizedBox(width: 8),
                 Text(
                   widget.label,
-                  style: const TextStyle(
-                    fontSize: 11,
+                  style: TextStyle(
+                    fontSize: 14,
                     fontWeight: FontWeight.w700,
+                    color: widget.isDark ? Colors.white : Colors.black87,
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
                 ),
+                if (widget.isComingSoon) ...[
+                  const SizedBox(width: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: Colors.black87,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Text('Soon', style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold)),
+                  ),
+                ],
               ],
             ),
           ),
