@@ -11,6 +11,9 @@ import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
 import 'package:plaza/core/theme/app_colors.dart';
 import 'package:plaza/features/favorites/providers/favorites_provider.dart';
+import 'package:plaza/shared/widgets/plaza_empty_state.dart';
+import 'package:plaza/shared/widgets/plaza_error_view.dart';
+import 'package:animate_do/animate_do.dart';
 import 'package:plaza/features/favorites/widgets/save_to_collection_sheet.dart';
 import '../providers/marketplace_provider.dart';
 import '../models/marketplace_listing.dart';
@@ -183,29 +186,12 @@ class _MarketplaceFeedState extends ConsumerState<MarketplaceFeed> {
               data: (filtered) {
                 if (filtered.isEmpty) {
                   return ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
                     children: [
                       SizedBox(
-                        height: MediaQuery.of(context).size.height * 0.5,
-                        child: Center(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                Icons.shopping_bag_outlined,
-                                size: 64,
-                                color: plaza.textSecondary,
-                              ),
-                              const SizedBox(height: AppSpacing.md),
-                              Text(
-                                'No marketplace items found.',
-                                style: theme.textTheme.titleMedium?.copyWith(
-                                  color: plaza.textSecondary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
+                        height: MediaQuery.of(context).size.height * 0.6,
+                        child: const PlazaEmptyState(title: 'No listings found', subtitle: 'Try adjusting your filters', icon: Icons.search_off_rounded),
+                      )
                     ],
                   );
                 }
@@ -226,12 +212,7 @@ class _MarketplaceFeedState extends ConsumerState<MarketplaceFeed> {
                 );
               },
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (err, _) => Center(
-                child: Text(
-                  'Error loading marketplace: $err',
-                  style: TextStyle(color: theme.colorScheme.error),
-                ),
-              ),
+              error: (err, _) => PlazaErrorView(message: err.toString()),
             ),
           ),
         ),
@@ -347,12 +328,12 @@ class _ModernMarketplaceCardState extends ConsumerState<_ModernMarketplaceCard> 
                       ? CachedNetworkImage(
   imageUrl: CloudinaryUrl.thumbnail(listing.photos.first),
   memCacheWidth: 400, fit: BoxFit.cover,
-  placeholder: (context, url) => Container(
-    color: Colors.grey.shade200,
-    child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+  placeholder: (context, url) => Pulse(
+    infinite: true,
+    child: Container(color: Theme.of(context).brightness == Brightness.dark ? Colors.grey.shade900 : Colors.grey.shade200),
   ),
   errorWidget: (context, url, error) => Container(
-    color: Colors.grey.shade300,
+    color: Theme.of(context).brightness == Brightness.dark ? Colors.grey.shade900 : Colors.grey.shade300,
     child: const Center(child: Icon(Icons.broken_image_rounded, color: Colors.grey)),
   ),
 )

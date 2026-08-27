@@ -19,8 +19,10 @@ import '../marketplace/models/marketplace_listing.dart';
 import '../food/providers/food_provider.dart';
 import '../food/models/food_model.dart';
 import '../favorites/providers/favorites_provider.dart';
-import '../notifications/providers/notifications_provider.dart';
+import 'package:plaza/features/notifications/providers/notifications_provider.dart';
+import 'package:animate_do/animate_do.dart';
 import 'widgets/campus_announcement_banner.dart';
+import '../../shared/widgets/plaza_error_view.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -240,7 +242,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             SliverToBoxAdapter(
               child: chefsAsync.when(
                 loading: () => const SizedBox(height: 80, child: Center(child: CircularProgressIndicator())),
-                error: (e, _) => const SizedBox.shrink(),
+                error: (e, _) => PlazaErrorView(message: e.toString()),
                 data: (chefs) {
                   if (chefs.isEmpty) return const SizedBox.shrink();
                   return SizedBox(
@@ -339,7 +341,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Widget _buildMarketplaceSliverGrid(AsyncValue<List<MarketplaceListing>> marketAsync) {
     return marketAsync.when(
       loading: () => const SliverToBoxAdapter(child: Center(child: CircularProgressIndicator())),
-      error: (e, _) => SliverToBoxAdapter(child: Center(child: Text('Error: $e'))),
+      error: (e, _) => SliverToBoxAdapter(child: PlazaErrorView(message: e.toString())),
       data: (items) {
         if (items.isEmpty) {
           return const SliverToBoxAdapter(
@@ -510,12 +512,12 @@ class _FeaturedHousingCard extends StatelessWidget {
                   CachedNetworkImage(
   imageUrl: CloudinaryUrl.thumbnail(listing.photos.first),
   memCacheWidth: 400, width: double.infinity, fit: BoxFit.cover, height: 120,
-  placeholder: (context, url) => Container(
-    color: Colors.grey.shade200,
-    child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+  placeholder: (context, url) => Pulse(
+    infinite: true,
+    child: Container(color: Theme.of(context).brightness == Brightness.dark ? Colors.grey.shade900 : Colors.grey.shade200),
   ),
   errorWidget: (context, url, error) => Container(
-    color: Colors.grey.shade300,
+    color: Theme.of(context).brightness == Brightness.dark ? Colors.grey.shade900 : Colors.grey.shade300,
     child: const Center(child: Icon(Icons.broken_image_rounded, color: Colors.grey)),
   ),
 )

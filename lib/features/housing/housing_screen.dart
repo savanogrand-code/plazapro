@@ -12,6 +12,9 @@ import 'package:plaza/core/theme/app_spacing.dart';
 import 'package:plaza/core/theme/app_colors.dart';
 import 'package:plaza/core/utils/location_service.dart';
 import 'package:plaza/features/favorites/providers/favorites_provider.dart';
+import 'package:plaza/shared/widgets/plaza_empty_state.dart';
+import 'package:plaza/shared/widgets/plaza_error_view.dart';
+import 'package:animate_do/animate_do.dart';
 import 'package:plaza/features/favorites/widgets/save_to_collection_sheet.dart';
 import 'providers/housing_provider.dart';
 import 'models/housing_listing.dart';
@@ -220,32 +223,12 @@ class _HousingScreenState extends ConsumerState<HousingScreen> {
                 data: (listings) {
                   if (listings.isEmpty) {
                     return ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
                       children: [
                         SizedBox(
-                          height: MediaQuery.of(context).size.height * 0.5,
-                          child: Center(
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(Icons.house_siding_rounded, size: 64, color: plaza.textSecondary),
-                                const SizedBox(height: AppSpacing.md),
-                                Text(
-                                  'No lodges match your search criteria.',
-                                  style: theme.textTheme.titleMedium?.copyWith(color: plaza.textSecondary, fontWeight: FontWeight.bold),
-                                ),
-                                const SizedBox(height: AppSpacing.md),
-                                OutlinedButton.icon(
-                                  onPressed: () {
-                                    _searchController.clear();
-                                    filtersNotifier.state = HousingFilters();
-                                  },
-                                  icon: const Icon(Icons.refresh_rounded, size: 18),
-                                  label: const Text('Reset All Filters'),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
+                          height: MediaQuery.of(context).size.height * 0.6,
+                          child: const PlazaEmptyState(title: 'No listings found', subtitle: 'Try adjusting your filters', icon: Icons.search_off_rounded),
+                        )
                       ],
                     );
                   }
@@ -263,7 +246,7 @@ class _HousingScreenState extends ConsumerState<HousingScreen> {
                   );
                 },
                 loading: () => const Center(child: CircularProgressIndicator()),
-                error: (err, _) => Center(child: Text('Error: $err', style: TextStyle(color: theme.colorScheme.error))),
+                error: (err, _) => PlazaErrorView(message: err.toString()),
               ),
             ),
           ),
@@ -391,12 +374,12 @@ class _AirbnbListingCardState extends ConsumerState<_AirbnbListingCard> {
                             return CachedNetworkImage(
   imageUrl: CloudinaryUrl.thumbnail(widget.listing.photos[index]),
   memCacheWidth: 400, fit: BoxFit.cover,
-  placeholder: (context, url) => Container(
-    color: Colors.grey.shade200,
-    child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+  placeholder: (context, url) => Pulse(
+    infinite: true,
+    child: Container(color: Theme.of(context).brightness == Brightness.dark ? Colors.grey.shade900 : Colors.grey.shade200),
   ),
   errorWidget: (context, url, error) => Container(
-    color: Colors.grey.shade300,
+    color: Theme.of(context).brightness == Brightness.dark ? Colors.grey.shade900 : Colors.grey.shade300,
     child: const Center(child: Icon(Icons.broken_image_rounded, color: Colors.grey)),
   ),
 );
