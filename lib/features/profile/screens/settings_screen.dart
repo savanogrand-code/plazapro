@@ -373,6 +373,30 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ],
             ),
           ),
+          const SizedBox(height: AppSpacing.xl),
+
+          // About Plaza — Legal Entity Footer
+          Column(
+            children: [
+              Text(
+                'Plaza',
+                style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    color: plaza.textSecondary),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                'A product of BT-LINKS CYBER VENTURES',
+                style: TextStyle(fontSize: 12, color: plaza.textSecondary),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                'RC / BN: 8626419  ·  TIN: 33363106-0001',
+                style: TextStyle(fontSize: 11, color: plaza.textSecondary),
+              ),
+            ],
+          ),
           const SizedBox(height: 40),
         ],
       ),
@@ -449,7 +473,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         title: const Text('Terms of Service'),
         content: const SingleChildScrollView(
           child: Text(
-            'Welcome to Plaza, the peer-to-peer campus marketplace for FULAFIA students and verified landlords.\n\n'
+            'Plaza is a product of BT-LINKS CYBER VENTURES (CAC Reg. No. 8626419), the peer-to-peer campus marketplace for FULAFIA students and verified landlords.\n\n'
             '1. Users must provide accurate listing information.\n'
             '2. Fraudulent listings, counterfeit items, or illegal substances are strictly prohibited.\n'
             '3. Violations will result in permanent account suspension and reporting to campus authorities.',
@@ -471,6 +495,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         content: const SingleChildScrollView(
           child: Text(
             'Plaza values your privacy. We only collect details necessary to facilitate student trades and verified hostel accommodations.\n\n'
+            'Plaza is operated by BT-LINKS CYBER VENTURES (CAC Reg. No. 8626419).\n\n'
             '• Phone numbers and contact info are only shared with your consent.\n'
             '• Student ID cards submitted for verification are securely processed.\n'
             '• We do not sell user data to third parties.',
