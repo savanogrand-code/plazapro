@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
+import 'package:plaza/core/theme/app_colors.dart';
 
 class SplashScreen extends ConsumerWidget {
   const SplashScreen({super.key});
@@ -12,7 +13,7 @@ class SplashScreen extends ConsumerWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF0C0B0A) : const Color(0xFFF7F5F0),
+      backgroundColor: isDark ? AppColors.darkBg : AppColors.lightBg,
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,

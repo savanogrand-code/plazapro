@@ -12,6 +12,7 @@ import 'package:plaza/core/theme/app_spacing.dart';
 import 'package:plaza/features/auth/providers/auth_provider.dart';
 import 'package:plaza/features/chat/providers/chat_provider.dart';
 import 'package:plaza/shared/widgets/universal_share_sheet.dart';
+import 'package:plaza/shared/widgets/plaza_button.dart';
 import '../models/service_model.dart';
 
 class ServiceDetailScreen extends ConsumerStatefulWidget {
@@ -423,29 +424,23 @@ class _ServiceDetailScreenState extends ConsumerState<ServiceDetailScreen> {
           ],
 
           // ── Action Buttons: WhatsApp & In-App Chat ──
-          ElevatedButton.icon(
+          PlazaButton(
+            label: 'Book via WhatsApp (${_selectedTier != null ? currencyFormatter.format(_selectedTier!.price) : currencyFormatter.format(widget.service.startingPrice)})',
+            icon: Icons.chat_bubble_rounded,
+            padding: const EdgeInsets.symmetric(vertical: 16),
             onPressed: () {
               HapticFeedback.mediumImpact();
               final pkgTitle = _selectedTier?.title ?? 'Standard Booking';
               _launchWhatsApp(pkgTitle);
             },
-            icon: const Icon(Icons.chat_bubble_rounded, size: 20),
-            label: Text(
-              'Book via WhatsApp (${_selectedTier != null ? currencyFormatter.format(_selectedTier!.price) : currencyFormatter.format(widget.service.startingPrice)})',
-              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
-            ),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF25D366),
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-            ),
           ),
           const SizedBox(height: 12),
 
-          OutlinedButton.icon(
+          PlazaButton(
+            label: 'Message Provider in App',
+            icon: Icons.forum_outlined,
+            variant: PlazaButtonVariant.secondary,
+            padding: const EdgeInsets.symmetric(vertical: 14),
             onPressed: () async {
               HapticFeedback.mediumImpact();
               final currentUserId = ref.read(authUserProvider).value?.id;
@@ -466,15 +461,6 @@ class _ServiceDetailScreenState extends ConsumerState<ServiceDetailScreen> {
                 context.push('/chat/$convId', extra: widget.service.providerName);
               }
             },
-            icon: const Icon(Icons.forum_outlined, size: 18),
-            label: const Text('Message Provider in App',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-            style: OutlinedButton.styleFrom(
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-            ),
           ),
           const SizedBox(height: 40),
         ],

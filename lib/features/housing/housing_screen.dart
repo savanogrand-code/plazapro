@@ -14,6 +14,7 @@ import 'package:plaza/core/utils/location_service.dart';
 import 'package:plaza/features/favorites/providers/favorites_provider.dart';
 import 'package:plaza/shared/widgets/plaza_empty_state.dart';
 import 'package:plaza/shared/widgets/plaza_error_view.dart';
+import 'package:plaza/shared/widgets/plaza_badge.dart';
 import 'package:animate_do/animate_do.dart';
 import 'package:plaza/features/favorites/widgets/save_to_collection_sheet.dart';
 import 'providers/housing_provider.dart';
@@ -398,23 +399,18 @@ class _AirbnbListingCardState extends ConsumerState<_AirbnbListingCard> {
                   child: Row(
                     children: [
                       if (widget.listing.isVerified)
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: AppSpacing.xs),
-                          decoration: BoxDecoration(color: AppColors.info, borderRadius: BorderRadius.circular(8)),
-                          child: const Row(
-                            children: [
-                              Icon(Icons.verified_rounded, color: Colors.white, size: 12),
-                              SizedBox(width: AppSpacing.xs),
-                              Text('Verified Host', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
-                            ],
-                          ),
+                        const PlazaBadge(
+                          label: 'Verified Host',
+                          style: PlazaBadgeStyle.info,
+                          icon: Icons.verified_rounded,
+                          onSurface: true,
                         ),
                       if (widget.listing.noSuddenIncrement) ...[
                         const SizedBox(width: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: AppSpacing.xs),
-                          decoration: BoxDecoration(color: AppColors.success, borderRadius: BorderRadius.circular(8)),
-                          child: const Text('Rent Stable', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
+                        const PlazaBadge(
+                          label: 'Rent Stable',
+                          style: PlazaBadgeStyle.success,
+                          onSurface: true,
                         ),
                       ],
                     ],

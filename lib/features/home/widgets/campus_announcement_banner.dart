@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
+import 'package:plaza/core/theme/app_colors.dart';
 import '../../admin/providers/announcement_provider.dart';
 import '../../admin/models/campus_announcement.dart';
 
@@ -225,7 +226,7 @@ class _CampusAnnouncementBannerState extends ConsumerState<CampusAnnouncementBan
             return Container(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF161513) : Colors.white,
+                color: isDark ? AppColors.darkSurface : Colors.white,
                 borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
                 boxShadow: [
                   BoxShadow(

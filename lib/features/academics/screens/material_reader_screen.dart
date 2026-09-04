@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:plaza/core/theme/app_theme.dart';
+import 'package:plaza/core/theme/app_colors.dart';
 import '../models/academic_material.dart';
 import '../providers/academic_provider.dart';
 
@@ -203,7 +204,7 @@ class _MaterialReaderScreenState extends ConsumerState<MaterialReaderScreen> {
         child: Container(
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
-            color: _isNightMode ? const Color(0xFF1E1E2C) : Colors.white,
+            color: _isNightMode ? AppColors.darkSurface : Colors.white,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
               color: _isNightMode ? Colors.white12 : Colors.black.withValues(alpha: 0.08),

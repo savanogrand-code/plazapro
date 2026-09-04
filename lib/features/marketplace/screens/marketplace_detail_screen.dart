@@ -18,6 +18,8 @@ import 'package:plaza/features/marketplace/providers/marketplace_provider.dart';
 import 'package:plaza/features/marketplace/repositories/marketplace_repository.dart';
 import 'package:plaza/shared/widgets/report_bottom_sheet.dart';
 import 'package:plaza/shared/widgets/universal_share_sheet.dart';
+import 'package:plaza/shared/widgets/plaza_button.dart';
+import 'package:plaza/shared/widgets/plaza_badge.dart';
 import 'edit_marketplace_screen.dart';
 import '../models/marketplace_listing.dart';
 
@@ -669,18 +671,18 @@ class _MarketplaceDetailScreenState extends ConsumerState<MarketplaceDetailScree
                           final isOwner = currentUserId == widget.listing.sellerId;
 
                           if (isSold) {
-                            return Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                              decoration: BoxDecoration(
-                                color: Colors.grey.shade300,
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: const Text('Sold Out', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.black54)),
+                            return const PlazaBadge(
+                              label: 'Sold Out',
+                              style: PlazaBadgeStyle.neutral,
                             );
                           }
 
                           if (isOwner) {
-                            return ElevatedButton.icon(
+                            return PlazaButton(
+                              label: 'Edit Post',
+                              icon: Icons.edit_rounded,
+                              expanded: false,
+                              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
                               onPressed: () {
                                 HapticFeedback.mediumImpact();
                                 Navigator.push(
@@ -690,35 +692,29 @@ class _MarketplaceDetailScreenState extends ConsumerState<MarketplaceDetailScree
                                   ),
                                 );
                               },
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: plaza.accent,
-                                foregroundColor: Colors.white,
-                                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                              ),
-                              icon: const Icon(Icons.edit_rounded, size: 18),
-                              label: const Text('Edit Post', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
                             );
                           }
 
                           return Row(
                             children: [
                               // Make Offer Button (Opens offer modal)
-                              OutlinedButton.icon(
+                              PlazaButton(
+                                label: 'Make Offer',
+                                icon: Icons.local_offer_outlined,
+                                variant: PlazaButtonVariant.secondary,
+                                expanded: false,
+                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                                 onPressed: () => _showMakeOfferDialog(context),
-                                style: OutlinedButton.styleFrom(
-                                  foregroundColor: plaza.accent,
-                                  side: BorderSide(color: plaza.accent),
-                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                ),
-                                icon: const Icon(Icons.local_offer_outlined, size: 18),
-                                label: const Text('Make Offer', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                               ),
                               const SizedBox(width: 8),
 
                               // Message Button
-                              ElevatedButton.icon(
+                              PlazaButton(
+                                label: 'Message',
+                                icon: Icons.chat_bubble_rounded,
+                                expanded: false,
+                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                                loading: chatState.isLoading,
                                 onPressed: chatState.isLoading
                                     ? null
                                     : () async {
@@ -752,16 +748,6 @@ class _MarketplaceDetailScreenState extends ConsumerState<MarketplaceDetailScree
                                           );
                                         }
                                       },
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: plaza.accent,
-                                  foregroundColor: Colors.white,
-                                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                ),
-                                icon: const Icon(Icons.chat_bubble_rounded, size: 18),
-                                label: chatState.isLoading
-                                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                                    : const Text('Message', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
                               ),
                             ],
                           );

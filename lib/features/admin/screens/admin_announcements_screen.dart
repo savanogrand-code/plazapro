@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
+import 'package:plaza/core/theme/app_colors.dart';
 import '../models/campus_announcement.dart';
 import '../providers/announcement_provider.dart';
 
@@ -76,7 +77,7 @@ class _AdminAnnouncementsScreenState extends ConsumerState<AdminAnnouncementsScr
               bottom: MediaQuery.of(context).viewInsets.bottom,
             ),
             decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF1E1E2C) : Colors.white,
+              color: isDark ? AppColors.darkSurface : Colors.white,
               borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
             ),
             child: SafeArea(

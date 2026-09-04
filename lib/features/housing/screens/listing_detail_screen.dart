@@ -14,6 +14,7 @@ import 'package:plaza/features/chat/repositories/chat_repository.dart';
 import 'package:plaza/features/favorites/providers/favorites_provider.dart';
 import 'package:plaza/shared/widgets/report_bottom_sheet.dart';
 import 'package:plaza/shared/widgets/video_tour_player.dart';
+import 'package:plaza/shared/widgets/plaza_button.dart';
 import 'package:go_router/go_router.dart';
 import 'package:plaza/features/auth/providers/auth_provider.dart';
 import 'package:plaza/features/favorites/widgets/save_to_collection_sheet.dart';
@@ -638,16 +639,13 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                       ),
 
                       // Schedule Inspection Button
-                      OutlinedButton.icon(
+                      PlazaButton(
+                        label: 'Inspect',
+                        icon: Icons.event_available_rounded,
+                        variant: PlazaButtonVariant.secondary,
+                        expanded: false,
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                         onPressed: () => _openInspectionSheet(context),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: plaza.accent,
-                          side: BorderSide(color: plaza.accent),
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                        ),
-                        icon: const Icon(Icons.event_available_rounded, size: 18),
-                        label: const Text('Inspect', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                       ),
                       const SizedBox(width: 8),
 
@@ -659,7 +657,11 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                           final chatState = ref.watch(startChatControllerProvider);
 
                           if (isOwner) {
-                            return ElevatedButton.icon(
+                            return PlazaButton(
+                              label: 'Edit Post',
+                              icon: Icons.edit_rounded,
+                              expanded: false,
+                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                               onPressed: () {
                                 HapticFeedback.mediumImpact();
                                 Navigator.push(
@@ -669,18 +671,15 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                                   ),
                                 );
                               },
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: plaza.accent,
-                                foregroundColor: Colors.white,
-                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                              ),
-                              icon: const Icon(Icons.edit_rounded, size: 18),
-                              label: const Text('Edit Post', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
                             );
                           }
 
-                          return ElevatedButton.icon(
+                          return PlazaButton(
+                            label: 'Contact',
+                            icon: Icons.chat_bubble_rounded,
+                            expanded: false,
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                            loading: chatState.isLoading,
                             onPressed: chatState.isLoading
                                 ? null
                                 : () async {
@@ -696,16 +695,6 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                                       context.push('/chat/$convId', extra: 'Housing Inquiry: ${widget.listing.title}');
                                     }
                                   },
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: plaza.accent,
-                              foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                            ),
-                            icon: const Icon(Icons.chat_bubble_rounded, size: 18),
-                            label: chatState.isLoading
-                                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                                : const Text('Contact', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
                           );
                         },
                       ),
@@ -844,7 +833,11 @@ class _ScheduleInspectionSheetState extends ConsumerState<_ScheduleInspectionShe
             // Book Button
             SizedBox(
               width: double.infinity,
-              child: ElevatedButton.icon(
+              child: PlazaButton(
+                label: 'Send Inspection Request',
+                icon: Icons.send_rounded,
+                loading: _isSending,
+                padding: const EdgeInsets.symmetric(vertical: 14),
                 onPressed: _isSending
                     ? null
                     : () async {
@@ -871,16 +864,6 @@ class _ScheduleInspectionSheetState extends ConsumerState<_ScheduleInspectionShe
                         }
                         if (mounted) setState(() => _isSending = false);
                       },
-                icon: const Icon(Icons.send_rounded, size: 18),
-                label: _isSending
-                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                    : const Text('Send Inspection Request', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: plaza.accent,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                ),
               ),
             ),
           ],

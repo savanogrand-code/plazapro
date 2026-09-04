@@ -13,6 +13,7 @@ import 'package:plaza/core/theme/app_colors.dart';
 import 'package:plaza/features/favorites/providers/favorites_provider.dart';
 import 'package:plaza/shared/widgets/plaza_empty_state.dart';
 import 'package:plaza/shared/widgets/plaza_error_view.dart';
+import 'package:plaza/shared/widgets/plaza_badge.dart';
 import 'package:animate_do/animate_do.dart';
 import 'package:plaza/features/favorites/widgets/save_to_collection_sheet.dart';
 import '../providers/marketplace_provider.dart';
@@ -376,9 +377,7 @@ class _ModernMarketplaceCardState extends ConsumerState<_ModernMarketplaceCard> 
                         ],
                       ),
                     ),
-                  ),
-
-                  // Favorite Button (top-right)
+                  ),                  // Favorite Button (top-right)
                   Positioned(
                     top: 8,
                     right: 8,
@@ -435,27 +434,10 @@ class _ModernMarketplaceCardState extends ConsumerState<_ModernMarketplaceCard> 
                           color: Colors.black.withValues(alpha: 0.60),
                         ),
                         child: Center(
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                            decoration: BoxDecoration(
-                              color: Colors.red.shade700,
-                              borderRadius: BorderRadius.circular(8),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.3),
-                                  blurRadius: 8,
-                                ),
-                              ],
-                            ),
-                            child: const Text(
-                              'SOLD',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w900,
-                                fontSize: 14,
-                                letterSpacing: 1.5,
-                              ),
-                            ),
+                          child: PlazaBadge(
+                            label: 'SOLD',
+                            style: PlazaBadgeStyle.error,
+                            onSurface: true,
                           ),
                         ),
                       ),

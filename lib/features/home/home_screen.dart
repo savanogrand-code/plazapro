@@ -23,6 +23,9 @@ import '../favorites/providers/favorites_provider.dart';
 import 'package:animate_do/animate_do.dart';
 import 'widgets/campus_announcement_banner.dart';
 import '../../shared/widgets/plaza_error_view.dart';
+import '../../shared/widgets/plaza_section_header.dart';
+import '../../shared/widgets/plaza_skeleton.dart';
+import '../../shared/widgets/plaza_badge.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -210,7 +213,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             _buildSectionHeader('Featured Lodges & Hostels', () => context.push('/housing')),
             SliverToBoxAdapter(
               child: housingAsync.when(
-                loading: () => const SizedBox(height: 180, child: Center(child: CircularProgressIndicator())),
+                loading: () => SizedBox(
+                  height: 220,
+                  child: ListView.separated(
+                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                    scrollDirection: Axis.horizontal,
+                    itemCount: 3,
+                    separatorBuilder: (context, index) => const SizedBox(width: AppSpacing.md),
+                    itemBuilder: (context, index) => const SizedBox(
+                      width: 220,
+                      child: PlazaSkeletonCard(imageHeight: 120),
+                    ),
+                  ),
+                ),
                 error: (e, _) => Center(child: Text('Error loading hostels: $e')),
                 data: (listings) {
                   if (listings.isEmpty) return const SizedBox.shrink();
@@ -317,21 +332,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   Widget _buildSectionHeader(String title, VoidCallback onSeeAll) {
-    final theme = Theme.of(context);
     return SliverToBoxAdapter(
-      child: Padding(
+      child: PlazaSectionHeader(
+        title: title,
+        actionLabel: 'See all',
+        onAction: onSeeAll,
         padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 8, AppSpacing.lg, 8),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(title, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold, fontSize: 15)),
-            TextButton(
-              onPressed: onSeeAll,
-              style: TextButton.styleFrom(padding: EdgeInsets.zero, visualDensity: VisualDensity.compact),
-              child: const Text('See all', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -534,17 +540,11 @@ class _FeaturedHousingCard extends StatelessWidget {
                   Positioned(
                     top: 8,
                     right: 8,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(color: AppColors.info, borderRadius: BorderRadius.circular(8)),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.check_circle, color: Colors.white, size: 10),
-                          SizedBox(width: 3),
-                          Text('Verified', style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold)),
-                        ],
-                      ),
+                    child: PlazaBadge(
+                      label: 'Verified',
+                      style: PlazaBadgeStyle.info,
+                      icon: Icons.check_circle,
+                      onSurface: true,
                     ),
                   ),
               ],

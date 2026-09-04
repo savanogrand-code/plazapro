@@ -9,6 +9,7 @@ import 'package:plaza/core/theme/app_spacing.dart';
 import 'package:plaza/features/auth/providers/auth_provider.dart';
 import 'package:plaza/features/chat/providers/chat_provider.dart';
 import 'package:plaza/shared/widgets/universal_share_sheet.dart';
+import 'package:plaza/shared/widgets/plaza_button.dart';
 import '../../../core/utils/cloudinary_url_helper.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../models/roommate_model.dart';
@@ -400,7 +401,10 @@ class RoommateDetailScreen extends ConsumerWidget {
           ],
 
           // ── Bottom Action Button ──
-          ElevatedButton.icon(
+          PlazaButton(
+            label: 'Message ${request.userName}',
+            icon: Icons.chat_bubble_rounded,
+            padding: const EdgeInsets.symmetric(vertical: 16),
             onPressed: () async {
               HapticFeedback.mediumImpact();
               final currentUserId = ref.read(authUserProvider).value?.id;
@@ -428,19 +432,6 @@ class RoommateDetailScreen extends ConsumerWidget {
                 context.push('/chat/$convId', extra: request.userName);
               }
             },
-            icon: const Icon(Icons.chat_bubble_rounded, size: 20),
-            label: Text(
-              'Message ${request.userName}',
-              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
-            ),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: plaza.accent,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-            ),
           ),
           const SizedBox(height: 40),
         ],

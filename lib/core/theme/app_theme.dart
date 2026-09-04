@@ -87,10 +87,12 @@ class AppTheme {
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.lightPrimary,
           foregroundColor: AppColors.lightSurface,
+          disabledBackgroundColor: AppColors.lightBorder,
+          disabledForegroundColor: AppColors.lightTextSecondary,
           elevation: 0,
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.xxl,
-            vertical: AppSpacing.md,
+            vertical: AppSpacing.lg,
           ),
           shape: RoundedRectangleBorder(
             borderRadius: AppSpacing.borderRadiusMd,
@@ -104,13 +106,86 @@ class AppTheme {
           elevation: 0,
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.xxl,
-            vertical: AppSpacing.md,
+            vertical: AppSpacing.lg,
           ),
           shape: RoundedRectangleBorder(
             borderRadius: AppSpacing.borderRadiusMd,
           ),
           side: const BorderSide(color: AppColors.lightBorder),
           textStyle: AppTypography.labelLarge,
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: AppColors.lightAccent,
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.sm,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: AppSpacing.borderRadiusMd,
+          ),
+          textStyle: AppTypography.labelLarge,
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: AppColors.lightAccent,
+          foregroundColor: AppColors.lightSurface,
+          elevation: 0,
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.xxl,
+            vertical: AppSpacing.lg,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: AppSpacing.borderRadiusMd,
+          ),
+          textStyle: AppTypography.labelLarge,
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: AppColors.lightSurface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: AppSpacing.borderRadiusXxl,
+        ),
+        titleTextStyle: AppTypography.titleLarge.copyWith(
+          color: AppColors.lightTextPrimary,
+        ),
+        contentTextStyle: AppTypography.bodyMedium.copyWith(
+          color: AppColors.lightTextSecondary,
+        ),
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: AppColors.lightSurface,
+        surfaceTintColor: Colors.transparent,
+        modalBackgroundColor: AppColors.lightSurface,
+        showDragHandle: true,
+        dragHandleColor: AppColors.lightBorder,
+        dragHandleSize: Size(40, 4),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(AppSpacing.radiusXxl),
+          ),
+        ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: AppColors.lightPrimary,
+        contentTextStyle: AppTypography.bodyMedium.copyWith(
+          color: AppColors.lightSurface,
+        ),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: AppSpacing.borderRadiusMd,
+        ),
+      ),
+      tooltipTheme: TooltipThemeData(
+        decoration: BoxDecoration(
+          color: AppColors.lightPrimary,
+          borderRadius: AppSpacing.borderRadiusSm,
+        ),
+        textStyle: AppTypography.labelSmall.copyWith(
+          color: AppColors.lightSurface,
         ),
       ),
       dividerTheme: const DividerThemeData(
@@ -139,6 +214,9 @@ class AppTheme {
           bg: AppColors.lightBg,
           surfaceColor: AppColors.lightSurface,
           borderColor: AppColors.lightBorder,
+          accentSoft: AppColors.lightAccentSoft,
+          surfaceAlt: AppColors.lightSurfaceAlt,
+          shadowColor: AppColors.lightShadow,
         ),
       ],
     );
@@ -219,10 +297,12 @@ class AppTheme {
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.darkPrimary,
           foregroundColor: AppColors.darkBg,
+          disabledBackgroundColor: AppColors.darkBorder,
+          disabledForegroundColor: AppColors.darkTextSecondary,
           elevation: 0,
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.xxl,
-            vertical: AppSpacing.md,
+            vertical: AppSpacing.lg,
           ),
           shape: RoundedRectangleBorder(
             borderRadius: AppSpacing.borderRadiusMd,
@@ -236,13 +316,86 @@ class AppTheme {
           elevation: 0,
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.xxl,
-            vertical: AppSpacing.md,
+            vertical: AppSpacing.lg,
           ),
           shape: RoundedRectangleBorder(
             borderRadius: AppSpacing.borderRadiusMd,
           ),
           side: const BorderSide(color: AppColors.darkBorder),
           textStyle: AppTypography.labelLarge,
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: AppColors.darkAccent,
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.sm,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: AppSpacing.borderRadiusMd,
+          ),
+          textStyle: AppTypography.labelLarge,
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: AppColors.darkAccent,
+          foregroundColor: AppColors.darkBg,
+          elevation: 0,
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.xxl,
+            vertical: AppSpacing.lg,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: AppSpacing.borderRadiusMd,
+          ),
+          textStyle: AppTypography.labelLarge,
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: AppColors.darkSurface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: AppSpacing.borderRadiusXxl,
+        ),
+        titleTextStyle: AppTypography.titleLarge.copyWith(
+          color: AppColors.darkTextPrimary,
+        ),
+        contentTextStyle: AppTypography.bodyMedium.copyWith(
+          color: AppColors.darkTextSecondary,
+        ),
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: AppColors.darkSurface,
+        surfaceTintColor: Colors.transparent,
+        modalBackgroundColor: AppColors.darkSurface,
+        showDragHandle: true,
+        dragHandleColor: AppColors.darkBorder,
+        dragHandleSize: Size(40, 4),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(AppSpacing.radiusXxl),
+          ),
+        ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: AppColors.darkSurface,
+        contentTextStyle: AppTypography.bodyMedium.copyWith(
+          color: AppColors.darkTextPrimary,
+        ),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: AppSpacing.borderRadiusMd,
+        ),
+      ),
+      tooltipTheme: TooltipThemeData(
+        decoration: BoxDecoration(
+          color: AppColors.darkPrimary,
+          borderRadius: AppSpacing.borderRadiusSm,
+        ),
+        textStyle: AppTypography.labelSmall.copyWith(
+          color: AppColors.darkBg,
         ),
       ),
       dividerTheme: const DividerThemeData(
@@ -271,6 +424,9 @@ class AppTheme {
           bg: AppColors.darkBg,
           surfaceColor: AppColors.darkSurface,
           borderColor: AppColors.darkBorder,
+          accentSoft: AppColors.darkAccentSoft,
+          surfaceAlt: AppColors.darkSurfaceAlt,
+          shadowColor: AppColors.darkShadow,
         ),
       ],
     );
@@ -307,6 +463,12 @@ class PlazaThemeExtension extends ThemeExtension<PlazaThemeExtension> {
     required this.bg,
     required this.surfaceColor,
     required this.borderColor,
+    this.accentSoft,
+    this.surfaceAlt,
+    this.shadowColor,
+    this.success = AppColors.success,
+    this.warning = AppColors.warning,
+    this.info = AppColors.info,
   });
 
   final Color accent;
@@ -314,6 +476,21 @@ class PlazaThemeExtension extends ThemeExtension<PlazaThemeExtension> {
   final Color bg;
   final Color surfaceColor;
   final Color borderColor;
+  final Color? accentSoft;
+  final Color? surfaceAlt;
+  final Color? shadowColor;
+  final Color success;
+  final Color warning;
+  final Color info;
+
+  /// Soft tinted surface for highlighted pills/banners (falls back to accent).
+  Color get accentSoftColor => accentSoft ?? accent;
+
+  /// Alternate surface for wells, skeleton bases, section fills.
+  Color get surfaceAltColor => surfaceAlt ?? surfaceColor;
+
+  /// Standard soft card shadow color.
+  Color get cardShadow => shadowColor ?? (bg.computeLuminance() > 0.5 ? AppColors.lightShadow : AppColors.darkShadow);
 
   @override
   PlazaThemeExtension copyWith({
@@ -322,6 +499,12 @@ class PlazaThemeExtension extends ThemeExtension<PlazaThemeExtension> {
     Color? bg,
     Color? surfaceColor,
     Color? borderColor,
+    Color? accentSoft,
+    Color? surfaceAlt,
+    Color? shadowColor,
+    Color? success,
+    Color? warning,
+    Color? info,
   }) {
     return PlazaThemeExtension(
       accent: accent ?? this.accent,
@@ -329,6 +512,12 @@ class PlazaThemeExtension extends ThemeExtension<PlazaThemeExtension> {
       bg: bg ?? this.bg,
       surfaceColor: surfaceColor ?? this.surfaceColor,
       borderColor: borderColor ?? this.borderColor,
+      accentSoft: accentSoft ?? this.accentSoft,
+      surfaceAlt: surfaceAlt ?? this.surfaceAlt,
+      shadowColor: shadowColor ?? this.shadowColor,
+      success: success ?? this.success,
+      warning: warning ?? this.warning,
+      info: info ?? this.info,
     );
   }
 
@@ -341,6 +530,12 @@ class PlazaThemeExtension extends ThemeExtension<PlazaThemeExtension> {
       bg: Color.lerp(bg, other.bg, t)!,
       surfaceColor: Color.lerp(surfaceColor, other.surfaceColor, t)!,
       borderColor: Color.lerp(borderColor, other.borderColor, t)!,
+      accentSoft: Color.lerp(accentSoft, other.accentSoft, t),
+      surfaceAlt: Color.lerp(surfaceAlt, other.surfaceAlt, t),
+      shadowColor: Color.lerp(shadowColor, other.shadowColor, t),
+      success: Color.lerp(success, other.success, t)!,
+      warning: Color.lerp(warning, other.warning, t)!,
+      info: Color.lerp(info, other.info, t)!,
     );
   }
 }

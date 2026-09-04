@@ -14,6 +14,12 @@ class AppColors {
   static const Color lightTextSecondary = Color(0xFF57534E);
   static const Color lightBorder = Color(0xFFE7E5E4);
 
+  // ─── Light Theme Extended (refresh tokens) ─────────────────────────
+  static const Color lightAccentSoft = Color(0xFFF5EBD8);
+  static const Color lightAccentFaint = Color(0xFFFAF6EC);
+  static const Color lightSurfaceAlt = Color(0xFFF2EFE8);
+  static const Color lightShadow = Color(0x1A1C1917);
+
   // ─── Dark Theme ────────────────────────────────────────────────────
   static const Color darkBg = Color(0xFF0C0B0A);
   static const Color darkSurface = Color(0xFF161513);
@@ -23,9 +29,19 @@ class AppColors {
   static const Color darkTextSecondary = Color(0xFFA8A29E);
   static const Color darkBorder = Color(0xFF292524);
 
+  // ─── Dark Theme Extended (refresh tokens) ──────────────────────────
+  static const Color darkAccentSoft = Color(0xFF2A2318);
+  static const Color darkAccentFaint = Color(0xFF1C1813);
+  static const Color darkSurfaceAlt = Color(0xFF1E1C19);
+  static const Color darkShadow = Color(0x66000000);
+
   // ─── Semantic Colors ───────────────────────────────────────────────
   static const Color success = Color(0xFF16A34A);
   static const Color error = Color(0xFFDC2626);
   static const Color warning = Color(0xFFF59E0B);
   static const Color info = Color(0xFF2563EB);
+
+  // ─── Brand Colors (external platforms) ─────────────────────────────
+  static const Color whatsapp = Color(0xFF25D366);
+  static const Color telegram = Color(0xFF0088CC);
 }

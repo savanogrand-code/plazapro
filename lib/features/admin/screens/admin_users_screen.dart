@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/cloudinary_url_helper.dart';
 import '../../profile/models/campus_badge.dart';
 import '../../profile/providers/achievement_provider.dart';
@@ -263,7 +264,7 @@ class AdminUserActionSheet extends ConsumerWidget {
               height: MediaQuery.of(context).size.height * 0.7,
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF1E1E2C) : Colors.white,
+                color: isDark ? AppColors.darkSurface : Colors.white,
                 borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
               ),
               child: SafeArea(

@@ -8,6 +8,7 @@ import 'package:image_picker/image_picker.dart';
 
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
+import 'package:plaza/core/theme/app_colors.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../providers/verification_provider.dart';
 
@@ -43,7 +44,7 @@ class _VerificationScreenState extends ConsumerState<VerificationScreen> {
         return Container(
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF1E1E2C) : Colors.white,
+            color: isDark ? AppColors.darkSurface : Colors.white,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           ),
           child: Column(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:plaza/core/theme/app_theme.dart';
+import 'package:plaza/core/theme/app_colors.dart';
 import '../models/event_model.dart';
 
 class TicketPassCard extends StatelessWidget {
@@ -21,7 +22,7 @@ class TicketPassCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 20),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E1E2E) : Colors.white,
+        color: isDark ? AppColors.darkSurface : Colors.white,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
           color: isDark ? Colors.white12 : Colors.black.withValues(alpha: 0.08),

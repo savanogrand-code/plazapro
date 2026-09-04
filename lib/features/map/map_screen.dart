@@ -9,6 +9,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 
 import 'package:plaza/core/theme/app_spacing.dart';
+import 'package:plaza/core/theme/app_colors.dart';
 import 'package:plaza/core/constants/app_constants.dart';
 import '../../core/utils/cloudinary_url_helper.dart';
 import '../housing/providers/housing_provider.dart';
@@ -116,7 +117,7 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
         .toList();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F7), // Apple Maps light gray background
+      backgroundColor: AppColors.lightBg,
       extendBodyBehindAppBar: true,
       body: Stack(
         children: [

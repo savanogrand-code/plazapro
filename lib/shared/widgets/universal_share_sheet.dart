@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'package:plaza/core/theme/app_theme.dart';
+import 'package:plaza/core/theme/app_colors.dart';
 
 class UniversalShareSheet extends StatelessWidget {
   final String title;
@@ -109,7 +110,7 @@ class UniversalShareSheet extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(24, 16, 24, 28),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1A1D2D) : Colors.white,
+        color: isDark ? AppColors.darkSurface : Colors.white,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
         boxShadow: [
           BoxShadow(
@@ -340,13 +341,13 @@ class UniversalShareSheet extends StatelessWidget {
                   _buildSocialBtn(
                     icon: Icons.chat_bubble_rounded,
                     label: 'WhatsApp',
-                    color: const Color(0xFF25D366),
+                    color: AppColors.whatsapp,
                     onTap: () => _shareToWhatsApp(context),
                   ),
                   _buildSocialBtn(
                     icon: Icons.send_rounded,
                     label: 'Telegram',
-                    color: const Color(0xFF0088CC),
+                    color: AppColors.telegram,
                     onTap: () => _shareToTelegram(context),
                   ),
                   _buildSocialBtn(

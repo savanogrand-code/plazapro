@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:plaza/core/theme/app_theme.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/phone_otp_bottom_sheet.dart';
+import 'package:plaza/shared/widgets/plaza_button.dart';
 
 class SignUpScreen extends ConsumerStatefulWidget {
   const SignUpScreen({super.key});
@@ -158,22 +159,10 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                 // Submit Button
                 SizedBox(
                   width: double.infinity,
-                  child: ElevatedButton(
+                  child: PlazaButton(
+                    label: 'Create Account with Email',
+                    loading: authState.isLoading,
                     onPressed: authState.isLoading ? null : _submit,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: plaza.accent,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                      elevation: 0,
-                    ),
-                    child: authState.isLoading
-                        ? const SizedBox(
-                            height: 22,
-                            width: 22,
-                            child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
-                          )
-                        : const Text('Create Account with Email', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.xxl),

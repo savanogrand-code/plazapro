@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
+import 'package:plaza/core/theme/app_colors.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../models/food_model.dart';
 import '../providers/food_provider.dart';
@@ -364,7 +365,7 @@ class _FoodCartScreenState extends ConsumerState<FoodCartScreen> {
               style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
             ),
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF25D366),
+              backgroundColor: AppColors.whatsapp,
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(vertical: 16),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
