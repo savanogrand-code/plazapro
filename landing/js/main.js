@@ -24,16 +24,21 @@ document.addEventListener('DOMContentLoaded', () => {
   function openMobileNav() {
     mobileDrawer.classList.add('open');
     mobileBackdrop.classList.add('open');
+    if (hamburger) hamburger.setAttribute('aria-expanded', 'true');
     document.body.style.overflow = 'hidden';
   }
 
   function closeMobileNav() {
     mobileDrawer.classList.remove('open');
     mobileBackdrop.classList.remove('open');
+    if (hamburger) hamburger.setAttribute('aria-expanded', 'false');
     document.body.style.overflow = '';
   }
 
-  if (hamburger) hamburger.addEventListener('click', openMobileNav);
+  if (hamburger) hamburger.addEventListener('click', () => {
+    if (mobileDrawer.classList.contains('open')) closeMobileNav();
+    else openMobileNav();
+  });
   if (mobileClose) mobileClose.addEventListener('click', closeMobileNav);
   if (mobileBackdrop) mobileBackdrop.addEventListener('click', closeMobileNav);
   mobileLinks.forEach(link => link.addEventListener('click', closeMobileNav));
@@ -64,11 +69,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     indicatorDots.forEach((dot, idx) => {
-      if (idx === currentSlide) {
-        dot.classList.add('active');
-      } else {
-        dot.classList.remove('active');
-      }
+      const isActive = idx === currentSlide;
+      dot.classList.toggle('active', isActive);
+      dot.setAttribute('aria-current', isActive ? 'true' : 'false');
     });
   }
 
@@ -82,6 +85,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function startAutoSlide() {
     stopAutoSlide();
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     autoSlideTimer = setInterval(nextSlide, 5000);
   }
 
@@ -218,13 +222,25 @@ document.addEventListener('DOMContentLoaded', () => {
   const faqItems = document.querySelectorAll('.faq-item');
   faqItems.forEach(item => {
     const header = item.querySelector('.faq-header');
-    header.addEventListener('click', () => {
+    const toggle = () => {
       const isActive = item.classList.contains('active');
-      faqItems.forEach(other => other.classList.remove('active'));
+      faqItems.forEach(other => {
+        other.classList.remove('active');
+        other.querySelector('.faq-header').setAttribute('aria-expanded', 'false');
+      });
       if (!isActive) {
         item.classList.add('active');
+        header.setAttribute('aria-expanded', 'true');
+      }
+    };
+    header.addEventListener('click', toggle);
+    header.addEventListener('keydown', event => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        toggle();
       }
     });
+    header.setAttribute('aria-expanded', item.classList.contains('active') ? 'true' : 'false');
   });
 
   // 7. QR / Download Modal
