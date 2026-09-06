@@ -71,10 +71,7 @@ class PlazaButton extends StatelessWidget {
           Icon(icon, size: 18, color: fg),
           const SizedBox(width: AppSpacing.sm),
         ],
-        Text(
-          label,
-          style: AppTypography.labelLarge.copyWith(color: fg),
-        ),
+        Text(label, style: AppTypography.labelLarge.copyWith(color: fg)),
       ],
     );
 
@@ -83,7 +80,7 @@ class PlazaButton extends StatelessWidget {
       child: Material(
         color: bg,
         shape: RoundedRectangleBorder(
-          borderRadius: AppSpacing.borderRadiusMd,
+          borderRadius: AppSpacing.borderRadiusLg,
           side: side,
         ),
         clipBehavior: Clip.antiAlias,
@@ -95,7 +92,8 @@ class PlazaButton extends StatelessWidget {
                   onPressed!();
                 },
           child: Container(
-            padding: padding ??
+            padding:
+                padding ??
                 const EdgeInsets.symmetric(
                   horizontal: AppSpacing.xxl,
                   vertical: AppSpacing.lg,

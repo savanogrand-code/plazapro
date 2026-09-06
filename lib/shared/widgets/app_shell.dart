@@ -50,21 +50,37 @@ class AppShell extends ConsumerWidget {
               child: Material(
                 color: Colors.transparent,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
                   decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.85),
+                    color: plaza.accent,
                     borderRadius: BorderRadius.circular(30),
                     boxShadow: [
-                      BoxShadow(color: Colors.black.withValues(alpha: 0.3), blurRadius: 10, offset: const Offset(0, 4)),
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.3),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
                     ],
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.28),
+                    ),
                   ),
                   child: const Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(Icons.edit_document, color: Colors.white, size: 18),
                       SizedBox(width: 8),
-                      Text('Draft Saved', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12)),
+                      Text(
+                        'Draft Saved',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -75,22 +91,37 @@ class AppShell extends ConsumerWidget {
     );
   }
 
-  Widget _buildFloatingBottomBar(BuildContext context, WidgetRef ref, bool isDark) {
+  Widget _buildFloatingBottomBar(
+    BuildContext context,
+    WidgetRef ref,
+    bool isDark,
+  ) {
     final plaza = context.plaza;
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(16, 0, 16, MediaQuery.of(context).padding.bottom > 0 ? MediaQuery.of(context).padding.bottom : 16),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        0,
+        16,
+        MediaQuery.of(context).padding.bottom > 0
+            ? MediaQuery.of(context).padding.bottom
+            : 16,
+      ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(32),
+        borderRadius: BorderRadius.circular(24),
         child: _buildBlur(
           child: Container(
             height: 70,
             padding: const EdgeInsets.symmetric(horizontal: 8),
             decoration: BoxDecoration(
-              color: (isDark ? Colors.black : Colors.white).withValues(alpha: 0.85),
-              borderRadius: BorderRadius.circular(32),
+              color: (isDark ? Colors.black : Colors.white).withValues(
+                alpha: 0.85,
+              ),
+              borderRadius: BorderRadius.circular(24),
               border: Border.all(
-                color: (isDark ? Colors.white : Colors.black).withValues(alpha: 0.1),
+                color: (isDark ? Colors.white : Colors.black).withValues(
+                  alpha: 0.1,
+                ),
                 width: 1.5,
               ),
               boxShadow: [
@@ -104,12 +135,20 @@ class AppShell extends ConsumerWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
-                _buildNavItem(context, 0, Icons.home_outlined, Icons.home_rounded, 'Home', isDark),
-                
+                _buildNavItem(
+                  context,
+                  0,
+                  Icons.home_outlined,
+                  Icons.home_rounded,
+                  'Home',
+                  isDark,
+                ),
+
                 // Chat Tab with dynamic unread badge
                 Consumer(
                   builder: (context, ref, child) {
-                    final unreadCount = ref.watch(unreadMessagesCountProvider).value ?? 0;
+                    final unreadCount =
+                        ref.watch(unreadMessagesCountProvider).value ?? 0;
                     return _buildNavItem(
                       context,
                       1,
@@ -138,7 +177,10 @@ class AppShell extends ConsumerWidget {
                     height: 48,
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
-                        colors: [plaza.accent, Colors.blue.shade700],
+                        colors: [
+                          plaza.accent,
+                          plaza.accent.withValues(alpha: 0.82),
+                        ],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                       ),
@@ -151,12 +193,30 @@ class AppShell extends ConsumerWidget {
                         ),
                       ],
                     ),
-                    child: const Icon(Icons.add_rounded, color: Colors.white, size: 28),
+                    child: const Icon(
+                      Icons.add_rounded,
+                      color: Colors.white,
+                      size: 28,
+                    ),
                   ),
                 ),
 
-                _buildNavItem(context, 2, Icons.inventory_2_outlined, Icons.inventory_2_rounded, 'Vault', isDark),
-                _buildNavItem(context, 3, Icons.person_outline_rounded, Icons.person_rounded, 'Profile', isDark),
+                _buildNavItem(
+                  context,
+                  2,
+                  Icons.inventory_2_outlined,
+                  Icons.inventory_2_rounded,
+                  'Vault',
+                  isDark,
+                ),
+                _buildNavItem(
+                  context,
+                  3,
+                  Icons.person_outline_rounded,
+                  Icons.person_rounded,
+                  'Profile',
+                  isDark,
+                ),
               ],
             ),
           ),
@@ -228,7 +288,7 @@ class AppShell extends ConsumerWidget {
               label,
               style: TextStyle(
                 color: isSelected ? activeColor : inactiveColor,
-                fontWeight: isSelected ? FontWeight.w900 : FontWeight.w600,
+                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                 fontSize: 11,
               ),
             ),

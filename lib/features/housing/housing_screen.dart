@@ -38,8 +38,9 @@ class _HousingScreenState extends ConsumerState<HousingScreen> {
     if (widget.initialCategory != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         final filters = ref.read(housingFiltersProvider);
-        ref.read(housingFiltersProvider.notifier).state =
-            filters.copyWith(category: widget.initialCategory);
+        ref.read(housingFiltersProvider.notifier).state = filters.copyWith(
+          category: widget.initialCategory,
+        );
       });
     }
   }
@@ -83,7 +84,7 @@ class _HousingScreenState extends ConsumerState<HousingScreen> {
               )
             : null,
         title: Text(
-          'Campus Housing & Hostels',
+          'Housing',
           style: theme.textTheme.titleMedium?.copyWith(
             fontWeight: FontWeight.w900,
             letterSpacing: -0.3,
@@ -95,10 +96,18 @@ class _HousingScreenState extends ConsumerState<HousingScreen> {
               HapticFeedback.lightImpact();
               context.push('/roommates');
             },
-            icon: const Icon(Icons.people_alt_rounded, size: 16, color: AppColors.success),
+            icon: const Icon(
+              Icons.people_alt_rounded,
+              size: 16,
+              color: AppColors.success,
+            ),
             label: const Text(
               'Roomies',
-              style: TextStyle(color: AppColors.success, fontWeight: FontWeight.bold, fontSize: 13),
+              style: TextStyle(
+                color: AppColors.success,
+                fontWeight: FontWeight.bold,
+                fontSize: 13,
+              ),
             ),
           ),
           IconButton(
@@ -122,37 +131,64 @@ class _HousingScreenState extends ConsumerState<HousingScreen> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 10),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.xs),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.lg,
+                      vertical: AppSpacing.xs,
+                    ),
                     decoration: BoxDecoration(
-                      color: isDark ? Colors.white.withValues(alpha: 0.06) : Colors.white,
-                      borderRadius: BorderRadius.circular(30),
-                      border: Border.all(color: isDark ? Colors.white12 : Colors.black.withValues(alpha: 0.08)),
+                      color: isDark
+                          ? Colors.white.withValues(alpha: 0.06)
+                          : Colors.white,
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(
+                        color: isDark
+                            ? Colors.white12
+                            : Colors.black.withValues(alpha: 0.08),
+                      ),
                       boxShadow: isDark
                           ? []
                           : [
-                              BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 10, offset: const Offset(0, 3)),
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.04),
+                                blurRadius: 10,
+                                offset: const Offset(0, 3),
+                              ),
                             ],
                     ),
                     child: Row(
                       children: [
-                        Icon(Icons.search_rounded, color: plaza.accent, size: 20),
+                        Icon(
+                          Icons.search_rounded,
+                          color: plaza.accent,
+                          size: 20,
+                        ),
                         const SizedBox(width: 10),
                         Expanded(
                           child: TextField(
                             controller: _searchController,
                             onChanged: (val) {
                               _debounce?.cancel();
-                              _debounce = Timer(const Duration(milliseconds: 300), () {
-                                filtersNotifier.state = filters.copyWith(searchQuery: val);
-                              });
+                              _debounce = Timer(
+                                const Duration(milliseconds: 300),
+                                () {
+                                  filtersNotifier.state = filters.copyWith(
+                                    searchQuery: val,
+                                  );
+                                },
+                              );
                             },
                             style: const TextStyle(fontSize: 14),
                             decoration: InputDecoration(
                               hintText: 'Search lodges, streets, landmarks...',
-                              hintStyle: TextStyle(color: plaza.textSecondary, fontSize: 13),
+                              hintStyle: TextStyle(
+                                color: plaza.textSecondary,
+                                fontSize: 13,
+                              ),
                               border: InputBorder.none,
                               isDense: true,
-                              contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                              contentPadding: const EdgeInsets.symmetric(
+                                vertical: 10,
+                              ),
                             ),
                           ),
                         ),
@@ -160,28 +196,44 @@ class _HousingScreenState extends ConsumerState<HousingScreen> {
                           GestureDetector(
                             onTap: () {
                               _searchController.clear();
-                              filtersNotifier.state = filters.copyWith(searchQuery: '');
+                              filtersNotifier.state = filters.copyWith(
+                                searchQuery: '',
+                              );
                             },
                             child: const Padding(
-                              padding: EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-                              child: Icon(Icons.close_rounded, size: 18, color: Colors.grey),
+                              padding: EdgeInsets.symmetric(
+                                horizontal: AppSpacing.xs,
+                              ),
+                              child: Icon(
+                                Icons.close_rounded,
+                                size: 18,
+                                color: Colors.grey,
+                              ),
                             ),
                           ),
                         InkWell(
                           onTap: () => _openFiltersSheet(context),
-                          borderRadius: BorderRadius.circular(20),
+                          borderRadius: BorderRadius.circular(24),
                           child: Container(
                             padding: const EdgeInsets.all(AppSpacing.sm),
                             decoration: BoxDecoration(
-                              color: (filters.verifiedOnly || filters.noSuddenIncrement)
+                              color:
+                                  (filters.verifiedOnly ||
+                                      filters.noSuddenIncrement)
                                   ? plaza.accent
-                                  : (isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.05)),
+                                  : (isDark
+                                        ? Colors.white10
+                                        : Colors.black.withValues(alpha: 0.05)),
                               shape: BoxShape.circle,
                             ),
                             child: Icon(
                               Icons.tune_rounded,
                               size: 16,
-                              color: (filters.verifiedOnly || filters.noSuddenIncrement) ? Colors.white : (isDark ? Colors.white : Colors.black),
+                              color:
+                                  (filters.verifiedOnly ||
+                                      filters.noSuddenIncrement)
+                                  ? Colors.white
+                                  : (isDark ? Colors.white : Colors.black),
                             ),
                           ),
                         ),
@@ -195,19 +247,80 @@ class _HousingScreenState extends ConsumerState<HousingScreen> {
                   height: 44,
                   child: ListView(
                     scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.xl,
+                    ),
                     children: [
-                      _CategoryTab(label: 'All Hostels', id: 'All', isSelected: filters.category == 'All', onTap: () => filtersNotifier.state = filters.copyWith(category: 'All'), icon: Icons.grid_view_rounded, isDark: isDark),
-                      _CategoryTab(label: 'Single Room', id: 'single_room', isSelected: filters.category == 'single_room', onTap: () => filtersNotifier.state = filters.copyWith(category: 'single_room'), icon: Icons.sensor_door_rounded, isDark: isDark),
-                      _CategoryTab(label: 'Self-Contained', id: 'self_contained', isSelected: filters.category == 'self_contained', onTap: () => filtersNotifier.state = filters.copyWith(category: 'self_contained'), icon: Icons.weekend_rounded, isDark: isDark),
-                      _CategoryTab(label: '2 Bedroom', id: 'two_bedroom', isSelected: filters.category == 'two_bedroom', onTap: () => filtersNotifier.state = filters.copyWith(category: 'two_bedroom'), icon: Icons.bed_rounded, isDark: isDark),
-                      _CategoryTab(label: 'Verified Only', id: '__verified__', isSelected: filters.verifiedOnly, onTap: () => filtersNotifier.state = filters.copyWith(verifiedOnly: !filters.verifiedOnly), icon: Icons.verified_rounded, isDark: isDark),
-                      _CategoryTab(label: 'Stable Rent', id: '__stable__', isSelected: filters.noSuddenIncrement, onTap: () => filtersNotifier.state = filters.copyWith(noSuddenIncrement: !filters.noSuddenIncrement), icon: Icons.shield_rounded, isDark: isDark),
+                      _CategoryTab(
+                        label: 'All Hostels',
+                        id: 'All',
+                        isSelected: filters.category == 'All',
+                        onTap: () => filtersNotifier.state = filters.copyWith(
+                          category: 'All',
+                        ),
+                        icon: Icons.grid_view_rounded,
+                        isDark: isDark,
+                      ),
+                      _CategoryTab(
+                        label: 'Single Room',
+                        id: 'single_room',
+                        isSelected: filters.category == 'single_room',
+                        onTap: () => filtersNotifier.state = filters.copyWith(
+                          category: 'single_room',
+                        ),
+                        icon: Icons.sensor_door_rounded,
+                        isDark: isDark,
+                      ),
+                      _CategoryTab(
+                        label: 'Self-Contained',
+                        id: 'self_contained',
+                        isSelected: filters.category == 'self_contained',
+                        onTap: () => filtersNotifier.state = filters.copyWith(
+                          category: 'self_contained',
+                        ),
+                        icon: Icons.weekend_rounded,
+                        isDark: isDark,
+                      ),
+                      _CategoryTab(
+                        label: '2 Bedroom',
+                        id: 'two_bedroom',
+                        isSelected: filters.category == 'two_bedroom',
+                        onTap: () => filtersNotifier.state = filters.copyWith(
+                          category: 'two_bedroom',
+                        ),
+                        icon: Icons.bed_rounded,
+                        isDark: isDark,
+                      ),
+                      _CategoryTab(
+                        label: 'Verified Only',
+                        id: '__verified__',
+                        isSelected: filters.verifiedOnly,
+                        onTap: () => filtersNotifier.state = filters.copyWith(
+                          verifiedOnly: !filters.verifiedOnly,
+                        ),
+                        icon: Icons.verified_rounded,
+                        isDark: isDark,
+                      ),
+                      _CategoryTab(
+                        label: 'Stable Rent',
+                        id: '__stable__',
+                        isSelected: filters.noSuddenIncrement,
+                        onTap: () => filtersNotifier.state = filters.copyWith(
+                          noSuddenIncrement: !filters.noSuddenIncrement,
+                        ),
+                        icon: Icons.shield_rounded,
+                        isDark: isDark,
+                      ),
                     ],
                   ),
                 ),
                 const SizedBox(height: 6),
-                Divider(height: 1, color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.05)),
+                Divider(
+                  height: 1,
+                  color: isDark
+                      ? Colors.white10
+                      : Colors.black.withValues(alpha: 0.05),
+                ),
               ],
             ),
           ),
@@ -228,8 +341,12 @@ class _HousingScreenState extends ConsumerState<HousingScreen> {
                       children: [
                         SizedBox(
                           height: MediaQuery.of(context).size.height * 0.6,
-                          child: const PlazaEmptyState(title: 'No listings found', subtitle: 'Try adjusting your filters', icon: Icons.search_off_rounded),
-                        )
+                          child: const PlazaEmptyState(
+                            title: 'No listings found',
+                            subtitle: 'Try adjusting your filters',
+                            icon: Icons.search_off_rounded,
+                          ),
+                        ),
                       ],
                     );
                   }
@@ -291,7 +408,11 @@ class _CategoryTab extends StatelessWidget {
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon, size: 16, color: isSelected ? plaza.accent : plaza.textSecondary),
+                Icon(
+                  icon,
+                  size: 16,
+                  color: isSelected ? plaza.accent : plaza.textSecondary,
+                ),
                 const SizedBox(width: 6),
                 Text(
                   label,
@@ -308,7 +429,10 @@ class _CategoryTab extends StatelessWidget {
               duration: const Duration(milliseconds: 200),
               height: 2.5,
               width: isSelected ? 24 : 0,
-              decoration: BoxDecoration(color: isSelected ? plaza.accent : Colors.transparent, borderRadius: BorderRadius.circular(2)),
+              decoration: BoxDecoration(
+                color: isSelected ? plaza.accent : Colors.transparent,
+                borderRadius: BorderRadius.circular(2),
+              ),
             ),
           ],
         ),
@@ -340,20 +464,32 @@ class _AirbnbListingCardState extends ConsumerState<_AirbnbListingCard> {
   Widget build(BuildContext context) {
     final plaza = context.plaza;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final currencyFormatter = NumberFormat.currency(symbol: '₦', decimalDigits: 0);
+    final currencyFormatter = NumberFormat.currency(
+      symbol: '₦',
+      decimalDigits: 0,
+    );
 
     return InkWell(
-      onTap: () => context.push('/listing/${widget.listing.id}', extra: widget.listing),
+      onTap: () =>
+          context.push('/listing/${widget.listing.id}', extra: widget.listing),
       borderRadius: BorderRadius.circular(24),
       child: Container(
         decoration: BoxDecoration(
           color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
           borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06)),
+          border: Border.all(
+            color: isDark
+                ? Colors.white10
+                : Colors.black.withValues(alpha: 0.06),
+          ),
           boxShadow: isDark
               ? []
               : [
-                  BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 16, offset: const Offset(0, 4)),
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.04),
+                    blurRadius: 16,
+                    offset: const Offset(0, 4),
+                  ),
                 ],
         ),
         clipBehavior: Clip.antiAlias,
@@ -369,26 +505,51 @@ class _AirbnbListingCardState extends ConsumerState<_AirbnbListingCard> {
                   child: widget.listing.photos.isNotEmpty
                       ? PageView.builder(
                           controller: _pageController,
-                          onPageChanged: (idx) => setState(() => _activePhotoIndex = idx),
+                          onPageChanged: (idx) =>
+                              setState(() => _activePhotoIndex = idx),
                           itemCount: widget.listing.photos.length,
                           itemBuilder: (context, index) {
                             return CachedNetworkImage(
-  imageUrl: CloudinaryUrl.thumbnail(widget.listing.photos[index]),
-  memCacheWidth: 400, fit: BoxFit.cover,
-  placeholder: (context, url) => Pulse(
-    infinite: true,
-    child: Container(color: Theme.of(context).brightness == Brightness.dark ? Colors.grey.shade900 : Colors.grey.shade200),
-  ),
-  errorWidget: (context, url, error) => Container(
-    color: Theme.of(context).brightness == Brightness.dark ? Colors.grey.shade900 : Colors.grey.shade300,
-    child: const Center(child: Icon(Icons.broken_image_rounded, color: Colors.grey)),
-  ),
-);
+                              imageUrl: CloudinaryUrl.thumbnail(
+                                widget.listing.photos[index],
+                              ),
+                              memCacheWidth: 400,
+                              fit: BoxFit.cover,
+                              placeholder: (context, url) => Pulse(
+                                infinite: true,
+                                child: Container(
+                                  color:
+                                      Theme.of(context).brightness ==
+                                          Brightness.dark
+                                      ? Colors.grey.shade900
+                                      : Colors.grey.shade200,
+                                ),
+                              ),
+                              errorWidget: (context, url, error) => Container(
+                                color:
+                                    Theme.of(context).brightness ==
+                                        Brightness.dark
+                                    ? Colors.grey.shade900
+                                    : Colors.grey.shade300,
+                                child: const Center(
+                                  child: Icon(
+                                    Icons.broken_image_rounded,
+                                    color: Colors.grey,
+                                  ),
+                                ),
+                              ),
+                            );
                           },
                         )
                       : Container(
                           color: plaza.accent.withValues(alpha: 0.1),
-                          child: Center(child: Icon(Icons.apartment_rounded, size: 48, color: plaza.accent)),
+                          child: Center(
+                            child: Icon(
+                              Icons.apartment_rounded,
+                              size: 48,
+                              color: plaza.accent,
+                            ),
+                          ),
                         ),
                 ),
 
@@ -423,14 +584,22 @@ class _AirbnbListingCardState extends ConsumerState<_AirbnbListingCard> {
                   right: 12,
                   child: Consumer(
                     builder: (context, ref, _) {
-                      final isSaved = ref.watch(isFavoriteProvider(widget.listing.id));
+                      final isSaved = ref.watch(
+                        isFavoriteProvider(widget.listing.id),
+                      );
                       return GestureDetector(
                         onTap: () {
                           HapticFeedback.lightImpact();
                           if (isSaved) {
-                            ref.read(toggleFavoriteControllerProvider.notifier).toggle(widget.listing.id, 'housing', true);
+                            ref
+                                .read(toggleFavoriteControllerProvider.notifier)
+                                .toggle(widget.listing.id, 'housing', true);
                           } else {
-                            SaveToCollectionSheet.show(context, widget.listing.id, 'housing');
+                            SaveToCollectionSheet.show(
+                              context,
+                              widget.listing.id,
+                              'housing',
+                            );
                           }
                         },
                         child: Container(
@@ -465,7 +634,9 @@ class _AirbnbListingCardState extends ConsumerState<_AirbnbListingCard> {
                           width: _activePhotoIndex == index ? 14 : 5,
                           height: 5,
                           decoration: BoxDecoration(
-                            color: _activePhotoIndex == index ? Colors.white : Colors.white.withValues(alpha: 0.5),
+                            color: _activePhotoIndex == index
+                                ? Colors.white
+                                : Colors.white.withValues(alpha: 0.5),
                             borderRadius: BorderRadius.circular(3),
                           ),
                         ),
@@ -487,33 +658,48 @@ class _AirbnbListingCardState extends ConsumerState<_AirbnbListingCard> {
                       Expanded(
                         child: Text(
                           widget.listing.title,
-                          style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w900,
+                            fontSize: 16,
+                          ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
                       Text(
                         '${currencyFormatter.format(widget.listing.rentAmount)} / yr',
-                        style: TextStyle(color: plaza.accent, fontWeight: FontWeight.w900, fontSize: 15),
+                        style: TextStyle(
+                          color: plaza.accent,
+                          fontWeight: FontWeight.w900,
+                          fontSize: 15,
+                        ),
                       ),
                     ],
                   ),
                   const SizedBox(height: AppSpacing.xs),
                   Row(
                     children: [
-                      Icon(Icons.location_on_rounded, size: 14, color: plaza.textSecondary),
+                      Icon(
+                        Icons.location_on_rounded,
+                        size: 14,
+                        color: plaza.textSecondary,
+                      ),
                       const SizedBox(width: AppSpacing.xs),
                       Expanded(
                         child: Text(
                           widget.listing.address ?? 'FULAFIA Environs',
-                          style: TextStyle(color: plaza.textSecondary, fontSize: 12),
+                          style: TextStyle(
+                            color: plaza.textSecondary,
+                            fontSize: 12,
+                          ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
                       Consumer(
                         builder: (context, ref, _) {
-                          if (widget.listing.latitude != null && widget.listing.longitude != null) {
+                          if (widget.listing.latitude != null &&
+                              widget.listing.longitude != null) {
                             final campusDist = LocationUtils.distanceInKm(
                               LocationUtils.campusLat,
                               LocationUtils.campusLng,
@@ -523,7 +709,11 @@ class _AirbnbListingCardState extends ConsumerState<_AirbnbListingCard> {
                             if (campusDist != null) {
                               return Text(
                                 '${campusDist.toStringAsFixed(1)} km to gate',
-                                style: TextStyle(color: plaza.accent, fontSize: 11, fontWeight: FontWeight.w700),
+                                style: TextStyle(
+                                  color: plaza.accent,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               );
                             }
                           }
@@ -539,12 +729,24 @@ class _AirbnbListingCardState extends ConsumerState<_AirbnbListingCard> {
                       runSpacing: 4,
                       children: widget.listing.amenities.take(3).map((a) {
                         return Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
                           decoration: BoxDecoration(
-                            color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.grey.shade100,
+                            color: isDark
+                                ? Colors.white.withValues(alpha: 0.05)
+                                : Colors.grey.shade100,
                             borderRadius: BorderRadius.circular(6),
                           ),
-                          child: Text(a, style: TextStyle(fontSize: 10, color: plaza.textSecondary, fontWeight: FontWeight.w600)),
+                          child: Text(
+                            a,
+                            style: TextStyle(
+                              fontSize: 10,
+                              color: plaza.textSecondary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                         );
                       }).toList(),
                     ),
@@ -564,10 +766,12 @@ class _HousingFiltersBottomSheet extends ConsumerStatefulWidget {
   const _HousingFiltersBottomSheet();
 
   @override
-  ConsumerState<_HousingFiltersBottomSheet> createState() => _HousingFiltersBottomSheetState();
+  ConsumerState<_HousingFiltersBottomSheet> createState() =>
+      _HousingFiltersBottomSheetState();
 }
 
-class _HousingFiltersBottomSheetState extends ConsumerState<_HousingFiltersBottomSheet> {
+class _HousingFiltersBottomSheetState
+    extends ConsumerState<_HousingFiltersBottomSheet> {
   RangeValues _priceRange = const RangeValues(50000, 350000);
   bool _verifiedOnly = false;
   bool _noSuddenIncrement = false;
@@ -601,35 +805,50 @@ class _HousingFiltersBottomSheetState extends ConsumerState<_HousingFiltersBotto
               child: Container(
                 width: 40,
                 height: 4,
-                decoration: BoxDecoration(color: Colors.grey.withValues(alpha: 0.3), borderRadius: BorderRadius.circular(2)),
+                decoration: BoxDecoration(
+                  color: Colors.grey.withValues(alpha: 0.3),
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
             ),
             const SizedBox(height: 18),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text('Filter Hostels & Lodges', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
+                const Text(
+                  'Filter Hostels & Lodges',
+                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18),
+                ),
                 TextButton(
                   onPressed: () {
-                    ref.read(housingFiltersProvider.notifier).state = HousingFilters();
+                    ref.read(housingFiltersProvider.notifier).state =
+                        HousingFilters();
                     Navigator.pop(context);
                   },
-                  child: const Text('Reset', style: TextStyle(fontWeight: FontWeight.bold)),
+                  child: const Text(
+                    'Reset',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
                 ),
               ],
             ),
             const SizedBox(height: AppSpacing.lg),
 
             // Price range
-            Text('Price Range (${currency.format(_priceRange.start)} - ${currency.format(_priceRange.end)})',
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+            Text(
+              'Price Range (${currency.format(_priceRange.start)} - ${currency.format(_priceRange.end)})',
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+            ),
             RangeSlider(
               values: _priceRange,
               min: 30000,
               max: 600000,
               divisions: 19,
               activeColor: plaza.accent,
-              labels: RangeLabels(currency.format(_priceRange.start), currency.format(_priceRange.end)),
+              labels: RangeLabels(
+                currency.format(_priceRange.start),
+                currency.format(_priceRange.end),
+              ),
               onChanged: (vals) => setState(() => _priceRange = vals),
             ),
             const SizedBox(height: AppSpacing.md),
@@ -637,16 +856,28 @@ class _HousingFiltersBottomSheetState extends ConsumerState<_HousingFiltersBotto
             // Switches
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Verified Landlords Only', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-              subtitle: const Text('Only show listings verified by student ambassadors', style: TextStyle(fontSize: 12)),
+              title: const Text(
+                'Verified Landlords Only',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+              ),
+              subtitle: const Text(
+                'Only show listings verified by student ambassadors',
+                style: TextStyle(fontSize: 12),
+              ),
               value: _verifiedOnly,
               activeThumbColor: plaza.accent,
               onChanged: (val) => setState(() => _verifiedOnly = val),
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Stable Rent Pledge', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-              subtitle: const Text('Guaranteed no sudden mid-session rent hike', style: TextStyle(fontSize: 12)),
+              title: const Text(
+                'Stable Rent Pledge',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+              ),
+              subtitle: const Text(
+                'Guaranteed no sudden mid-session rent hike',
+                style: TextStyle(fontSize: 12),
+              ),
               value: _noSuddenIncrement,
               activeThumbColor: plaza.accent,
               onChanged: (val) => setState(() => _noSuddenIncrement = val),
@@ -659,19 +890,25 @@ class _HousingFiltersBottomSheetState extends ConsumerState<_HousingFiltersBotto
                 onPressed: () {
                   HapticFeedback.mediumImpact();
                   final cur = ref.read(housingFiltersProvider);
-                  ref.read(housingFiltersProvider.notifier).state = cur.copyWith(
-                    verifiedOnly: _verifiedOnly,
-                    noSuddenIncrement: _noSuddenIncrement,
-                  );
+                  ref.read(housingFiltersProvider.notifier).state = cur
+                      .copyWith(
+                        verifiedOnly: _verifiedOnly,
+                        noSuddenIncrement: _noSuddenIncrement,
+                      );
                   Navigator.pop(context);
                 },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: plaza.accent,
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
                 ),
-                child: const Text('Apply Filters', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                child: const Text(
+                  'Apply Filters',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                ),
               ),
             ),
           ],

@@ -51,7 +51,12 @@ class _MarketplaceFeedState extends ConsumerState<MarketplaceFeed> {
     final theme = Theme.of(context);
     final plaza = context.plaza;
     final isDark = theme.brightness == Brightness.dark;
-    final listingsState = ref.watch(marketplaceListingsProvider((query: _searchQuery, category: _selectedCategory)));
+    final listingsState = ref.watch(
+      marketplaceListingsProvider((
+        query: _searchQuery,
+        category: _selectedCategory,
+      )),
+    );
 
     return Column(
       children: [
@@ -64,11 +69,20 @@ class _MarketplaceFeedState extends ConsumerState<MarketplaceFeed> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl, vertical: 14),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.xl,
+                    vertical: 14,
+                  ),
                   decoration: BoxDecoration(
-                    color: isDark ? Colors.white.withValues(alpha: 0.08) : Colors.white,
-                    borderRadius: BorderRadius.circular(40),
-                    border: Border.all(color: isDark ? Colors.white12 : Colors.black.withValues(alpha: 0.08)),
+                    color: isDark
+                        ? Colors.white.withValues(alpha: 0.08)
+                        : Colors.white,
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(
+                      color: isDark
+                          ? Colors.white12
+                          : Colors.black.withValues(alpha: 0.08),
+                    ),
                     boxShadow: isDark
                         ? []
                         : [
@@ -81,15 +95,20 @@ class _MarketplaceFeedState extends ConsumerState<MarketplaceFeed> {
                   ),
                   child: Row(
                     children: [
-                      Icon(Icons.search_rounded, color: isDark ? Colors.white : Colors.black, size: 22),
+                      Icon(Icons.search_rounded, color: plaza.accent, size: 22),
                       const SizedBox(width: AppSpacing.md),
                       Expanded(
                         child: TextField(
                           onChanged: (val) {
                             _debounce?.cancel();
-                            _debounce = Timer(const Duration(milliseconds: 300), () {
-                              setState(() => _searchQuery = val.trim().toLowerCase());
-                            });
+                            _debounce = Timer(
+                              const Duration(milliseconds: 300),
+                              () {
+                                setState(
+                                  () => _searchQuery = val.trim().toLowerCase(),
+                                );
+                              },
+                            );
                           },
                           style: const TextStyle(fontSize: 16),
                           decoration: InputDecoration(
@@ -107,7 +126,11 @@ class _MarketplaceFeedState extends ConsumerState<MarketplaceFeed> {
                       if (_searchQuery.isNotEmpty)
                         GestureDetector(
                           onTap: () => setState(() => _searchQuery = ''),
-                          child: Icon(Icons.close_rounded, size: 18, color: isDark ? Colors.white54 : Colors.black54),
+                          child: Icon(
+                            Icons.close_rounded,
+                            size: 18,
+                            color: isDark ? Colors.white54 : Colors.black54,
+                          ),
                         ),
                     ],
                   ),
@@ -119,7 +142,9 @@ class _MarketplaceFeedState extends ConsumerState<MarketplaceFeed> {
                 height: 64,
                 child: ListView.builder(
                   scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.xl,
+                  ),
                   itemCount: _categories.length,
                   itemBuilder: (context, index) {
                     final cat = _categories[index];
@@ -138,18 +163,20 @@ class _MarketplaceFeedState extends ConsumerState<MarketplaceFeed> {
                               cat['icon'] as IconData,
                               size: 22,
                               color: isSelected
-                                  ? (isDark ? Colors.white : Colors.black)
-                                  : (isDark ? Colors.white38 : Colors.black38),
+                                  ? plaza.accent
+                                  : plaza.textSecondary,
                             ),
                             const SizedBox(height: AppSpacing.xs),
                             Text(
                               cat['label'] as String,
                               style: TextStyle(
                                 fontSize: 11,
-                                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                                fontWeight: isSelected
+                                    ? FontWeight.w800
+                                    : FontWeight.w600,
                                 color: isSelected
-                                    ? (isDark ? Colors.white : Colors.black)
-                                    : (isDark ? Colors.white38 : Colors.black38),
+                                    ? plaza.accent
+                                    : plaza.textSecondary,
                               ),
                             ),
                             const SizedBox(height: AppSpacing.xs),
@@ -158,7 +185,9 @@ class _MarketplaceFeedState extends ConsumerState<MarketplaceFeed> {
                               height: 2,
                               width: isSelected ? 24 : 0,
                               decoration: BoxDecoration(
-                                color: isSelected ? (isDark ? Colors.white : Colors.black) : Colors.transparent,
+                                color: isSelected
+                                    ? plaza.accent
+                                    : Colors.transparent,
                                 borderRadius: BorderRadius.circular(1),
                               ),
                             ),
@@ -170,7 +199,12 @@ class _MarketplaceFeedState extends ConsumerState<MarketplaceFeed> {
                 ),
               ),
               const SizedBox(height: AppSpacing.sm),
-              Divider(height: 1, color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06)),
+              Divider(
+                height: 1,
+                color: isDark
+                    ? Colors.white10
+                    : Colors.black.withValues(alpha: 0.06),
+              ),
             ],
           ),
         ),
@@ -181,7 +215,12 @@ class _MarketplaceFeedState extends ConsumerState<MarketplaceFeed> {
             color: plaza.accent,
             onRefresh: () async {
               ref.invalidate(marketplaceListingsProvider);
-              await ref.read(marketplaceListingsProvider((query: _searchQuery, category: _selectedCategory)).future);
+              await ref.read(
+                marketplaceListingsProvider((
+                  query: _searchQuery,
+                  category: _selectedCategory,
+                )).future,
+              );
             },
             child: listingsState.when(
               data: (filtered) {
@@ -191,8 +230,12 @@ class _MarketplaceFeedState extends ConsumerState<MarketplaceFeed> {
                     children: [
                       SizedBox(
                         height: MediaQuery.of(context).size.height * 0.6,
-                        child: const PlazaEmptyState(title: 'No listings found', subtitle: 'Try adjusting your filters', icon: Icons.search_off_rounded),
-                      )
+                        child: const PlazaEmptyState(
+                          title: 'No listings found',
+                          subtitle: 'Try adjusting your filters',
+                          icon: Icons.search_off_rounded,
+                        ),
+                      ),
                     ],
                   );
                 }
@@ -228,10 +271,12 @@ class _ModernMarketplaceCard extends ConsumerStatefulWidget {
   const _ModernMarketplaceCard({required this.listing});
 
   @override
-  ConsumerState<_ModernMarketplaceCard> createState() => _ModernMarketplaceCardState();
+  ConsumerState<_ModernMarketplaceCard> createState() =>
+      _ModernMarketplaceCardState();
 }
 
-class _ModernMarketplaceCardState extends ConsumerState<_ModernMarketplaceCard> with SingleTickerProviderStateMixin {
+class _ModernMarketplaceCardState extends ConsumerState<_ModernMarketplaceCard>
+    with SingleTickerProviderStateMixin {
   bool _showHeart = false;
   late AnimationController _heartAnimController;
   late Animation<double> _scaleAnimation;
@@ -239,11 +284,20 @@ class _ModernMarketplaceCardState extends ConsumerState<_ModernMarketplaceCard> 
   @override
   void initState() {
     super.initState();
-    _heartAnimController = AnimationController(vsync: this, duration: const Duration(milliseconds: 300));
-    _scaleAnimation = TweenSequence<double>([
-      TweenSequenceItem(tween: Tween(begin: 0.0, end: 1.3), weight: 50),
-      TweenSequenceItem(tween: Tween(begin: 1.3, end: 1.0), weight: 50),
-    ]).animate(CurvedAnimation(parent: _heartAnimController, curve: Curves.easeInOut));
+    _heartAnimController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 300),
+    );
+    _scaleAnimation =
+        TweenSequence<double>([
+          TweenSequenceItem(tween: Tween(begin: 0.0, end: 1.3), weight: 50),
+          TweenSequenceItem(tween: Tween(begin: 1.3, end: 1.0), weight: 50),
+        ]).animate(
+          CurvedAnimation(
+            parent: _heartAnimController,
+            curve: Curves.easeInOut,
+          ),
+        );
   }
 
   @override
@@ -270,7 +324,10 @@ class _ModernMarketplaceCardState extends ConsumerState<_ModernMarketplaceCard> 
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final currencyFormatter = NumberFormat.currency(symbol: '₦', decimalDigits: 0);
+    final currencyFormatter = NumberFormat.currency(
+      symbol: '₦',
+      decimalDigits: 0,
+    );
     final listing = widget.listing;
 
     Color conditionColor;
@@ -297,14 +354,18 @@ class _ModernMarketplaceCardState extends ConsumerState<_ModernMarketplaceCard> 
       onTap: () => context.push('/marketplace/${listing.id}', extra: listing),
       onDoubleTap: () {
         _triggerHeart();
-        ref.read(toggleFavoriteControllerProvider.notifier).toggleSimple(listing.id, 'marketplace');
+        ref
+            .read(toggleFavoriteControllerProvider.notifier)
+            .toggleSimple(listing.id, 'marketplace');
       },
       child: Container(
         decoration: BoxDecoration(
           color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.white,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
-            color: isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.06),
+            color: isDark
+                ? Colors.white.withValues(alpha: 0.08)
+                : Colors.black.withValues(alpha: 0.06),
           ),
           boxShadow: isDark
               ? []
@@ -327,19 +388,38 @@ class _ModernMarketplaceCardState extends ConsumerState<_ModernMarketplaceCard> 
                 children: [
                   listing.photos.isNotEmpty
                       ? CachedNetworkImage(
-  imageUrl: CloudinaryUrl.thumbnail(listing.photos.first),
-  memCacheWidth: 400, fit: BoxFit.cover,
-  placeholder: (context, url) => Pulse(
-    infinite: true,
-    child: Container(color: Theme.of(context).brightness == Brightness.dark ? Colors.grey.shade900 : Colors.grey.shade200),
-  ),
-  errorWidget: (context, url, error) => Container(
-    color: Theme.of(context).brightness == Brightness.dark ? Colors.grey.shade900 : Colors.grey.shade300,
-    child: const Center(child: Icon(Icons.broken_image_rounded, color: Colors.grey)),
-  ),
-)
+                          imageUrl: CloudinaryUrl.thumbnail(
+                            listing.photos.first,
+                          ),
+                          memCacheWidth: 400,
+                          fit: BoxFit.cover,
+                          placeholder: (context, url) => Pulse(
+                            infinite: true,
+                            child: Container(
+                              color:
+                                  Theme.of(context).brightness ==
+                                      Brightness.dark
+                                  ? Colors.grey.shade900
+                                  : Colors.grey.shade200,
+                            ),
+                          ),
+                          errorWidget: (context, url, error) => Container(
+                            color:
+                                Theme.of(context).brightness == Brightness.dark
+                                ? Colors.grey.shade900
+                                : Colors.grey.shade300,
+                            child: const Center(
+                              child: Icon(
+                                Icons.broken_image_rounded,
+                                color: Colors.grey,
+                              ),
+                            ),
+                          ),
+                        )
                       : Container(
-                          color: isDark ? Colors.grey.shade900 : Colors.grey.shade200,
+                          color: isDark
+                              ? Colors.grey.shade900
+                              : Colors.grey.shade200,
                           child: Icon(
                             Icons.shopping_bag_rounded,
                             size: 40,
@@ -352,7 +432,10 @@ class _ModernMarketplaceCardState extends ConsumerState<_ModernMarketplaceCard> 
                     top: 8,
                     left: 8,
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: AppSpacing.xs),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.sm,
+                        vertical: AppSpacing.xs,
+                      ),
                       decoration: BoxDecoration(
                         color: Colors.black.withValues(alpha: 0.65),
                         borderRadius: BorderRadius.circular(8),
@@ -363,7 +446,10 @@ class _ModernMarketplaceCardState extends ConsumerState<_ModernMarketplaceCard> 
                           Container(
                             width: 6,
                             height: 6,
-                            decoration: BoxDecoration(color: conditionColor, shape: BoxShape.circle),
+                            decoration: BoxDecoration(
+                              color: conditionColor,
+                              shape: BoxShape.circle,
+                            ),
                           ),
                           const SizedBox(width: 5),
                           Text(
@@ -377,7 +463,7 @@ class _ModernMarketplaceCardState extends ConsumerState<_ModernMarketplaceCard> 
                         ],
                       ),
                     ),
-                  ),                  // Favorite Button (top-right)
+                  ), // Favorite Button (top-right)
                   Positioned(
                     top: 8,
                     right: 8,
@@ -389,10 +475,16 @@ class _ModernMarketplaceCardState extends ConsumerState<_ModernMarketplaceCard> 
                             HapticFeedback.lightImpact();
                             if (isFav) {
                               ref
-                                  .read(toggleFavoriteControllerProvider.notifier)
+                                  .read(
+                                    toggleFavoriteControllerProvider.notifier,
+                                  )
                                   .toggle(listing.id, 'marketplace', true);
                             } else {
-                              SaveToCollectionSheet.show(context, listing.id, 'marketplace');
+                              SaveToCollectionSheet.show(
+                                context,
+                                listing.id,
+                                'marketplace',
+                              );
                             }
                           },
                           child: Container(
@@ -402,7 +494,9 @@ class _ModernMarketplaceCardState extends ConsumerState<_ModernMarketplaceCard> 
                               shape: BoxShape.circle,
                             ),
                             child: Icon(
-                              isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                              isFav
+                                  ? Icons.favorite_rounded
+                                  : Icons.favorite_border_rounded,
                               color: isFav ? AppColors.error : Colors.white,
                               size: 16,
                             ),
@@ -421,7 +515,9 @@ class _ModernMarketplaceCardState extends ConsumerState<_ModernMarketplaceCard> 
                           Icons.favorite_rounded,
                           color: AppColors.error,
                           size: 56,
-                          shadows: [Shadow(color: Colors.black38, blurRadius: 12)],
+                          shadows: [
+                            Shadow(color: Colors.black38, blurRadius: 12),
+                          ],
                         ),
                       ),
                     ),
@@ -476,7 +572,8 @@ class _ModernMarketplaceCardState extends ConsumerState<_ModernMarketplaceCard> 
                   ),
 
                   // Location / Campus info
-                  if (listing.locationText != null && listing.locationText!.isNotEmpty) ...[
+                  if (listing.locationText != null &&
+                      listing.locationText!.isNotEmpty) ...[
                     const SizedBox(height: 2),
                     Text(
                       listing.locationText!,

@@ -10,6 +10,7 @@ import 'package:intl/intl.dart';
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
 import 'package:plaza/core/theme/app_colors.dart';
+import 'package:plaza/core/theme/app_typography.dart';
 import 'package:plaza/features/auth/providers/auth_provider.dart';
 import '../../core/services/weather_service.dart';
 
@@ -47,14 +48,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   void _startCarouselTimer() {
     _carouselTimer = Timer.periodic(const Duration(seconds: 3), (timer) {
       if (_trendingScrollController.hasClients) {
-        final double maxScroll = _trendingScrollController.position.maxScrollExtent;
+        final double maxScroll =
+            _trendingScrollController.position.maxScrollExtent;
         final double currentScroll = _trendingScrollController.offset;
         const double jumpSize = 192.0; // 180 width + 12 spacing
 
         if (currentScroll + jumpSize >= maxScroll) {
-          _trendingScrollController.animateTo(0, duration: const Duration(milliseconds: 500), curve: Curves.easeInOut);
+          _trendingScrollController.animateTo(
+            0,
+            duration: const Duration(milliseconds: 500),
+            curve: Curves.easeInOut,
+          );
         } else {
-          _trendingScrollController.animateTo(currentScroll + jumpSize, duration: const Duration(milliseconds: 500), curve: Curves.easeInOut);
+          _trendingScrollController.animateTo(
+            currentScroll + jumpSize,
+            duration: const Duration(milliseconds: 500),
+            curve: Curves.easeInOut,
+          );
         }
       }
     });
@@ -106,9 +116,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    'Good ${DateTime.now().hour < 12 ? 'morning' : DateTime.now().hour < 17 ? 'afternoon' : 'evening'}${profile?.fullName != null ? ', ${(profile!.fullName ?? '').split(' ')[0]}' : ''}',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w900,
+                    'Good ${DateTime.now().hour < 12
+                        ? 'morning'
+                        : DateTime.now().hour < 17
+                        ? 'afternoon'
+                        : 'evening'}${profile?.fullName != null ? ', ${(profile!.fullName ?? '').split(' ')[0]}' : ''}',
+                    style: AppTypography.titleMedium.copyWith(
+                      fontWeight: FontWeight.w500,
                       fontSize: 18,
                     ),
                     maxLines: 1,
@@ -155,19 +169,27 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             // ── 2. Breathable Search Bar ──
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.lg,
+                  vertical: 6,
+                ),
                 child: InkWell(
                   onTap: () => context.push('/search'),
                   borderRadius: BorderRadius.circular(16),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.md),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.lg,
+                      vertical: AppSpacing.md,
+                    ),
                     decoration: BoxDecoration(
                       color: plaza.surfaceColor,
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(24),
                       border: Border.all(color: plaza.borderColor),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.03),
+                          color: Colors.black.withValues(
+                            alpha: isDark ? 0.2 : 0.03,
+                          ),
                           blurRadius: 10,
                           offset: const Offset(0, 2),
                         ),
@@ -175,7 +197,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     ),
                     child: Row(
                       children: [
-                        Icon(Icons.search_rounded, color: plaza.accent, size: 20),
+                        Icon(
+                          Icons.search_rounded,
+                          color: plaza.accent,
+                          size: 20,
+                        ),
                         const SizedBox(width: AppSpacing.md),
                         Expanded(
                           child: Text(
@@ -189,7 +215,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                        Icon(Icons.tune_rounded, size: 18, color: plaza.textSecondary),
+                        Icon(
+                          Icons.tune_rounded,
+                          size: 18,
+                          color: plaza.textSecondary,
+                        ),
                       ],
                     ),
                   ),
@@ -198,45 +228,52 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
 
             // ── 3. Live Broadcast Announcement ──
-            const SliverToBoxAdapter(
-              child: CampusAnnouncementBanner(),
-            ),
+            const SliverToBoxAdapter(child: CampusAnnouncementBanner()),
 
             // ── 4. 1-Row Compact Campus Hub (8 Modules) ──
-            SliverToBoxAdapter(
-              child: _buildCampusHubBar(context, isDark),
-            ),
+            SliverToBoxAdapter(child: _buildCampusHubBar(context, isDark)),
 
             const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.sm)),
 
             // ── 5. Featured Lodges & Hostels ──
-            _buildSectionHeader('Featured Lodges & Hostels', () => context.push('/housing')),
+            _buildSectionHeader(
+              'Featured Lodges & Hostels',
+              () => context.push('/housing'),
+            ),
             SliverToBoxAdapter(
               child: housingAsync.when(
                 loading: () => SizedBox(
                   height: 220,
                   child: ListView.separated(
-                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.lg,
+                    ),
                     scrollDirection: Axis.horizontal,
                     itemCount: 3,
-                    separatorBuilder: (context, index) => const SizedBox(width: AppSpacing.md),
+                    separatorBuilder: (context, index) =>
+                        const SizedBox(width: AppSpacing.md),
                     itemBuilder: (context, index) => const SizedBox(
                       width: 220,
                       child: PlazaSkeletonCard(imageHeight: 120),
                     ),
                   ),
                 ),
-                error: (e, _) => Center(child: Text('Error loading hostels: $e')),
+                error: (e, _) =>
+                    Center(child: Text('Error loading hostels: $e')),
                 data: (listings) {
                   if (listings.isEmpty) return const SizedBox.shrink();
                   return SizedBox(
                     height: 220,
                     child: ListView.separated(
-                      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.lg,
+                      ),
                       scrollDirection: Axis.horizontal,
                       itemCount: listings.length > 5 ? 5 : listings.length,
-                      separatorBuilder: (context, index) => const SizedBox(width: AppSpacing.md),
-                      itemBuilder: (context, index) => _FeaturedHousingCard(listing: listings[index]),
+                      separatorBuilder: (context, index) =>
+                          const SizedBox(width: AppSpacing.md),
+                      itemBuilder: (context, index) =>
+                          _FeaturedHousingCard(listing: listings[index]),
                     ),
                   );
                 },
@@ -246,20 +283,29 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             const SliverToBoxAdapter(child: SizedBox(height: 14)),
 
             // ── 6. Campus Kitchens & Dining ──
-            _buildSectionHeader('Campus Kitchens & Dining', () => context.push('/food')),
+            _buildSectionHeader(
+              'Campus Kitchens & Dining',
+              () => context.push('/food'),
+            ),
             SliverToBoxAdapter(
               child: chefsAsync.when(
-                loading: () => const SizedBox(height: 80, child: Center(child: CircularProgressIndicator())),
+                loading: () => const SizedBox(
+                  height: 80,
+                  child: Center(child: CircularProgressIndicator()),
+                ),
                 error: (e, _) => PlazaErrorView(message: e.toString()),
                 data: (chefs) {
                   if (chefs.isEmpty) return const SizedBox.shrink();
                   return SizedBox(
                     height: 90,
                     child: ListView.separated(
-                      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.lg,
+                      ),
                       scrollDirection: Axis.horizontal,
                       itemCount: chefs.length > 4 ? 4 : chefs.length,
-                      separatorBuilder: (context, index) => const SizedBox(width: AppSpacing.md),
+                      separatorBuilder: (context, index) =>
+                          const SizedBox(width: AppSpacing.md),
                       itemBuilder: (context, index) => SizedBox(
                         width: 250,
                         child: _KitchenCard(chef: chefs[index]),
@@ -273,7 +319,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             const SliverToBoxAdapter(child: SizedBox(height: 14)),
 
             // ── 7. Trending Marketplace Deals ──
-            _buildSectionHeader('Trending Marketplace Items', () => context.push('/marketplace')),
+            _buildSectionHeader(
+              'Trending Marketplace Items',
+              () => context.push('/marketplace'),
+            ),
             _buildMarketplaceSliverGrid(marketAsync),
 
             // Bottom space for floating navigation bar
@@ -286,20 +335,52 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   Widget _buildCampusHubBar(BuildContext context, bool isDark) {
     final modules = [
-      {'label': 'Food', 'icon': Icons.restaurant_rounded, 'color': Colors.deepOrange, 'route': '/food', 'comingSoon': true},
-      {'label': 'Services', 'icon': Icons.handyman_rounded, 'color': Colors.teal, 'route': '/services'},
-      {'label': 'Roomies', 'icon': Icons.people_alt_rounded, 'color': AppColors.success, 'route': '/roommates'},
-      {'label': 'Events', 'icon': Icons.celebration_rounded, 'color': Colors.pink, 'route': '/events', 'comingSoon': true},
-      {'label': 'Academics', 'icon': Icons.school_rounded, 'color': Colors.indigo, 'route': '/academics', 'comingSoon': true},
+      {
+        'label': 'Food',
+        'icon': Icons.restaurant_rounded,
+        'color': Colors.deepOrange,
+        'route': '/food',
+        'comingSoon': true,
+      },
+      {
+        'label': 'Services',
+        'icon': Icons.handyman_rounded,
+        'color': Colors.teal,
+        'route': '/services',
+      },
+      {
+        'label': 'Roomies',
+        'icon': Icons.people_alt_rounded,
+        'color': AppColors.success,
+        'route': '/roommates',
+      },
+      {
+        'label': 'Events',
+        'icon': Icons.celebration_rounded,
+        'color': Colors.pink,
+        'route': '/events',
+        'comingSoon': true,
+      },
+      {
+        'label': 'Academics',
+        'icon': Icons.school_rounded,
+        'color': Colors.indigo,
+        'route': '/academics',
+        'comingSoon': true,
+      },
     ];
 
     return SizedBox(
       height: 52,
       child: ListView.separated(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.xs),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.xs,
+        ),
         scrollDirection: Axis.horizontal,
         itemCount: modules.length,
-        separatorBuilder: (context, index) => const SizedBox(width: AppSpacing.md),
+        separatorBuilder: (context, index) =>
+            const SizedBox(width: AppSpacing.md),
         itemBuilder: (context, index) {
           final m = modules[index];
           final color = m['color'] as Color;
@@ -319,7 +400,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               HapticFeedback.lightImpact();
               if (isComingSoon) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Coming Soon!'), duration: Duration(seconds: 2)),
+                  const SnackBar(
+                    content: Text('Coming Soon!'),
+                    duration: Duration(seconds: 2),
+                  ),
                 );
               } else {
                 context.push(route);
@@ -342,16 +426,26 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  Widget _buildMarketplaceSliverGrid(AsyncValue<List<MarketplaceListing>> marketAsync) {
+  Widget _buildMarketplaceSliverGrid(
+    AsyncValue<List<MarketplaceListing>> marketAsync,
+  ) {
     return SliverToBoxAdapter(
       child: marketAsync.when(
-        loading: () => const SizedBox(height: 260, child: Center(child: CircularProgressIndicator())),
+        loading: () => const SizedBox(
+          height: 260,
+          child: Center(child: CircularProgressIndicator()),
+        ),
         error: (e, _) => PlazaErrorView(message: e.toString()),
         data: (items) {
           if (items.isEmpty) {
             return const SizedBox(
               height: 260,
-              child: Center(child: Padding(padding: EdgeInsets.all(40), child: Text('No marketplace items yet.'))),
+              child: Center(
+                child: Padding(
+                  padding: EdgeInsets.all(40),
+                  child: Text('No marketplace items yet.'),
+                ),
+              ),
             );
           }
           return SizedBox(
@@ -361,7 +455,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
               scrollDirection: Axis.horizontal,
               itemCount: items.length,
-              separatorBuilder: (context, index) => const SizedBox(width: AppSpacing.md),
+              separatorBuilder: (context, index) =>
+                  const SizedBox(width: AppSpacing.md),
               itemBuilder: (context, index) {
                 return SizedBox(
                   width: 180,
@@ -399,7 +494,8 @@ class _AnimatedHubTile extends StatefulWidget {
   State<_AnimatedHubTile> createState() => _AnimatedHubTileState();
 }
 
-class _AnimatedHubTileState extends State<_AnimatedHubTile> with SingleTickerProviderStateMixin {
+class _AnimatedHubTileState extends State<_AnimatedHubTile>
+    with SingleTickerProviderStateMixin {
   late AnimationController _springController;
   late Animation<double> _scaleAnimation;
 
@@ -450,10 +546,14 @@ class _AnimatedHubTileState extends State<_AnimatedHubTile> with SingleTickerPro
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             decoration: BoxDecoration(
-              color: widget.color.withValues(alpha: widget.isDark ? 0.18 : 0.12),
+              color: widget.color.withValues(
+                alpha: widget.isDark ? 0.18 : 0.12,
+              ),
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
-                color: widget.color.withValues(alpha: widget.isDark ? 0.35 : 0.25),
+                color: widget.color.withValues(
+                  alpha: widget.isDark ? 0.35 : 0.25,
+                ),
                 width: 1.2,
               ),
             ),
@@ -473,12 +573,22 @@ class _AnimatedHubTileState extends State<_AnimatedHubTile> with SingleTickerPro
                 if (widget.isComingSoon) ...[
                   const SizedBox(width: 6),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.black87,
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: const Text('Soon', style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold)),
+                    child: const Text(
+                      'Soon',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 9,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                   ),
                 ],
               ],
@@ -498,7 +608,10 @@ class _FeaturedHousingCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final plaza = context.plaza;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final currencyFormatter = NumberFormat.currency(symbol: '₦', decimalDigits: 0);
+    final currencyFormatter = NumberFormat.currency(
+      symbol: '₦',
+      decimalDigits: 0,
+    );
 
     return InkWell(
       onTap: () => context.push('/listing/${listing.id}', extra: listing),
@@ -508,7 +621,11 @@ class _FeaturedHousingCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06)),
+          border: Border.all(
+            color: isDark
+                ? Colors.white10
+                : Colors.black.withValues(alpha: 0.06),
+          ),
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(
@@ -518,23 +635,41 @@ class _FeaturedHousingCard extends StatelessWidget {
               children: [
                 if (listing.photos.isNotEmpty)
                   CachedNetworkImage(
-  imageUrl: CloudinaryUrl.thumbnail(listing.photos.first),
-  memCacheWidth: 400, width: double.infinity, fit: BoxFit.cover, height: 120,
-  placeholder: (context, url) => Pulse(
-    infinite: true,
-    child: Container(color: Theme.of(context).brightness == Brightness.dark ? Colors.grey.shade900 : Colors.grey.shade200),
-  ),
-  errorWidget: (context, url, error) => Container(
-    color: Theme.of(context).brightness == Brightness.dark ? Colors.grey.shade900 : Colors.grey.shade300,
-    child: const Center(child: Icon(Icons.broken_image_rounded, color: Colors.grey)),
-  ),
-)
+                    imageUrl: CloudinaryUrl.thumbnail(listing.photos.first),
+                    memCacheWidth: 400,
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+                    height: 120,
+                    placeholder: (context, url) => Pulse(
+                      infinite: true,
+                      child: Container(
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? Colors.grey.shade900
+                            : Colors.grey.shade200,
+                      ),
+                    ),
+                    errorWidget: (context, url, error) => Container(
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? Colors.grey.shade900
+                          : Colors.grey.shade300,
+                      child: const Center(
+                        child: Icon(
+                          Icons.broken_image_rounded,
+                          color: Colors.grey,
+                        ),
+                      ),
+                    ),
+                  )
                 else
                   Container(
                     height: 120,
                     width: double.infinity,
                     color: plaza.accent.withValues(alpha: 0.1),
-                    child: Icon(Icons.apartment_rounded, color: plaza.accent, size: 36),
+                    child: Icon(
+                      Icons.apartment_rounded,
+                      color: plaza.accent,
+                      size: 36,
+                    ),
                   ),
                 if (listing.isVerified)
                   Positioned(
@@ -558,7 +693,10 @@ class _FeaturedHousingCard extends StatelessWidget {
                     listing.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13,
+                    ),
                   ),
                   const SizedBox(height: 2),
                   Text(
@@ -570,7 +708,11 @@ class _FeaturedHousingCard extends StatelessWidget {
                   const SizedBox(height: 6),
                   Text(
                     '${currencyFormatter.format(listing.rentAmount)} / ${listing.rentPeriod}',
-                    style: TextStyle(color: plaza.accent, fontWeight: FontWeight.w900, fontSize: 12),
+                    style: TextStyle(
+                      color: plaza.accent,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 12,
+                    ),
                   ),
                 ],
               ),
@@ -590,7 +732,10 @@ class _MarketplaceMiniCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final plaza = context.plaza;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final currencyFormatter = NumberFormat.currency(symbol: '₦', decimalDigits: 0);
+    final currencyFormatter = NumberFormat.currency(
+      symbol: '₦',
+      decimalDigits: 0,
+    );
 
     return InkWell(
       onTap: () => context.push('/marketplace/${listing.id}', extra: listing),
@@ -599,7 +744,11 @@ class _MarketplaceMiniCard extends ConsumerWidget {
         decoration: BoxDecoration(
           color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06)),
+          border: Border.all(
+            color: isDark
+                ? Colors.white10
+                : Colors.black.withValues(alpha: 0.06),
+          ),
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(
@@ -610,32 +759,51 @@ class _MarketplaceMiniCard extends ConsumerWidget {
                 children: [
                   if (listing.photos.isNotEmpty)
                     CachedNetworkImage(
-  imageUrl: CloudinaryUrl.thumbnail(listing.photos.first),
-  memCacheWidth: 400, width: double.infinity, height: double.infinity, fit: BoxFit.cover,
-  placeholder: (context, url) => Container(
-    color: Colors.grey.shade200,
-    child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
-  ),
-  errorWidget: (context, url, error) => Container(
-    color: Colors.grey.shade300,
-    child: const Center(child: Icon(Icons.broken_image_rounded, color: Colors.grey)),
-  ),
-)
+                      imageUrl: CloudinaryUrl.thumbnail(listing.photos.first),
+                      memCacheWidth: 400,
+                      width: double.infinity,
+                      height: double.infinity,
+                      fit: BoxFit.cover,
+                      placeholder: (context, url) => Container(
+                        color: Colors.grey.shade200,
+                        child: const Center(
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                      ),
+                      errorWidget: (context, url, error) => Container(
+                        color: Colors.grey.shade300,
+                        child: const Center(
+                          child: Icon(
+                            Icons.broken_image_rounded,
+                            color: Colors.grey,
+                          ),
+                        ),
+                      ),
+                    )
                   else
                     Container(
                       color: plaza.accent.withValues(alpha: 0.08),
-                      child: Center(child: Icon(Icons.shopping_bag_outlined, color: plaza.accent)),
+                      child: Center(
+                        child: Icon(
+                          Icons.shopping_bag_outlined,
+                          color: plaza.accent,
+                        ),
+                      ),
                     ),
                   Positioned(
                     top: 6,
                     right: 6,
                     child: Consumer(
                       builder: (context, ref, _) {
-                        final isSaved = ref.watch(isFavoriteProvider(listing.id));
+                        final isSaved = ref.watch(
+                          isFavoriteProvider(listing.id),
+                        );
                         return GestureDetector(
                           onTap: () {
                             HapticFeedback.lightImpact();
-                            ref.read(toggleFavoriteControllerProvider.notifier).toggleSimple(listing.id, 'marketplace');
+                            ref
+                                .read(toggleFavoriteControllerProvider.notifier)
+                                .toggleSimple(listing.id, 'marketplace');
                           },
                           child: Container(
                             padding: const EdgeInsets.all(AppSpacing.xs),
@@ -665,12 +833,19 @@ class _MarketplaceMiniCard extends ConsumerWidget {
                     listing.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12,
+                    ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     currencyFormatter.format(listing.price),
-                    style: TextStyle(color: plaza.accent, fontWeight: FontWeight.w900, fontSize: 12),
+                    style: TextStyle(
+                      color: plaza.accent,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 12,
+                    ),
                   ),
                 ],
               ),
@@ -697,7 +872,11 @@ class _KitchenCard extends StatelessWidget {
         color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06)),
+          side: BorderSide(
+            color: isDark
+                ? Colors.white10
+                : Colors.black.withValues(alpha: 0.06),
+          ),
         ),
         clipBehavior: Clip.antiAlias,
         child: ListTile(
@@ -706,14 +885,28 @@ class _KitchenCard extends StatelessWidget {
           leading: CircleAvatar(
             radius: 24,
             backgroundColor: Colors.deepOrange.withValues(alpha: 0.15),
-            child: const Icon(Icons.soup_kitchen_rounded, color: Colors.deepOrange, size: 24),
+            child: const Icon(
+              Icons.soup_kitchen_rounded,
+              color: Colors.deepOrange,
+              size: 24,
+            ),
           ),
-          title: Text(chef.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-          subtitle: Text('${chef.specialty} • ${chef.deliveryTime} delivery', style: TextStyle(color: plaza.textSecondary, fontSize: 11)),
+          title: Text(
+            chef.name,
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+          ),
+          subtitle: Text(
+            '${chef.specialty} • ${chef.deliveryTime} delivery',
+            style: TextStyle(color: plaza.textSecondary, fontSize: 11),
+          ),
           trailing: Container(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: AppSpacing.xs),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.sm,
+              vertical: AppSpacing.xs,
+            ),
             decoration: BoxDecoration(
-              color: (chef.isOpenNow ? AppColors.success : Colors.grey).withValues(alpha: 0.15),
+              color: (chef.isOpenNow ? AppColors.success : Colors.grey)
+                  .withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(6),
             ),
             child: Text(

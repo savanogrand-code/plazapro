@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
 import 'package:plaza/core/theme/app_colors.dart';
+import 'package:plaza/core/theme/app_typography.dart';
 
 class SplashScreen extends ConsumerWidget {
   const SplashScreen({super.key});
@@ -18,23 +19,38 @@ class SplashScreen extends ConsumerWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
+            Container(
+              width: 88,
+              height: 88,
+              decoration: BoxDecoration(
+                color: isDark ? AppColors.darkSurface : AppColors.lightPrimary,
+                borderRadius: BorderRadius.circular(26),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.12),
+                    blurRadius: 24,
+                    offset: const Offset(0, 10),
+                  ),
+                ],
+              ),
+              child: Icon(
+                Icons.auto_awesome_rounded,
+                color: plaza.accent,
+                size: 42,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xl),
             Text(
               'Plaza',
-              style: TextStyle(
-                fontSize: 32,
-                fontWeight: FontWeight.w900,
-                color: isDark ? Colors.white : Colors.black87,
-                letterSpacing: -0.5,
+              style: AppTypography.displaySmall.copyWith(
+                color: isDark ? Colors.white : AppColors.lightTextPrimary,
               ),
             ),
             const SizedBox(height: 4),
             Text(
-              'Campus Super-App',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
+              'Your campus. One super-app.',
+              style: AppTypography.bodyMedium.copyWith(
                 color: plaza.textSecondary,
-                letterSpacing: 2,
               ),
             ),
             const SizedBox(height: AppSpacing.xxxl),

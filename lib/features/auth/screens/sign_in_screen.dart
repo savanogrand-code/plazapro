@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:plaza/core/theme/app_theme.dart';
+import 'package:plaza/core/theme/app_typography.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/phone_otp_bottom_sheet.dart';
 import 'package:plaza/shared/widgets/plaza_button.dart';
@@ -48,7 +49,9 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       builder: (context) => Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(context).viewInsets.bottom,
+        ),
         child: Container(
           padding: const EdgeInsets.all(AppSpacing.xxl),
           decoration: BoxDecoration(
@@ -63,13 +66,22 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                 child: Container(
                   width: 40,
                   height: 4,
-                  decoration: BoxDecoration(color: Colors.grey.withValues(alpha: 0.3), borderRadius: BorderRadius.circular(2)),
+                  decoration: BoxDecoration(
+                    color: Colors.grey.withValues(alpha: 0.3),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
                 ),
               ),
               const SizedBox(height: AppSpacing.xl),
-              const Text('Reset Password', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 20)),
+              const Text(
+                'Reset Password',
+                style: TextStyle(fontWeight: FontWeight.w900, fontSize: 20),
+              ),
               const SizedBox(height: AppSpacing.sm),
-              const Text('Enter your email address and we will send you a link to reset your password.', style: TextStyle(color: Colors.grey, fontSize: 13)),
+              const Text(
+                'Enter your email address and we will send you a link to reset your password.',
+                style: TextStyle(color: Colors.grey, fontSize: 13),
+              ),
               const SizedBox(height: AppSpacing.xl),
               TextField(
                 controller: resetEmailController,
@@ -77,7 +89,9 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                 decoration: InputDecoration(
                   labelText: 'Email Address',
                   hintText: 'student@fulafia.edu.ng',
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
                   filled: true,
                 ),
               ),
@@ -89,12 +103,15 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                     final email = resetEmailController.text.trim();
                     if (email.isNotEmpty) {
                       try {
-                        await Supabase.instance.client.auth.resetPasswordForEmail(email);
+                        await Supabase.instance.client.auth
+                            .resetPasswordForEmail(email);
                         if (context.mounted) {
                           Navigator.pop(context);
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              content: Text('Password reset link sent to $email'),
+                              content: Text(
+                                'Password reset link sent to $email',
+                              ),
                               backgroundColor: AppColors.success,
                             ),
                           );
@@ -112,10 +129,17 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                     }
                   },
                   style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppSpacing.lg,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
                   ),
-                  child: const Text('Send Reset Link', style: TextStyle(fontWeight: FontWeight.bold)),
+                  child: const Text(
+                    'Send Reset Link',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
                 ),
               ),
               const SizedBox(height: AppSpacing.md),
@@ -164,11 +188,20 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const SizedBox(height: AppSpacing.md),
-                const Text('Welcome Back 👋', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 30, height: 1.2)),
+                Text(
+                  'Welcome back',
+                  style: AppTypography.displaySmall.copyWith(
+                    color: isDark ? Colors.white : AppColors.lightTextPrimary,
+                  ),
+                ),
                 const SizedBox(height: AppSpacing.sm),
                 Text(
                   'Sign in to access your hostels, saved items, and chats.',
-                  style: TextStyle(color: plaza.textSecondary, fontSize: 14, height: 1.4),
+                  style: TextStyle(
+                    color: plaza.textSecondary,
+                    fontSize: 14,
+                    height: 1.4,
+                  ),
                 ),
                 const SizedBox(height: 36),
 
@@ -178,16 +211,26 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                   decoration: InputDecoration(
                     labelText: 'Email Address',
                     hintText: 'you@fulafia.edu.ng',
-                    prefixIcon: const Icon(Icons.mail_outline_rounded, size: 22),
+                    prefixIcon: const Icon(
+                      Icons.mail_outline_rounded,
+                      size: 22,
+                    ),
                     filled: true,
-                    fillColor: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.black.withValues(alpha: 0.03),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+                    fillColor: isDark
+                        ? Colors.white.withValues(alpha: 0.05)
+                        : Colors.black.withValues(alpha: 0.03),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide.none,
+                    ),
                     contentPadding: const EdgeInsets.all(18),
                   ),
                   keyboardType: TextInputType.emailAddress,
                   validator: (value) {
-                    if (value == null || value.trim().isEmpty) return 'Email is required';
-                    if (!value.contains('@')) return 'Please enter a valid email';
+                    if (value == null || value.trim().isEmpty)
+                      return 'Email is required';
+                    if (!value.contains('@'))
+                      return 'Please enter a valid email';
                     return null;
                   },
                 ),
@@ -198,18 +241,34 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                   controller: _passwordController,
                   decoration: InputDecoration(
                     labelText: 'Password',
-                    prefixIcon: const Icon(Icons.lock_outline_rounded, size: 22),
+                    prefixIcon: const Icon(
+                      Icons.lock_outline_rounded,
+                      size: 22,
+                    ),
                     suffixIcon: IconButton(
-                      icon: Icon(_obscurePassword ? Icons.visibility_off_rounded : Icons.visibility_rounded, size: 20),
-                      onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                      icon: Icon(
+                        _obscurePassword
+                            ? Icons.visibility_off_rounded
+                            : Icons.visibility_rounded,
+                        size: 20,
+                      ),
+                      onPressed: () =>
+                          setState(() => _obscurePassword = !_obscurePassword),
                     ),
                     filled: true,
-                    fillColor: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.black.withValues(alpha: 0.03),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+                    fillColor: isDark
+                        ? Colors.white.withValues(alpha: 0.05)
+                        : Colors.black.withValues(alpha: 0.03),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide.none,
+                    ),
                     contentPadding: const EdgeInsets.all(18),
                   ),
                   obscureText: _obscurePassword,
-                  validator: (value) => value == null || value.isEmpty ? 'Password is required' : null,
+                  validator: (value) => value == null || value.isEmpty
+                      ? 'Password is required'
+                      : null,
                 ),
 
                 // Forgot Password
@@ -217,7 +276,14 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                   alignment: Alignment.centerRight,
                   child: TextButton(
                     onPressed: _showForgotPasswordSheet,
-                    child: Text('Forgot Password?', style: TextStyle(color: plaza.accent, fontWeight: FontWeight.bold, fontSize: 13)),
+                    child: Text(
+                      'Forgot Password?',
+                      style: TextStyle(
+                        color: plaza.accent,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.xxl),
@@ -236,12 +302,28 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                 // Divider
                 Row(
                   children: [
-                    Expanded(child: Divider(color: isDark ? Colors.white12 : Colors.black12)),
+                    Expanded(
+                      child: Divider(
+                        color: isDark ? Colors.white12 : Colors.black12,
+                      ),
+                    ),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 14),
-                      child: Text('OR CONTINUE WITH', style: TextStyle(color: plaza.textSecondary, fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 1)),
+                      child: Text(
+                        'OR CONTINUE WITH',
+                        style: TextStyle(
+                          color: plaza.textSecondary,
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 1,
+                        ),
+                      ),
                     ),
-                    Expanded(child: Divider(color: isDark ? Colors.white12 : Colors.black12)),
+                    Expanded(
+                      child: Divider(
+                        color: isDark ? Colors.white12 : Colors.black12,
+                      ),
+                    ),
                   ],
                 ),
                 const SizedBox(height: AppSpacing.xl),
@@ -254,21 +336,34 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                         ? null
                         : () {
                             HapticFeedback.lightImpact();
-                            ref.read(authControllerProvider.notifier).signInWithGoogle();
+                            ref
+                                .read(authControllerProvider.notifier)
+                                .signInWithGoogle();
                           },
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 15),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                      side: BorderSide(color: isDark ? Colors.white24 : Colors.black12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      side: BorderSide(
+                        color: isDark ? Colors.white24 : Colors.black12,
+                      ),
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(Icons.g_mobiledata_rounded, size: 24, color: AppColors.error),
+                        const Icon(
+                          Icons.g_mobiledata_rounded,
+                          size: 24,
+                          color: AppColors.error,
+                        ),
                         const SizedBox(width: AppSpacing.md),
                         const Text(
                           'Continue with Google',
-                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 15,
+                          ),
                         ),
                       ],
                     ),
@@ -284,12 +379,26 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       HapticFeedback.lightImpact();
                       PhoneOtpBottomSheet.show(context);
                     },
-                    icon: const Icon(Icons.phone_android_rounded, size: 20, color: AppColors.success),
-                    label: const Text('Continue with Phone OTP', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                    icon: const Icon(
+                      Icons.phone_android_rounded,
+                      size: 20,
+                      color: AppColors.success,
+                    ),
+                    label: const Text(
+                      'Continue with Phone OTP',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                      ),
+                    ),
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 15),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                      side: BorderSide(color: isDark ? Colors.white24 : Colors.black12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      side: BorderSide(
+                        color: isDark ? Colors.white24 : Colors.black12,
+                      ),
                     ),
                   ),
                 ),
@@ -299,7 +408,13 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text('Don\'t have an account? ', style: TextStyle(color: plaza.textSecondary, fontSize: 14)),
+                    Text(
+                      'Don\'t have an account? ',
+                      style: TextStyle(
+                        color: plaza.textSecondary,
+                        fontSize: 14,
+                      ),
+                    ),
                     GestureDetector(
                       onTap: () {
                         HapticFeedback.lightImpact();
@@ -307,7 +422,11 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       },
                       child: Text(
                         'Sign Up',
-                        style: TextStyle(color: plaza.accent, fontWeight: FontWeight.w900, fontSize: 14),
+                        style: TextStyle(
+                          color: plaza.accent,
+                          fontWeight: FontWeight.w900,
+                          fontSize: 14,
+                        ),
                       ),
                     ),
                   ],
