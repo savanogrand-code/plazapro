@@ -36,7 +36,7 @@ class _PhoneOtpBottomSheetState extends ConsumerState<PhoneOtpBottomSheet> {
   String? _errorMessage;
 
   // Countdown timer for resend
-  int _countdown = 60;
+  int _countdown = 0;
   Timer? _timer;
 
   @override
@@ -47,8 +47,8 @@ class _PhoneOtpBottomSheetState extends ConsumerState<PhoneOtpBottomSheet> {
     super.dispose();
   }
 
-  void _startCountdown() {
-    _countdown = 60;
+  void _startCountdown([int seconds = 60]) {
+    _countdown = seconds;
     _timer?.cancel();
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (_countdown > 0) {
@@ -83,9 +83,18 @@ class _PhoneOtpBottomSheetState extends ConsumerState<PhoneOtpBottomSheet> {
         _formattedPhone = TermiiService.formatNigerianPhoneNumber(rawPhone);
         _step = 2;
       });
-      _startCountdown();
+      _startCountdown(60);
     } else {
-      setState(() => _errorMessage = result.message ?? 'Failed to send OTP code');
+      final msg = result.message ?? 'Failed to send OTP code';
+      final isRateLimit = msg.toLowerCase().contains('wait') || msg.toLowerCase().contains('60 second');
+      setState(() {
+        _errorMessage = isRateLimit
+            ? 'A code was recently sent to this number. Please check your SMS or wait for the countdown before requesting a new code.'
+            : msg;
+      });
+      if (isRateLimit) {
+        _startCountdown(60);
+      }
     }
   }
 
@@ -271,11 +280,16 @@ class _PhoneOtpBottomSheetState extends ConsumerState<PhoneOtpBottomSheet> {
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
-                  onPressed: _isLoading ? null : _sendOtp,
+                  onPressed: (_isLoading || (_countdown > 0 && _step == 1)) ? null : _sendOtp,
                   icon: _isLoading
                       ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                      : const Icon(Icons.sms_rounded, size: 20),
-                  label: const Text('Send SMS Verification Code', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                      : Icon(_countdown > 0 ? Icons.timer_outlined : Icons.sms_rounded, size: 20),
+                  label: Text(
+                    (_countdown > 0 && _step == 1)
+                        ? 'Wait ${_countdown}s to Request Code'
+                        : 'Send SMS Verification Code',
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                  ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: plaza.accent,
                     foregroundColor: Colors.white,
@@ -284,6 +298,19 @@ class _PhoneOtpBottomSheetState extends ConsumerState<PhoneOtpBottomSheet> {
                   ),
                 ),
               ),
+              if (_pinId != null) ...[
+                const SizedBox(height: 12),
+                Center(
+                  child: TextButton.icon(
+                    onPressed: () => setState(() => _step = 2),
+                    icon: const Icon(Icons.arrow_forward_rounded, size: 16),
+                    label: const Text(
+                      'Received your code? Enter 6-Digit PIN →',
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                    ),
+                  ),
+                ),
+              ],
             ] else ...[
               // Step 2: Enter 6-Digit PIN
               TextField(
