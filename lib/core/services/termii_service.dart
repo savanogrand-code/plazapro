@@ -49,11 +49,8 @@ class TermiiService {
     return cleaned;
   }
 
-  /// Sends a 6-digit OTP to the Nigerian phone number via SMS (or WhatsApp)
-  static Future<TermiiOtpResult> sendOtp(
-    String rawPhoneNumber, {
-    bool viaWhatsApp = false,
-  }) async {
+  /// Sends a 6-digit OTP to the Nigerian phone number via SMS
+  static Future<TermiiOtpResult> sendOtp(String rawPhoneNumber) async {
     final formattedPhone = formatNigerianPhoneNumber(rawPhoneNumber);
 
     // 1. Try Supabase Edge Function (Zero-Trust Server Execution)
@@ -63,7 +60,6 @@ class TermiiService {
         body: {
           'action': 'send',
           'phone': formattedPhone,
-          'viaWhatsApp': viaWhatsApp,
         },
       );
       if (res.status == 200 && res.data is Map) {
@@ -86,7 +82,7 @@ class TermiiService {
       'message_type': 'NUMERIC',
       'to': formattedPhone,
       'from': defaultSenderId,
-      'channel': viaWhatsApp ? 'whatsapp' : 'generic',
+      'channel': 'generic',
       'pin_attempts': 5,
       'pin_time_to_live': 10,
       'pin_length': 6,

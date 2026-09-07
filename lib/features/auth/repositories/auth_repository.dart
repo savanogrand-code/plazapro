@@ -127,9 +127,19 @@ class AuthRepository {
     String role, {
     String? fullName,
   }) async {
-    final updates = {'id': userId, 'role': role};
-    if (fullName != null) {
+    final metadata = _client.auth.currentUser?.userMetadata;
+    final metadataPhone = metadata?['phone_number'] as String?;
+
+    final updates = <String, dynamic>{
+      'id': userId,
+      'role': role,
+      'updated_at': DateTime.now().toIso8601String(),
+    };
+    if (fullName != null && fullName.isNotEmpty) {
       updates['full_name'] = fullName;
+    }
+    if (metadataPhone != null && metadataPhone.isNotEmpty) {
+      updates['phone_number'] = metadataPhone;
     }
 
     try {
@@ -143,8 +153,11 @@ class AuthRepository {
       } else {
         await _client.from('profiles').insert(updates);
       }
+      // Warm up disk cache with updated profile
+      await getProfile(userId);
     } catch (e) {
       debugPrint('updateRole error: $e');
+      rethrow;
     }
   }
 

@@ -32,10 +32,11 @@ class AppConstants {
   );
 
   // Termii SMS & OTP Gateway (Loaded securely via .env / Supabase Edge Functions)
+  // Approved Sender IDs: 'Plaza', 'BT-Links', 'LafiaNest', 'OE Alert'
   static const String termiiApiKey = String.fromEnvironment('TERMII_API_KEY');
   static const String termiiDefaultSenderId = String.fromEnvironment(
     'TERMII_DEFAULT_SENDER_ID',
-    defaultValue: 'N-Alert',
+    defaultValue: 'Plaza',
   );
   static const String termiiCustomSenderId = String.fromEnvironment(
     'TERMII_CUSTOM_SENDER_ID',

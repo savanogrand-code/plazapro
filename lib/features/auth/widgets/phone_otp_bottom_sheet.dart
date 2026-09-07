@@ -31,7 +31,6 @@ class _PhoneOtpBottomSheetState extends ConsumerState<PhoneOtpBottomSheet> {
 
   int _step = 1; // 1: Enter Phone, 2: Enter OTP
   bool _isLoading = false;
-  bool _sendViaWhatsApp = false;
   String? _pinId;
   String? _formattedPhone;
   String? _errorMessage;
@@ -60,7 +59,7 @@ class _PhoneOtpBottomSheetState extends ConsumerState<PhoneOtpBottomSheet> {
     });
   }
 
-  Future<void> _sendOtp({bool viaWhatsApp = false}) async {
+  Future<void> _sendOtp() async {
     final rawPhone = _phoneController.text.trim();
     if (rawPhone.length < 10) {
       setState(() => _errorMessage = 'Please enter a valid Nigerian phone number');
@@ -70,10 +69,9 @@ class _PhoneOtpBottomSheetState extends ConsumerState<PhoneOtpBottomSheet> {
     setState(() {
       _isLoading = true;
       _errorMessage = null;
-      _sendViaWhatsApp = viaWhatsApp;
     });
 
-    final result = await TermiiService.sendOtp(rawPhone, viaWhatsApp: viaWhatsApp);
+    final result = await TermiiService.sendOtp(rawPhone);
 
     if (!mounted) return;
     setState(() => _isLoading = false);
@@ -117,13 +115,12 @@ class _PhoneOtpBottomSheetState extends ConsumerState<PhoneOtpBottomSheet> {
         // Logged-in user linking their verified phone
         await supabase.from('profiles').update({
           'phone_number': _formattedPhone,
-          'phone_verified': true,
           'updated_at': DateTime.now().toIso8601String(),
         }).eq('id', currentUserId);
 
         ref.invalidate(userProfileProvider);
       } else {
-        // Standalone phone login: sign in or sign up via email alias or anonymous session
+        // Standalone phone login: sign in or sign up via email alias
         final phoneEmail = 'phone_$_formattedPhone@plaza.internal';
         final phonePass = 'Plaza#Secure_${_formattedPhone?.substring(0, 7)}';
 
@@ -131,14 +128,14 @@ class _PhoneOtpBottomSheetState extends ConsumerState<PhoneOtpBottomSheet> {
           // Attempt sign in
           await supabase.auth.signInWithPassword(email: phoneEmail, password: phonePass);
         } catch (_) {
-          // If account does not exist, create it
+          // If account does not exist, create it WITHOUT presetting role
+          // so router strictly redirects to /role-selection
           await supabase.auth.signUp(
             email: phoneEmail,
             password: phonePass,
             data: {
-              'full_name': 'Student ($_formattedPhone)',
+              'full_name': 'Campus Member',
               'phone_number': _formattedPhone,
-              'role': 'student',
             },
           );
         }
@@ -148,7 +145,7 @@ class _PhoneOtpBottomSheetState extends ConsumerState<PhoneOtpBottomSheet> {
         Navigator.pop(context, true);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('✅ Phone verified: $_formattedPhone'),
+            content: Text('✅ Phone verified: +$_formattedPhone'),
             backgroundColor: Colors.green,
             behavior: SnackBarBehavior.floating,
           ),
@@ -196,10 +193,10 @@ class _PhoneOtpBottomSheetState extends ConsumerState<PhoneOtpBottomSheet> {
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: Colors.green.withValues(alpha: 0.15),
+                    color: plaza.accent.withValues(alpha: 0.15),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.phone_iphone_rounded, color: Colors.green, size: 24),
+                  child: Icon(Icons.phone_iphone_rounded, color: plaza.accent, size: 24),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -207,13 +204,13 @@ class _PhoneOtpBottomSheetState extends ConsumerState<PhoneOtpBottomSheet> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        _step == 1 ? 'Phone Verification (Termii)' : 'Enter 6-Digit Code',
+                        _step == 1 ? 'Phone Verification' : 'Enter 6-Digit Code',
                         style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18),
                       ),
                       Text(
                         _step == 1
-                            ? 'Instant SMS & WhatsApp OTP for FULAFIA campus'
-                            : 'Sent via ${_sendViaWhatsApp ? "WhatsApp" : "SMS"} to +$_formattedPhone',
+                            ? 'Instant SMS verification via Plaza'
+                            : 'Sent via SMS to +$_formattedPhone',
                         style: TextStyle(color: plaza.textSecondary, fontSize: 12),
                       ),
                     ],
@@ -270,40 +267,22 @@ class _PhoneOtpBottomSheetState extends ConsumerState<PhoneOtpBottomSheet> {
               ),
               const SizedBox(height: 18),
 
-              // Action Buttons: Send via SMS / Send via WhatsApp
-              Row(
-                children: [
-                  Expanded(
-                    child: ElevatedButton.icon(
-                      onPressed: _isLoading ? null : () => _sendOtp(viaWhatsApp: false),
-                      icon: _isLoading && !_sendViaWhatsApp
-                          ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                          : const Icon(Icons.sms_rounded, size: 18),
-                      label: const Text('Send SMS OTP', style: TextStyle(fontWeight: FontWeight.bold)),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: plaza.accent,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                      ),
-                    ),
+              // Single Send SMS Button
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: _isLoading ? null : _sendOtp,
+                  icon: _isLoading
+                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                      : const Icon(Icons.sms_rounded, size: 20),
+                  label: const Text('Send SMS Verification Code', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: plaza.accent,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: _isLoading ? null : () => _sendOtp(viaWhatsApp: true),
-                      icon: _isLoading && _sendViaWhatsApp
-                          ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                          : const Icon(Icons.chat_bubble_rounded, color: Colors.green, size: 18),
-                      label: const Text('WhatsApp OTP', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.green)),
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        side: const BorderSide(color: Colors.green),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ] else ...[
               // Step 2: Enter 6-Digit PIN
@@ -345,23 +324,14 @@ class _PhoneOtpBottomSheetState extends ConsumerState<PhoneOtpBottomSheet> {
               ),
               const SizedBox(height: 14),
 
-              // Resend & Switch to WhatsApp
+              // Resend SMS Code
               Center(
                 child: _countdown > 0
                     ? Text('Resend code in ${_countdown}s', style: TextStyle(color: plaza.textSecondary, fontSize: 12))
-                    : Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          TextButton(
-                            onPressed: () => _sendOtp(viaWhatsApp: false),
-                            child: const Text('Resend SMS', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                          ),
-                          const Text('•', style: TextStyle(color: Colors.grey)),
-                          TextButton(
-                            onPressed: () => _sendOtp(viaWhatsApp: true),
-                            child: const Text('Send on WhatsApp', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Colors.green)),
-                          ),
-                        ],
+                    : TextButton.icon(
+                        onPressed: _sendOtp,
+                        icon: const Icon(Icons.refresh_rounded, size: 16),
+                        label: const Text('Resend SMS Code', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                       ),
               ),
             ],

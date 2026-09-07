@@ -12,7 +12,7 @@ const TERMII_API_KEY = Deno.env.get("TERMII_API_KEY") || "";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
 const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") || "";
 const BASE_URL = "https://api.ng.termii.com/api";
-const DEFAULT_SENDER = "N-Alert";
+const DEFAULT_SENDER = "Plaza";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -26,23 +26,29 @@ serve(async (req: Request) => {
   }
 
   try {
-    // 1. Authenticate caller
+    // 1. Authenticate caller (valid Supabase JWT or Supabase anon key)
     const authHeader = req.headers.get("Authorization");
-    if (!authHeader) {
-      return new Response(
-        JSON.stringify({ error: "Unauthorized: Missing Authorization header." }),
-        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
+    const apiKeyHeader = req.headers.get("apikey");
+
+    const isAnonKeyValid =
+      (apiKeyHeader && apiKeyHeader === SUPABASE_ANON_KEY) ||
+      (authHeader && authHeader.replace("Bearer ", "").trim() === SUPABASE_ANON_KEY);
+
+    let isUserAuthenticated = false;
+    if (authHeader && !isAnonKeyValid) {
+      const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+        global: { headers: { Authorization: authHeader } },
+      });
+
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (!authError && user) {
+        isUserAuthenticated = true;
+      }
     }
 
-    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-      global: { headers: { Authorization: authHeader } },
-    });
-
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-    if (authError || !user) {
+    if (!isAnonKeyValid && !isUserAuthenticated) {
       return new Response(
-        JSON.stringify({ error: "Unauthorized: Invalid or expired session." }),
+        JSON.stringify({ error: "Unauthorized: Invalid API key or expired session." }),
         { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
@@ -51,7 +57,7 @@ serve(async (req: Request) => {
       throw new Error("TERMII_API_KEY is not configured in Supabase Edge Function secrets.");
     }
 
-    const { action, phone, pinId, pin, viaWhatsApp } = await req.json();
+    const { action, phone, pinId, pin } = await req.json();
 
     if (action === "send") {
       if (!phone) {
@@ -66,7 +72,7 @@ serve(async (req: Request) => {
         message_type: "NUMERIC",
         to: phone,
         from: DEFAULT_SENDER,
-        channel: viaWhatsApp ? "whatsapp" : "generic",
+        channel: "generic",
         pin_attempts: 5,
         pin_time_to_live: 10,
         pin_length: 6,

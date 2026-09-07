@@ -125,11 +125,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     profile?.phoneNumber != null ? Icons.phone_android_rounded : Icons.phone_outlined,
                     color: profile?.phoneNumber != null ? Colors.green : Colors.grey,
                   ),
-                  title: const Text('Phone & WhatsApp',
+                  title: const Text('Phone Verification (SMS)',
                       style: TextStyle(fontWeight: FontWeight.bold)),
                   subtitle: Text(
                     profile?.phoneNumber != null
-                        ? '+${profile!.phoneNumber} · Verified for SMS/WhatsApp alerts'
+                        ? '+${profile!.phoneNumber} · Verified for SMS security alerts'
                         : 'Not linked · Tap to verify Nigerian number',
                     style: TextStyle(
                       color: profile?.phoneNumber != null ? Colors.green : Colors.orange,
