@@ -155,26 +155,114 @@ final housingFiltersProvider = StateProvider<HousingFilters>(
   (ref) => HousingFilters(),
 );
 
-final filteredListingsProvider = FutureProvider<List<HousingListing>>((
-  ref,
-) async {
-  final listings = await ref.watch(listingsProvider.future);
+class PaginatedHousingState {
+  final List<HousingListing> listings;
+  final bool isLoadingInitial;
+  final bool isLoadingMore;
+  final bool hasMore;
+  final String? error;
+
+  const PaginatedHousingState({
+    this.listings = const [],
+    this.isLoadingInitial = false,
+    this.isLoadingMore = false,
+    this.hasMore = true,
+    this.error,
+  });
+
+  PaginatedHousingState copyWith({
+    List<HousingListing>? listings,
+    bool? isLoadingInitial,
+    bool? isLoadingMore,
+    bool? hasMore,
+    String? error,
+  }) {
+    return PaginatedHousingState(
+      listings: listings ?? this.listings,
+      isLoadingInitial: isLoadingInitial ?? this.isLoadingInitial,
+      isLoadingMore: isLoadingMore ?? this.isLoadingMore,
+      hasMore: hasMore ?? this.hasMore,
+      error: error,
+    );
+  }
+}
+
+class PaginatedHousingNotifier extends StateNotifier<PaginatedHousingState> {
+  final HousingRepository _repository;
+  final HousingFilters _filters;
+  static const int _pageSize = 20;
+
+  PaginatedHousingNotifier(this._repository, this._filters)
+      : super(const PaginatedHousingState(isLoadingInitial: true)) {
+    loadInitial();
+  }
+
+  Future<void> loadInitial() async {
+    state = state.copyWith(isLoadingInitial: true, error: null);
+    try {
+      final items = await _repository.getActiveListings(
+        limit: _pageSize,
+        offset: 0,
+        category: _filters.category,
+        query: _filters.searchQuery,
+        verifiedOnly: _filters.verifiedOnly,
+        noSuddenIncrement: _filters.noSuddenIncrement,
+      );
+      state = PaginatedHousingState(
+        listings: items,
+        isLoadingInitial: false,
+        isLoadingMore: false,
+        hasMore: items.length >= _pageSize,
+      );
+    } catch (e) {
+      state = state.copyWith(isLoadingInitial: false, error: e.toString());
+    }
+  }
+
+  Future<void> loadMore() async {
+    if (state.isLoadingMore || !state.hasMore || state.isLoadingInitial) return;
+
+    state = state.copyWith(isLoadingMore: true);
+    try {
+      final currentCount = state.listings.length;
+      final nextItems = await _repository.getActiveListings(
+        limit: _pageSize,
+        offset: currentCount,
+        category: _filters.category,
+        query: _filters.searchQuery,
+        verifiedOnly: _filters.verifiedOnly,
+        noSuddenIncrement: _filters.noSuddenIncrement,
+      );
+
+      state = state.copyWith(
+        listings: [...state.listings, ...nextItems],
+        isLoadingMore: false,
+        hasMore: nextItems.length >= _pageSize,
+      );
+    } catch (e) {
+      state = state.copyWith(isLoadingMore: false);
+    }
+  }
+
+  Future<void> refresh() async {
+    await loadInitial();
+  }
+}
+
+final paginatedHousingProvider =
+    StateNotifierProvider.autoDispose<PaginatedHousingNotifier, PaginatedHousingState>((ref) {
+  final repository = ref.watch(housingRepositoryProvider);
   final filters = ref.watch(housingFiltersProvider);
+  return PaginatedHousingNotifier(repository, filters);
+});
 
-  return listings.where((listing) {
-    if (filters.category != 'All' && listing.category != filters.category) {
-      return false;
-    }
-    if (filters.verifiedOnly && !listing.isVerified) return false;
-    if (filters.noSuddenIncrement && !listing.noSuddenIncrement) return false;
-
-    if (filters.searchQuery.isNotEmpty) {
-      final q = filters.searchQuery.toLowerCase();
-      final titleMatch = listing.title.toLowerCase().contains(q);
-      final addressMatch = (listing.address ?? '').toLowerCase().contains(q);
-      if (!titleMatch && !addressMatch) return false;
-    }
-
-    return true;
-  }).toList();
+final filteredListingsProvider = Provider<AsyncValue<List<HousingListing>>>((ref) {
+  final paginated = ref.watch(paginatedHousingProvider);
+  if (paginated.isLoadingInitial) {
+    return const AsyncValue.loading();
+  }
+  if (paginated.error != null && paginated.listings.isEmpty) {
+    return AsyncValue.error(paginated.error!, StackTrace.current);
+  }
+  return AsyncValue.data(paginated.listings);
 });

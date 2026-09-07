@@ -41,63 +41,94 @@ final enrichedConversationsProvider = FutureProvider<List<EnrichedConversation>>
       c.participant1 == currentUser.id ? c.participant2 : c.participant1
   ).toSet().toList();
   
-  final conversationIds = conversations.map((c) => c.id).toList();
-  
-  // 1. Fetch all profiles
-  final profilesRes = await client.from('profiles').select().inFilter('id', otherUserIds);
-  final profilesMap = {for (var p in profilesRes) p['id'] as String: p};
-  
-  // 2. Fetch all last messages
-  // We can just get all messages for these conversations and group by conversation_id, getting the latest
-  final messagesRes = await client.from('messages')
-      .select()
-      .inFilter('conversation_id', conversationIds)
-      .order('created_at', ascending: false);
-      
+  // 1. Check which conversations already have last_message_text
   final messagesMap = <String, ChatMessage>{};
-  for (var m in messagesRes) {
+  final missingMessageConvIds = <String>[];
+
+  for (final c in conversations) {
+    if (c.lastMessageText != null && c.lastMessageText!.isNotEmpty) {
+      messagesMap[c.id] = ChatMessage(
+        id: 'conv-${c.id}',
+        conversationId: c.id,
+        senderId: c.lastMessageSenderId ?? '',
+        content: c.lastMessageText!,
+        isRead: true,
+        createdAt: c.lastMessageAt ?? c.createdAt,
+      );
+    } else {
+      missingMessageConvIds.add(c.id);
+    }
+  }
+
+  // 2. Fetch profiles, missing messages, and listings concurrently in parallel
+  final housingIds = conversations.where((c) => c.listingType == 'housing').map((c) => c.listingId).toSet().toList();
+  final marketIds = conversations.where((c) => c.listingType == 'marketplace').map((c) => c.listingId).toSet().toList();
+
+  final profilesFuture = otherUserIds.isNotEmpty 
+      ? client.from('profiles').select().inFilter('id', otherUserIds)
+      : Future.value(<dynamic>[]);
+
+  final missingMessagesFuture = missingMessageConvIds.isNotEmpty
+      ? client.from('messages')
+          .select()
+          .inFilter('conversation_id', missingMessageConvIds)
+          .order('created_at', ascending: false)
+      : Future.value(<dynamic>[]);
+
+  final housingFuture = housingIds.isNotEmpty
+      ? client.from('listings').select('id, title, rent_amount, rent_period, photos').inFilter('id', housingIds)
+      : Future.value(<dynamic>[]);
+
+  final marketFuture = marketIds.isNotEmpty
+      ? client.from('marketplace_listings').select('id, title, price, photos').inFilter('id', marketIds)
+      : Future.value(<dynamic>[]);
+
+  final results = await Future.wait([
+    profilesFuture,
+    missingMessagesFuture,
+    housingFuture,
+    marketFuture,
+  ]);
+
+  final profilesRes = results[0];
+  final missingMessagesRes = results[1];
+  final housingRes = results[2];
+  final marketRes = results[3];
+
+  final profilesMap = {for (var p in profilesRes) p['id'] as String: p};
+
+  for (var m in missingMessagesRes) {
     final msg = ChatMessage.fromJson(m);
     if (!messagesMap.containsKey(msg.conversationId)) {
       messagesMap[msg.conversationId] = msg;
     }
   }
-  
-  // 3. Fetch listings (batch by type)
-  final housingIds = conversations.where((c) => c.listingType == 'housing').map((c) => c.listingId).toSet().toList();
-  final marketIds = conversations.where((c) => c.listingType == 'marketplace').map((c) => c.listingId).toSet().toList();
-  
+
   final listingsMap = <String, ChatListingInfo>{};
-  
-  if (housingIds.isNotEmpty) {
-    final housingRes = await client.from('listings').select('id, title, rent_amount, rent_period, photos').inFilter('id', housingIds);
-    for (var h in housingRes) {
-      final photos = h['photos'] as List<dynamic>?;
-      listingsMap[h['id'] as String] = ChatListingInfo(
-        id: h['id'] as String,
-        title: h['title'] as String? ?? 'Housing Listing',
-        price: h['rent_amount'] as int? ?? 0,
-        priceUnit: h['rent_period'] == 'yearly' ? 'yr' : 'mo',
-        photoUrl: photos != null && photos.isNotEmpty ? photos.first as String : null,
-        type: 'housing',
-      );
-    }
+  for (var h in housingRes) {
+    final photos = h['photos'] as List<dynamic>?;
+    listingsMap[h['id'] as String] = ChatListingInfo(
+      id: h['id'] as String,
+      title: h['title'] as String? ?? 'Housing Listing',
+      price: h['rent_amount'] as int? ?? 0,
+      priceUnit: h['rent_period'] == 'yearly' ? 'yr' : 'mo',
+      photoUrl: photos != null && photos.isNotEmpty ? photos.first as String : null,
+      type: 'housing',
+    );
   }
-  
-  if (marketIds.isNotEmpty) {
-    final marketRes = await client.from('marketplace_listings').select('id, title, price, photos').inFilter('id', marketIds);
-    for (var m in marketRes) {
-      final photos = m['photos'] as List<dynamic>?;
-      listingsMap[m['id'] as String] = ChatListingInfo(
-        id: m['id'] as String,
-        title: m['title'] as String? ?? 'Marketplace Item',
-        price: m['price'] as int? ?? 0,
-        photoUrl: photos != null && photos.isNotEmpty ? photos.first as String : null,
-        type: 'marketplace',
-      );
-    }
+
+  for (var m in marketRes) {
+    final photos = m['photos'] as List<dynamic>?;
+    listingsMap[m['id'] as String] = ChatListingInfo(
+      id: m['id'] as String,
+      title: m['title'] as String? ?? 'Marketplace Item',
+      price: m['price'] as int? ?? 0,
+      photoUrl: photos != null && photos.isNotEmpty ? photos.first as String : null,
+      type: 'marketplace',
+    );
   }
-  
-  // Assemble
+
+  // Assemble enriched conversations
   return conversations.map((c) {
     final otherUserId = c.participant1 == currentUser.id ? c.participant2 : c.participant1;
     return EnrichedConversation(

@@ -6,6 +6,8 @@ class Conversation {
   final String participant2;
   final DateTime? lastMessageAt;
   final DateTime createdAt;
+  final String? lastMessageText;
+  final String? lastMessageSenderId;
 
   Conversation({
     required this.id,
@@ -15,6 +17,8 @@ class Conversation {
     required this.participant2,
     this.lastMessageAt,
     required this.createdAt,
+    this.lastMessageText,
+    this.lastMessageSenderId,
   });
 
   Conversation copyWith({
@@ -25,6 +29,8 @@ class Conversation {
     String? participant2,
     DateTime? lastMessageAt,
     DateTime? createdAt,
+    String? lastMessageText,
+    String? lastMessageSenderId,
   }) {
     return Conversation(
       id: id ?? this.id,
@@ -34,6 +40,8 @@ class Conversation {
       participant2: participant2 ?? this.participant2,
       lastMessageAt: lastMessageAt ?? this.lastMessageAt,
       createdAt: createdAt ?? this.createdAt,
+      lastMessageText: lastMessageText ?? this.lastMessageText,
+      lastMessageSenderId: lastMessageSenderId ?? this.lastMessageSenderId,
     );
   }
 
@@ -48,6 +56,8 @@ class Conversation {
           ? DateTime.parse(json['last_message_at'] as String)
           : null,
       createdAt: DateTime.parse(json['created_at'] as String),
+      lastMessageText: json['last_message_text'] as String?,
+      lastMessageSenderId: json['last_message_sender_id'] as String?,
     );
   }
 }

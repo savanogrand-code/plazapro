@@ -67,7 +67,7 @@ class _AudioBubbleState extends State<AudioBubble> {
       }
     });
 
-    _audioPlayer.setSourceUrl(widget.url);
+    // Defer source loading until user explicitly taps play to preserve hardware decoder resources
   }
 
   @override

@@ -7,18 +7,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:plaza/core/theme/app_theme.dart';
-import '../auth/models/user_profile.dart';
 import '../auth/providers/auth_provider.dart';
 import '../chat/models/review_model.dart';
 import '../chat/providers/deal_provider.dart';
 import '../create/widgets/create_bottom_sheet.dart';
 import '../housing/models/housing_listing.dart';
 import '../marketplace/models/marketplace_listing.dart';
-import 'models/campus_badge.dart';
-import 'providers/achievement_provider.dart';
 import 'providers/profile_providers.dart';
 import 'widgets/profile_share_dialog.dart';
 
@@ -56,20 +52,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
     }
 
     final isVerified = profile.verificationStatus == 'verified';
-    final statsState = ref.watch(userStatsProvider(profile.id));
     final housingAsync = ref.watch(myActiveHousingProvider(profile.id));
     final marketplaceAsync = ref.watch(myActiveMarketplaceProvider(profile.id));
     final reviewsAsync = ref.watch(userReviewsProvider(profile.id));
-    final achievementsAsync = ref.watch(userAchievementsProvider);
-    final unlockedBadgeIds = achievementsAsync.value ?? [];
-
-    final int activeListings = statsState.value?['active_listings'] ?? 0;
-    final int itemsSold = statsState.value?['sold_listings'] ?? 0;
-    final reviews = reviewsAsync.value ?? [];
-    final double avgRating = reviews.isNotEmpty
-        ? reviews.map((r) => r.rating).reduce((a, b) => a + b) / reviews.length
-        : 5.0;
-
     final username = (profile.fullName ?? 'plaza_user')
         .toLowerCase()
         .replaceAll(' ', '_');
@@ -585,7 +570,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                         ],
                       ),
                       loading: () => const SizedBox.shrink(),
-                      error: (_, __) => const SizedBox.shrink(),
+                      error: (error, stack) => const SizedBox.shrink(),
                     );
                   }),
                   const SizedBox(height: 8),

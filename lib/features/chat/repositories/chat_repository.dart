@@ -147,14 +147,34 @@ class ChatRepository {
         .eq('is_read', false);
   }
 
-  Stream<int> streamUnreadCount(String userId) {
-    return _client
-        .from('messages')
-        .stream(primaryKey: ['id'])
-        .eq('is_read', false)
-        .map((messages) {
-      return messages.where((m) => m['sender_id'] != userId).length;
-    });
+  Stream<int> streamUnreadCount(String userId) async* {
+    yield await getUnreadCount(userId);
+
+    await for (final _ in streamUserConversations(userId)) {
+      yield await getUnreadCount(userId);
+    }
+  }
+
+  Future<int> getUnreadCount(String userId) async {
+    try {
+      final res = await _client
+          .from('messages')
+          .count(CountOption.exact)
+          .eq('is_read', false)
+          .neq('sender_id', userId);
+      return res;
+    } catch (_) {
+      try {
+        final res = await _client
+            .from('messages')
+            .select('id')
+            .eq('is_read', false)
+            .neq('sender_id', userId);
+        return res.length;
+      } catch (_) {
+        return 0;
+      }
+    }
   }
 
   Future<ChatMessage?> getLastMessage(String conversationId) async {

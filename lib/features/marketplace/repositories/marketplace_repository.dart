@@ -33,7 +33,8 @@ class MarketplaceRepository {
   }
 
   Future<List<MarketplaceListing>> getActiveListings({
-    int limit = 25,
+    int limit = 20,
+    int offset = 0,
     String? category,
     String? query,
   }) async {
@@ -46,13 +47,14 @@ class MarketplaceRepository {
       queryBuilder = queryBuilder.eq('category', category);
     }
 
-    if (query != null && query.isNotEmpty) {
-      queryBuilder = queryBuilder.ilike('title', '%$query%');
+    if (query != null && query.trim().isNotEmpty) {
+      final q = query.trim();
+      queryBuilder = queryBuilder.or('title.ilike.%$q%,description.ilike.%$q%');
     }
 
     final response = await queryBuilder
         .order('created_at', ascending: false)
-        .limit(limit);
+        .range(offset, offset + limit - 1);
 
     return (response as List<dynamic>)
         .map(

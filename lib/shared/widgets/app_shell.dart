@@ -144,24 +144,16 @@ class AppShell extends ConsumerWidget {
                   isDark,
                 ),
 
-                // Chat Tab with dynamic unread badge
-                Consumer(
-                  builder: (context, ref, child) {
-                    final unreadCount =
-                        ref.watch(unreadMessagesCountProvider).value ?? 0;
-                    return _buildNavItem(
-                      context,
-                      1,
-                      Icons.chat_bubble_outline_rounded,
-                      Icons.chat_bubble_rounded,
-                      'Chat',
-                      isDark,
-                      badgeCount: unreadCount,
-                    );
-                  },
+                _buildNavItem(
+                  context,
+                  1,
+                  Icons.grid_view_outlined,
+                  Icons.grid_view_rounded,
+                  'Explore',
+                  isDark,
                 ),
 
-                // Center Create FAB
+                // Center Post Button
                 GestureDetector(
                   onTap: () {
                     HapticFeedback.mediumImpact();
@@ -172,43 +164,59 @@ class AppShell extends ConsumerWidget {
                       CreateBottomSheet.show(context);
                     }
                   },
-                  child: Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          plaza.accent,
-                          plaza.accent.withValues(alpha: 0.82),
-                        ],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: plaza.accent.withValues(alpha: 0.4),
-                          blurRadius: 10,
-                          offset: const Offset(0, 3),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: plaza.accent,
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: plaza.accent.withValues(alpha: 0.4),
+                              blurRadius: 8,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                    child: const Icon(
-                      Icons.add_rounded,
-                      color: Colors.white,
-                      size: 28,
-                    ),
+                        child: const Icon(
+                          Icons.add_rounded,
+                          color: Colors.white,
+                          size: 26,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        'Post',
+                        style: TextStyle(
+                          color: isDark ? Colors.white60 : Colors.black54,
+                          fontWeight: FontWeight.w500,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
 
-                _buildNavItem(
-                  context,
-                  2,
-                  Icons.inventory_2_outlined,
-                  Icons.inventory_2_rounded,
-                  'Vault',
-                  isDark,
+                // Chats Tab with dynamic unread badge
+                Consumer(
+                  builder: (context, ref, child) {
+                    final unreadCount =
+                        ref.watch(unreadMessagesCountProvider).value ?? 0;
+                    return _buildNavItem(
+                      context,
+                      2,
+                      Icons.chat_bubble_outline_rounded,
+                      Icons.chat_bubble_rounded,
+                      'Chats',
+                      isDark,
+                      badgeCount: unreadCount,
+                    );
+                  },
                 ),
+
                 _buildNavItem(
                   context,
                   3,

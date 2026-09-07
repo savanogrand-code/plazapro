@@ -12,8 +12,8 @@ import 'core/constants/app_constants.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Configure GoogleFonts to allow runtime fetching without blocking UI thread
-  GoogleFonts.config.allowRuntimeFetching = false;
+  // Configure GoogleFonts to allow runtime fetching of fonts (DM Sans, Instrument Serif)
+  GoogleFonts.config.allowRuntimeFetching = true;
 
   // Lock to portrait orientation (mobile only — web doesn't support this)
   if (!kIsWeb) {

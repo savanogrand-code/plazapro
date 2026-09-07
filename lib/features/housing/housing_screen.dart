@@ -19,6 +19,7 @@ import 'package:animate_do/animate_do.dart';
 import 'package:plaza/features/favorites/widgets/save_to_collection_sheet.dart';
 import 'providers/housing_provider.dart';
 import 'models/housing_listing.dart';
+import 'package:plaza/features/chat/providers/chat_provider.dart';
 
 class HousingScreen extends ConsumerStatefulWidget {
   final String? initialCategory;
@@ -30,6 +31,7 @@ class HousingScreen extends ConsumerStatefulWidget {
 
 class _HousingScreenState extends ConsumerState<HousingScreen> {
   final _searchController = TextEditingController();
+  final _scrollController = ScrollController();
   Timer? _debounce;
 
   @override
@@ -43,12 +45,21 @@ class _HousingScreenState extends ConsumerState<HousingScreen> {
         );
       });
     }
+    _scrollController.addListener(_onScroll);
+  }
+
+  void _onScroll() {
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 300) {
+      ref.read(paginatedHousingProvider.notifier).loadMore();
+    }
   }
 
   @override
   void dispose() {
     _debounce?.cancel();
     _searchController.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -330,8 +341,7 @@ class _HousingScreenState extends ConsumerState<HousingScreen> {
             child: RefreshIndicator(
               color: plaza.accent,
               onRefresh: () async {
-                ref.invalidate(listingsProvider);
-                await ref.read(listingsProvider.future);
+                await ref.read(paginatedHousingProvider.notifier).refresh();
               },
               child: listingsState.when(
                 data: (listings) {
@@ -351,11 +361,27 @@ class _HousingScreenState extends ConsumerState<HousingScreen> {
                     );
                   }
 
+                  final paginatedState = ref.watch(paginatedHousingProvider);
                   return ListView.builder(
-                    physics: const BouncingScrollPhysics(),
+                    controller: _scrollController,
+                    physics: const AlwaysScrollableScrollPhysics(
+                      parent: BouncingScrollPhysics(),
+                    ),
                     padding: const EdgeInsets.fromLTRB(20, 16, 20, 100),
-                    itemCount: listings.length,
+                    itemCount: listings.length + (paginatedState.isLoadingMore ? 1 : 0),
                     itemBuilder: (context, index) {
+                      if (index == listings.length) {
+                        return const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 24),
+                          child: Center(
+                            child: SizedBox(
+                              width: 24,
+                              height: 24,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                          ),
+                        );
+                      }
                       return Padding(
                         padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
                         child: _AirbnbListingCard(listing: listings[index]),
@@ -560,11 +586,34 @@ class _AirbnbListingCardState extends ConsumerState<_AirbnbListingCard> {
                   child: Row(
                     children: [
                       if (widget.listing.isVerified)
-                        const PlazaBadge(
-                          label: 'Verified Host',
-                          style: PlazaBadgeStyle.info,
-                          icon: Icons.verified_rounded,
-                          onSurface: true,
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF107C41),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.check_rounded,
+                                color: Colors.white,
+                                size: 13,
+                              ),
+                              SizedBox(width: 4),
+                              Text(
+                                'Verified',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       if (widget.listing.noSuddenIncrement) ...[
                         const SizedBox(width: 6),
@@ -653,72 +702,139 @@ class _AirbnbListingCardState extends ConsumerState<_AirbnbListingCard> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       Expanded(
-                        child: Text(
-                          widget.listing.title,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w900,
-                            fontSize: 16,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      Text(
-                        '${currencyFormatter.format(widget.listing.rentAmount)} / yr',
-                        style: TextStyle(
-                          color: plaza.accent,
-                          fontWeight: FontWeight.w900,
-                          fontSize: 15,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.location_on_rounded,
-                        size: 14,
-                        color: plaza.textSecondary,
-                      ),
-                      const SizedBox(width: AppSpacing.xs),
-                      Expanded(
-                        child: Text(
-                          widget.listing.address ?? 'FULAFIA Environs',
-                          style: TextStyle(
-                            color: plaza.textSecondary,
-                            fontSize: 12,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      Consumer(
-                        builder: (context, ref, _) {
-                          if (widget.listing.latitude != null &&
-                              widget.listing.longitude != null) {
-                            final campusDist = LocationUtils.distanceInKm(
-                              LocationUtils.campusLat,
-                              LocationUtils.campusLng,
-                              widget.listing.latitude!,
-                              widget.listing.longitude!,
-                            );
-                            if (campusDist != null) {
-                              return Text(
-                                '${campusDist.toStringAsFixed(1)} km to gate',
-                                style: TextStyle(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${currencyFormatter.format(widget.listing.rentAmount)} / yr',
+                              style: TextStyle(
+                                color: isDark ? Colors.white : const Color(0xFF1A1A1A),
+                                fontWeight: FontWeight.w900,
+                                fontSize: 17,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              widget.listing.title,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 14,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(height: 3),
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.location_on_rounded,
+                                  size: 13,
                                   color: plaza.accent,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
                                 ),
+                                const SizedBox(width: 3),
+                                Expanded(
+                                  child: Text(
+                                    widget.listing.address ?? 'FULAFIA Environs',
+                                    style: TextStyle(
+                                      color: plaza.textSecondary,
+                                      fontSize: 12,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                Consumer(
+                                  builder: (context, ref, _) {
+                                    if (widget.listing.latitude != null &&
+                                        widget.listing.longitude != null) {
+                                      final campusDist = LocationUtils.distanceInKm(
+                                        LocationUtils.campusLat,
+                                        LocationUtils.campusLng,
+                                        widget.listing.latitude!,
+                                        widget.listing.longitude!,
+                                      );
+                                      if (campusDist != null) {
+                                        return Text(
+                                          '${campusDist.toStringAsFixed(1)} km to gate',
+                                          style: TextStyle(
+                                            color: plaza.accent,
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        );
+                                      }
+                                    }
+                                    return const SizedBox.shrink();
+                                  },
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      InkWell(
+                        onTap: () async {
+                          HapticFeedback.mediumImpact();
+                          final photoUrl = widget.listing.photos.isNotEmpty
+                              ? widget.listing.photos.first
+                              : '';
+                          final convId = await ref
+                              .read(startChatControllerProvider.notifier)
+                              .startChat(
+                                listingId: widget.listing.id,
+                                listingType: 'housing',
+                                ownerId: widget.listing.ownerId,
+                                initialMessage:
+                                    '[INQUIRY:housing|${widget.listing.id}|${widget.listing.title}|₦${widget.listing.rentAmount}/${widget.listing.rentPeriod}|$photoUrl]',
                               );
-                            }
+                          if (convId != null && context.mounted) {
+                            context.push(
+                              '/chat/$convId',
+                              extra: 'Housing Inquiry: ${widget.listing.title}',
+                            );
                           }
-                          return const SizedBox.shrink();
                         },
+                        borderRadius: BorderRadius.circular(10),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: plaza.accent,
+                            borderRadius: BorderRadius.circular(10),
+                            boxShadow: [
+                              BoxShadow(
+                                color: plaza.accent.withValues(alpha: 0.3),
+                                blurRadius: 6,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.chat_bubble_rounded,
+                                color: Colors.white,
+                                size: 14,
+                              ),
+                              SizedBox(width: 5),
+                              Text(
+                                'Chat',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                     ],
                   ),

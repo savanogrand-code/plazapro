@@ -124,7 +124,7 @@ class _EditMarketplaceScreenState extends ConsumerState<EditMarketplaceScreen> {
               title: const Text('Mark as Sold', style: TextStyle(fontWeight: FontWeight.bold)),
               subtitle: const Text('Hide this item from the active feed'),
               value: _markAsSold,
-              activeColor: Colors.green,
+              activeThumbColor: Colors.green,
               onChanged: (val) => setState(() => _markAsSold = val),
             ),
             const SizedBox(height: 32),

@@ -590,6 +590,18 @@ final routerProvider = Provider<GoRouter>((ref) {
           return PublicProfileScreen(userId: id);
         },
       ),
+      GoRoute(
+        path: '/search',
+        name: 'search',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const SearchScreen(),
+      ),
+      GoRoute(
+        path: '/saved',
+        name: 'saved',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const SavedScreen(),
+      ),
 
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
@@ -608,18 +620,18 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: '/chat',
-                name: 'chat',
-                builder: (context, state) => const ChatScreen(),
+                path: '/explore',
+                name: 'explore',
+                builder: (context, state) => const SearchScreen(),
               ),
             ],
           ),
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: '/saved',
-                name: 'saved',
-                builder: (context, state) => const SavedScreen(),
+                path: '/chat',
+                name: 'chat',
+                builder: (context, state) => const ChatScreen(),
               ),
             ],
           ),

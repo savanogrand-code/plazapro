@@ -5,8 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
-import 'package:plaza/features/profile/screens/public_profile_screen.dart';
-import 'package:plaza/shared/widgets/universal_share_sheet.dart';
 import '../../core/utils/cloudinary_url_helper.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 
@@ -16,7 +14,6 @@ import 'package:plaza/core/theme/app_colors.dart';
 import 'package:plaza/features/auth/providers/auth_provider.dart';
 import 'providers/chat_provider.dart';
 import 'repositories/chat_repository.dart';
-import 'models/chat_model.dart';
 
 class ChatScreen extends ConsumerStatefulWidget {
   const ChatScreen({super.key});

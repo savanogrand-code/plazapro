@@ -9,6 +9,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 final draftBubbleProvider = StateProvider<bool>((ref) => false);
 
+final marketplaceSearchQueryProvider = StateProvider<String>((ref) => '');
+final marketplaceSelectedCategoryProvider = StateProvider<String>((ref) => 'All');
+
 typedef MarketplaceFilter = ({String query, String category});
 
 final marketplaceListingsProvider = FutureProvider.family<List<MarketplaceListing>, MarketplaceFilter>((
@@ -61,6 +64,107 @@ class TrendingMarketplaceNotifier extends StateNotifier<AsyncValue<List<Marketpl
 final trendingMarketplaceProvider = StateNotifierProvider.autoDispose<TrendingMarketplaceNotifier, AsyncValue<List<MarketplaceListing>>>((ref) {
   final repository = ref.watch(marketplaceRepositoryProvider);
   return TrendingMarketplaceNotifier(repository);
+});
+
+// ── Paginated Marketplace ──
+
+class PaginatedMarketplaceState {
+  final List<MarketplaceListing> listings;
+  final bool isLoadingInitial;
+  final bool isLoadingMore;
+  final bool hasMore;
+  final String? error;
+
+  const PaginatedMarketplaceState({
+    this.listings = const [],
+    this.isLoadingInitial = false,
+    this.isLoadingMore = false,
+    this.hasMore = true,
+    this.error,
+  });
+
+  PaginatedMarketplaceState copyWith({
+    List<MarketplaceListing>? listings,
+    bool? isLoadingInitial,
+    bool? isLoadingMore,
+    bool? hasMore,
+    String? error,
+  }) {
+    return PaginatedMarketplaceState(
+      listings: listings ?? this.listings,
+      isLoadingInitial: isLoadingInitial ?? this.isLoadingInitial,
+      isLoadingMore: isLoadingMore ?? this.isLoadingMore,
+      hasMore: hasMore ?? this.hasMore,
+      error: error,
+    );
+  }
+}
+
+class PaginatedMarketplaceNotifier extends StateNotifier<PaginatedMarketplaceState> {
+  final MarketplaceRepository _repository;
+  final String _query;
+  final String _category;
+  static const int _pageSize = 20;
+
+  PaginatedMarketplaceNotifier(this._repository, this._query, this._category)
+      : super(const PaginatedMarketplaceState(isLoadingInitial: true)) {
+    loadInitial();
+  }
+
+  Future<void> loadInitial() async {
+    state = state.copyWith(isLoadingInitial: true, error: null);
+    try {
+      final items = await _repository.getActiveListings(
+        limit: _pageSize,
+        offset: 0,
+        category: _category,
+        query: _query,
+      );
+      state = PaginatedMarketplaceState(
+        listings: items,
+        isLoadingInitial: false,
+        isLoadingMore: false,
+        hasMore: items.length >= _pageSize,
+      );
+    } catch (e) {
+      state = state.copyWith(isLoadingInitial: false, error: e.toString());
+    }
+  }
+
+  Future<void> loadMore() async {
+    if (state.isLoadingMore || !state.hasMore || state.isLoadingInitial) return;
+
+    state = state.copyWith(isLoadingMore: true);
+    try {
+      final currentCount = state.listings.length;
+      final nextItems = await _repository.getActiveListings(
+        limit: _pageSize,
+        offset: currentCount,
+        category: _category,
+        query: _query,
+      );
+
+      state = state.copyWith(
+        listings: [...state.listings, ...nextItems],
+        isLoadingMore: false,
+        hasMore: nextItems.length >= _pageSize,
+      );
+    } catch (e) {
+      state = state.copyWith(isLoadingMore: false);
+    }
+  }
+
+  Future<void> refresh() async {
+    await loadInitial();
+  }
+}
+
+final paginatedMarketplaceProvider =
+    StateNotifierProvider.autoDispose<PaginatedMarketplaceNotifier, PaginatedMarketplaceState>((ref) {
+  final repository = ref.watch(marketplaceRepositoryProvider);
+  final query = ref.watch(marketplaceSearchQueryProvider);
+  final category = ref.watch(marketplaceSelectedCategoryProvider);
+  return PaginatedMarketplaceNotifier(repository, query, category);
 });
 
 class CreateMarketplaceListingController

@@ -31,13 +31,39 @@ class HousingRepository {
     }
   }
 
-  Future<List<HousingListing>> getActiveListings({int limit = 25}) async {
-    final response = await _client
+  Future<List<HousingListing>> getActiveListings({
+    int limit = 20,
+    int offset = 0,
+    String? category,
+    String? query,
+    bool? verifiedOnly,
+    bool? noSuddenIncrement,
+  }) async {
+    var queryBuilder = _client
         .from('listings')
         .select()
-        .eq('status', 'active')
+        .eq('status', 'active');
+
+    if (category != null && category != 'All' && category.isNotEmpty) {
+      queryBuilder = queryBuilder.eq('category', category);
+    }
+
+    if (verifiedOnly == true) {
+      queryBuilder = queryBuilder.eq('is_verified', true);
+    }
+
+    if (noSuddenIncrement == true) {
+      queryBuilder = queryBuilder.eq('no_sudden_increment', true);
+    }
+
+    if (query != null && query.trim().isNotEmpty) {
+      final q = query.trim();
+      queryBuilder = queryBuilder.or('title.ilike.%$q%,address.ilike.%$q%');
+    }
+
+    final response = await queryBuilder
         .order('created_at', ascending: false)
-        .limit(limit);
+        .range(offset, offset + limit - 1);
 
     return (response as List<dynamic>)
         .map((json) => HousingListing.fromJson(json as Map<String, dynamic>))

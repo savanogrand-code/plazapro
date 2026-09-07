@@ -10,9 +10,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:record/record.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:plaza/core/theme/app_theme.dart';
-import 'package:plaza/core/theme/app_spacing.dart';
 import 'package:plaza/features/auth/providers/auth_provider.dart';
-import 'package:plaza/features/chat/widgets/audio_bubble.dart';
 import 'package:plaza/shared/widgets/report_bottom_sheet.dart';
 import 'package:go_router/go_router.dart';
 import 'package:plaza/core/services/cloudinary_service.dart';
@@ -119,8 +117,9 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
       });
       _recordTimer?.cancel();
       _recordTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-        if (mounted)
+        if (mounted) {
           setState(() => _recordDuration = Duration(seconds: timer.tick));
+        }
       });
     } catch (e) {
       debugPrint("Error starting record: $e");
@@ -654,8 +653,9 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
               );
               return offerAsync.when(
                 data: (offer) {
-                  if (offer == null || currentUser == null)
+                  if (offer == null || currentUser == null) {
                     return const SizedBox.shrink();
+                  }
                   return DealBannerCard(
                     offer: offer,
                     currentUserId: currentUser.id,

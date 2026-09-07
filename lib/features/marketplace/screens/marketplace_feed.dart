@@ -30,10 +30,25 @@ class _MarketplaceFeedState extends ConsumerState<MarketplaceFeed> {
   String _searchQuery = '';
   String _selectedCategory = 'All';
   Timer? _debounce;
+  final _scrollController = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+  }
+
+  void _onScroll() {
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 300) {
+      ref.read(paginatedMarketplaceProvider.notifier).loadMore();
+    }
+  }
 
   @override
   void dispose() {
     _debounce?.cancel();
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -57,6 +72,8 @@ class _MarketplaceFeedState extends ConsumerState<MarketplaceFeed> {
         category: _selectedCategory,
       )),
     );
+    // Paginated state for infinite scroll
+    final paginatedState = ref.watch(paginatedMarketplaceProvider);
 
     return Column(
       children: [
@@ -107,6 +124,7 @@ class _MarketplaceFeedState extends ConsumerState<MarketplaceFeed> {
                                 setState(
                                   () => _searchQuery = val.trim().toLowerCase(),
                                 );
+                                ref.read(marketplaceSearchQueryProvider.notifier).state = _searchQuery;
                               },
                             );
                           },
@@ -125,7 +143,10 @@ class _MarketplaceFeedState extends ConsumerState<MarketplaceFeed> {
                       ),
                       if (_searchQuery.isNotEmpty)
                         GestureDetector(
-                          onTap: () => setState(() => _searchQuery = ''),
+                          onTap: () {
+                            setState(() => _searchQuery = '');
+                            ref.read(marketplaceSearchQueryProvider.notifier).state = '';
+                          },
                           child: Icon(
                             Icons.close_rounded,
                             size: 18,
@@ -153,6 +174,7 @@ class _MarketplaceFeedState extends ConsumerState<MarketplaceFeed> {
                       onTap: () {
                         HapticFeedback.selectionClick();
                         setState(() => _selectedCategory = cat['id'] as String);
+                        ref.read(marketplaceSelectedCategoryProvider.notifier).state = _selectedCategory;
                       },
                       child: Container(
                         margin: const EdgeInsets.only(right: AppSpacing.xxl),
@@ -214,13 +236,7 @@ class _MarketplaceFeedState extends ConsumerState<MarketplaceFeed> {
           child: RefreshIndicator(
             color: plaza.accent,
             onRefresh: () async {
-              ref.invalidate(marketplaceListingsProvider);
-              await ref.read(
-                marketplaceListingsProvider((
-                  query: _searchQuery,
-                  category: _selectedCategory,
-                )).future,
-              );
+              await ref.read(paginatedMarketplaceProvider.notifier).refresh();
             },
             child: listingsState.when(
               data: (filtered) {
@@ -241,16 +257,31 @@ class _MarketplaceFeedState extends ConsumerState<MarketplaceFeed> {
                 }
 
                 return GridView.builder(
-                  physics: const BouncingScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
+                  controller: _scrollController,
+                  physics: const AlwaysScrollableScrollPhysics(
+                    parent: BouncingScrollPhysics(),
+                  ),
+                  padding: EdgeInsets.fromLTRB(16, 16, 16, paginatedState.isLoadingMore ? 16 : 100),
                   gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 2,
                     crossAxisSpacing: 14,
                     mainAxisSpacing: 14,
                     childAspectRatio: 0.60,
                   ),
-                  itemCount: filtered.length,
+                  itemCount: filtered.length + (paginatedState.isLoadingMore ? 1 : 0),
                   itemBuilder: (context, index) {
+                    if (index == filtered.length) {
+                      return const Center(
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(vertical: 24),
+                          child: SizedBox(
+                            width: 24,
+                            height: 24,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                        ),
+                      );
+                    }
                     return _ModernMarketplaceCard(listing: filtered[index]);
                   },
                 );

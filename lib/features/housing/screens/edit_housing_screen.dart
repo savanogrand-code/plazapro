@@ -118,7 +118,7 @@ class _EditHousingScreenState extends ConsumerState<EditHousingScreen> {
               title: const Text('Mark as Rented', style: TextStyle(fontWeight: FontWeight.bold)),
               subtitle: const Text('Hide this listing from the active feed'),
               value: _markAsRented,
-              activeColor: Colors.green,
+              activeThumbColor: Colors.green,
               onChanged: (val) => setState(() => _markAsRented = val),
             ),
             const SizedBox(height: 32),

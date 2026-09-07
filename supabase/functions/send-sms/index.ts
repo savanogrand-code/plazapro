@@ -1,12 +1,16 @@
 // ==============================================================================
 // PLAZA FULAFIA — SUPABASE EDGE FUNCTION: send-sms
 // Sends & verifies 6-digit Nigerian OTPs via Termii REST API on the server.
+// Secured with Supabase JWT Authentication.
 // Environment Variable Required: TERMII_API_KEY
 // ==============================================================================
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.8";
 
 const TERMII_API_KEY = Deno.env.get("TERMII_API_KEY") || "";
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
+const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") || "";
 const BASE_URL = "https://api.ng.termii.com/api";
 const DEFAULT_SENDER = "N-Alert";
 
@@ -22,6 +26,27 @@ serve(async (req: Request) => {
   }
 
   try {
+    // 1. Authenticate caller
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader) {
+      return new Response(
+        JSON.stringify({ error: "Unauthorized: Missing Authorization header." }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      global: { headers: { Authorization: authHeader } },
+    });
+
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (authError || !user) {
+      return new Response(
+        JSON.stringify({ error: "Unauthorized: Invalid or expired session." }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     if (!TERMII_API_KEY) {
       throw new Error("TERMII_API_KEY is not configured in Supabase Edge Function secrets.");
     }

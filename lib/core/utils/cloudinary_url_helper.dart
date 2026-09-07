@@ -1,6 +1,6 @@
 /// Helper to build optimized Cloudinary delivery URLs with transformations.
 class CloudinaryUrl {
-  static const String _cloudName = 'drjomxmbv';
+  static const String cloudName = 'drjomxmbv';
   
   /// Takes a raw Cloudinary URL and returns an optimized version with f_auto, q_auto, and width
   /// If the URL is not a Cloudinary URL (e.g. Supabase), returns it unchanged (backward compatible)

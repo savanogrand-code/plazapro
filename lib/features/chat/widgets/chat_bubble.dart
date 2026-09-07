@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:go_router/go_router.dart';
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:plaza/core/utils/cloudinary_url_helper.dart';
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/features/chat/widgets/audio_bubble.dart';
 import 'package:plaza/features/chat/models/chat_model.dart';
@@ -181,37 +183,61 @@ class ChatBubble extends StatelessWidget {
           }
         },
         child: Container(
-          width: 240,
+          width: 250,
           decoration: BoxDecoration(
-            color: isDark ? Colors.white12 : Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.05)),
+            color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: isDark
+                  ? Colors.white12
+                  : Colors.black.withValues(alpha: 0.08),
+              width: 1.2,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.06),
+                blurRadius: 10,
+                offset: const Offset(0, 3),
+              ),
+            ],
           ),
+          clipBehavior: Clip.antiAlias,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (inqPhoto != null && inqPhoto.isNotEmpty && inqPhoto != 'null')
-                ClipRRect(
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(15)),
-                  child: Image.network(
-                    inqPhoto,
-                    height: 120,
-                    width: double.infinity,
-                    fit: BoxFit.cover,
+                CachedNetworkImage(
+                  imageUrl: CloudinaryUrl.thumbnail(inqPhoto),
+                  memCacheWidth: 400,
+                  height: 125,
+                  width: double.infinity,
+                  fit: BoxFit.cover,
+                  placeholder: (context, url) => Container(
+                    height: 125,
+                    color: isDark ? Colors.grey.shade900 : Colors.grey.shade200,
+                    child: const Center(
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  ),
+                  errorWidget: (context, url, error) => Container(
+                    height: 125,
+                    color: isDark ? Colors.grey.shade900 : Colors.grey.shade300,
+                    child: const Center(
+                      child: Icon(Icons.broken_image_rounded, color: Colors.grey),
+                    ),
                   ),
                 )
               else
                 Container(
-                  height: 120,
+                  height: 100,
                   width: double.infinity,
-                  decoration: BoxDecoration(
-                    color: isDark ? Colors.grey.shade900 : Colors.grey.shade200,
-                    borderRadius: const BorderRadius.vertical(top: Radius.circular(15)),
-                  ),
+                  color: plaza.accent.withValues(alpha: 0.1),
                   child: Icon(
-                    inqType == 'housing' ? Icons.house_rounded : Icons.shopping_bag_rounded,
-                    size: 40,
-                    color: Colors.grey,
+                    inqType == 'housing'
+                        ? Icons.apartment_rounded
+                        : Icons.shopping_bag_rounded,
+                    size: 38,
+                    color: plaza.accent,
                   ),
                 ),
               Padding(
@@ -219,28 +245,46 @@ class ChatBubble extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Icon(
-                          inqType == 'housing' ? Icons.house_rounded : Icons.shopping_bag_rounded,
-                          size: 14,
-                          color: plaza.textSecondary,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          'Inquiry on ${inqType == 'housing' ? 'Housing' : 'Item'}',
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
-                            color: plaza.textSecondary,
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: plaza.accent.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            inqType == 'housing'
+                                ? Icons.home_rounded
+                                : Icons.storefront_rounded,
+                            size: 12,
+                            color: plaza.accent,
                           ),
-                        ),
-                      ],
+                          const SizedBox(width: 4),
+                          Text(
+                            inqType == 'housing'
+                                ? 'Housing Inquiry'
+                                : 'Marketplace Item',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              color: plaza.accent,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 6),
                     Text(
                       inqTitle,
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 14,
+                      ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -250,7 +294,36 @@ class ChatBubble extends StatelessWidget {
                       style: TextStyle(
                         color: plaza.accent,
                         fontWeight: FontWeight.w900,
-                        fontSize: 14,
+                        fontSize: 15,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? Colors.white.withValues(alpha: 0.08)
+                            : const Color(0xFFF6EFE6),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            'View Listing',
+                            style: TextStyle(
+                              color: isDark ? Colors.white : const Color(0xFF2C2219),
+                              fontWeight: FontWeight.bold,
+                              fontSize: 12,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          Icon(
+                            Icons.arrow_forward_rounded,
+                            size: 13,
+                            color: isDark ? Colors.white : const Color(0xFF2C2219),
+                          ),
+                        ],
                       ),
                     ),
                   ],

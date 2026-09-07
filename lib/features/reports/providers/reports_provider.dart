@@ -19,6 +19,8 @@ class ReportsRepository {
   }) async {
     await _client.from('reports').insert({
       'reporter_id': reporterId,
+      'target_id': listingId,
+      'target_type': listingType,
       'listing_id': listingId,
       'listing_type': listingType,
       'reason': reason,

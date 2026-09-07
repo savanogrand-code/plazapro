@@ -478,17 +478,32 @@ class _MarketplaceDetailScreenState extends ConsumerState<MarketplaceDetailScree
                                   },
                                 ),
                                 const SizedBox(width: 8),
-                                _buildGlassButton(
-                                  Icons.more_horiz_rounded,
-                                  () {
-                                    ReportBottomSheet.show(
-                                      context,
-                                      targetId: widget.listing.id,
-                                      targetType: 'marketplace',
-                                      reportedUserId: widget.listing.sellerId,
+                                Consumer(
+                                  builder: (context, ref, _) {
+                                    final currentUser =
+                                        ref.watch(userProfileProvider).value;
+                                    final isOwner = currentUser?.id ==
+                                        widget.listing.sellerId;
+                                    return _buildGlassButton(
+                                      isOwner
+                                          ? Icons.more_vert_rounded
+                                          : Icons.more_horiz_rounded,
+                                      () {
+                                        if (isOwner) {
+                                          _showOwnerOptions(context);
+                                        } else {
+                                          ReportBottomSheet.show(
+                                            context,
+                                            targetId: widget.listing.id,
+                                            targetType: 'marketplace',
+                                            reportedUserId:
+                                                widget.listing.sellerId,
+                                          );
+                                        }
+                                      },
+                                      isDark,
                                     );
                                   },
-                                  isDark,
                                 ),
                               ],
                             ),

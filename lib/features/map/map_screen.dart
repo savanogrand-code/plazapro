@@ -109,6 +109,7 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
     final housingAsync = ref.watch(listingsProvider);
     final marketplaceState = ref.watch(marketplaceListingsProvider((query: '', category: 'All')));
     
+    // Map shows more pins than feed screens
     final housingList = (housingAsync.valueOrNull ?? [])
         .where((item) => item.latitude != null && item.longitude != null)
         .toList();
@@ -288,7 +289,7 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
 
     return Marker(
       point: pos,
-      width: isSelected ? 120 : 44,
+      width: isSelected ? 130 : 100,
       height: 44,
       alignment: Alignment.topCenter,
       child: GestureDetector(
@@ -299,15 +300,16 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
   }
 
   Widget _buildMarkerIcon(IconData icon, Color color, int price, {required int index, bool isSelected = false}) {
+    final selectedBg = AppColors.darkAccent; // champagne gold
     return _AnimatedMapPin(
       delay: Duration(milliseconds: 30 * index),
       isSelected: isSelected,
       child: Container(
-        padding: EdgeInsets.symmetric(horizontal: isSelected ? 10 : 8, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
-          color: isSelected ? Colors.white : color,
+          color: isSelected ? selectedBg : Colors.white,
           borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: Colors.white, width: isSelected ? 0 : 2.5),
+          border: Border.all(color: isSelected ? selectedBg : color, width: 2),
           boxShadow: [
             BoxShadow(color: Colors.black.withValues(alpha: 0.25), blurRadius: 10, offset: const Offset(0, 5)),
           ],
@@ -316,11 +318,17 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, color: isSelected ? color : Colors.white, size: 16),
-            if (isSelected) ...[
-              const SizedBox(width: 4),
-              Flexible(child: Text('₦${NumberFormat.compact().format(price)}', style: TextStyle(color: color, fontWeight: FontWeight.w900, fontSize: 13), overflow: TextOverflow.ellipsis)),
-            ],
+            Icon(icon, color: isSelected ? Colors.white : color, size: 14),
+            const SizedBox(width: 4),
+            Flexible(child: Text(
+              '₦${NumberFormat.compact().format(price)}',
+              style: TextStyle(
+                color: isSelected ? Colors.white : color,
+                fontWeight: FontWeight.w900,
+                fontSize: isSelected ? 13 : 11,
+              ),
+              overflow: TextOverflow.ellipsis,
+            )),
           ],
         ),
       ),
