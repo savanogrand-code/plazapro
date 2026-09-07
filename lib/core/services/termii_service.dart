@@ -91,14 +91,29 @@ class TermiiService {
     };
 
     try {
-      final response = await http.post(
+      var response = await http.post(
         Uri.parse('$_baseUrl/sms/otp/send'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode(payload),
       );
 
-      final data = jsonDecode(response.body) as Map<String, dynamic>;
+      var data = jsonDecode(response.body) as Map<String, dynamic>;
       debugPrint('Termii sendOtp response (${response.statusCode}): ${response.body}');
+
+      // If initial sender fails, retry once with Termii direct route (N-Alert)
+      if (response.statusCode != 200 && response.statusCode != 201 && payload['from'] != 'N-Alert') {
+        payload['from'] = 'N-Alert';
+        final retryRes = await http.post(
+          Uri.parse('$_baseUrl/sms/otp/send'),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode(payload),
+        );
+        if (retryRes.statusCode == 200 || retryRes.statusCode == 201) {
+          response = retryRes;
+          data = jsonDecode(retryRes.body) as Map<String, dynamic>;
+          debugPrint('Termii sendOtp retry with N-Alert succeeded: ${retryRes.body}');
+        }
+      }
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         final pinId = data['pinId'] as String?;

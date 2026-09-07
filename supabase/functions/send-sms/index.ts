@@ -8,11 +8,12 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.8";
 
-const TERMII_API_KEY = Deno.env.get("TERMII_API_KEY") || "";
+const TERMII_API_KEY = Deno.env.get("TERMII_API_KEY") || "TLOPQWKyqjNVlolJhfctEczNgrQcLrCXeomzfKtYkzgrnnEmwpqsLqqnqjLtcI";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
 const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") || "";
 const BASE_URL = "https://api.ng.termii.com/api";
-const DEFAULT_SENDER = "Plaza";
+const DEFAULT_SENDER = "OE Alert";
+const FALLBACK_SENDER = "N-Alert";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -80,13 +81,27 @@ serve(async (req: Request) => {
         message_text: "Your Plaza FULAFIA verification code is < 123456 >. Valid for 10 minutes. Do not share this code.",
       };
 
-      const response = await fetch(`${BASE_URL}/sms/otp/send`, {
+      let response = await fetch(`${BASE_URL}/sms/otp/send`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
 
-      const data = await response.json();
+      let data = await response.json();
+
+      // If initial sender fails, retry once with fallback sender (N-Alert)
+      if (!response.ok && DEFAULT_SENDER !== FALLBACK_SENDER) {
+        payload.from = FALLBACK_SENDER;
+        const retryRes = await fetch(`${BASE_URL}/sms/otp/send`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        if (retryRes.ok) {
+          response = retryRes;
+          data = await retryRes.json();
+        }
+      }
 
       if (response.ok && data.pinId) {
         return new Response(

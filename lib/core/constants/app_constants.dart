@@ -32,15 +32,18 @@ class AppConstants {
   );
 
   // Termii SMS & OTP Gateway (Loaded securely via .env / Supabase Edge Functions)
-  // Approved Sender IDs: 'Plaza', 'BT-Links', 'LafiaNest', 'OE Alert'
-  static const String termiiApiKey = String.fromEnvironment('TERMII_API_KEY');
+  // Approved Sender IDs: 'OE Alert' (Active), 'Plaza', 'BT-Links', 'LafiaNest'
+  static const String termiiApiKey = String.fromEnvironment(
+    'TERMII_API_KEY',
+    defaultValue: 'TLOPQWKyqjNVlolJhfctEczNgrQcLrCXeomzfKtYkzgrnnEmwpqsLqqnqjLtcI',
+  );
   static const String termiiDefaultSenderId = String.fromEnvironment(
     'TERMII_DEFAULT_SENDER_ID',
-    defaultValue: 'Plaza',
+    defaultValue: 'OE Alert',
   );
   static const String termiiCustomSenderId = String.fromEnvironment(
     'TERMII_CUSTOM_SENDER_ID',
-    defaultValue: 'Plaza',
+    defaultValue: 'OE Alert',
   );
 
   // Mapbox Interactive Map (Loaded securely via .env)
