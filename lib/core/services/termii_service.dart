@@ -31,10 +31,12 @@ class TermiiVerifyResult {
 class TermiiService {
   static const String _baseUrl = 'https://api.ng.termii.com/api';
   static String get _apiKey => AppConstants.termiiApiKey;
-  
-  // Default to Termii's pre-approved direct route (N-Alert) until custom Sender ID 'Plaza' is verified
+  static String get _channel => AppConstants.termiiChannel;
+
+  // Primary: N-Alert (Termii generic — carrier-whitelisted, bypasses DND)
+  // Fallback: OE Alert (custom sender, may be silently dropped by some carriers)
   static String get defaultSenderId => AppConstants.termiiDefaultSenderId;
-  static String get customSenderId => AppConstants.termiiCustomSenderId;
+  static String get fallbackSenderId => AppConstants.termiiCustomSenderId;
 
   /// Normalizes any Nigerian phone format (e.g. 08123456789, +2348123456789) to 2348123456789
   static String formatNigerianPhoneNumber(String phone) {
@@ -82,7 +84,7 @@ class TermiiService {
       'message_type': 'NUMERIC',
       'to': formattedPhone,
       'from': defaultSenderId,
-      'channel': 'generic',
+      'channel': _channel, // 'dnd' bypasses Nigerian carrier DND filters
       'pin_attempts': 5,
       'pin_time_to_live': 10,
       'pin_length': 6,
@@ -100,9 +102,9 @@ class TermiiService {
       var data = jsonDecode(response.body) as Map<String, dynamic>;
       debugPrint('Termii sendOtp response (${response.statusCode}): ${response.body}');
 
-      // If initial sender fails, retry once with Termii direct route (N-Alert)
-      if (response.statusCode != 200 && response.statusCode != 201 && payload['from'] != 'N-Alert') {
-        payload['from'] = 'N-Alert';
+      // If primary sender (N-Alert) fails, retry once with OE Alert fallback
+      if (response.statusCode != 200 && response.statusCode != 201 && payload['from'] != fallbackSenderId) {
+        payload['from'] = fallbackSenderId;
         final retryRes = await http.post(
           Uri.parse('$_baseUrl/sms/otp/send'),
           headers: {'Content-Type': 'application/json'},
@@ -111,7 +113,7 @@ class TermiiService {
         if (retryRes.statusCode == 200 || retryRes.statusCode == 201) {
           response = retryRes;
           data = jsonDecode(retryRes.body) as Map<String, dynamic>;
-          debugPrint('Termii sendOtp retry with N-Alert succeeded: ${retryRes.body}');
+          debugPrint('Termii sendOtp retry with OE Alert succeeded: ${retryRes.body}');
         }
       }
 

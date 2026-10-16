@@ -120,7 +120,66 @@ class _RoleSelectionScreenState extends ConsumerState<RoleSelectionScreen> {
                   'Official Landlord Badge with NIN verification',
                 ],
               ),
-              const SizedBox(height: 32),
+              const SizedBox(height: 18),
+
+              // Guest / Campus Resident Card
+              _buildRoleCard(
+                title: 'Campus Guest / Resident',
+                subtitle: 'Buy & sell items or find off-campus housing',
+                badge: '🛍️ Non-Student / Resident',
+                icon: Icons.person_outline_rounded,
+                role: 'guest',
+                accentColor: const Color(0xFFD97706),
+                isDark: isDark,
+                features: const [
+                  'Browse verified hostels & lodges near campus',
+                  'Buy and sell gadgets, books & personal items',
+                  'Instant direct chat with verified students & hosts',
+                  'Verified Resident Badge with ID verification',
+                ],
+              ),
+              const SizedBox(height: 20),
+
+              // Immutability Notice
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? const Color(0xFF78350F).withValues(alpha: 0.2)
+                      : const Color(0xFFFFFBEB),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: isDark
+                        ? const Color(0xFFD97706).withValues(alpha: 0.3)
+                        : const Color(0xFFFDE68A),
+                  ),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(
+                      Icons.info_outline_rounded,
+                      color: Color(0xFFB45309),
+                      size: 20,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'Role selection is permanent and tied to your identity verification. Choose carefully.',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: isDark
+                              ? const Color(0xFFFDE68A)
+                              : const Color(0xFF92400E),
+                          fontWeight: FontWeight.w600,
+                          height: 1.4,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 24),
 
               // Submit Button
               SizedBox(
@@ -150,7 +209,7 @@ class _RoleSelectionScreenState extends ConsumerState<RoleSelectionScreen> {
                       : Text(
                           _selectedRole == null
                               ? 'Select a Role to Continue'
-                              : 'Continue as ${_selectedRole == 'student' ? 'Student' : 'Landlord'} →',
+                              : 'Continue as ${_selectedRole == 'student' ? 'Student' : _selectedRole == 'landlord' ? 'Landlord' : 'Guest'} →',
                           style: const TextStyle(
                             fontWeight: FontWeight.w800,
                             fontSize: 16,

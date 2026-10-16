@@ -54,9 +54,9 @@ class _MarketplaceFeedState extends ConsumerState<MarketplaceFeed> {
 
   final List<Map<String, dynamic>> _categories = [
     {'label': 'All', 'id': 'All', 'icon': Icons.grid_view_rounded},
-    {'label': 'Tech', 'id': 'electronics', 'icon': Icons.devices_rounded},
-    {'label': 'Appliances', 'id': 'appliances', 'icon': Icons.kitchen_rounded},
-    {'label': 'Books', 'id': 'books', 'icon': Icons.menu_book_rounded},
+    {'label': 'Electronics', 'id': 'electronics', 'icon': Icons.devices_rounded},
+    {'label': 'Home Appliances', 'id': 'appliances', 'icon': Icons.kitchen_rounded},
+    {'label': 'Textbooks', 'id': 'books', 'icon': Icons.menu_book_rounded},
     {'label': 'Fashion', 'id': 'fashion', 'icon': Icons.checkroom_rounded},
     {'label': 'Furniture', 'id': 'furniture', 'icon': Icons.chair_rounded},
   ];

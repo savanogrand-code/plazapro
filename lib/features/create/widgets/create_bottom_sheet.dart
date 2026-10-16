@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../auth/providers/auth_provider.dart';
@@ -19,254 +20,298 @@ class CreateBottomSheet extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
     final plaza = context.plaza;
-    final isDark = theme.brightness == Brightness.dark;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final profile = ref.watch(userProfileProvider).value;
-    
-    // Only landlords or 'both' can list housing
-    final canListHousing = profile?.role == 'landlord' || profile?.role == 'both';
+
+    final isLandlord = profile?.role == 'landlord' || profile?.role == 'both';
+    final isGuest = profile?.role == 'guest';
 
     return Container(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 12, AppSpacing.lg, AppSpacing.xl),
       decoration: BoxDecoration(
-        color: plaza.surfaceColor,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        color: plaza.bg,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
       ),
       child: SafeArea(
         top: false,
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Handle bar
-            Container(
-              width: 40,
-              height: 4,
-              margin: const EdgeInsets.only(bottom: AppSpacing.lg),
-              decoration: BoxDecoration(
-                color: plaza.textSecondary.withValues(alpha: 0.3),
-                borderRadius: BorderRadius.circular(2),
+            // Drag handle
+            Center(
+              child: Container(
+                width: 44,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: plaza.textSecondary.withValues(alpha: 0.25),
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
             ),
-            
-            // Role Badge
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: (canListHousing ? Colors.green : plaza.accent).withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    canListHousing ? Icons.apartment_rounded : Icons.school_rounded,
-                    size: 14,
-                    color: canListHousing ? Colors.green : plaza.accent,
-                  ),
-                  const SizedBox(width: 5),
-                  Text(
-                    canListHousing ? 'LANDLORD & AGENT PORTAL' : 'STUDENT CREATOR HUB',
-                    style: TextStyle(
-                      color: canListHousing ? Colors.green : plaza.accent,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 0.5,
+            const SizedBox(height: 16),
+
+            // Header: Title & Close Button
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: Text(
+                    'What do you want to post?',
+                    style: GoogleFonts.instrumentSerif(
+                      fontSize: 28,
+                      fontWeight: FontWeight.w400,
+                      color: isDark ? Colors.white : const Color(0xFF1C1917),
                     ),
                   ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 10),
-            
-            Text(
-              canListHousing ? 'Property Management & Listings' : 'What would you like to list?',
-              style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            
-            if (canListHousing) ...[
-              _buildCompactTile(
-                context,
-                title: 'Hostel / Lodge Listing',
-                description: 'Publish a new self-contain, single room, or flat.',
-                icon: Icons.home_work_rounded,
-                color: Colors.green,
-                onTap: () {
-                  context.pop();
-                  context.push('/create-listing');
-                },
-              ),
-              const SizedBox(height: AppSpacing.md),
-              _buildCompactTile(
-                context,
-                title: 'Marketplace Item',
-                description: 'Sell furnishings, appliances, fans, or mattresses.',
-                icon: Icons.storefront_rounded,
-                color: plaza.accent,
-                onTap: () {
-                  context.pop();
-                  context.push('/create-marketplace-listing');
-                },
-              ),
-              const SizedBox(height: AppSpacing.md),
-              _buildCompactTile(
-                context,
-                title: 'Property & Campus Service',
-                description: 'Offer maintenance, plumbing, electrical, or cleaning.',
-                icon: Icons.handyman_rounded,
-                color: Colors.teal,
-                onTap: () {
-                  context.pop();
-                  context.push('/create-service');
-                },
-              ),
-            ] else ...[
-              _buildCompactTile(
-                context,
-                title: 'Marketplace Item',
-                description: 'Sell phones, electronics, textbooks, or room gear.',
-                icon: Icons.storefront_rounded,
-                color: plaza.accent,
-                onTap: () {
-                  context.pop();
-                  context.push('/create-marketplace-listing');
-                },
-              ),
-              const SizedBox(height: AppSpacing.md),
-              _buildCompactTile(
-                context,
-                title: 'Find a Roommate',
-                description: 'Post accommodation share or room hunt request.',
-                icon: Icons.people_alt_rounded,
-                color: Colors.teal,
-                onTap: () {
-                  context.pop();
-                  context.push('/create-roommate');
-                },
-              ),
-              const SizedBox(height: AppSpacing.md),
-              _buildCompactTile(
-                context,
-                title: 'Upload Course Material',
-                description: 'Publish past questions, handouts, or revision notes.',
-                icon: Icons.school_rounded,
-                color: Colors.blue,
-                onTap: () {
-                  context.pop();
-                  context.push('/upload-material');
-                },
-              ),
-              const SizedBox(height: AppSpacing.md),
-              _buildCompactTile(
-                context,
-                title: 'Host a Campus Event',
-                description: 'Publish departmental dinners, tutorials, or parties.',
-                icon: Icons.celebration_rounded,
-                color: Colors.purple,
-                onTap: () {
-                  context.pop();
-                  context.push('/create-event');
-                },
-              ),
-              const SizedBox(height: AppSpacing.md),
-              _buildCompactTile(
-                context,
-                title: 'Offer a Student Service',
-                description: 'List haircut, braiding, laptop repair, or graphics.',
-                icon: Icons.work_rounded,
-                color: Colors.deepOrange,
-                onTap: () {
-                  context.pop();
-                  context.push('/create-service');
-                },
-              ),
-              const SizedBox(height: AppSpacing.md),
-              InkWell(
-                onTap: () {
-                  context.pop();
-                  context.push('/profile-settings');
-                },
-                borderRadius: BorderRadius.circular(12),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                  decoration: BoxDecoration(
-                    color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.black.withValues(alpha: 0.03),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: isDark ? Colors.white10 : Colors.black12),
+                ),
+                GestureDetector(
+                  onTap: () => Navigator.of(context).pop(),
+                  child: Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: plaza.surfaceColor,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: plaza.borderColor),
+                    ),
+                    child: Icon(
+                      Icons.close_rounded,
+                      size: 20,
+                      color: plaza.textSecondary,
+                    ),
                   ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+
+            // 2x2 Grid of Post Options (Verdant Design)
+            GridView.count(
+              crossAxisCount: 2,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              crossAxisSpacing: 12,
+              mainAxisSpacing: 12,
+              childAspectRatio: 1.15,
+              children: [
+                // 1. List a home
+                _buildGridCard(
+                  context,
+                  title: 'List a home',
+                  subtitle: isLandlord
+                      ? 'Find the right person for your space.'
+                      : 'Landlord & Host verified portal',
+                  icon: Icons.home_outlined,
+                  iconBg: const Color(0xFFFBF4E8),
+                  iconColor: plaza.accent,
+                  onTap: () {
+                    context.pop();
+                    if (isLandlord) {
+                      context.push('/create-listing');
+                    } else {
+                      _showLandlordOnlyPrompt(context);
+                    }
+                  },
+                ),
+
+                // 2. Sell an item
+                _buildGridCard(
+                  context,
+                  title: 'Sell an item',
+                  subtitle: 'List items and reach interested buyers.',
+                  icon: Icons.shopping_bag_outlined,
+                  iconBg: const Color(0xFFFBF4E8),
+                  iconColor: plaza.accent,
+                  onTap: () {
+                    context.pop();
+                    context.push('/create-marketplace-listing');
+                  },
+                ),
+
+                // 3. Find roommate / Study notes (role adaptive)
+                _buildGridCard(
+                  context,
+                  title: isGuest ? 'Campus Connect' : 'Find a roommate',
+                  subtitle: isGuest
+                      ? 'Explore student verified market'
+                      : 'Match with compatible verified students.',
+                  icon: isGuest ? Icons.storefront_outlined : Icons.people_outline_rounded,
+                  iconBg: const Color(0xFFFBF4E8),
+                  iconColor: plaza.accent,
+                  onTap: () {
+                    context.pop();
+                    if (!isGuest) {
+                      context.push('/create-roommate');
+                    }
+                  },
+                ),
+
+                // 4. Create an event
+                _buildGridCard(
+                  context,
+                  title: 'Create an event',
+                  subtitle: 'Bring people together around what matters.',
+                  icon: Icons.calendar_today_outlined,
+                  iconBg: const Color(0xFFFBF4E8),
+                  iconColor: plaza.accent,
+                  onTap: () {
+                    context.pop();
+                    context.push('/create-event');
+                  },
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 24),
+
+            // Footer: Shield with "Your campus, your marketplace"
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: Divider(
+                    color: plaza.borderColor.withValues(alpha: 0.6),
+                    thickness: 1,
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
                   child: Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.info_outline_rounded, size: 16, color: Colors.blue),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'Are you a Landlord or Property Agent? Switch role in Profile Settings to list hostels.',
-                          style: TextStyle(fontSize: 11, color: plaza.textSecondary),
+                      Icon(
+                        Icons.shield_outlined,
+                        size: 15,
+                        color: plaza.accent,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Your campus, your marketplace',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: plaza.textSecondary,
                         ),
                       ),
                     ],
                   ),
                 ),
-              ),
-            ],
+                Expanded(
+                  child: Divider(
+                    color: plaza.borderColor.withValues(alpha: 0.6),
+                    thickness: 1,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildCompactTile(
+  Widget _buildGridCard(
     BuildContext context, {
     required String title,
-    required String description,
+    required String subtitle,
     required IconData icon,
-    required Color color,
+    required Color iconBg,
+    required Color iconColor,
     required VoidCallback onTap,
   }) {
-    final theme = Theme.of(context);
     final plaza = context.plaza;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(16),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.md),
+        padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          border: Border.all(color: plaza.borderColor),
+          color: plaza.surfaceColor,
           borderRadius: BorderRadius.circular(16),
-          color: plaza.bg,
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.12),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(icon, color: color),
+          border: Border.all(
+            color: plaza.borderColor,
+            width: 1,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.03),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
             ),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    description,
-                    style: theme.textTheme.bodySmall?.copyWith(color: plaza.textSecondary),
-                  ),
-                ],
-              ),
-            ),
-            Icon(Icons.chevron_right_rounded, color: plaza.textSecondary),
           ],
         ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: isDark ? plaza.accent.withValues(alpha: 0.15) : iconBg,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                icon,
+                color: iconColor,
+                size: 24,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: isDark ? Colors.white : const Color(0xFF1C1917),
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              subtitle,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 10.5,
+                height: 1.3,
+                color: plaza.textSecondary,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showLandlordOnlyPrompt(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Landlords Only'),
+        content: const Text(
+          'Listing housing accommodations is restricted to verified Landlords and Property Managers on Plaza. You can update your role in Profile Settings.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              context.push('/profile-settings');
+            },
+            child: const Text('Go to Settings'),
+          ),
+        ],
       ),
     );
   }

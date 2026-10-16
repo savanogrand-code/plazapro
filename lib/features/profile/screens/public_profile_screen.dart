@@ -182,10 +182,33 @@ class PublicProfileScreen extends ConsumerWidget {
                                     const SizedBox(width: 4),
                                     Text(
                                       reviewCount > 0
-                                          ? '($reviewCount reviews)'
-                                          : '· No reviews yet',
+                                          ? '($reviewCount)'
+                                          : '· New',
                                       style: TextStyle(
                                           color: plaza.textSecondary, fontSize: 12),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color: Colors.amber.withValues(alpha: 0.15),
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          const Text('⚡', style: TextStyle(fontSize: 11)),
+                                          const SizedBox(width: 2),
+                                          Text(
+                                            '${profile.campusPoints} pts',
+                                            style: const TextStyle(
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w800,
+                                              color: Color(0xFFB45309),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -194,16 +217,26 @@ class PublicProfileScreen extends ConsumerWidget {
                                   padding:
                                       const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                   decoration: BoxDecoration(
-                                    color: (isLandlord ? Colors.green : Colors.blue)
+                                    color: (isLandlord
+                                            ? Colors.green
+                                            : profile.role == 'guest'
+                                                ? Colors.orange
+                                                : Colors.blue)
                                         .withValues(alpha: 0.12),
                                     borderRadius: BorderRadius.circular(8),
                                   ),
                                   child: Text(
                                     isLandlord
                                         ? 'Landlord / Property Host'
-                                        : 'Student Seller',
+                                        : profile.role == 'guest'
+                                            ? 'Verified Campus Guest'
+                                            : 'Student Member',
                                     style: TextStyle(
-                                      color: isLandlord ? Colors.green : Colors.blue,
+                                      color: isLandlord
+                                          ? Colors.green
+                                          : profile.role == 'guest'
+                                              ? Colors.orange.shade800
+                                              : Colors.blue,
                                       fontWeight: FontWeight.bold,
                                       fontSize: 11,
                                     ),

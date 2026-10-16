@@ -64,8 +64,6 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
     {'label': 'Event Passes', 'icon': Icons.confirmation_number_rounded, 'color': Colors.pink},
     {'label': 'Inspections', 'icon': Icons.calendar_month_rounded, 'color': Colors.indigo},
     {'label': 'Study Vault', 'icon': Icons.menu_book_rounded, 'color': Colors.teal},
-    {'label': 'Food Orders', 'icon': Icons.restaurant_rounded, 'color': Colors.deepOrange},
-    {'label': 'Service Gigs', 'icon': Icons.handyman_rounded, 'color': Colors.orange},
     {'label': 'Roomie Matches', 'icon': Icons.people_alt_rounded, 'color': Colors.green},
   ];
 
@@ -184,8 +182,6 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
                 _buildTicketsSection(context, ref, ticketsAsync, isDark),
                 _buildInspectionsSection(context, isDark),
                 _buildStudyVaultSection(context, ref, isDark),
-                _buildFoodOrdersSection(context, isDark),
-                _buildServicesSection(context, isDark),
                 _buildRoommatesSection(context, ref, isDark),
               ],
             ),
@@ -425,29 +421,7 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
     );
   }
 
-  // ── Segment 4: Food Orders ──
-  Widget _buildFoodOrdersSection(BuildContext context, bool isDark) {
-    return _buildEmptyState(
-      icon: Icons.restaurant_rounded,
-      title: 'No active kitchen orders',
-      subtitle: 'Order delicious meals from campus student chefs with direct room delivery.',
-      buttonLabel: 'Order Food Now',
-      onTap: () => context.push('/food'),
-    );
-  }
-
-  // ── Segment 5: Service Gigs ──
-  Widget _buildServicesSection(BuildContext context, bool isDark) {
-    return _buildEmptyState(
-      icon: Icons.handyman_rounded,
-      title: 'No service bookings',
-      subtitle: 'Book trusted student barbers, hairstylists, phone repairers, and tutors.',
-      buttonLabel: 'Explore Campus Services',
-      onTap: () => context.push('/services'),
-    );
-  }
-
-  // ── Segment 6: Roommates ──
+  // ── Segment 4: Roommates ──
   Widget _buildRoommatesSection(BuildContext context, WidgetRef ref, bool isDark) {
     final roomiesAsync = ref.watch(roommateFeedProvider);
 

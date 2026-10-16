@@ -12,8 +12,9 @@ const TERMII_API_KEY = Deno.env.get("TERMII_API_KEY") || "TLOPQWKyqjNVlolJhfctEc
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
 const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") || "";
 const BASE_URL = "https://api.ng.termii.com/api";
-const DEFAULT_SENDER = "OE Alert";
-const FALLBACK_SENDER = "N-Alert";
+const DEFAULT_SENDER = "N-Alert";   // Termii generic — carrier-whitelisted across all NG networks
+const FALLBACK_SENDER = "OE Alert"; // Custom sender — may be silently dropped by carriers
+const CHANNEL = "generic";          // 'dnd' not activated on this account — causes 400 Country Inactive
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -73,7 +74,7 @@ serve(async (req: Request) => {
         message_type: "NUMERIC",
         to: phone,
         from: DEFAULT_SENDER,
-        channel: "generic",
+        channel: CHANNEL,
         pin_attempts: 5,
         pin_time_to_live: 10,
         pin_length: 6,

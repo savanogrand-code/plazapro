@@ -53,15 +53,6 @@ import '../../features/academics/screens/material_reader_screen.dart';
 import '../../features/academics/screens/upload_material_screen.dart';
 import '../../features/academics/models/academic_material.dart';
 import '../../features/academics/repositories/academic_repository.dart';
-import '../../features/services/screens/services_screen.dart';
-import '../../features/services/screens/service_detail_screen.dart';
-import '../../features/services/screens/create_service_screen.dart';
-import '../../features/services/models/service_model.dart';
-import '../../features/services/repositories/service_repository.dart';
-import '../../features/food/screens/food_screen.dart';
-import '../../features/food/screens/kitchen_detail_screen.dart';
-import '../../features/food/screens/food_cart_screen.dart';
-import '../../features/food/models/food_model.dart';
 import '../../features/profile/screens/my_listings_screen.dart';
 import '../../features/profile/screens/public_profile_screen.dart';
 import '../../features/admin/screens/admin_dashboard_screen.dart';
@@ -70,7 +61,6 @@ import '../../features/admin/screens/admin_reports_screen.dart';
 import '../../features/admin/screens/admin_users_screen.dart';
 import '../../features/admin/screens/admin_listings_screen.dart';
 import '../../features/admin/screens/admin_announcements_screen.dart';
-import '../../features/admin/screens/admin_food_screen.dart';
 import '../../features/admin/screens/admin_analytics_screen.dart';
 import '../../features/admin/screens/admin_events_screen.dart';
 import '../../features/admin/screens/admin_academics_screen.dart';
@@ -124,6 +114,16 @@ final routerProvider = Provider<GoRouter>((ref) {
         return state.matchedLocation == '/role-selection'
             ? null
             : '/role-selection';
+      }
+
+      // Mandatory Verification Guard (Optimistic Pending Access):
+      // If unverified or rejected, require /verification.
+      // Once status is 'pending' or 'verified', /home is unlocked.
+      if (profile.verificationStatus == 'unverified' ||
+          profile.verificationStatus == 'rejected') {
+        return state.matchedLocation == '/verification'
+            ? null
+            : '/verification';
       }
 
       // Security Guard: Admin routes require isAdmin == true
@@ -333,65 +333,6 @@ final routerProvider = Provider<GoRouter>((ref) {
         },
       ),
       GoRoute(
-        path: '/services',
-        builder: (context, state) => const ServicesScreen(),
-      ),
-      GoRoute(
-        path: '/create-service',
-        builder: (context, state) => const CreateServiceScreen(),
-      ),
-      GoRoute(
-        path: '/service/:id',
-        builder: (context, state) {
-          final extra = state.extra as CampusService?;
-          if (extra != null) {
-            return ServiceDetailScreen(service: extra);
-          }
-          final id = state.pathParameters['id'] ?? '';
-          return Consumer(
-            builder: (context, ref, _) {
-              return FutureBuilder<CampusService?>(
-                future: ref.read(serviceRepositoryProvider).getServiceById(id),
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const Scaffold(
-                      body: Center(child: CircularProgressIndicator()),
-                    );
-                  }
-                  if (snapshot.hasError || snapshot.data == null) {
-                    return Scaffold(
-                      appBar: AppBar(),
-                      body: const Center(child: Text('Service not found.')),
-                    );
-                  }
-                  return ServiceDetailScreen(service: snapshot.data!);
-                },
-              );
-            },
-          );
-        },
-      ),
-      GoRoute(
-        path: '/food',
-        builder: (context, state) => const FoodScreen(),
-      ),
-      GoRoute(
-        path: '/food-cart',
-        builder: (context, state) => const FoodCartScreen(),
-      ),
-      GoRoute(
-        path: '/kitchen/:id',
-        builder: (context, state) {
-          final chef = state.extra as KitchenChef?;
-          if (chef == null) {
-            return const Scaffold(
-              body: Center(child: Text('Kitchen not found')),
-            );
-          }
-          return KitchenDetailScreen(chef: chef);
-        },
-      ),
-      GoRoute(
         path: '/create-listing',
         builder: (context, state) => const CreateListingScreen(),
       ),
@@ -465,11 +406,6 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/admin/announcements',
         name: 'admin-announcements',
         builder: (context, state) => const AdminAnnouncementsScreen(),
-      ),
-      GoRoute(
-        path: '/admin/food',
-        name: 'admin-food',
-        builder: (context, state) => const AdminFoodScreen(),
       ),
       GoRoute(
         path: '/admin/analytics',
@@ -589,12 +525,6 @@ final routerProvider = Provider<GoRouter>((ref) {
           final id = state.pathParameters['id']!;
           return PublicProfileScreen(userId: id);
         },
-      ),
-      GoRoute(
-        path: '/search',
-        name: 'search',
-        parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => const SearchScreen(),
       ),
       GoRoute(
         path: '/saved',

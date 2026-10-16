@@ -18,8 +18,6 @@ import '../housing/providers/housing_provider.dart';
 import '../housing/models/housing_listing.dart';
 import '../marketplace/providers/marketplace_provider.dart';
 import '../marketplace/models/marketplace_listing.dart';
-import '../food/providers/food_provider.dart';
-import '../food/models/food_model.dart';
 import '../favorites/providers/favorites_provider.dart';
 import 'package:animate_do/animate_do.dart';
 import 'widgets/campus_announcement_banner.dart';
@@ -88,7 +86,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     final housingAsync = ref.watch(featuredHousingProvider);
     final marketAsync = ref.watch(trendingMarketplaceProvider);
-    final chefsAsync = ref.watch(chefsFeedProvider);
 
     return Scaffold(
       backgroundColor: plaza.bg,
@@ -97,8 +94,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         onRefresh: () async {
           ref.read(featuredHousingProvider.notifier).refresh();
           ref.read(trendingMarketplaceProvider.notifier).refresh();
-          ref.invalidate(chefsFeedProvider);
-          await ref.read(chefsFeedProvider.future);
         },
         child: CustomScrollView(
           physics: const BouncingScrollPhysics(),
@@ -299,43 +294,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
             const SliverToBoxAdapter(child: SizedBox(height: 14)),
 
-            // ── 6. Campus Kitchens & Dining ──
-            _buildSectionHeader(
-              'Campus Kitchens & Dining',
-              () => context.push('/food'),
-            ),
-            SliverToBoxAdapter(
-              child: chefsAsync.when(
-                loading: () => const SizedBox(
-                  height: 80,
-                  child: Center(child: CircularProgressIndicator()),
-                ),
-                error: (e, _) => PlazaErrorView(message: e.toString()),
-                data: (chefs) {
-                  if (chefs.isEmpty) return const SizedBox.shrink();
-                  return SizedBox(
-                    height: 90,
-                    child: ListView.separated(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.lg,
-                      ),
-                      scrollDirection: Axis.horizontal,
-                      itemCount: chefs.length > 4 ? 4 : chefs.length,
-                      separatorBuilder: (context, index) =>
-                          const SizedBox(width: AppSpacing.md),
-                      itemBuilder: (context, index) => SizedBox(
-                        width: 250,
-                        child: _KitchenCard(chef: chefs[index]),
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-
-            const SliverToBoxAdapter(child: SizedBox(height: 14)),
-
-            // ── 7. Trending Marketplace Deals ──
+            // ── 6. Trending Marketplace Deals ──
             _buildSectionHeader(
               'Trending Marketplace Items',
               () => context.push('/marketplace'),
@@ -363,22 +322,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         'route': '/marketplace',
       },
       {
-        'label': 'Food',
-        'icon': Icons.dinner_dining_outlined,
-        'route': '/food',
-        'comingSoon': true,
-      },
-      {
-        'label': 'Events',
-        'icon': Icons.event_outlined,
-        'route': '/events',
-        'comingSoon': true,
+        'label': 'Roommates',
+        'icon': Icons.people_outline_rounded,
+        'route': '/roommates',
       },
       {
         'label': 'Study',
         'icon': Icons.menu_book_outlined,
         'route': '/academics',
-        'comingSoon': true,
+      },
+      {
+        'label': 'Events',
+        'icon': Icons.event_outlined,
+        'route': '/events',
       },
     ];
 
@@ -1062,73 +1018,6 @@ class _MarketplaceMiniCard extends ConsumerWidget {
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _KitchenCard extends StatelessWidget {
-  final KitchenChef chef;
-  const _KitchenCard({required this.chef});
-
-  @override
-  Widget build(BuildContext context) {
-    final plaza = context.plaza;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Material(
-        color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(
-            color: isDark
-                ? Colors.white10
-                : Colors.black.withValues(alpha: 0.06),
-          ),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: ListTile(
-          onTap: () => context.push('/kitchen/${chef.id}', extra: chef),
-          contentPadding: const EdgeInsets.all(AppSpacing.md),
-          leading: CircleAvatar(
-            radius: 24,
-            backgroundColor: Colors.deepOrange.withValues(alpha: 0.15),
-            child: const Icon(
-              Icons.soup_kitchen_rounded,
-              color: Colors.deepOrange,
-              size: 24,
-            ),
-          ),
-          title: Text(
-            chef.name,
-            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-          ),
-          subtitle: Text(
-            '${chef.specialty} • ${chef.deliveryTime} delivery',
-            style: TextStyle(color: plaza.textSecondary, fontSize: 11),
-          ),
-          trailing: Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.sm,
-              vertical: AppSpacing.xs,
-            ),
-            decoration: BoxDecoration(
-              color: (chef.isOpenNow ? AppColors.success : Colors.grey)
-                  .withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: Text(
-              chef.isOpenNow ? 'OPEN' : 'CLOSED',
-              style: TextStyle(
-                color: chef.isOpenNow ? AppColors.success : Colors.grey,
-                fontWeight: FontWeight.bold,
-                fontSize: 10,
-              ),
-            ),
-          ),
         ),
       ),
     );

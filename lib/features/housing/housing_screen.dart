@@ -17,6 +17,7 @@ import 'package:plaza/shared/widgets/plaza_error_view.dart';
 import 'package:plaza/shared/widgets/plaza_badge.dart';
 import 'package:animate_do/animate_do.dart';
 import 'package:plaza/features/favorites/widgets/save_to_collection_sheet.dart';
+import 'package:plaza/features/auth/providers/auth_provider.dart';
 import 'providers/housing_provider.dart';
 import 'models/housing_listing.dart';
 import 'package:plaza/features/chat/providers/chat_provider.dart';
@@ -81,6 +82,8 @@ class _HousingScreenState extends ConsumerState<HousingScreen> {
     final listingsState = ref.watch(filteredListingsProvider);
     final filters = ref.watch(housingFiltersProvider);
     final filtersNotifier = ref.read(housingFiltersProvider.notifier);
+    final profile = ref.watch(userProfileProvider).value;
+    final canListPlace = profile?.role == 'landlord' || profile?.role == 'both';
 
     return Scaffold(
       backgroundColor: plaza.bg,
@@ -253,53 +256,39 @@ class _HousingScreenState extends ConsumerState<HousingScreen> {
                   ),
                 ),
 
-                // ── Category Tabs ──
+                // ── Category Tabs (Verdant Capsule Pills) ──
                 SizedBox(
-                  height: 44,
+                  height: 38,
                   child: ListView(
                     scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.xl,
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
                     children: [
                       _CategoryTab(
-                        label: 'All Hostels',
+                        label: 'All',
                         id: 'All',
-                        isSelected: filters.category == 'All',
-                        onTap: () => filtersNotifier.state = filters.copyWith(
-                          category: 'All',
-                        ),
-                        icon: Icons.grid_view_rounded,
+                        isSelected: filters.category == 'All' && !filters.verifiedOnly,
+                        onTap: () => filtersNotifier.state = filters.copyWith(category: 'All'),
                         isDark: isDark,
                       ),
                       _CategoryTab(
-                        label: 'Single Room',
-                        id: 'single_room',
-                        isSelected: filters.category == 'single_room',
-                        onTap: () => filtersNotifier.state = filters.copyWith(
-                          category: 'single_room',
-                        ),
-                        icon: Icons.sensor_door_rounded,
-                        isDark: isDark,
-                      ),
-                      _CategoryTab(
-                        label: 'Self-Contained',
+                        label: 'Hostels',
                         id: 'self_contained',
                         isSelected: filters.category == 'self_contained',
-                        onTap: () => filtersNotifier.state = filters.copyWith(
-                          category: 'self_contained',
-                        ),
-                        icon: Icons.weekend_rounded,
+                        onTap: () => filtersNotifier.state = filters.copyWith(category: 'self_contained'),
                         isDark: isDark,
                       ),
                       _CategoryTab(
-                        label: '2 Bedroom',
-                        id: 'two_bedroom',
-                        isSelected: filters.category == 'two_bedroom',
-                        onTap: () => filtersNotifier.state = filters.copyWith(
-                          category: 'two_bedroom',
-                        ),
-                        icon: Icons.bed_rounded,
+                        label: 'Apartments',
+                        id: 'apartment',
+                        isSelected: filters.category == 'apartment',
+                        onTap: () => filtersNotifier.state = filters.copyWith(category: 'apartment'),
+                        isDark: isDark,
+                      ),
+                      _CategoryTab(
+                        label: 'Rooms',
+                        id: 'single_room',
+                        isSelected: filters.category == 'single_room',
+                        onTap: () => filtersNotifier.state = filters.copyWith(category: 'single_room'),
                         isDark: isDark,
                       ),
                       _CategoryTab(
@@ -309,23 +298,12 @@ class _HousingScreenState extends ConsumerState<HousingScreen> {
                         onTap: () => filtersNotifier.state = filters.copyWith(
                           verifiedOnly: !filters.verifiedOnly,
                         ),
-                        icon: Icons.verified_rounded,
-                        isDark: isDark,
-                      ),
-                      _CategoryTab(
-                        label: 'Stable Rent',
-                        id: '__stable__',
-                        isSelected: filters.noSuddenIncrement,
-                        onTap: () => filtersNotifier.state = filters.copyWith(
-                          noSuddenIncrement: !filters.noSuddenIncrement,
-                        ),
-                        icon: Icons.shield_rounded,
                         isDark: isDark,
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 10),
                 Divider(
                   height: 1,
                   color: isDark
@@ -396,17 +374,31 @@ class _HousingScreenState extends ConsumerState<HousingScreen> {
           ),
         ],
       ),
+      floatingActionButton: canListPlace
+          ? FloatingActionButton.extended(
+              onPressed: () {
+                HapticFeedback.mediumImpact();
+                context.push('/create-listing');
+              },
+              backgroundColor: plaza.accent,
+              foregroundColor: Colors.white,
+              icon: const Icon(Icons.add_home_work_rounded),
+              label: const Text(
+                'List a place',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+              ),
+            )
+          : null,
     );
   }
 }
 
-// ── Category Tab Widget ──
+// ── Category Tab Widget (Capsule Pill) ──
 class _CategoryTab extends StatelessWidget {
   final String label;
   final String id;
   final bool isSelected;
   final VoidCallback onTap;
-  final IconData icon;
   final bool isDark;
 
   const _CategoryTab({
@@ -414,7 +406,6 @@ class _CategoryTab extends StatelessWidget {
     required this.id,
     required this.isSelected,
     required this.onTap,
-    required this.icon,
     required this.isDark,
   });
 
@@ -426,41 +417,32 @@ class _CategoryTab extends StatelessWidget {
         HapticFeedback.selectionClick();
         onTap();
       },
-      child: Container(
-        margin: const EdgeInsets.only(right: AppSpacing.xl),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  icon,
-                  size: 16,
-                  color: isSelected ? plaza.accent : plaza.textSecondary,
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: isSelected ? FontWeight.w900 : FontWeight.w600,
-                    color: isSelected ? plaza.accent : plaza.textSecondary,
-                  ),
-                ),
-              ],
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        margin: const EdgeInsets.only(right: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? plaza.accent
+              : (isDark ? Colors.white.withValues(alpha: 0.06) : Colors.white),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: isSelected
+                ? plaza.accent
+                : (isDark ? Colors.white12 : const Color(0xFFE9E1D5)),
+          ),
+        ),
+        child: Center(
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+              color: isSelected
+                  ? Colors.white
+                  : (isDark ? Colors.white70 : const Color(0xFF1C1917)),
             ),
-            const SizedBox(height: 6),
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              height: 2.5,
-              width: isSelected ? 24 : 0,
-              decoration: BoxDecoration(
-                color: isSelected ? plaza.accent : Colors.transparent,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );

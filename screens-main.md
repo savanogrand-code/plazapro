@@ -87,17 +87,15 @@ This defines the complete Plaza experience from authentication through every maj
 
 ---
 
-### 5. Role Selection Screen
+### 5. Role Selection Screen [MANDATORY]
 
 **Purpose:** Identify how the user will use Plaza.
 
 **Options:**
 - Student
-- Landlord or Property Manager
-- Seller
-- Service Provider
-- Food Vendor
-- Event Organizer
+- Landlord or Agent Property Manager
+- Guest
+
 
 **Content:**
 - Large selectable role cards
@@ -107,7 +105,7 @@ This defines the complete Plaza experience from authentication through every maj
 
 ---
 
-### 6. Verification Screen
+### 6. Verification Screen [MANDATORY]
 
 **Purpose:** Verify the user and build trust across Plaza.
 
@@ -163,11 +161,11 @@ The main app should use one consistent shell:
 Recommended main navigation:
 
 1. Home
-2. Chats
-3. Saved
+2. Explore
+3. Chat
 4. Profile
 
-The center action should be a prominent amber “Post” button that opens the Create Menu.
+The center action should be a prominent amber “[+]” button that opens the Create Menu.
 
 ---
 
@@ -178,26 +176,21 @@ The center action should be a prominent amber “Post” button that opens the C
 **Purpose:** Give users a personalized overview of campus activity.
 
 **Content:**
-- Greeting: “Good morning, David”
+- Greeting: “Good morning, {USER}”
 - Profile avatar
 - Weather and campus information
-- Search field
 - Campus announcement banner
 - Quick-access categories:
   - Housing
   - Marketplace
-  - Food
-  - Events
   - Study
-  - Services
+  - Events 
   - Roommates
   - Map
-- Featured hostels
-- Trending marketplace products
-- Campus kitchens
+- Featured hostels {new listing} - horizontal view 
+- Trending marketplace products - vertical view
 - Upcoming events
 - Study materials
-- Recommended services
 
 **Actions:**
 - Search Plaza
@@ -208,58 +201,6 @@ The center action should be a prominent amber “Post” button that opens the C
 
 ---
 
-### 9. Search Screen
-
-**Purpose:** Search across all Plaza services.
-
-**Content:**
-- Search input
-- Recent searches
-- Suggested searches
-- Filter chips:
-  - All
-  - Housing
-  - Marketplace
-  - Food
-  - Events
-  - Study
-  - Services
-  - Roommates
-- Search result cards
-- Sort and filter controls
-
-**States:**
-- Empty search
-- Loading
-- Results
-- No results
-- Network error
-
----
-
-### 10. Campus Map Screen
-
-**Purpose:** Help users find hostels, services, food vendors, and campus locations.
-
-**Content:**
-- Interactive map
-- User location
-- Category filter chips
-- Map markers
-- Nearby results drawer
-- Location detail preview
-- Directions button
-
-**Categories:**
-- Hostels
-- Food
-- Services
-- Events
-- Campus buildings
-- Shops
-- Transport points
-
----
 
 # 4. Housing
 
@@ -272,9 +213,9 @@ The center action should be a prominent amber “Post” button that opens the C
 - Search and filter buttons
 - Tabs:
   - All
-  - Hostels
+  - Single room
+  - Self-contain 
   - Apartments
-  - Rooms
   - Shared spaces
 - Listing cards with:
   - Property image
@@ -286,7 +227,7 @@ The center action should be a prominent amber “Post” button that opens the C
   - Availability
   - Save button
 
-**Primary action:** “List a place”
+**Primary action:** “List a place” - {ONLY IF ALLOWED BY ROLE, ELSE EMPTY}
 
 ---
 
@@ -307,25 +248,24 @@ The center action should be a prominent amber “Post” button that opens the C
 - House rules
 - Safety information
 - Host profile
-- Reviews or verification details
+- Reviews 
+- verification details
 - Map preview
 
 **Actions:**
 - Save listing
 - Share listing
-- Chat host
-- Contact host
+- Chat host or Contact host
 - Report listing
 
 **Sticky bottom action:**
-- “Chat host”
-- “Contact host”
+- “Chat host” - “Contact host”
 
 ---
 
 ### 13. Create Housing Listing Screen
 
-**Purpose:** Allow landlords and verified users to list accommodation.
+**Purpose:** Allow landlords/Agents and verified users to list accommodation.
 
 **Steps:**
 1. Property type
@@ -352,18 +292,18 @@ The center action should be a prominent amber “Post” button that opens the C
 
 ### 14. Marketplace Screen
 
-**Purpose:** Let students buy and sell items around campus.
+**Purpose:** Let Verified students and Verified Guest buy and sell items around campus.
 
 **Content:**
 - Search bar
 - Category chips:
   - All
-  - Electronics
+  - Electronics 
+  - Home Appliances
   - Textbooks
   - Fashion
   - Furniture
-  - Appliances
-  - Services
+  - 
 - Featured products
 - Nearby products
 - Product cards with:
@@ -375,7 +315,7 @@ The center action should be a prominent amber “Post” button that opens the C
   - Verification status
   - Save button
 
-**Primary action:** “Sell an item”
+**Primary action:** “Sell an item” [ACCORDING TO ROLE]
 
 ---
 
@@ -390,7 +330,7 @@ The center action should be a prominent amber “Post” button that opens the C
 - Condition
 - Description
 - Seller profile
-- Seller verification
+- Seller verification sTATUS
 - Location
 - Date posted
 - Similar listings
@@ -430,46 +370,7 @@ The center action should be a prominent amber “Post” button that opens the C
 
 # 6. Food
 
-### 17. Food Screen
 
-**Purpose:** Help students find meals and campus kitchens.
-
-**Content:**
-- Search food
-- Open kitchens
-- Food categories:
-  - Rice
-  - Snacks
-  - Drinks
-  - Breakfast
-  - Local meals
-- Kitchen cards
-- Meal cards
-- Delivery or pickup time
-- Open/closed status
-- Cart indicator
-
----
-
-### 18. Kitchen Detail Screen
-
-**Purpose:** Show a food vendor’s menu and information.
-
-**Content:**
-- Kitchen cover image
-- Kitchen name
-- Rating
-- Open/closed status
-- Delivery time
-- Menu categories
-- Food item cards
-- Prices
-- Add-to-cart buttons
-- Vendor information
-
----
-
-### 19. Food Cart Screen
 
 **Purpose:** Review and submit a food order.
 
@@ -687,74 +588,6 @@ The center action should be a prominent amber “Post” button that opens the C
 
 ---
 
-# 9. Services
-
-### 30. Services Screen
-
-**Purpose:** Connect students with campus service providers.
-
-**Categories:**
-- Graphics design
-- Photography
-- Hair and beauty
-- Laundry
-- Repairs
-- Transport
-- Tutoring
-- Printing
-- Cleaning
-- Tech support
-
-**Content:**
-- Search field
-- Category filters
-- Service provider cards
-- Ratings
-- Price range
-- Location
-- Availability
-
----
-
-### 31. Service Detail Screen
-
-**Purpose:** Explain one service provider’s offer.
-
-**Content:**
-- Provider image
-- Name and verification
-- Service description
-- Portfolio
-- Pricing
-- Reviews
-- Availability
-- Location
-
-**Actions:**
-- Chat provider
-- Request service
-- Save provider
-- Report provider
-
----
-
-### 32. Create Service Screen
-
-**Purpose:** Allow users to advertise a service.
-
-**Content:**
-- Service title
-- Category
-- Images or portfolio
-- Description
-- Pricing
-- Availability
-- Location
-- Contact preferences
-- Publish button
-
----
-
 # 10. Roommates
 
 ### 33. Roommates Screen
@@ -835,14 +668,13 @@ The center action should be a prominent amber “Post” button that opens the C
 
 # 11. Create and Posting
 
-### 37. Create Menu Screen
+### 37. Create Menu Screen [ACCORDING TO ROLE]
 
 **Purpose:** Give users one clear starting point for posting content.
 
 **Options:**
-- List a home
+- List housing
 - Sell an item
-- Offer a service
 - Create an event
 - Upload study material
 - Create roommate request
@@ -856,7 +688,7 @@ The center action should be a prominent amber “Post” button that opens the C
 
 ---
 
-# 12. Chat
+# 12. Chat {FLOATING CHAT SCREEN - MINIMALISTIC}
 
 ### 38. Chat Inbox Screen
 
@@ -865,9 +697,6 @@ The center action should be a prominent amber “Post” button that opens the C
 **Content:**
 - Search chats
 - All chats
-- Marketplace chats
-- Housing chats
-- Service chats
 - Plaza support chat
 - Conversation rows
 - Unread counts
@@ -883,11 +712,12 @@ The center action should be a prominent amber “Post” button that opens the C
 **Content:**
 - Conversation header
 - Verification status
+- USER Profile photo and redirect to profile
 - Message history
 - Text input
 - Image attachment
 - Report/block options
-- Listing preview inside chat
+- Listing preview inside chat - minimize
 - Safety reminder
 
 **States:**
@@ -900,20 +730,18 @@ The center action should be a prominent amber “Post” button that opens the C
 
 ---
 
-# 13. Saved Content
+# 13. Saved Content [MOVED TO PROFILE SCREEN]
 
 ### 40. Saved Screen
 
-**Purpose:** Store listings, materials, events, and services for later.
+**Purpose:** Store listings, materials and events for later.
 
 **Tabs:**
 - All
 - Housing
 - Marketplace
-- Food
 - Events
 - Study
-- Services
 - Roommates
 
 **Content:**
@@ -949,32 +777,34 @@ The center action should be a prominent amber “Post” button that opens the C
 - Profile photo
 - Full name
 - Verification badge
-- School
+- School/GUEST/LANDLOAD,AGENT/SUPPORT
 - Bio
 - Listings count
 - Saved count
 - Reviews
 - Recent listings
 - Recent activity
+- Share profile
 
 **Actions:**
 - Edit profile
 - View public profile
 - Open settings
 - View own listings
+- Share profile 
 
 ---
 
-### 43. Edit Profile Screen
+### 43. Edit Profile Screen [ROLE SENSITIVE]
 
 **Purpose:** Update personal information.
 
 **Fields:**
 - Profile photo
-- Full name
-- Username
+- Full name {NOT EDITABLE AFTER REGISTRATION}
+- Username {EDITABLE AFTER REGISTRATION - 30DAYS}
 - Phone number
-- School
+- School/GUEST/LANDLOAD,AGENT {NOT EDITABLE AFTER REGISTRATION}
 - Department
 - Level
 - Bio
@@ -1016,7 +846,6 @@ The center action should be a prominent amber “Post” button that opens the C
 - Active
 - Pending
 - Sold
-- Archived
 - Rejected
 
 **Content:**
@@ -1038,7 +867,7 @@ The center action should be a prominent amber “Post” button that opens the C
 - Name
 - Verification status
 - School
-- Rating
+- Rating AND POINTS
 - Bio
 - Active listings
 - Reviews
@@ -1150,18 +979,6 @@ Admin screens should use the same design system but provide denser data views an
 
 ---
 
-### 53. Admin Food
-
-**Purpose:** Manage food vendors, kitchens, meals, and orders.
-
-**Content:**
-- Vendor list
-- Kitchen status
-- Menu items
-- Orders
-- Approvals
-- Suspended vendors
-- Performance metrics
 
 ---
 
@@ -1290,8 +1107,7 @@ This gives us the complete written structure from login through the user app and
 1. Authentication  
 2. Home shell  
 3. Housing and Marketplace  
-4. Food and Events  
-5. Study and Services  
+5. Study and Events
 6. Chats and Profile  
 7. Details and create flows  
 8. Admin system

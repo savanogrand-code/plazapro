@@ -128,6 +128,24 @@ class _VerificationScreenState extends ConsumerState<VerificationScreen> {
             selfieWithId: _selfieWithIdFile!,
             matricNumber: _matricController.text.trim(),
           );
+    } else if (role == 'guest') {
+      if (_ninFile == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Please upload your Government ID or NIN slip')),
+        );
+        return;
+      }
+      if (_selfieWithIdFile == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Please take a selfie holding your ID')),
+        );
+        return;
+      }
+
+      ref.read(verificationControllerProvider.notifier).submitGuestVerification(
+            ninDoc: _ninFile!,
+            selfieWithId: _selfieWithIdFile!,
+          );
     } else {
       if (_ninFile == null || _propertyDocFile == null) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -216,12 +234,16 @@ class _VerificationScreenState extends ConsumerState<VerificationScreen> {
 
           if (!isVerified) ...[
             Text(
-              isLandlord ? 'Landlord / Agent Verification' : 'Student Verification Studio',
+              isLandlord
+                  ? 'Landlord / Agent Verification'
+                  : (profile?.role == 'guest')
+                      ? 'Campus Guest Verification'
+                      : 'Student Verification Studio',
               style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18),
             ),
             const SizedBox(height: 12),
 
-            if (!isLandlord) ...[
+            if (role == 'student') ...[
               // Student Step 1: Matric Number
               Container(
                 padding: const EdgeInsets.all(16),
@@ -266,6 +288,27 @@ class _VerificationScreenState extends ConsumerState<VerificationScreen> {
               _buildDocUploadCard(
                 title: '3. Selfie Holding Your Student ID',
                 subtitle: 'Hold your ID card beside your face so our safety team can verify your identity.',
+                file: _selfieWithIdFile,
+                icon: Icons.face_retouching_natural_rounded,
+                onTap: () => _pickImage((f) => setState(() => _selfieWithIdFile = f), preferCamera: true),
+                isDark: isDark,
+              ),
+            ] else if (role == 'guest') ...[
+              // Guest Step 1: NIN Document
+              _buildDocUploadCard(
+                title: '1. Government ID / NIN Slip',
+                subtitle: 'National Identity Card, Driver’s License, or Voter’s Card.',
+                file: _ninFile,
+                icon: Icons.credit_card_rounded,
+                onTap: () => _pickImage((f) => setState(() => _ninFile = f)),
+                isDark: isDark,
+              ),
+              const SizedBox(height: 14),
+
+              // Guest Step 2: Selfie holding ID
+              _buildDocUploadCard(
+                title: '2. Selfie Holding Your ID',
+                subtitle: 'Hold your identity card beside your face so our safety team can verify your identity.',
                 file: _selfieWithIdFile,
                 icon: Icons.face_retouching_natural_rounded,
                 onTap: () => _pickImage((f) => setState(() => _selfieWithIdFile = f), preferCamera: true),

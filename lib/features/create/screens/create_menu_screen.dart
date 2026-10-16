@@ -16,7 +16,9 @@ class CreateMenuScreen extends ConsumerWidget {
     final isDark = theme.brightness == Brightness.dark;
     final profile = ref.watch(userProfileProvider).value;
 
-    final canListHousing = profile?.role == 'landlord' || profile?.role == 'both';
+    final role = profile?.role ?? 'student';
+    final isLandlord = role == 'landlord' || role == 'both';
+    final isStudent = role == 'student' || role == 'both';
 
     return Scaffold(
       backgroundColor: plaza.bg,
@@ -47,13 +49,13 @@ class CreateMenuScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 16),
 
-          if (canListHousing) ...[
+          if (isLandlord) ...[
             _buildCreationTile(
               context,
               title: 'Hostel / Housing Listing',
               subtitle: 'List a room, self-contain, or flat for student rent.',
               icon: Icons.home_work_rounded,
-              color: Colors.blue,
+              color: Colors.green,
               isDark: isDark,
               onTap: () => context.push('/create-listing'),
             ),
@@ -63,7 +65,7 @@ class CreateMenuScreen extends ConsumerWidget {
           _buildCreationTile(
             context,
             title: 'Marketplace Item',
-            subtitle: 'Sell phones, electronics, gadgets, furniture, or laptops.',
+            subtitle: 'Sell phones, electronics, gadgets, furniture, or textbooks.',
             icon: Icons.storefront_rounded,
             color: plaza.accent,
             isDark: isDark,
@@ -71,48 +73,39 @@ class CreateMenuScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 12),
 
-          _buildCreationTile(
-            context,
-            title: 'Find a Roommate',
-            subtitle: 'Post an accommodation share or find a study partner to hunt rooms.',
-            icon: Icons.people_alt_rounded,
-            color: Colors.teal,
-            isDark: isDark,
-            onTap: () => context.push('/create-roommate'),
-          ),
-          const SizedBox(height: 12),
+          if (isStudent) ...[
+            _buildCreationTile(
+              context,
+              title: 'Find a Roommate',
+              subtitle: 'Post an accommodation share or find a study partner to hunt rooms.',
+              icon: Icons.people_alt_rounded,
+              color: Colors.teal,
+              isDark: isDark,
+              onTap: () => context.push('/create-roommate'),
+            ),
+            const SizedBox(height: 12),
 
-          _buildCreationTile(
-            context,
-            title: 'Host an Event',
-            subtitle: 'Publish faculty dinners, tutorials, bootcamps, or campus parties.',
-            icon: Icons.celebration_rounded,
-            color: Colors.purple,
-            isDark: isDark,
-            onTap: () => context.push('/create-event'),
-          ),
-          const SizedBox(height: 12),
+            _buildCreationTile(
+              context,
+              title: 'Host an Event',
+              subtitle: 'Publish faculty dinners, tutorials, bootcamps, or campus parties.',
+              icon: Icons.celebration_rounded,
+              color: Colors.purple,
+              isDark: isDark,
+              onTap: () => context.push('/create-event'),
+            ),
+            const SizedBox(height: 12),
 
-          _buildCreationTile(
-            context,
-            title: 'Offer a Campus Service',
-            subtitle: 'List your haircut, braiding, phone repair, photography, or coaching services.',
-            icon: Icons.work_rounded,
-            color: Colors.deepOrange,
-            isDark: isDark,
-            onTap: () => context.push('/create-service'),
-          ),
-          const SizedBox(height: 12),
-
-          _buildCreationTile(
-            context,
-            title: 'Upload Course Material',
-            subtitle: 'Contribute verified past exam questions, lecture handouts, and summaries.',
-            icon: Icons.school_rounded,
-            color: Colors.indigo,
-            isDark: isDark,
-            onTap: () => context.push('/upload-material'),
-          ),
+            _buildCreationTile(
+              context,
+              title: 'Upload Course Material',
+              subtitle: 'Contribute verified past exam questions, lecture handouts, and summaries.',
+              icon: Icons.school_rounded,
+              color: Colors.indigo,
+              isDark: isDark,
+              onTap: () => context.push('/upload-material'),
+            ),
+          ],
         ],
       ),
     );

@@ -4,11 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'package:google_fonts/google_fonts.dart';
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:plaza/core/theme/app_colors.dart';
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
 import 'package:plaza/core/theme/theme_provider.dart';
 import 'package:plaza/features/auth/providers/auth_provider.dart';
-import 'package:plaza/features/auth/widgets/phone_otp_bottom_sheet.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -19,9 +21,7 @@ class SettingsScreen extends ConsumerStatefulWidget {
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   final _passwordController = TextEditingController();
-  bool _isLoading = false;
   bool _pushNotifications = true;
-  bool _dealAlerts = true;
 
   @override
   void dispose() {
@@ -36,7 +36,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       );
       return;
     }
-    setState(() => _isLoading = true);
     try {
       await Supabase.instance.client.auth.updateUser(
         UserAttributes(password: _passwordController.text),
@@ -56,8 +55,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text('Error: $e')));
       }
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -71,333 +68,460 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     return Scaffold(
       backgroundColor: plaza.bg,
       appBar: AppBar(
-        title: const Text('Settings & Security',
-            style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
+        title: Text(
+          'Settings',
+          style: GoogleFonts.instrumentSerif(
+            fontSize: 30,
+            fontWeight: FontWeight.w400,
+            color: isDark ? Colors.white : const Color(0xFF1C1917),
+          ),
+        ),
         backgroundColor: plaza.bg,
         elevation: 0,
+        scrolledUnderElevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
           onPressed: () => Navigator.pop(context),
         ),
       ),
       body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.lg),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.sm),
         children: [
-          // Section 0: General & Verification
-          Text('Account & Preferences',
-              style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                  color: plaza.accent)),
-          const SizedBox(height: AppSpacing.sm),
-          Container(
-            decoration: BoxDecoration(
-              color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                  color: isDark
-                      ? Colors.white10
-                      : Colors.black.withValues(alpha: 0.06)),
-            ),
-            child: Column(
-              children: [
-                ListTile(
-                  leading: Icon(
-                    isVerified ? Icons.verified_rounded : Icons.verified_user_outlined,
-                    color: isVerified ? Colors.blue : Colors.grey,
+          // ── Top User Profile Card ──
+          InkWell(
+            onTap: () => context.push('/edit-profile'),
+            borderRadius: BorderRadius.circular(16),
+            child: Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: plaza.surfaceColor,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: plaza.borderColor),
+              ),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 26,
+                    backgroundColor: plaza.accent.withValues(alpha: 0.15),
+                    backgroundImage: profile?.avatarUrl != null
+                        ? CachedNetworkImageProvider(profile!.avatarUrl!)
+                        : null,
+                    child: profile?.avatarUrl == null
+                        ? Text(
+                            (profile?.fullName ?? 'U').isNotEmpty
+                                ? (profile?.fullName ?? 'U').substring(0, 1).toUpperCase()
+                                : 'U',
+                            style: TextStyle(
+                              color: plaza.accent,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 18,
+                            ),
+                          )
+                        : null,
                   ),
-                  title: const Text('Student ID Verification',
-                      style: TextStyle(fontWeight: FontWeight.bold)),
-                  subtitle: Text(
-                    isVerified ? 'Verified Student Status' : 'Not verified · Tap to verify',
-                    style: TextStyle(
-                      color: isVerified ? Colors.blue : Colors.orange,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 12,
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          profile?.fullName ?? 'Plaza Student',
+                          style: GoogleFonts.instrumentSerif(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w600,
+                            color: isDark ? Colors.white : const Color(0xFF1C1917),
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          profile?.role == 'landlord'
+                              ? 'Verified Landlord'
+                              : profile?.role == 'guest'
+                                  ? 'Campus Guest'
+                                  : 'Verified Student',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: plaza.textSecondary,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () => context.push('/verification'),
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: Icon(
-                    profile?.phoneNumber != null ? Icons.phone_android_rounded : Icons.phone_outlined,
-                    color: profile?.phoneNumber != null ? Colors.green : Colors.grey,
-                  ),
-                  title: const Text('Phone Verification (SMS)',
-                      style: TextStyle(fontWeight: FontWeight.bold)),
-                  subtitle: Text(
-                    profile?.phoneNumber != null
-                        ? '+${profile!.phoneNumber} · Verified for SMS security alerts'
-                        : 'Not linked · Tap to verify Nigerian number',
-                    style: TextStyle(
-                      color: profile?.phoneNumber != null ? Colors.green : Colors.orange,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 12,
-                    ),
-                  ),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () {
-                    HapticFeedback.lightImpact();
-                    PhoneOtpBottomSheet.show(context, isLinkingOnly: true);
-                  },
-                ),
-                const Divider(height: 1),
-                SwitchListTile(
-                  secondary: Icon(isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded, color: Colors.amber),
-                  title: Text(isDark ? 'Light Mode' : 'Dark Mode',
-                      style: const TextStyle(fontWeight: FontWeight.bold)),
-                  subtitle: Text(isDark ? 'Switch to light theme' : 'Switch to dark theme'),
-                  value: isDark,
-                  onChanged: (_) {
-                    HapticFeedback.lightImpact();
-                    ref.read(themeModeProvider.notifier).toggle();
-                  },
-                ),
-                if (profile != null && profile.isAdmin) ...[
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(Icons.admin_panel_settings_rounded, color: Colors.purple),
-                    title: const Text('Admin Control Center',
-                        style: TextStyle(fontWeight: FontWeight.bold)),
-                    subtitle: const Text('Manage campus announcements & reports'),
-                    trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () => context.push('/admin'),
-                  ),
+                  Icon(Icons.chevron_right_rounded, color: plaza.textSecondary),
                 ],
-              ],
+              ),
             ),
           ),
 
-          const SizedBox(height: AppSpacing.xl),
+          const SizedBox(height: 22),
 
-          // Section 2: Notifications
-          Text('Notification Preferences',
-              style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                  color: plaza.accent)),
-          const SizedBox(height: AppSpacing.sm),
-          Container(
-            decoration: BoxDecoration(
-              color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                  color: isDark
-                      ? Colors.white10
-                      : Colors.black.withValues(alpha: 0.06)),
-            ),
-            child: Column(
-              children: [
-                SwitchListTile(
-                  title: const Text('Campus Notifications',
-                      style: TextStyle(fontWeight: FontWeight.bold)),
-                  subtitle: const Text('Get instant alerts for messages and updates'),
-                  value: _pushNotifications,
-                  onChanged: (val) {
-                    HapticFeedback.selectionClick();
-                    setState(() => _pushNotifications = val);
-                  },
-                ),
+          // ── ACCOUNT ──
+          _buildSectionHeader('ACCOUNT', plaza),
+          _buildSettingsGroup(
+            isDark: isDark,
+            plaza: plaza,
+            children: [
+              _buildSettingsTile(
+                title: 'Edit profile',
+                icon: Icons.person_outline_rounded,
+                plaza: plaza,
+                onTap: () => context.push('/edit-profile'),
+              ),
+              const Divider(height: 1),
+              _buildSettingsTile(
+                title: 'Verification',
+                icon: Icons.verified_user_outlined,
+                plaza: plaza,
+                trailingText: isVerified ? 'Verified' : 'Unverified',
+                trailingTextColor: isVerified ? AppColors.success : plaza.accent,
+                onTap: () => context.push('/verification'),
+              ),
+              if (profile != null && profile.isAdmin) ...[
                 const Divider(height: 1),
-                SwitchListTile(
-                  title: const Text('Deal Alerts',
-                      style: TextStyle(fontWeight: FontWeight.bold)),
-                  subtitle: const Text('Notifications when sellers counter or accept'),
-                  value: _dealAlerts,
-                  onChanged: (val) {
-                    HapticFeedback.selectionClick();
-                    setState(() => _dealAlerts = val);
-                  },
+                _buildSettingsTile(
+                  title: 'Admin Control Center',
+                  icon: Icons.admin_panel_settings_outlined,
+                  plaza: plaza,
+                  onTap: () => context.push('/admin'),
                 ),
               ],
-            ),
+            ],
           ),
 
-          const SizedBox(height: AppSpacing.xl),
-          
-          // Section 3: Appearance
-          Text('Appearance',
-              style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                  color: plaza.accent)),
-          const SizedBox(height: AppSpacing.sm),
-          Container(
-            decoration: BoxDecoration(
-              color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                  color: isDark
-                      ? Colors.white10
-                      : Colors.black.withValues(alpha: 0.06)),
-            ),
-            child: ListTile(
-              leading: Icon(isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded, color: Colors.amber),
-              title: Text(isDark ? 'Light Mode' : 'Dark Mode', style: const TextStyle(fontWeight: FontWeight.w700)),
-              trailing: Switch(
+          const SizedBox(height: 20),
+
+          // ── PREFERENCES ──
+          _buildSectionHeader('PREFERENCES', plaza),
+          _buildSettingsGroup(
+            isDark: isDark,
+            plaza: plaza,
+            children: [
+              SwitchListTile(
+                secondary: Icon(Icons.notifications_none_rounded, color: plaza.textSecondary, size: 22),
+                title: const Text('Notifications', style: TextStyle(fontWeight: FontWeight.w500, fontSize: 14)),
+                value: _pushNotifications,
+                activeThumbColor: plaza.accent,
+                onChanged: (val) {
+                  HapticFeedback.selectionClick();
+                  setState(() => _pushNotifications = val);
+                },
+              ),
+              const Divider(height: 1),
+              SwitchListTile(
+                secondary: Icon(
+                  isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+                  color: plaza.textSecondary,
+                  size: 22,
+                ),
+                title: Text(
+                  isDark ? 'Dark mode enabled' : 'Dark mode',
+                  style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 14),
+                ),
                 value: isDark,
+                activeThumbColor: plaza.accent,
                 onChanged: (_) {
                   HapticFeedback.lightImpact();
                   ref.read(themeModeProvider.notifier).toggle();
                 },
               ),
-            ),
+            ],
           ),
 
-          const SizedBox(height: AppSpacing.xl),
+          const SizedBox(height: 20),
 
-          // Section 4: Security & Password Update
-          Text('Account Security',
-              style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                  color: plaza.accent)),
-          const SizedBox(height: AppSpacing.sm),
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                  color: isDark
-                      ? Colors.white10
-                      : Colors.black.withValues(alpha: 0.06)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                TextField(
-                  controller: _passwordController,
-                  obscureText: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Change Password',
-                    hintText: 'Enter new password (min 6 chars)',
-                    prefixIcon: Icon(Icons.lock_outline_rounded),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                _isLoading
-                    ? const Center(child: CircularProgressIndicator())
-                    : SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton(
-                          onPressed: _updatePassword,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: plaza.accent,
-                            foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          child: const Text('Security & Password Update'),
-                        ),
-                      ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: AppSpacing.xl),
-
-          // Section 5: Legal & Support
-          Text('About & Community',
-              style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                  color: plaza.accent)),
-          const SizedBox(height: AppSpacing.sm),
-          Container(
-            decoration: BoxDecoration(
-              color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                  color: isDark
-                      ? Colors.white10
-                      : Colors.black.withValues(alpha: 0.06)),
-            ),
-            child: Column(
-              children: [
-                ListTile(
-                  leading: const Icon(Icons.security_rounded, color: Colors.blue),
-                  title: const Text('Campus Safety Tips', style: TextStyle(fontWeight: FontWeight.w700)),
-                  trailing: const Icon(Icons.chevron_right_rounded, size: 20),
-                  onTap: () => _showSafetyTips(context),
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(Icons.description_outlined, color: Colors.green),
-                  title: const Text('Terms of Service', style: TextStyle(fontWeight: FontWeight.w700)),
-                  trailing: const Icon(Icons.chevron_right_rounded, size: 20),
-                  onTap: () => _showTermsDialog(context),
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(Icons.privacy_tip_outlined, color: Colors.purple),
-                  title: const Text('Privacy Policy', style: TextStyle(fontWeight: FontWeight.w700)),
-                  trailing: const Icon(Icons.chevron_right_rounded, size: 20),
-                  onTap: () => _showPrivacyDialog(context),
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: AppSpacing.xl),
-
-          // Section 6: Account Actions (Sign Out / Delete)
-          Container(
-            decoration: BoxDecoration(
-              color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.redAccent.withValues(alpha: 0.3)),
-            ),
-            child: Column(
-              children: [
-                ListTile(
-                  leading: const Icon(Icons.logout_rounded, color: Colors.redAccent),
-                  title: const Text('Sign Out',
-                      style: TextStyle(
-                          color: Colors.redAccent, fontWeight: FontWeight.w900)),
-                  onTap: () => _showSignOutDialog(context, ref),
-                ),
-                const Divider(height: 1, color: Colors.redAccent),
-                ListTile(
-                  leading: const Icon(Icons.delete_forever_rounded,
-                      color: Colors.redAccent),
-                  title: const Text('Delete Account',
-                      style: TextStyle(
-                          color: Colors.redAccent, fontWeight: FontWeight.bold)),
-                  subtitle: const Text('Permanently remove your listings and data', style: TextStyle(color: Colors.redAccent)),
-                  onTap: () => _showDeleteAccountDialog(context, ref),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xl),
-
-          // About Plaza — Legal Entity Footer
-          Column(
+          // ── PRIVACY & SECURITY ──
+          _buildSectionHeader('PRIVACY & SECURITY', plaza),
+          _buildSettingsGroup(
+            isDark: isDark,
+            plaza: plaza,
             children: [
-              Text(
-                'Plaza',
-                style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                    color: plaza.textSecondary),
+              _buildSettingsTile(
+                title: 'Privacy controls',
+                icon: Icons.lock_outline_rounded,
+                plaza: plaza,
+                onTap: () => _showSafetyTips(context),
               ),
-              const SizedBox(height: 2),
-              Text(
-                'A product of BT-LINKS CYBER VENTURES',
-                style: TextStyle(fontSize: 12, color: plaza.textSecondary),
+              const Divider(height: 1),
+              _buildSettingsTile(
+                title: 'Blocked users',
+                icon: Icons.block_flipped,
+                plaza: plaza,
+                onTap: () {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('No blocked users found.')),
+                  );
+                },
               ),
-              const SizedBox(height: 2),
-              Text(
-                'RC / BN: 8626419  ·  TIN: 33363106-0001',
-                style: TextStyle(fontSize: 11, color: plaza.textSecondary),
+              const Divider(height: 1),
+              _buildSettingsTile(
+                title: 'Change Password',
+                icon: Icons.key_outlined,
+                plaza: plaza,
+                onTap: () => _showChangePasswordDialog(context),
               ),
             ],
           ),
-          const SizedBox(height: 40),
+
+          const SizedBox(height: 20),
+
+          // ── SUPPORT ──
+          _buildSectionHeader('SUPPORT', plaza),
+          _buildSettingsGroup(
+            isDark: isDark,
+            plaza: plaza,
+            children: [
+              _buildSettingsTile(
+                title: 'Help center',
+                icon: Icons.help_outline_rounded,
+                plaza: plaza,
+                onTap: () => _showSafetyTips(context),
+              ),
+              const Divider(height: 1),
+              _buildSettingsTile(
+                title: 'Contact Plaza',
+                icon: Icons.mail_outline_rounded,
+                plaza: plaza,
+                onTap: () {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Plaza Support: support@plazacampus.ng')),
+                  );
+                },
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 20),
+
+          // ── ABOUT ──
+          _buildSectionHeader('ABOUT', plaza),
+          _buildSettingsGroup(
+            isDark: isDark,
+            plaza: plaza,
+            children: [
+              _buildSettingsTile(
+                title: 'Terms of Service',
+                icon: Icons.description_outlined,
+                plaza: plaza,
+                onTap: () => _showTermsDialog(context),
+              ),
+              const Divider(height: 1),
+              _buildSettingsTile(
+                title: 'Privacy Policy',
+                icon: Icons.shield_outlined,
+                plaza: plaza,
+                onTap: () => _showPrivacyDialog(context),
+              ),
+              const Divider(height: 1),
+              _buildSettingsTile(
+                title: 'About Plaza',
+                icon: Icons.info_outline_rounded,
+                plaza: plaza,
+                onTap: () => _showAboutDialog(context),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 24),
+
+          // ── Account Signout & Delete ──
+          _buildSettingsGroup(
+            isDark: isDark,
+            plaza: plaza,
+            children: [
+              _buildSettingsTile(
+                title: 'Sign Out',
+                icon: Icons.logout_rounded,
+                plaza: plaza,
+                iconColor: Colors.redAccent,
+                titleColor: Colors.redAccent,
+                onTap: () => _showSignOutDialog(context, ref),
+              ),
+              const Divider(height: 1),
+              _buildSettingsTile(
+                title: 'Delete Account',
+                icon: Icons.delete_outline_rounded,
+                plaza: plaza,
+                iconColor: Colors.redAccent,
+                titleColor: Colors.redAccent,
+                onTap: () => _showDeleteAccountDialog(context, ref),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 32),
+
+          // ── Brand Footer (Verdant Spec) ──
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 22,
+                height: 22,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: plaza.accent, width: 1.2),
+                ),
+                child: Center(
+                  child: Text(
+                    'P',
+                    style: TextStyle(
+                      color: plaza.accent,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                'Plaza is a product of BT-LINKS CYBER VENTURES',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w500,
+                  color: plaza.textSecondary,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 30),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSectionHeader(String title, PlazaThemeExtension plaza) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 4, bottom: 8),
+      child: Text(
+        title,
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.8,
+          color: plaza.textSecondary,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSettingsGroup({
+    required bool isDark,
+    required PlazaThemeExtension plaza,
+    required List<Widget> children,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        color: plaza.surfaceColor,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: plaza.borderColor),
+      ),
+      child: Column(children: children),
+    );
+  }
+
+  Widget _buildSettingsTile({
+    required String title,
+    required IconData icon,
+    required PlazaThemeExtension plaza,
+    required VoidCallback onTap,
+    Color? iconColor,
+    Color? titleColor,
+    String? trailingText,
+    Color? trailingTextColor,
+  }) {
+    return ListTile(
+      leading: Icon(icon, color: iconColor ?? plaza.textSecondary, size: 21),
+      title: Text(
+        title,
+        style: TextStyle(
+          fontWeight: FontWeight.w500,
+          fontSize: 14,
+          color: titleColor,
+        ),
+      ),
+      trailing: trailingText != null
+          ? Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  trailingText,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: trailingTextColor ?? plaza.textSecondary,
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Icon(Icons.chevron_right_rounded, size: 18, color: plaza.textSecondary),
+              ],
+            )
+          : Icon(Icons.chevron_right_rounded, size: 18, color: plaza.textSecondary),
+      onTap: onTap,
+    );
+  }
+
+  void _showChangePasswordDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Change Password'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: _passwordController,
+              obscureText: true,
+              decoration: const InputDecoration(
+                labelText: 'New Password',
+                hintText: 'Minimum 6 characters',
+                prefixIcon: Icon(Icons.lock_outline_rounded),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(ctx);
+              _updatePassword();
+            },
+            child: const Text('Update'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showAboutDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('About Plaza'),
+        content: const Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Plaza — Your campus super-app.',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+            SizedBox(height: 8),
+            Text(
+              'Plaza is built specifically for Federal University of Lafia (FULAFIA) students, verified landlords, and campus residents.',
+            ),
+            SizedBox(height: 12),
+            Text(
+              'Operated by BT-LINKS CYBER VENTURES\nBN: 8626419 | TIN: 33363106-0001',
+              style: TextStyle(fontSize: 12, color: Colors.grey),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
         ],
       ),
     );

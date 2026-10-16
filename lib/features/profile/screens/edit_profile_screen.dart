@@ -24,6 +24,7 @@ class EditProfileScreen extends ConsumerStatefulWidget {
 class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
+  final _usernameController = TextEditingController();
   final _phoneController = TextEditingController();
   final _bioController = TextEditingController();
   final _facultyController = TextEditingController();
@@ -35,12 +36,29 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   String? _avatarUrl;
   XFile? _selectedImage;
 
+  bool _canChangeUsername = true;
+  int _daysUntilUsernameChange = 0;
+  String? _originalUsername;
+  String _role = 'student';
+
   final List<String> _levels = ['100 Level', '200 Level', '300 Level', '400 Level', '500 Level', 'Postgraduate'];
 
   @override
   void initState() {
     super.initState();
     _loadProfile();
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _usernameController.dispose();
+    _phoneController.dispose();
+    _bioController.dispose();
+    _facultyController.dispose();
+    _departmentController.dispose();
+    _matricController.dispose();
+    super.dispose();
   }
 
   Future<void> _loadProfile() async {
@@ -54,8 +72,28 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
         .single();
 
     if (mounted) {
+      final username = (res['username'] as String?) ??
+          ((res['full_name'] as String?) ?? 'user').toLowerCase().replaceAll(' ', '_');
+      final lastChangedStr = res['username_last_changed_at'] as String?;
+
+      bool canChange = true;
+      int daysLeft = 0;
+      if (lastChangedStr != null) {
+        final lastChanged = DateTime.parse(lastChangedStr);
+        final diff = DateTime.now().difference(lastChanged).inDays;
+        if (diff < 30) {
+          canChange = false;
+          daysLeft = 30 - diff;
+        }
+      }
+
       setState(() {
         _nameController.text = res['full_name'] ?? '';
+        _usernameController.text = username;
+        _originalUsername = username;
+        _role = res['role'] ?? 'student';
+        _canChangeUsername = canChange;
+        _daysUntilUsernameChange = daysLeft;
         _phoneController.text = res['phone_number'] ?? '';
         _bioController.text = res['bio'] ?? '';
         _facultyController.text = res['faculty'] ?? '';
@@ -125,7 +163,6 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       }
 
       final updateData = <String, dynamic>{
-        'full_name': _nameController.text.trim(),
         'phone_number': _phoneController.text.trim(),
         'bio': _bioController.text.trim(),
         'faculty': _facultyController.text.trim(),
@@ -134,6 +171,12 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
         if (_selectedLevel != null) 'level': _selectedLevel,
         'updated_at': DateTime.now().toIso8601String(),
       };
+
+      final newUsername = _usernameController.text.trim().toLowerCase();
+      if (_canChangeUsername && newUsername.isNotEmpty && newUsername != _originalUsername) {
+        updateData['username'] = newUsername;
+        updateData['username_last_changed_at'] = DateTime.now().toIso8601String();
+      }
 
       if (uploadedUrl != null) {
         updateData['avatar_url'] = uploadedUrl;
@@ -252,19 +295,64 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                               : Colors.black.withValues(alpha: 0.06)),
                     ),
                     child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        // Role & Institution (Locked)
+                        TextFormField(
+                          initialValue: '${_role.toUpperCase()} • Federal University of Lafia (FULAFIA)',
+                          readOnly: true,
+                          decoration: const InputDecoration(
+                            labelText: 'Role & Institution',
+                            prefixIcon: Icon(Icons.verified_user_outlined),
+                            suffixIcon: Icon(Icons.lock_rounded, size: 16, color: Colors.grey),
+                            helperText: 'Locked to registration & verification documents.',
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+
+                        // Full Name (Locked)
                         TextFormField(
                           controller: _nameController,
+                          readOnly: true,
                           decoration: const InputDecoration(
-                            labelText: 'Full Name',
+                            labelText: 'Full Legal Name',
                             prefixIcon: Icon(Icons.badge_outlined),
+                            suffixIcon: Icon(Icons.lock_rounded, size: 16, color: Colors.grey),
+                            helperText: 'Identity verified. Cannot be changed arbitrarily.',
                           ),
-                          validator: (val) =>
-                              val == null || val.trim().isEmpty
-                                  ? 'Name is required'
-                                  : null,
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 14),
+
+                        // Username (30-day cooldown)
+                        TextFormField(
+                          controller: _usernameController,
+                          readOnly: !_canChangeUsername,
+                          decoration: InputDecoration(
+                            labelText: 'Username',
+                            prefixText: '@',
+                            prefixIcon: const Icon(Icons.alternate_email_rounded),
+                            suffixIcon: _canChangeUsername
+                                ? const Icon(Icons.edit_outlined, size: 16)
+                                : const Icon(Icons.lock_clock_rounded, size: 16, color: Colors.amber),
+                            helperText: _canChangeUsername
+                                ? 'Can be changed once every 30 days.'
+                                : 'Cooldown active. Can change in $_daysUntilUsernameChange days.',
+                            helperStyle: TextStyle(
+                              color: _canChangeUsername ? null : Colors.amber.shade800,
+                              fontWeight: _canChangeUsername ? null : FontWeight.w600,
+                            ),
+                          ),
+                          validator: (val) {
+                            if (val == null || val.trim().isEmpty) return 'Username cannot be empty';
+                            if (!RegExp(r'^[a-zA-Z0-9_]{3,20}$').hasMatch(val.trim())) {
+                              return '3-20 characters: letters, numbers, underscores only';
+                            }
+                            return null;
+                          },
+                        ),
+                        const SizedBox(height: 14),
+
+                        // Phone Number
                         TextFormField(
                           controller: _phoneController,
                           keyboardType: TextInputType.phone,
@@ -273,7 +361,9 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                             prefixIcon: Icon(Icons.phone_outlined),
                           ),
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 14),
+
+                        // Bio
                         TextFormField(
                           controller: _bioController,
                           maxLines: 2,

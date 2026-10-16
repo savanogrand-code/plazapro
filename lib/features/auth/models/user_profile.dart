@@ -2,7 +2,10 @@ class UserProfile {
   final String id;
   final String? email;
   final String? fullName;
-  final String? role; // 'student', 'landlord', 'both'
+  final String? username;
+  final DateTime? usernameLastChangedAt;
+  final int campusPoints;
+  final String? role; // 'student', 'landlord', 'guest', 'both'
   final String? bio;
   final String? phoneNumber;
   final String? faculty;
@@ -29,6 +32,9 @@ class UserProfile {
     required this.id,
     this.email,
     this.fullName,
+    this.username,
+    this.usernameLastChangedAt,
+    this.campusPoints = 0,
     this.role,
     this.bio,
     this.phoneNumber,
@@ -55,6 +61,11 @@ class UserProfile {
       id: json['id'] as String,
       email: json['email'] as String?,
       fullName: json['full_name'] as String?,
+      username: json['username'] as String?,
+      usernameLastChangedAt: json['username_last_changed_at'] != null
+          ? DateTime.tryParse(json['username_last_changed_at'] as String)
+          : null,
+      campusPoints: json['campus_points'] as int? ?? 0,
       role: json['role'] as String?,
       bio: json['bio'] as String?,
       phoneNumber: json['phone_number'] as String?,
@@ -87,6 +98,10 @@ class UserProfile {
       'id': id,
       if (email != null) 'email': email,
       if (fullName != null) 'full_name': fullName,
+      if (username != null) 'username': username,
+      if (usernameLastChangedAt != null)
+        'username_last_changed_at': usernameLastChangedAt?.toIso8601String(),
+      'campus_points': campusPoints,
       if (role != null) 'role': role,
       if (bio != null) 'bio': bio,
       if (phoneNumber != null) 'phone_number': phoneNumber,
@@ -112,6 +127,9 @@ class UserProfile {
     String? id,
     String? email,
     String? fullName,
+    String? username,
+    DateTime? usernameLastChangedAt,
+    int? campusPoints,
     String? role,
     String? bio,
     String? phoneNumber,
@@ -136,6 +154,10 @@ class UserProfile {
       id: id ?? this.id,
       email: email ?? this.email,
       fullName: fullName ?? this.fullName,
+      username: username ?? this.username,
+      usernameLastChangedAt:
+          usernameLastChangedAt ?? this.usernameLastChangedAt,
+      campusPoints: campusPoints ?? this.campusPoints,
       role: role ?? this.role,
       bio: bio ?? this.bio,
       phoneNumber: phoneNumber ?? this.phoneNumber,

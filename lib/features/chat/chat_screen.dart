@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 import '../../core/utils/cloudinary_url_helper.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 
+import 'package:google_fonts/google_fonts.dart';
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
 import 'package:plaza/core/theme/app_colors.dart';
@@ -33,6 +34,101 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     super.dispose();
   }
 
+  void _showSupportSheet(BuildContext context, PlazaThemeExtension plaza, bool isDark) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Container(
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: isDark ? AppColors.darkSurface : Colors.white,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 16),
+                  decoration: BoxDecoration(
+                    color: Colors.grey.withValues(alpha: 0.3),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: plaza.accent.withValues(alpha: 0.12),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(Icons.headset_mic_rounded, color: plaza.accent, size: 24),
+                  ),
+                  const SizedBox(width: 12),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Plaza Campus Help Desk',
+                        style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17),
+                      ),
+                      Text(
+                        'FULAFIA Student & Host Assistance',
+                        style: TextStyle(fontSize: 12, color: plaza.textSecondary),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: Colors.green.withValues(alpha: 0.12),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.chat_bubble_outline_rounded, color: Colors.green),
+                ),
+                title: const Text('Direct WhatsApp Hotline', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                subtitle: const Text('Chat with a Plaza student ambassador for urgent support', style: TextStyle(fontSize: 12)),
+                trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14),
+                onTap: () {
+                  Navigator.pop(ctx);
+                },
+              ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: Colors.blue.withValues(alpha: 0.12),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.shield_outlined, color: Colors.blue),
+                ),
+                title: const Text('Safety & Anti-Scam Guide', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                subtitle: const Text('Read our campus safe-trading rules & tips', style: TextStyle(fontSize: 12)),
+                trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14),
+                onTap: () {
+                  Navigator.pop(ctx);
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -53,28 +149,56 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     return Scaffold(
       backgroundColor: plaza.bg,
       appBar: AppBar(
-        title: const Text(
-          'Messages',
-          style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18),
+        title: Text(
+          'Chats',
+          style: GoogleFonts.instrumentSerif(
+            fontSize: 32,
+            fontWeight: FontWeight.w400,
+            color: isDark ? Colors.white : const Color(0xFF1C1917),
+          ),
         ),
         elevation: 0,
         backgroundColor: plaza.bg,
+        scrolledUnderElevation: 0,
         centerTitle: false,
+        actions: [
+          IconButton(
+            icon: Container(
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: plaza.borderColor),
+              ),
+              child: Icon(
+                Icons.mode_edit_outline_rounded,
+                size: 18,
+                color: isDark ? Colors.white : const Color(0xFF1C1917),
+              ),
+            ),
+            tooltip: 'New Message',
+            onPressed: () {
+              HapticFeedback.lightImpact();
+              _showSupportSheet(context, plaza, isDark);
+            },
+          ),
+          const SizedBox(width: 8),
+        ],
       ),
       body: Column(
         children: [
-          // ── Search & Filter Bar ──
+          // ── Search Bar ──
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 10),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: 10),
               decoration: BoxDecoration(
-                color: isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.04),
+                color: plaza.surfaceColor,
                 borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: plaza.borderColor),
               ),
               child: Row(
                 children: [
-                  Icon(Icons.search_rounded, size: 20, color: isDark ? Colors.white54 : Colors.black54),
+                  Icon(Icons.search_rounded, size: 20, color: plaza.textSecondary),
                   const SizedBox(width: 10),
                   Expanded(
                     child: TextField(
@@ -84,12 +208,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                           setState(() => _searchQuery = val.trim().toLowerCase());
                         });
                       },
-                      style: const TextStyle(fontSize: 15),
+                      style: const TextStyle(fontSize: 14),
                       decoration: InputDecoration(
                         hintText: 'Search conversations...',
                         hintStyle: TextStyle(
-                          color: isDark ? Colors.white38 : Colors.black38,
-                          fontSize: 14,
+                          color: plaza.textSecondary,
+                          fontSize: 13,
                         ),
                         border: InputBorder.none,
                         isDense: true,
@@ -100,34 +224,143 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   if (_searchQuery.isNotEmpty)
                     GestureDetector(
                       onTap: () => setState(() => _searchQuery = ''),
-                      child: Icon(Icons.close_rounded, size: 16, color: isDark ? Colors.white54 : Colors.black54),
+                      child: Icon(Icons.close_rounded, size: 16, color: plaza.textSecondary),
                     ),
                 ],
               ),
             ),
           ),
 
-          // ── Filter Chips ──
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
-            physics: const BouncingScrollPhysics(),
+          // ── Pill Filter Chips (Verdant spec: All, Marketplace, Housing) ──
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
             child: Row(
               children: [
-                _buildFilterChip('All', null, 'All', isDark),
-                const SizedBox(width: AppSpacing.sm),
-                _buildFilterChip('Housing', Icons.house_rounded, 'housing', isDark),
-                const SizedBox(width: AppSpacing.sm),
-                _buildFilterChip('Marketplace', Icons.storefront_rounded, 'marketplace', isDark),
-                const SizedBox(width: AppSpacing.sm),
-                _buildFilterChip('Roommates', Icons.people_rounded, 'roommates', isDark),
-                const SizedBox(width: AppSpacing.sm),
-                _buildFilterChip('Services', Icons.handyman_rounded, 'services', isDark),
+                _buildVerdantChip('All', 'All', isDark, plaza),
+                const SizedBox(width: 8),
+                _buildVerdantChip('Marketplace', 'marketplace', isDark, plaza),
+                const SizedBox(width: 8),
+                _buildVerdantChip('Housing', 'housing', isDark, plaza),
               ],
             ),
           ),
-          const SizedBox(height: AppSpacing.md),
-          Divider(height: 1, color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06)),
+          const SizedBox(height: 10),
+
+          // ── Pinned Plaza Support Row (Verdant Spec) ──
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: () {
+                HapticFeedback.lightImpact();
+                _showSupportSheet(context, plaza, isDark);
+              },
+              child: Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: isDark ? const Color(0xFF1E293B) : const Color(0xFFFFFBF3),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: plaza.accent.withValues(alpha: 0.3),
+                    width: 1,
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(Icons.push_pin_rounded, size: 12, color: plaza.accent),
+                        const SizedBox(width: 4),
+                        Text(
+                          'Pinned',
+                          style: TextStyle(
+                            color: plaza.accent,
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Stack(
+                          children: [
+                            Container(
+                              width: 44,
+                              height: 44,
+                              decoration: BoxDecoration(
+                                color: plaza.accent.withValues(alpha: 0.15),
+                                shape: BoxShape.circle,
+                                border: Border.all(color: plaza.accent.withValues(alpha: 0.4)),
+                              ),
+                              child: Center(
+                                child: Text(
+                                  'P',
+                                  style: TextStyle(
+                                    color: plaza.accent,
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.w900,
+                                    fontFamily: GoogleFonts.instrumentSerif().fontFamily,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            Positioned(
+                              right: 0,
+                              bottom: 0,
+                              child: Container(
+                                width: 12,
+                                height: 12,
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF16A34A),
+                                  shape: BoxShape.circle,
+                                  border: Border.all(color: plaza.bg, width: 2),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  const Text(
+                                    'Plaza Support',
+                                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                                  ),
+                                  Text(
+                                    'Online',
+                                    style: TextStyle(fontSize: 11, color: plaza.accent, fontWeight: FontWeight.w600),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'Hi there! How can we help you today?',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: plaza.textSecondary,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
 
           // ── Conversations List ──
           Expanded(
@@ -200,10 +433,21 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           ),
         ],
       ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () {
+          HapticFeedback.lightImpact();
+          _showSupportSheet(context, plaza, isDark);
+        },
+        backgroundColor: plaza.accent,
+        foregroundColor: Colors.white,
+        shape: const CircleBorder(),
+        elevation: 3,
+        child: const Icon(Icons.chat_bubble_outline_rounded, size: 24),
+      ),
     );
   }
 
-  Widget _buildFilterChip(String label, IconData? icon, String type, bool isDark) {
+  Widget _buildVerdantChip(String label, String type, bool isDark, PlazaThemeExtension plaza) {
     final isSelected = _filterType == type;
     return GestureDetector(
       onTap: () {
@@ -212,37 +456,22 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       },
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: AppSpacing.sm),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected
-              ? (isDark ? Colors.white : Colors.black)
-              : (isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.04)),
+          color: isSelected ? plaza.accent : plaza.surfaceColor,
           borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: isSelected ? plaza.accent : plaza.borderColor,
+            width: 1,
+          ),
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (icon != null) ...[
-              Icon(
-                icon,
-                size: 16,
-                color: isSelected
-                    ? (isDark ? Colors.black : Colors.white)
-                    : (isDark ? Colors.white70 : Colors.black87),
-              ),
-              const SizedBox(width: 6),
-            ],
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: isSelected
-                    ? (isDark ? Colors.black : Colors.white)
-                    : (isDark ? Colors.white70 : Colors.black87),
-              ),
-            ),
-          ],
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+            color: isSelected ? Colors.white : (isDark ? Colors.white70 : const Color(0xFF1C1917)),
+          ),
         ),
       ),
     );

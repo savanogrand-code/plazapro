@@ -32,18 +32,25 @@ class AppConstants {
   );
 
   // Termii SMS & OTP Gateway (Loaded securely via .env / Supabase Edge Functions)
-  // Approved Sender IDs: 'OE Alert' (Active), 'Plaza', 'BT-Links', 'LafiaNest'
+  // N-Alert is Termii's pre-registered generic sender — whitelisted across all Nigerian
+  // networks (MTN, Airtel, Glo, 9mobile) and bypasses carrier DND filtering.
+  // OE Alert is a custom sender but frequently dropped silently by carriers.
   static const String termiiApiKey = String.fromEnvironment(
     'TERMII_API_KEY',
     defaultValue: 'TLOPQWKyqjNVlolJhfctEczNgrQcLrCXeomzfKtYkzgrnnEmwpqsLqqnqjLtcI',
   );
   static const String termiiDefaultSenderId = String.fromEnvironment(
     'TERMII_DEFAULT_SENDER_ID',
-    defaultValue: 'OE Alert',
+    defaultValue: 'N-Alert', // Termii generic sender — carrier-whitelisted
   );
   static const String termiiCustomSenderId = String.fromEnvironment(
     'TERMII_CUSTOM_SENDER_ID',
-    defaultValue: 'OE Alert',
+    defaultValue: 'OE Alert', // Fallback custom sender
+  );
+  // 'generic' channel required — 'dnd' is not activated on this Termii account (returns 400 Country Inactive)
+  static const String termiiChannel = String.fromEnvironment(
+    'TERMII_CHANNEL',
+    defaultValue: 'generic',
   );
 
   // Mapbox Interactive Map (Loaded securely via .env)

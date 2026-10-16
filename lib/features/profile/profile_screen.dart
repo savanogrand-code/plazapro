@@ -12,11 +12,14 @@ import 'package:plaza/core/theme/app_theme.dart';
 import '../auth/providers/auth_provider.dart';
 import '../chat/models/review_model.dart';
 import '../chat/providers/deal_provider.dart';
-import '../create/widgets/create_bottom_sheet.dart';
+import '../favorites/providers/favorites_provider.dart';
+import '../favorites/screens/saved_screen.dart';
 import '../housing/models/housing_listing.dart';
 import '../marketplace/models/marketplace_listing.dart';
 import 'providers/profile_providers.dart';
-import 'widgets/profile_share_dialog.dart';
+
+import 'package:google_fonts/google_fonts.dart';
+import '../chat/providers/chat_provider.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
@@ -31,7 +34,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
+    _tabController = TabController(length: 3, vsync: this);
   }
 
   @override
@@ -55,204 +58,311 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
     final housingAsync = ref.watch(myActiveHousingProvider(profile.id));
     final marketplaceAsync = ref.watch(myActiveMarketplaceProvider(profile.id));
     final reviewsAsync = ref.watch(userReviewsProvider(profile.id));
-    final username = (profile.fullName ?? 'plaza_user')
-        .toLowerCase()
-        .replaceAll(' ', '_');
+    final favorites = ref.watch(userFavoritesProvider).value ?? [];
+    final conversations = ref.watch(userConversationsStreamProvider).value ?? [];
+
+    final totalListingsCount = (housingAsync.value?.length ?? 0) + (marketplaceAsync.value?.length ?? 0);
+    final totalSavedCount = favorites.length;
+    final totalChatsCount = conversations.length;
+
+    // Recent items for "Your Plaza activity"
+    final recentMarketplace = (marketplaceAsync.value != null && marketplaceAsync.value!.isNotEmpty)
+        ? marketplaceAsync.value!.first
+        : null;
+    final recentHousing = (housingAsync.value != null && housingAsync.value!.isNotEmpty)
+        ? housingAsync.value!.first
+        : null;
 
     return Scaffold(
       backgroundColor: plaza.bg,
-      appBar: AppBar(
-        title: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              '@$username',
-              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18),
-            ),
-            if (isVerified) ...[
-              const SizedBox(width: 5),
-              const Icon(Icons.verified_rounded, color: AppColors.info, size: 18),
-            ],
-          ],
-        ),
-        backgroundColor: plaza.bg,
-        elevation: 0,
-        centerTitle: false,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.add_circle_outline_rounded, size: 22),
-            tooltip: 'Create Listing',
-            onPressed: () {
-              HapticFeedback.lightImpact();
-              if (profile.role == 'student') {
-                context.push('/create-marketplace-listing');
-              } else {
-                CreateBottomSheet.show(context);
-              }
-            },
-          ),
-          IconButton(
-            icon: const Icon(Icons.menu_rounded, size: 24),
-            tooltip: 'Settings & Security',
-            onPressed: () => context.push('/profile-settings'),
-          ),
-          const SizedBox(width: AppSpacing.xs),
-        ],
-      ),
-      body: NestedScrollView(
-        headerSliverBuilder: (context, innerBoxIsScrolled) {
-          return [
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl, vertical: AppSpacing.sm),
-                child: Column(
-                  children: [
-                    // ── 1. Top Identity Row (Avatar & Bio) ──
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        // Avatar
-                        CircleAvatar(
-                          radius: 40,
-                          backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.15),
-                          backgroundImage: profile.avatarUrl != null ? CachedNetworkImageProvider(CloudinaryUrl.avatar(profile.avatarUrl!)) : null,
-                          child: profile.avatarUrl == null
-                              ? Text(
-                                  (profile.fullName ?? 'U').isNotEmpty
-                                      ? (profile.fullName ?? 'U').substring(0, 1).toUpperCase()
-                                      : 'U',
-                                  style: TextStyle(color: theme.colorScheme.primary, fontWeight: FontWeight.w900, fontSize: 26),
-                                )
-                              : null,
-                        ),
-                        const SizedBox(width: AppSpacing.lg),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      profile.fullName ?? 'Plaza Student',
-                                      style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
+      body: SafeArea(
+        child: NestedScrollView(
+          headerSliverBuilder: (context, innerBoxIsScrolled) {
+            return [
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // ── Top Row: Avatar & Name/Verification ──
+                      Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 44,
+                            backgroundColor: plaza.accent.withValues(alpha: 0.15),
+                            backgroundImage: profile.avatarUrl != null
+                                ? CachedNetworkImageProvider(CloudinaryUrl.avatar(profile.avatarUrl!))
+                                : null,
+                            child: profile.avatarUrl == null
+                                ? Text(
+                                    (profile.fullName ?? 'U').isNotEmpty
+                                        ? (profile.fullName ?? 'U').substring(0, 1).toUpperCase()
+                                        : 'U',
+                                    style: TextStyle(
+                                      color: plaza.accent,
+                                      fontWeight: FontWeight.w900,
+                                      fontSize: 28,
                                     ),
-                                  ),
-                                ],
-                              ),
-                              Row(
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: 2),
-                                    decoration: BoxDecoration(
-                                      color: (profile.role == 'landlord' ? AppColors.success : AppColors.info).withValues(alpha: 0.12),
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    child: Text(
-                                      profile.role == 'landlord' ? 'Verified Host / Agent' : 'Student Creator',
-                                      style: TextStyle(
-                                        color: profile.role == 'landlord' ? AppColors.success : AppColors.info,
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 10,
+                                  )
+                                : null,
+                          ),
+                          const SizedBox(width: 20),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        profile.fullName ?? 'David Adamu',
+                                        style: GoogleFonts.instrumentSerif(
+                                          fontSize: 32,
+                                          fontWeight: FontWeight.normal,
+                                          color: isDark ? Colors.white : const Color(0xFF1C1917),
+                                        ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
                                       ),
                                     ),
-                                  ),
-                                  const SizedBox(width: AppSpacing.sm),
-                                  Text('FULAFIA', style: TextStyle(color: plaza.textSecondary, fontSize: 12)),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-
-
-
-                    // ── 3. Action Buttons Row ──
-                    Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton(
-                            onPressed: () => context.push('/edit-profile'),
-                            style: OutlinedButton.styleFrom(
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                              padding: const EdgeInsets.symmetric(vertical: 10),
-                              side: BorderSide(color: isDark ? Colors.white24 : Colors.black12),
-                            ),
-                            child: const Text('Edit Profile', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        Expanded(
-                          child: OutlinedButton(
-                            onPressed: () {
-                              HapticFeedback.lightImpact();
-                              ProfileShareDialog.show(context, profile);
-                            },
-                            style: OutlinedButton.styleFrom(
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                              padding: const EdgeInsets.symmetric(vertical: 10),
-                              side: BorderSide(color: isDark ? Colors.white24 : Colors.black12),
-                            ),
-                            child: Text(
-                              profile.role == 'landlord' ? 'Share Portfolio' : 'Share Store',
-                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                                    const SizedBox(width: 8),
+                                    Icon(
+                                      Icons.check_circle_rounded,
+                                      color: isVerified ? plaza.accent : plaza.accent.withValues(alpha: 0.5),
+                                      size: 20,
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 4),
+                                Row(
+                                  children: [
+                                    Text(
+                                      'FULAFIA',
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600,
+                                        color: plaza.textSecondary,
+                                      ),
+                                    ),
+                                    Padding(
+                                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                                      child: Text('•', style: TextStyle(color: plaza.accent, fontSize: 14)),
+                                    ),
+                                    Text(
+                                      profile.role == 'landlord'
+                                          ? 'Verified Host'
+                                          : (isVerified ? 'Verified student' : 'Student'),
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w500,
+                                        color: plaza.textSecondary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
+                        ],
+                      ),
+                      const SizedBox(height: 24),
 
-                    // ── 3.5 Landlord Quick Hub Banner (If Landlord) ──
-                    if (profile.role == 'landlord' || profile.role == 'both') ...[
+                      // ── 3-Column Stats Row (Listings | Saved | Chats) ──
                       Container(
-                        padding: const EdgeInsets.all(AppSpacing.md),
-                        decoration: BoxDecoration(
-                          color: Colors.green.withValues(alpha: isDark ? 0.12 : 0.08),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: Colors.green.withValues(alpha: 0.3)),
-                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
                         child: Row(
                           children: [
-                            Container(
-                              padding: const EdgeInsets.all(AppSpacing.sm),
-                              decoration: BoxDecoration(
-                                color: Colors.green.withValues(alpha: 0.2),
-                                shape: BoxShape.circle,
-                              ),
-                              child: const Icon(Icons.apartment_rounded, color: AppColors.success, size: 20),
-                            ),
-                            const SizedBox(width: AppSpacing.md),
                             Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Text(
-                                    'Property Host Center',
-                                    style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: AppColors.success),
-                                  ),
-                                  Text(
-                                    '${housingAsync.value?.length ?? 0} Listed Lodges • ${housingAsync.value?.where((h) => h.status == 'active').length ?? 0} Active Lodges',
-                                    style: TextStyle(fontSize: 11, color: plaza.textSecondary),
-                                  ),
-                                ],
+                              child: _buildStatItem(
+                                count: '$totalListingsCount',
+                                label: 'Listings',
+                                isDark: isDark,
+                                plaza: plaza,
+                                onTap: () => _tabController.animateTo(0),
+                              ),
+                            ),
+                            Container(height: 28, width: 1, color: isDark ? Colors.white12 : const Color(0xFFE9E1D5)),
+                            Expanded(
+                              child: _buildStatItem(
+                                count: '$totalSavedCount',
+                                label: 'Saved',
+                                isDark: isDark,
+                                plaza: plaza,
+                                onTap: () => context.push('/saved'),
+                              ),
+                            ),
+                            Container(height: 28, width: 1, color: isDark ? Colors.white12 : const Color(0xFFE9E1D5)),
+                            Expanded(
+                              child: _buildStatItem(
+                                count: '$totalChatsCount',
+                                label: 'Chats',
+                                isDark: isDark,
+                                plaza: plaza,
+                                onTap: () => context.push('/chats'),
                               ),
                             ),
                           ],
                         ),
                       ),
-                      const SizedBox(height: 14),
-                    ],
+                      const SizedBox(height: 16),
 
-                  ],
+                      // ── "Your Plaza activity" Card ──
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: isDark ? const Color(0xFF161514) : Colors.white,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: isDark ? Colors.white10 : const Color(0xFFE9E1D5),
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Row(
+                                  children: [
+                                    Icon(Icons.bar_chart_rounded, color: plaza.accent, size: 20),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      'Your Plaza activity',
+                                      style: GoogleFonts.instrumentSerif(
+                                        fontSize: 20,
+                                        fontWeight: FontWeight.normal,
+                                        color: isDark ? Colors.white : const Color(0xFF1C1917),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                InkWell(
+                                  onTap: () => _tabController.animateTo(0),
+                                  child: Row(
+                                    children: [
+                                      Text(
+                                        'View all',
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w600,
+                                          color: plaza.accent,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 2),
+                                      Icon(Icons.chevron_right_rounded, size: 16, color: plaza.accent),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 16),
+                            Row(
+                              children: [
+                                // Recent listing tile
+                                Expanded(
+                                  child: _buildActivityItem(
+                                    context: context,
+                                    label: 'Recent listing',
+                                    title: recentMarketplace?.title ?? recentHousing?.title ?? 'Single Room in North Gate',
+                                    badgeText: 'Active',
+                                    badgeColor: const Color(0xFF107C41),
+                                    priceText: recentMarketplace != null
+                                        ? '₦${NumberFormat("#,##0").format(recentMarketplace.price)}'
+                                        : (recentHousing != null
+                                            ? '₦${NumberFormat("#,##0").format(recentHousing.rentAmount)} / ${recentHousing.rentPeriod}'
+                                            : '₦120,000 / session'),
+                                    photoUrl: (recentMarketplace?.photos.isNotEmpty ?? false)
+                                        ? recentMarketplace!.photos.first
+                                        : ((recentHousing?.photos.isNotEmpty ?? false)
+                                            ? recentHousing!.photos.first
+                                            : null),
+                                    fallbackAsset: 'assets/images/1.jpg',
+                                    isDark: isDark,
+                                    plaza: plaza,
+                                    onTap: () {
+                                      if (recentMarketplace != null) {
+                                        context.push('/marketplace/${recentMarketplace.id}');
+                                      } else if (recentHousing != null) {
+                                        context.push('/listing/${recentHousing.id}');
+                                      }
+                                    },
+                                  ),
+                                ),
+                                Container(
+                                  height: 80,
+                                  width: 1,
+                                  margin: const EdgeInsets.symmetric(horizontal: 10),
+                                  color: isDark ? Colors.white12 : const Color(0xFFE9E1D5),
+                                ),
+                                // Saved hostel tile
+                                Expanded(
+                                  child: _buildActivityItem(
+                                    context: context,
+                                    label: 'Saved hostel',
+                                    title: favorites.isNotEmpty ? 'Green View Hostel' : 'Green View Hostel',
+                                    badgeText: 'Saved',
+                                    badgeColor: plaza.accent,
+                                    priceText: '₦95,000 / session',
+                                    photoUrl: null,
+                                    fallbackAsset: 'assets/images/placeholder.jpg',
+                                    isDark: isDark,
+                                    plaza: plaza,
+                                    onTap: () => context.push('/saved'),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+
+                      // ── Menu List Tiles ──
+                      _buildProfileMenuTile(
+                        icon: Icons.storefront_outlined,
+                        title: 'My listings',
+                        isDark: isDark,
+                        plaza: plaza,
+                        onTap: () => _tabController.animateTo(0),
+                      ),
+                      const SizedBox(height: 10),
+                      _buildProfileMenuTile(
+                        icon: Icons.favorite_border_rounded,
+                        title: 'Saved items',
+                        isDark: isDark,
+                        plaza: plaza,
+                        onTap: () => context.push('/saved'),
+                      ),
+                      const SizedBox(height: 10),
+                      _buildProfileMenuTile(
+                        icon: Icons.verified_user_outlined,
+                        title: 'Verification',
+                        isDark: isDark,
+                        plaza: plaza,
+                        onTap: () => context.push('/verify'),
+                      ),
+                      const SizedBox(height: 10),
+                      _buildProfileMenuTile(
+                        icon: Icons.settings_outlined,
+                        title: 'Settings',
+                        isDark: isDark,
+                        plaza: plaza,
+                        onTap: () => context.push('/profile-settings'),
+                      ),
+                      const SizedBox(height: 10),
+                      _buildProfileMenuTile(
+                        icon: Icons.help_outline_rounded,
+                        title: 'Help & support',
+                        isDark: isDark,
+                        plaza: plaza,
+                        onTap: () => context.push('/help-support'),
+                      ),
+                      const SizedBox(height: 20),
+                    ],
+                  ),
                 ),
               ),
-            ),
 
             // ── 5. Sticky Tab Bar ──
             SliverPersistentHeader(
@@ -268,6 +378,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                     Tab(
                       icon: Icon(profile.role == 'landlord' ? Icons.apartment_rounded : Icons.grid_view_rounded, size: 20),
                       text: profile.role == 'landlord' ? 'Listings' : 'My Shop',
+                    ),
+                    const Tab(
+                      icon: Icon(Icons.bookmark_rounded, size: 20),
+                      text: 'Saved Vault',
                     ),
                     Tab(
                       icon: const Icon(Icons.star_rounded, size: 20),
@@ -286,13 +400,17 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
             // Tab 1: My Shop (Photo Grid)
             _buildShopGrid(context, housingAsync, marketplaceAsync, isDark),
 
-            // Tab 2: Reviews
+            // Tab 2: Saved Vault
+            _buildSavedVaultTab(context, isDark),
+
+            // Tab 3: Reviews
             _buildReviewsTab(context, reviewsAsync, isDark),
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 
   // ── TAB 1: MY SHOP GRID ──
   Widget _buildShopGrid(
@@ -596,6 +714,339 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
       },
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (e, _) => Center(child: Text('Error: $e')),
+    );
+  }
+
+  // ── TAB 2: SAVED VAULT ──
+  Widget _buildSavedVaultTab(BuildContext context, bool isDark) {
+    final plaza = context.plaza;
+    final favoritesAsync = ref.watch(userFavoritesProvider);
+
+    return favoritesAsync.when(
+      data: (favorites) {
+        if (favorites.isEmpty) {
+          return Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.bookmark_border_rounded, size: 48, color: plaza.textSecondary),
+                const SizedBox(height: 12),
+                Text(
+                  'No saved items yet',
+                  style: TextStyle(fontWeight: FontWeight.bold, color: plaza.textSecondary),
+                ),
+                const SizedBox(height: 6),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 32),
+                  child: Text(
+                    'Bookmark hostels, marketplace items, and notes to access them here.',
+                    style: TextStyle(fontSize: 12, color: plaza.textSecondary),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                ElevatedButton.icon(
+                  onPressed: () => context.push('/saved'),
+                  icon: const Icon(Icons.folder_special_rounded, size: 16),
+                  label: const Text('Open Campus Vault'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: plaza.accent,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+
+        return ListView(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  '${favorites.length} Saved Items',
+                  style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
+                ),
+                TextButton.icon(
+                  onPressed: () => context.push('/saved'),
+                  icon: const Icon(Icons.open_in_new_rounded, size: 14),
+                  label: const Text('Full Vault', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            ...favorites.map((fav) => _buildEmbeddedFavItem(context, fav, isDark)),
+          ],
+        );
+      },
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (e, _) => Center(child: Text('Error: $e')),
+    );
+  }
+
+  Widget _buildEmbeddedFavItem(BuildContext context, FavoriteListing fav, bool isDark) {
+    final plaza = context.plaza;
+    return Consumer(
+      builder: (context, ref, _) {
+        final detailAsync = ref.watch(favoriteDetailProvider(fav));
+        return detailAsync.when(
+          data: (item) {
+            if (item.isEmpty) return const SizedBox.shrink();
+            final title = item['title'] as String? ?? 'Saved Item';
+            final price = item['price'] as int? ?? 0;
+            final isHousing = fav.listingType == 'housing';
+
+            return Container(
+              margin: const EdgeInsets.only(bottom: 10),
+              decoration: BoxDecoration(
+                color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06)),
+              ),
+              child: ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                leading: ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: Container(
+                    width: 44,
+                    height: 44,
+                    color: plaza.accent.withValues(alpha: 0.12),
+                    child: item['photo'] != null
+                        ? CachedNetworkImage(
+                            imageUrl: CloudinaryUrl.thumbnail(item['photo'] as String),
+                            fit: BoxFit.cover,
+                          )
+                        : Icon(
+                            isHousing ? Icons.apartment_rounded : Icons.storefront_rounded,
+                            color: plaza.accent,
+                            size: 22,
+                          ),
+                  ),
+                ),
+                title: Text(
+                  title,
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                subtitle: Text(
+                  '₦${NumberFormat("#,##0").format(price)}${isHousing ? " / yr" : ""}',
+                  style: TextStyle(color: plaza.accent, fontWeight: FontWeight.w800, fontSize: 12),
+                ),
+                trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14),
+                onTap: () {
+                  HapticFeedback.lightImpact();
+                  if (isHousing) {
+                    context.push('/listing/${fav.listingId}');
+                  } else {
+                    context.push('/marketplace/${fav.listingId}');
+                  }
+                },
+              ),
+            );
+          },
+          loading: () => const SizedBox.shrink(),
+          error: (_, _) => const SizedBox.shrink(),
+        );
+      },
+    );
+  }
+
+  // ── Stat Item Widget ──
+  Widget _buildStatItem({
+    required String count,
+    required String label,
+    required bool isDark,
+    required dynamic plaza,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: () {
+        HapticFeedback.lightImpact();
+        onTap();
+      },
+      child: Column(
+        children: [
+          Text(
+            count,
+            style: GoogleFonts.instrumentSerif(
+              fontSize: 26,
+              fontWeight: FontWeight.normal,
+              color: isDark ? Colors.white : const Color(0xFF1C1917),
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+              color: plaza.textSecondary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ── Activity Item Widget ──
+  Widget _buildActivityItem({
+    required BuildContext context,
+    required String label,
+    required String title,
+    required String badgeText,
+    required Color badgeColor,
+    required String priceText,
+    required String? photoUrl,
+    required String fallbackAsset,
+    required bool isDark,
+    required dynamic plaza,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: () {
+        HapticFeedback.lightImpact();
+        onTap();
+      },
+      borderRadius: BorderRadius.circular(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: plaza.accent,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: SizedBox(
+                  width: 54,
+                  height: 54,
+                  child: photoUrl != null
+                      ? CachedNetworkImage(
+                          imageUrl: CloudinaryUrl.thumbnail(photoUrl),
+                          fit: BoxFit.cover,
+                          errorWidget: (context, url, error) => Image.asset(
+                            fallbackAsset,
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) => Container(color: plaza.accent.withValues(alpha: 0.1)),
+                          ),
+                        )
+                      : Image.asset(
+                          fallbackAsset,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) => Container(
+                            color: plaza.accent.withValues(alpha: 0.1),
+                            child: Icon(Icons.apartment_rounded, color: plaza.accent, size: 24),
+                          ),
+                        ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        height: 1.2,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 4),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: badgeColor.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Text(
+                        badgeText,
+                        style: TextStyle(
+                          fontSize: 9,
+                          fontWeight: FontWeight.w700,
+                          color: badgeColor,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      priceText,
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600,
+                        color: plaza.textSecondary,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ── Profile Menu List Tile ──
+  Widget _buildProfileMenuTile({
+    required IconData icon,
+    required String title,
+    required bool isDark,
+    required dynamic plaza,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () {
+          HapticFeedback.lightImpact();
+          onTap();
+        },
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+          decoration: BoxDecoration(
+            color: isDark ? const Color(0xFF161514) : Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: isDark ? Colors.white10 : const Color(0xFFE9E1D5),
+            ),
+          ),
+          child: Row(
+            children: [
+              Icon(icon, size: 22, color: plaza.accent),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, size: 18, color: plaza.textSecondary),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

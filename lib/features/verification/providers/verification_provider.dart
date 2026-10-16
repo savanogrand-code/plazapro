@@ -74,6 +74,36 @@ class VerificationController extends StateNotifier<AsyncValue<void>> {
       _ref.invalidate(userProfileProvider);
     });
   }
+
+  Future<void> submitGuestVerification({
+    required XFile ninDoc,
+    required XFile selfieWithId,
+  }) async {
+    state = const AsyncValue.loading();
+    final user = _ref.read(authUserProvider).value;
+
+    if (user == null) {
+      state = AsyncValue.error('User not authenticated', StackTrace.current);
+      return;
+    }
+
+    state = await AsyncValue.guard(() async {
+      final ninUrl = await _repository.uploadDocument(user.id, 'nin', ninDoc);
+      final selfieUrl = await _repository.uploadDocument(
+        user.id,
+        'selfie_with_id',
+        selfieWithId,
+      );
+
+      await _repository.submitVerification(
+        userId: user.id,
+        ninUrl: ninUrl,
+        selfieWithIdUrl: selfieUrl,
+      );
+      // Refresh user profile
+      _ref.invalidate(userProfileProvider);
+    });
+  }
 }
 
 final verificationControllerProvider =

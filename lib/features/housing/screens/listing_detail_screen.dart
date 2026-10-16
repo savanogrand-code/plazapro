@@ -20,6 +20,7 @@ import 'package:plaza/features/auth/providers/auth_provider.dart';
 import 'package:plaza/features/favorites/widgets/save_to_collection_sheet.dart';
 import 'package:plaza/features/chat/providers/deal_provider.dart';
 import 'package:plaza/shared/widgets/universal_share_sheet.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../models/housing_listing.dart';
 import 'edit_housing_screen.dart';
 
@@ -49,6 +50,90 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) => _ScheduleInspectionSheet(listing: widget.listing),
+    );
+  }
+
+  void _openContactOptions(BuildContext context) {
+    HapticFeedback.lightImpact();
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        final isDark = Theme.of(ctx).brightness == Brightness.dark;
+        return Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: isDark ? const Color(0xFF1F2937) : Colors.white,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          child: SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 40,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 16),
+                  decoration: BoxDecoration(
+                    color: Colors.grey.withValues(alpha: 0.3),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                Text(
+                  'Contact Property Host',
+                  style: GoogleFonts.dmSerifDisplay(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                ListTile(
+                  leading: Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: Colors.blue.withValues(alpha: 0.12),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(Icons.event_available_rounded, color: Colors.blue),
+                  ),
+                  title: const Text('Schedule Physical Inspection', style: TextStyle(fontWeight: FontWeight.bold)),
+                  subtitle: const Text('Book a date to visit the property in person', style: TextStyle(fontSize: 12)),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _openInspectionSheet(context);
+                  },
+                ),
+                ListTile(
+                  leading: Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: Colors.green.withValues(alpha: 0.12),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(Icons.shield_outlined, color: Colors.green),
+                  ),
+                  title: const Text('Verified In-App Inquiry', style: TextStyle(fontWeight: FontWeight.bold)),
+                  subtitle: const Text('Chat securely with official fraud protection', style: TextStyle(fontSize: 12)),
+                  onTap: () async {
+                    Navigator.pop(ctx);
+                    final photoUrl = widget.listing.photos.isNotEmpty ? widget.listing.photos.first : '';
+                    final convId = await ref.read(startChatControllerProvider.notifier).startChat(
+                          listingId: widget.listing.id,
+                          listingType: 'housing',
+                          ownerId: widget.listing.ownerId,
+                          initialMessage: '[INQUIRY:housing|${widget.listing.id}|${widget.listing.title}|₦${widget.listing.rentAmount}/${widget.listing.rentPeriod}|$photoUrl]',
+                        );
+                    if (convId != null && context.mounted) {
+                      context.push('/chat/$convId', extra: 'Housing Inquiry: ${widget.listing.title}');
+                    }
+                  },
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -638,18 +723,7 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                         ),
                       ),
 
-                      // Schedule Inspection Button
-                      PlazaButton(
-                        label: 'Inspect',
-                        icon: Icons.event_available_rounded,
-                        variant: PlazaButtonVariant.secondary,
-                        expanded: false,
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                        onPressed: () => _openInspectionSheet(context),
-                      ),
-                      const SizedBox(width: 8),
-
-                      // Contact or Manage Button
+                      // Contact Host or Manage Button
                       Consumer(
                         builder: (context, ref, child) {
                           final currentUserId = ref.read(authUserProvider).value?.id;
@@ -674,27 +748,41 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                             );
                           }
 
-                          return PlazaButton(
-                            label: 'Contact',
-                            icon: Icons.chat_bubble_rounded,
-                            expanded: false,
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                            loading: chatState.isLoading,
-                            onPressed: chatState.isLoading
-                                ? null
-                                : () async {
-                                    HapticFeedback.mediumImpact();
-                                    final photoUrl = widget.listing.photos.isNotEmpty ? widget.listing.photos.first : '';
-                                    final convId = await ref.read(startChatControllerProvider.notifier).startChat(
-                                          listingId: widget.listing.id,
-                                          listingType: 'housing',
-                                          ownerId: widget.listing.ownerId,
-                                          initialMessage: '[INQUIRY:housing|${widget.listing.id}|${widget.listing.title}|₦${widget.listing.rentAmount}/${widget.listing.rentPeriod}|$photoUrl]',
-                                        );
-                                    if (convId != null && context.mounted) {
-                                      context.push('/chat/$convId', extra: 'Housing Inquiry: ${widget.listing.title}');
-                                    }
-                                  },
+                          return Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              PlazaButton(
+                                label: 'Contact host',
+                                icon: Icons.phone_in_talk_rounded,
+                                variant: PlazaButtonVariant.secondary,
+                                expanded: false,
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                                onPressed: () => _openContactOptions(context),
+                              ),
+                              const SizedBox(width: 8),
+                              PlazaButton(
+                                label: 'Chat host',
+                                icon: Icons.chat_bubble_rounded,
+                                expanded: false,
+                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                                loading: chatState.isLoading,
+                                onPressed: chatState.isLoading
+                                    ? null
+                                    : () async {
+                                        HapticFeedback.mediumImpact();
+                                        final photoUrl = widget.listing.photos.isNotEmpty ? widget.listing.photos.first : '';
+                                        final convId = await ref.read(startChatControllerProvider.notifier).startChat(
+                                              listingId: widget.listing.id,
+                                              listingType: 'housing',
+                                              ownerId: widget.listing.ownerId,
+                                              initialMessage: '[INQUIRY:housing|${widget.listing.id}|${widget.listing.title}|₦${widget.listing.rentAmount}/${widget.listing.rentPeriod}|$photoUrl]',
+                                            );
+                                        if (convId != null && context.mounted) {
+                                          context.push('/chat/$convId', extra: 'Housing Inquiry: ${widget.listing.title}');
+                                        }
+                                      },
+                              ),
+                            ],
                           );
                         },
                       ),
