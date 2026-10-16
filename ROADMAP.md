@@ -1,52 +1,60 @@
 # 🚀 Plaza FULAFIA: Master Launch Roadmap
 
-## ✅ Phase 1: V1 Core Launch (Completed)
-This phase focused strictly on building a stable, blazing-fast, and trustworthy core loop for FULAFIA students.
+> **Target Campus:** Federal University of Lafia (FULAFIA), Nasarawa State, Nigeria  
+> **Brand Identity:** Verdant Design System (Warm cream `#FAF8F3`, Editorial Serif headings, Amber `#B86B00`)  
+> **Corporate Operator:** BT-LINKS CYBER VENTURES (BN: 8626419 | TIN: 33363106-0001)
+
+---
+
+## ✅ Phase 1: Core MVP & Verdant Alignment (Completed)
+
+This phase establishes the foundational super-app loop for FULAFIA students and accredited property hosts with 0 lint/analyzer errors.
+
+* **Aesthetic & Design Alignment (Verdant)**
+  * **Global Theme:** Light `#FAF8F3` warm cream & Dark `#0C0B0A` deep charcoal palette with `PlazaThemeExtension`.
+  * **Typography:** Integrated `GoogleFonts.instrumentSerif` & `GoogleFonts.dmSerifDisplay` for headers with `GoogleFonts.dmSans` body.
+  * **Welcome & Splash:** Warm branded lockup, rounded hero image banner, dual amber/surface buttons, legal footer.
+  * **Create Bottom Sheet:** 2x2 action card grid (List home, Sell item, Connect roommates, Create event) with amber icon circles and trust footer.
+  * **Settings Screen:** Grouped sections (`ACCOUNT`, `PREFERENCES`, `PRIVACY & SECURITY`, `SUPPORT`, `ABOUT`) with corporate disclosure.
+  * **Chat Inbox:** Pinned Plaza Support row with gold "P" badge, category filter pills (`All`, `Marketplace`, `Housing`), and circular amber FAB.
+  * **Profile Screen:** Centered identity header, verified check badge, 3-column stats bar (`Listings | Saved | Chats`), and "Your Plaza activity" card.
+  * **Housing Screen:** Rounded capsule pills (`All`, `Hostels`, `Apartments`, `Rooms`, `Verified Only`).
 
 * **Performance & Speed**
-  * Built an instant-load Offline Caching Engine using `SharedPreferences` (Stale-While-Revalidate).
-  * Repaired the N+1 database drain in the Chat system (now batches profiles + listings).
-  * Replaced all raw image calls with optimized `Cloudinary CDN` thumbnails and cached images.
-  * Optimized queries to push filtering to Supabase instead of downloading the whole database.
-
-* **UI/UX Polish**
-  * **Home Screen**: Removed the bulky grid and replaced it with a sleek, horizontal YouTube-style Pill Menu.
-  * **Trending Market**: Converted the static grid into an auto-scrolling sideways Carousel.
-  * **Profile Screen**: Nixed the ugly badges and built a clean, Airbnb-style layout.
-  * **Trust Metrics**: Implemented a sleek horizontal Trust Row (`★ 4.9 Rating • 12 Deals • 5 Listings`) and added Reviewer Avatars.
-  * **Universal States**: Replaced raw database exception text with beautiful Skeleton Loaders, Error Views, and Empty States.
+  * Stale-While-Revalidate caching engine using `SharedPreferences`.
+  * Eliminated N+1 query patterns in Chat by batch-fetching user profiles and listing previews.
+  * Integrated Cloudinary CDN transforms for thumbnails and detail images.
+  * Server-side filtering on Supabase to minimize mobile data consumption.
 
 * **Core Functionality**
-  * **Map Accuracy**: Strictly filtered pins to only show real GPS coordinates (no more random scattering).
-  * **Post-Upload Editing**: Landlords and Sellers can now edit titles, descriptions, and manually toggle posts as "Sold/Rented".
-  * **Launch Locking**: Locked down inactive features (Food, Events, Study) with "Coming Soon" hype badges.
+  * **Housing Discovery:** Lodge feed with direct inspection scheduling & inquiry routing.
+  * **Marketplace:** Peer-to-peer student trading with "Sold" state management and price formatting.
+  * **Saved Vault:** Multi-category bookmarking for hostels, gear, and study materials.
+  * **Verification:** Student ID submission with pending/review/verified badge feedback.
 
 ---
 
-## 🏗️ Phase 2: Post-Launch & Community Growth (Next 1-2 Months)
-Once V1 is stable and students are actively trading and renting, we turn on the hype features.
+## 🏗️ Phase 2: Community Expansion & Realtime Engine (Current Next Steps)
 
-* **Push Notifications Engine**
-  * Implement Firebase Cloud Messaging (FCM) or Supabase Webhooks.
-  * Real-time alerts for Chat Messages, Offer Acceptances, and Saved Search matches (e.g., "A new Lodge in your budget was just posted!").
-* **Campus Food & Delivery**
-  * Unlock the **Food Module**.
-  * Add cart functionality and a simple WhatsApp checkout integration for campus chefs.
+* **Push Notifications & Live Heartbeats**
+  * Supabase Realtime WebSockets & FCM integration for instant chat messages and deal alerts.
+  * Alerts for saved search matches (e.g. "A new hostel matching your North Gate budget was just posted!").
 * **Campus Events & Ticketing**
-  * Unlock the **Events Module**.
-  * Allow students to sell tickets with basic QR code generation for entry scanning.
+  * Unlock the **Events Module** (`/events`).
+  * Direct student ticketing with digital QR codes for campus entry check-in.
+* **Campus Study Vault**
+  * Unlock the **Academics Module** (`/study`).
+  * Department and course-code filtered past questions, lecture handouts, and slide reader.
 
 ---
 
-## 💰 Phase 3: Monetization & Scaling (Months 3-6)
-Scaling the platform into a revenue-generating ecosystem for Savanogrand.
+## 💰 Phase 3: Monetization & Campus Scaling (Months 3-6)
 
-* **Premium Listings & Visibility**
-  * **Bump to Top**: Allow sellers and landlords to pay a small fee to bump their listing to the top of the feed or the "Featured" section.
-  * **Verified Host Subscriptions**: A monthly subscription for premium landlords that unlocks unlimited active listings and priority placement.
-* **Transaction Fees & Escrow**
-  * Take a small platform cut (e.g., 2-5%) on Event Ticket sales and Food/Service transactions processed through the app.
-  * Implement an in-app wallet or secure payment gateway for campus transactions.
-* **Academics & Notes Marketplace**
-  * Unlock the **Study Module**.
-  * Allow top students to upload PDFs and charge a micro-fee for their study materials, with Plaza taking a platform fee.
+* **Premium Listing Placements**
+  * **Bump to Top:** Enable sellers and lodge owners to promote listings for high visibility.
+  * **Verified Host Subscriptions:** Monthly package for off-campus hostel managers with bulk listing tools.
+* **Campus Delivery & Food**
+  * Unlock the **Food Module** (`/food`).
+  * Ordering and WhatsApp checkout for campus student chefs and tuck shops.
+* **In-App Escrow & Campus Wallet**
+  * Secure student escrow for high-value gear purchases (laptops, generators, phones).
