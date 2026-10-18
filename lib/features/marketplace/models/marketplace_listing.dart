@@ -11,6 +11,9 @@ class MarketplaceListing {
   final double? latitude;
   final double? longitude;
   final String status;
+  final bool isFeatured;
+  final DateTime? featuredUntil;
+  final DateTime? bumpedAt;
   final DateTime createdAt;
   final DateTime? updatedAt;
 
@@ -27,6 +30,9 @@ class MarketplaceListing {
     this.latitude,
     this.longitude,
     this.status = 'active',
+    this.isFeatured = false,
+    this.featuredUntil,
+    this.bumpedAt,
     required this.createdAt,
     this.updatedAt,
   });
@@ -49,8 +55,11 @@ class MarketplaceListing {
       latitude: (json['latitude'] as num?)?.toDouble(),
       longitude: (json['longitude'] as num?)?.toDouble(),
       status: json['status'] as String? ?? 'active',
-      createdAt: DateTime.parse(json['created_at'] as String),
-      updatedAt: json['updated_at'] != null ? DateTime.parse(json['updated_at'] as String) : null,
+      isFeatured: json['is_featured'] as bool? ?? false,
+      featuredUntil: json['featured_until'] != null ? DateTime.tryParse(json['featured_until'].toString()) : null,
+      bumpedAt: json['bumped_at'] != null ? DateTime.tryParse(json['bumped_at'].toString()) : null,
+      createdAt: json['created_at'] != null ? DateTime.tryParse(json['created_at'].toString()) ?? DateTime.now() : DateTime.now(),
+      updatedAt: json['updated_at'] != null ? DateTime.tryParse(json['updated_at'].toString()) : null,
     );
   }
 
@@ -68,6 +77,11 @@ class MarketplaceListing {
       if (latitude != null) 'latitude': latitude,
       if (longitude != null) 'longitude': longitude,
       'status': status,
+      'is_featured': isFeatured,
+      if (featuredUntil != null) 'featured_until': featuredUntil?.toIso8601String(),
+      if (bumpedAt != null) 'bumped_at': bumpedAt?.toIso8601String(),
+      'created_at': createdAt.toIso8601String(),
+      if (updatedAt != null) 'updated_at': updatedAt?.toIso8601String(),
     };
   }
 }

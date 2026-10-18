@@ -22,6 +22,8 @@ class HousingRepository {
       final response = await _client
           .from('listings')
           .select()
+          .order('is_featured', ascending: false)
+          .order('bumped_at', ascending: false, nullsFirst: false)
           .order('created_at', ascending: false)
           .limit(limit);
       return response.map((json) => HousingListing.fromJson(json)).toList();
@@ -62,6 +64,8 @@ class HousingRepository {
     }
 
     final response = await queryBuilder
+        .order('is_featured', ascending: false)
+        .order('bumped_at', ascending: false, nullsFirst: false)
         .order('created_at', ascending: false)
         .range(offset, offset + limit - 1);
 

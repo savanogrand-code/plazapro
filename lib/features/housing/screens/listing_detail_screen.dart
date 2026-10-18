@@ -23,6 +23,7 @@ import 'package:plaza/shared/widgets/universal_share_sheet.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../models/housing_listing.dart';
 import 'edit_housing_screen.dart';
+import 'package:plaza/features/monetization/widgets/boost_listing_bottom_sheet.dart';
 
 class ListingDetailScreen extends ConsumerStatefulWidget {
   final HousingListing listing;
@@ -731,20 +732,44 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                           final chatState = ref.watch(startChatControllerProvider);
 
                           if (isOwner) {
-                            return PlazaButton(
-                              label: 'Edit Post',
-                              icon: Icons.edit_rounded,
-                              expanded: false,
-                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                              onPressed: () {
-                                HapticFeedback.mediumImpact();
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) => EditHousingScreen(listing: widget.listing),
-                                  ),
-                                );
-                              },
+                            return Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                PlazaButton(
+                                  label: 'Boost',
+                                  icon: Icons.bolt_rounded,
+                                  variant: PlazaButtonVariant.secondary,
+                                  expanded: false,
+                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                                  onPressed: () {
+                                    HapticFeedback.mediumImpact();
+                                    BoostListingBottomSheet.show(
+                                      context,
+                                      listingId: widget.listing.id,
+                                      listingTitle: widget.listing.title,
+                                      listingType: 'housing',
+                                      photoUrl: widget.listing.photos.isNotEmpty ? widget.listing.photos.first : null,
+                                      currentPrice: widget.listing.rentAmount,
+                                    );
+                                  },
+                                ),
+                                const SizedBox(width: 8),
+                                PlazaButton(
+                                  label: 'Edit Post',
+                                  icon: Icons.edit_rounded,
+                                  expanded: false,
+                                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                                  onPressed: () {
+                                    HapticFeedback.mediumImpact();
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (context) => EditHousingScreen(listing: widget.listing),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ],
                             );
                           }
 

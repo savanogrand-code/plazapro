@@ -22,6 +22,7 @@ import 'package:plaza/shared/widgets/plaza_button.dart';
 import 'package:plaza/shared/widgets/plaza_badge.dart';
 import 'edit_marketplace_screen.dart';
 import '../models/marketplace_listing.dart';
+import 'package:plaza/features/monetization/widgets/boost_listing_bottom_sheet.dart';
 
 class MarketplaceDetailScreen extends ConsumerStatefulWidget {
   final MarketplaceListing listing;
@@ -693,20 +694,44 @@ class _MarketplaceDetailScreenState extends ConsumerState<MarketplaceDetailScree
                           }
 
                           if (isOwner) {
-                            return PlazaButton(
-                              label: 'Edit Post',
-                              icon: Icons.edit_rounded,
-                              expanded: false,
-                              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                              onPressed: () {
-                                HapticFeedback.mediumImpact();
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) => EditMarketplaceScreen(listing: widget.listing),
-                                  ),
-                                );
-                              },
+                            return Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                PlazaButton(
+                                  label: 'Boost',
+                                  icon: Icons.bolt_rounded,
+                                  variant: PlazaButtonVariant.secondary,
+                                  expanded: false,
+                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                                  onPressed: () {
+                                    HapticFeedback.mediumImpact();
+                                    BoostListingBottomSheet.show(
+                                      context,
+                                      listingId: widget.listing.id,
+                                      listingTitle: widget.listing.title,
+                                      listingType: 'marketplace',
+                                      photoUrl: widget.listing.photos.isNotEmpty ? widget.listing.photos.first : null,
+                                      currentPrice: widget.listing.price,
+                                    );
+                                  },
+                                ),
+                                const SizedBox(width: 8),
+                                PlazaButton(
+                                  label: 'Edit Post',
+                                  icon: Icons.edit_rounded,
+                                  expanded: false,
+                                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                                  onPressed: () {
+                                    HapticFeedback.mediumImpact();
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (context) => EditMarketplaceScreen(listing: widget.listing),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ],
                             );
                           }
 

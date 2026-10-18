@@ -67,6 +67,12 @@ class AppConstants {
     defaultValue: 'plaza_housing_videos',
   );
 
+  // Paystack Payment Gateway (Client Public Key)
+  static const String paystackPublicKey = String.fromEnvironment(
+    'PAYSTACK_PUBLIC_KEY',
+    defaultValue: 'pk_test_d34eb51898e29a3a1fcf1516e50efb065f4d1e23',
+  );
+
   // Web App & Domain
   static const String webAppUrl = String.fromEnvironment(
     'WEB_APP_URL',

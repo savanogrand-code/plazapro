@@ -14,6 +14,7 @@ import '../../housing/repositories/housing_repository.dart';
 import '../../marketplace/models/marketplace_listing.dart';
 import '../../marketplace/providers/marketplace_provider.dart';
 import '../../marketplace/repositories/marketplace_repository.dart';
+import '../../monetization/widgets/boost_listing_bottom_sheet.dart';
 
 final myHousingProvider = FutureProvider.autoDispose<List<HousingListing>>((ref) async {
   final userId = Supabase.instance.client.auth.currentUser?.id;
@@ -171,6 +172,31 @@ class MyListingsScreen extends ConsumerWidget {
                                   ),
                                 ),
                               ),
+                              if (listing.isFeatured) ...[
+                                const SizedBox(width: 6),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: plaza.accent.withValues(alpha: 0.15),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(Icons.bolt_rounded, size: 12, color: plaza.accent),
+                                      const SizedBox(width: 2),
+                                      Text(
+                                        'BOOSTED',
+                                        style: TextStyle(
+                                          color: plaza.accent,
+                                          fontWeight: FontWeight.w900,
+                                          fontSize: 9,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
                             ],
                           ),
                           const SizedBox(height: 4),
@@ -194,6 +220,17 @@ class MyListingsScreen extends ConsumerWidget {
                       onSelected: (action) =>
                           _handleHousingAction(context, ref, listing, action),
                       itemBuilder: (context) => [
+                        PopupMenuItem(
+                          value: 'boost',
+                          child: Row(
+                            children: [
+                              Icon(Icons.bolt_rounded, size: 18, color: plaza.accent),
+                              const SizedBox(width: 10),
+                              Text('Boost Listing',
+                                  style: TextStyle(color: plaza.accent, fontWeight: FontWeight.bold)),
+                            ],
+                          ),
+                        ),
                         PopupMenuItem(
                           value: 'view',
                           child: const Row(
@@ -347,6 +384,31 @@ class MyListingsScreen extends ConsumerWidget {
                                   ),
                                 ),
                               ),
+                              if (listing.isFeatured) ...[
+                                const SizedBox(width: 6),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: plaza.accent.withValues(alpha: 0.15),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(Icons.bolt_rounded, size: 12, color: plaza.accent),
+                                      const SizedBox(width: 2),
+                                      Text(
+                                        'BOOSTED',
+                                        style: TextStyle(
+                                          color: plaza.accent,
+                                          fontWeight: FontWeight.w900,
+                                          fontSize: 9,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
                             ],
                           ),
                           const SizedBox(height: 4),
@@ -372,6 +434,17 @@ class MyListingsScreen extends ConsumerWidget {
                       onSelected: (action) =>
                           _handleMarketplaceAction(context, ref, listing, action),
                       itemBuilder: (context) => [
+                        PopupMenuItem(
+                          value: 'boost',
+                          child: Row(
+                            children: [
+                              Icon(Icons.bolt_rounded, size: 18, color: plaza.accent),
+                              const SizedBox(width: 10),
+                              Text('Boost Listing',
+                                  style: TextStyle(color: plaza.accent, fontWeight: FontWeight.bold)),
+                            ],
+                          ),
+                        ),
                         PopupMenuItem(
                           value: 'view',
                           child: const Row(
@@ -436,7 +509,16 @@ class MyListingsScreen extends ConsumerWidget {
       BuildContext context, WidgetRef ref, HousingListing listing, String action) async {
     final housingRepo = ref.read(housingRepositoryProvider);
 
-    if (action == 'view') {
+    if (action == 'boost') {
+      BoostListingBottomSheet.show(
+        context,
+        listingId: listing.id,
+        listingTitle: listing.title,
+        listingType: 'housing',
+        photoUrl: listing.photos.isNotEmpty ? listing.photos.first : null,
+        currentPrice: listing.rentAmount,
+      );
+    } else if (action == 'view') {
       context.push('/listing/${listing.id}', extra: listing);
     } else if (action == 'toggle_status') {
       final newStatus = listing.status == 'rented' ? 'active' : 'rented';
@@ -476,7 +558,16 @@ class MyListingsScreen extends ConsumerWidget {
       BuildContext context, WidgetRef ref, MarketplaceListing listing, String action) async {
     final marketRepo = ref.read(marketplaceRepositoryProvider);
 
-    if (action == 'view') {
+    if (action == 'boost') {
+      BoostListingBottomSheet.show(
+        context,
+        listingId: listing.id,
+        listingTitle: listing.title,
+        listingType: 'marketplace',
+        photoUrl: listing.photos.isNotEmpty ? listing.photos.first : null,
+        currentPrice: listing.price,
+      );
+    } else if (action == 'view') {
       context.push('/marketplace/${listing.id}', extra: listing);
     } else if (action == 'toggle_status') {
       final newStatus = listing.status == 'sold' ? 'active' : 'sold';

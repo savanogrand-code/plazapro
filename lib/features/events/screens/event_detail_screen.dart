@@ -10,6 +10,7 @@ import 'package:intl/intl.dart';
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
 import 'package:plaza/shared/widgets/universal_share_sheet.dart';
+import 'package:plaza/shared/widgets/paystack_checkout_sheet.dart';
 import '../models/event_model.dart';
 import '../providers/event_provider.dart';
 import '../widgets/ticket_pass_card.dart';
@@ -59,6 +60,43 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
     if (_selectedTier == 'regular') price = widget.event.regularPrice;
     if (_selectedTier == 'vip') price = widget.event.vipPrice;
 
+    // Route paid tickets through Paystack Checkout
+    if (price > 0) {
+      final verifyResult = await PaystackCheckoutSheet.show(
+        context,
+        amount: price,
+        purpose: 'event_ticket',
+        title: 'Ticket: ${widget.event.title}',
+        subtitle: '${_selectedTier.toUpperCase()} Pass • ${widget.event.venue}',
+        metadata: {
+          'event_id': widget.event.id,
+          'ticket_type': _selectedTier,
+        },
+      );
+
+      setState(() => _isBooking = false);
+
+      if (verifyResult != null && verifyResult.isSuccess && mounted) {
+        ref.invalidate(userTicketsProvider);
+        EventTicket? ticket;
+        if (verifyResult.ticket != null) {
+          ticket = EventTicket.fromJson(verifyResult.ticket!);
+        } else {
+          ticket = await ref.read(bookTicketControllerProvider.notifier).bookTicket(
+                event: widget.event,
+                ticketType: _selectedTier,
+                pricePaid: price,
+              );
+        }
+        if (ticket != null && mounted) {
+          HapticFeedback.heavyImpact();
+          _showTicketIssuedDialog(context, ticket);
+        }
+      }
+      return;
+    }
+
+    // Free RSVP passes do not require payment
     final ticket = await ref.read(bookTicketControllerProvider.notifier).bookTicket(
           event: widget.event,
           ticketType: _selectedTier,
