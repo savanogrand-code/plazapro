@@ -19,6 +19,7 @@ import '../housing/models/housing_listing.dart';
 import '../marketplace/providers/marketplace_provider.dart';
 import '../marketplace/models/marketplace_listing.dart';
 import '../favorites/providers/favorites_provider.dart';
+import '../notifications/providers/notification_provider.dart';
 import 'package:animate_do/animate_do.dart';
 import 'widgets/campus_announcement_banner.dart';
 import '../../shared/widgets/plaza_error_view.dart';
@@ -124,6 +125,49 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ],
               ),
               actions: [
+                Consumer(
+                  builder: (context, ref, child) {
+                    final unreadCount = ref.watch(unreadNotificationCountProvider);
+                    return IconButton(
+                      icon: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          const Icon(Icons.notifications_outlined, size: 22),
+                          if (unreadCount > 0)
+                            Positioned(
+                              top: -2,
+                              right: -2,
+                              child: Container(
+                                padding: const EdgeInsets.all(3),
+                                decoration: BoxDecoration(
+                                  color: plaza.accent,
+                                  shape: BoxShape.circle,
+                                ),
+                                constraints: const BoxConstraints(
+                                  minWidth: 15,
+                                  minHeight: 15,
+                                ),
+                                child: Text(
+                                  unreadCount > 9 ? '9+' : '$unreadCount',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 8,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                  textAlign: TextAlign.center,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                      tooltip: 'Notifications',
+                      onPressed: () {
+                        HapticFeedback.lightImpact();
+                        context.push('/notifications');
+                      },
+                    );
+                  },
+                ),
                 IconButton(
                   icon: const Icon(Icons.map_outlined, size: 22),
                   tooltip: 'Campus Map',

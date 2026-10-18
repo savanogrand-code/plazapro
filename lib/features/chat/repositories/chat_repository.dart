@@ -5,16 +5,21 @@ import 'package:path/path.dart' as p;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/services/cloudinary_service.dart';
+import '../../../core/services/push_notification_service.dart';
 import '../models/chat_model.dart';
 
 final chatRepositoryProvider = Provider<ChatRepository>((ref) {
-  return ChatRepository(Supabase.instance.client);
+  return ChatRepository(
+    Supabase.instance.client,
+    ref.watch(pushNotificationServiceProvider),
+  );
 });
 
 class ChatRepository {
   final SupabaseClient _client;
+  final PushNotificationService? _pushService;
 
-  ChatRepository(this._client);
+  ChatRepository(this._client, [this._pushService]);
 
   Future<Conversation> getOrCreateConversation({
     required String listingId,
@@ -136,6 +141,58 @@ class ChatRepository {
         .from('conversations')
         .update({'last_message_at': DateTime.now().toUtc().toIso8601String()})
         .eq('id', conversationId);
+
+    // Dispatch push notification to recipient asynchronously
+    if (_pushService != null) {
+      try {
+        final conv = await _client
+            .from('conversations')
+            .select('participant_1, participant_2')
+            .eq('id', conversationId)
+            .maybeSingle();
+
+        if (conv != null) {
+          final p1 = conv['participant_1'] as String?;
+          final p2 = conv['participant_2'] as String?;
+          final recipientId = p1 == senderId ? p2 : p1;
+
+          if (recipientId != null && recipientId.isNotEmpty) {
+            String preview = content;
+            if (content.startsWith('[AUDIO:')) {
+              preview = '🎙️ Sent a voice note';
+            } else if (content.startsWith('[MEDIA:')) {
+              preview = '📷 Sent a photo';
+            } else if (content.startsWith('[OFFER:')) {
+              preview = '💰 Sent an offer';
+            } else if (content.startsWith('[MEETUP:')) {
+              preview = '📍 Proposed a meetup';
+            } else if (content.startsWith('[SAFETY_FLAG] ')) {
+              preview = content.replaceFirst('[SAFETY_FLAG] ', '');
+            }
+
+            final senderRes = await _client
+                .from('profiles')
+                .select('full_name')
+                .eq('id', senderId)
+                .maybeSingle();
+            final senderName = senderRes?['full_name'] as String? ?? 'Campus Message';
+
+            _pushService.sendNotificationToUser(
+              recipientId: recipientId,
+              title: senderName,
+              body: preview,
+              type: 'chat',
+              data: {
+                'chat_id': conversationId,
+                'sender_id': senderId,
+              },
+            );
+          }
+        }
+      } catch (e) {
+        debugPrint('Error dispatching message push: $e');
+      }
+    }
   }
 
   Future<void> markMessagesAsRead(String conversationId, String currentUserId) async {

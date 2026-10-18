@@ -1,18 +1,24 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:intl/intl.dart';
 import '../models/offer_model.dart';
 import '../models/review_model.dart';
 import '../../../core/services/resend_service.dart';
+import '../../../core/services/push_notification_service.dart';
 
 final dealRepositoryProvider = Provider<DealRepository>((ref) {
-  return DealRepository(Supabase.instance.client);
+  return DealRepository(
+    Supabase.instance.client,
+    ref.watch(pushNotificationServiceProvider),
+  );
 });
 
 class DealRepository {
   final SupabaseClient _client;
+  final PushNotificationService? _pushService;
 
-  DealRepository(this._client);
+  DealRepository(this._client, [this._pushService]);
 
   /// Streams the latest active offer for a given conversation
   Stream<DealOffer?> streamLatestOffer(String conversationId) {
@@ -47,7 +53,32 @@ class DealRepository {
     };
 
     final res = await _client.from('offers').insert(data).select().single();
-    return DealOffer.fromJson(res);
+    final offer = DealOffer.fromJson(res);
+
+    // Notify seller of incoming offer
+    if (_pushService != null) {
+      try {
+        final buyerProfile = await _client.from('profiles').select('full_name').eq('id', buyerId).maybeSingle();
+        final buyerName = buyerProfile?['full_name'] as String? ?? 'A student';
+        final currency = NumberFormat.currency(symbol: '₦', decimalDigits: 0).format(amount);
+
+        _pushService.sendNotificationToUser(
+          recipientId: sellerId,
+          title: 'New Offer: $currency 💰',
+          body: '$buyerName made an offer on your listing.',
+          type: 'offer',
+          data: {
+            'chat_id': conversationId,
+            'offer_id': offer.id,
+            'listing_id': listingId,
+          },
+        );
+      } catch (e) {
+        debugPrint('Error sending offer notification: $e');
+      }
+    }
+
+    return offer;
   }
 
   /// Seller accepts an offer
@@ -56,6 +87,32 @@ class DealRepository {
       'status': 'accepted',
       'updated_at': DateTime.now().toUtc().toIso8601String(),
     }).eq('id', offerId);
+
+    // Notify buyer
+    if (_pushService != null) {
+      try {
+        final offer = await _client.from('offers').select().eq('id', offerId).maybeSingle();
+        if (offer != null) {
+          final buyerId = offer['buyer_id'] as String;
+          final conversationId = offer['conversation_id'] as String;
+          final amount = offer['amount'] as num;
+          final currency = NumberFormat.currency(symbol: '₦', decimalDigits: 0).format(amount);
+
+          _pushService.sendNotificationToUser(
+            recipientId: buyerId,
+            title: 'Offer Accepted! 🎉',
+            body: 'Your offer of $currency was accepted. Tap to arrange meetup.',
+            type: 'offer',
+            data: {
+              'chat_id': conversationId,
+              'offer_id': offerId,
+            },
+          );
+        }
+      } catch (e) {
+        debugPrint('Error sending accept offer notification: $e');
+      }
+    }
   }
 
   /// Seller declines an offer
@@ -64,6 +121,30 @@ class DealRepository {
       'status': 'declined',
       'updated_at': DateTime.now().toUtc().toIso8601String(),
     }).eq('id', offerId);
+
+    // Notify buyer
+    if (_pushService != null) {
+      try {
+        final offer = await _client.from('offers').select().eq('id', offerId).maybeSingle();
+        if (offer != null) {
+          final buyerId = offer['buyer_id'] as String;
+          final conversationId = offer['conversation_id'] as String;
+
+          _pushService.sendNotificationToUser(
+            recipientId: buyerId,
+            title: 'Offer Declined',
+            body: 'The seller was unable to accept your offer.',
+            type: 'offer',
+            data: {
+              'chat_id': conversationId,
+              'offer_id': offerId,
+            },
+          );
+        }
+      } catch (e) {
+        debugPrint('Error sending decline offer notification: $e');
+      }
+    }
   }
 
   /// Seller counters an offer with a new price
@@ -73,6 +154,31 @@ class DealRepository {
       'counter_amount': counterAmount,
       'updated_at': DateTime.now().toUtc().toIso8601String(),
     }).eq('id', offerId);
+
+    // Notify buyer
+    if (_pushService != null) {
+      try {
+        final offer = await _client.from('offers').select().eq('id', offerId).maybeSingle();
+        if (offer != null) {
+          final buyerId = offer['buyer_id'] as String;
+          final conversationId = offer['conversation_id'] as String;
+          final currency = NumberFormat.currency(symbol: '₦', decimalDigits: 0).format(counterAmount);
+
+          _pushService.sendNotificationToUser(
+            recipientId: buyerId,
+            title: 'Counter Offer: $currency 🔄',
+            body: 'The seller proposed a new price of $currency.',
+            type: 'offer',
+            data: {
+              'chat_id': conversationId,
+              'offer_id': offerId,
+            },
+          );
+        }
+      } catch (e) {
+        debugPrint('Error sending counter offer notification: $e');
+      }
+    }
   }
 
   /// Seller confirms handover / marks listing as sold

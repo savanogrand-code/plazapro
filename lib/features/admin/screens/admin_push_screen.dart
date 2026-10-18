@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
 import 'package:plaza/core/services/resend_service.dart';
+import 'package:plaza/core/services/push_notification_service.dart';
 import 'package:plaza/features/auth/providers/auth_provider.dart';
 import '../providers/admin_audit_provider.dart';
 
@@ -51,6 +52,15 @@ class _AdminPushScreenState extends ConsumerState<AdminPushScreen> {
           action: _sendEmailAlso ? 'Sent Push & Resend Email Broadcast' : 'Sent Targeted Push Notification',
           target: 'Audience: ${_getSegmentName(_selectedSegment)} ("$title")',
           category: 'Broadcast',
+        );
+
+    // Dispatch FCM & in-app push notification broadcast
+    ref.read(pushNotificationServiceProvider).sendBroadcastNotification(
+          title: title,
+          body: body,
+          segment: _selectedSegment,
+          type: 'system',
+          data: route.isNotEmpty ? {'route': route} : null,
         );
 
     // If Resend email broadcast is enabled

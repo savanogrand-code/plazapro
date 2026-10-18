@@ -29,6 +29,7 @@ import '../../features/favorites/screens/collection_detail_screen.dart';
 import '../../features/favorites/models/collection_model.dart';
 import '../../features/chat/chat_screen.dart';
 import '../../features/chat/screens/chat_detail_screen.dart';
+import '../../features/notifications/screens/notifications_screen.dart';
 import '../../features/create/screens/create_menu_screen.dart';
 import '../../features/profile/profile_screen.dart';
 import '../../features/profile/screens/edit_profile_screen.dart';
@@ -495,6 +496,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/search',
         name: 'search',
         builder: (context, state) => const SearchScreen(),
+      ),
+      GoRoute(
+        path: '/notifications',
+        name: 'notifications',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const NotificationsScreen(),
       ),
       GoRoute(
         path: '/collection/:id',

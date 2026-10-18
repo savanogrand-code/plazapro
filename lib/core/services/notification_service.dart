@@ -212,6 +212,8 @@ class FCMNotificationService {
           router.push('/listing/$listingId');
         }
       }
+    } else {
+      router.push('/notifications');
     }
   }
 }
