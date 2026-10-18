@@ -1,6 +1,4 @@
-import 'dart:convert';
 import 'package:flutter/foundation.dart';
-import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../constants/app_constants.dart';
@@ -26,7 +24,6 @@ class ResendEmailResult {
 /// Plaza App — Resend Email Delivery Service
 /// Handles transactional email sending via Resend REST API with automatic domain fallback
 class ResendService {
-  static const String _baseUrl = 'https://api.resend.com/emails';
 
   /// Primary send method with error handling and sandbox fallback
   static Future<ResendEmailResult> sendEmail({
@@ -38,7 +35,7 @@ class ResendService {
     String? replyTo,
     List<Map<String, dynamic>>? attachments,
   }) async {
-    // 1. Try Supabase Edge Function (Zero-Trust Server Execution)
+    // 1. Zero-Trust Server Execution via Supabase Edge Function
     try {
       final res = await Supabase.instance.client.functions.invoke(
         'send-email',
@@ -60,93 +57,24 @@ class ResendService {
           statusCode: 200,
         );
       }
-    } catch (_) {
-      // Fallback to client-side direct call if Edge Function not deployed
-    }
-
-    final apiKey = AppConstants.resendApiKey;
-    if (apiKey.isEmpty || apiKey == 're_123456789_placeholder') {
-      debugPrint('ResendService: Placeholder or empty API key. Email simulated to: $to (Subject: $subject)');
-      return ResendEmailResult(
-        isSuccess: true,
-        emailId: 'simulated-${DateTime.now().millisecondsSinceEpoch}',
-        message: 'Email simulated (Configure AppConstants.resendApiKey for live delivery)',
-        statusCode: 200,
-      );
-    }
-
-    final defaultFrom = '${AppConstants.resendSenderName} <${AppConstants.resendSenderEmail}>';
-    final sender = from ?? defaultFrom;
-
-    final payload = <String, dynamic>{
-      'from': sender,
-      'to': [to.trim()],
-      'subject': subject,
-      'html': html,
-      if (text != null && text.isNotEmpty) 'text': text,
-      'reply_to': ?replyTo,
-      if (attachments != null && attachments.isNotEmpty) 'attachments': attachments,
-    };
-
-    try {
-      final response = await http.post(
-        Uri.parse(_baseUrl),
-        headers: {
-          'Authorization': 'Bearer $apiKey',
-          'Content-Type': 'application/json',
-        },
-        body: jsonEncode(payload),
-      ).timeout(const Duration(seconds: 8));
-
-      final data = jsonDecode(response.body) as Map<String, dynamic>;
-      debugPrint('Resend sendEmail response (${response.statusCode}): ${response.body}');
-
-      if (response.statusCode == 200 || response.statusCode == 201) {
-        return ResendEmailResult(
-          isSuccess: true,
-          emailId: data['id'] as String?,
-          message: 'Email delivered successfully',
-          statusCode: response.statusCode,
-        );
-      }
-
-      // Handle unverified custom domain error by automatically retrying with sandbox fallback
-      final errorMessage = data['message']?.toString() ?? 'Failed to send email';
-      if ((response.statusCode == 403 || response.statusCode == 422) &&
-          (errorMessage.contains('domain') || errorMessage.contains('verify'))) {
-        debugPrint('Resend: Retrying with sandbox fallback address ${AppConstants.resendFallbackSender}...');
-        payload['from'] = '${AppConstants.resendSenderName} <${AppConstants.resendFallbackSender}>';
-
-        final fallbackResponse = await http.post(
-          Uri.parse(_baseUrl),
-          headers: {
-            'Authorization': 'Bearer $apiKey',
-            'Content-Type': 'application/json',
-          },
-          body: jsonEncode(payload),
-        ).timeout(const Duration(seconds: 8));
-
-        final fallbackData = jsonDecode(fallbackResponse.body) as Map<String, dynamic>;
-        if (fallbackResponse.statusCode == 200 || fallbackResponse.statusCode == 201) {
-          return ResendEmailResult(
-            isSuccess: true,
-            emailId: fallbackData['id'] as String?,
-            message: 'Email delivered via sandbox fallback',
-            statusCode: fallbackResponse.statusCode,
-          );
-        }
-      }
-
       return ResendEmailResult(
         isSuccess: false,
-        message: errorMessage,
-        statusCode: response.statusCode,
+        message: 'Email service error: ${res.data}',
+        statusCode: res.status,
       );
     } catch (e) {
-      debugPrint('ResendService Exception: $e');
+      debugPrint('ResendService Edge Function dispatch error: $e');
+      if (kDebugMode) {
+        return ResendEmailResult(
+          isSuccess: true,
+          emailId: 'simulated-${DateTime.now().millisecondsSinceEpoch}',
+          message: 'Email dispatch simulated in debug mode ($e)',
+          statusCode: 200,
+        );
+      }
       return ResendEmailResult(
         isSuccess: false,
-        message: 'Network error contacting Resend API: $e',
+        message: 'Could not deliver email: $e',
       );
     }
   }

@@ -8,9 +8,10 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.8";
 
-const TERMII_API_KEY = Deno.env.get("TERMII_API_KEY") || "TLOPQWKyqjNVlolJhfctEczNgrQcLrCXeomzfKtYkzgrnnEmwpqsLqqnqjLtcI";
+const TERMII_API_KEY = Deno.env.get("TERMII_API_KEY") || "";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
 const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") || "";
+const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
 const BASE_URL = "https://api.ng.termii.com/api";
 const DEFAULT_SENDER = "N-Alert";   // Termii generic — carrier-whitelisted across all NG networks
 const FALLBACK_SENDER = "OE Alert"; // Custom sender — may be silently dropped by carriers
@@ -37,6 +38,7 @@ serve(async (req: Request) => {
       (authHeader && authHeader.replace("Bearer ", "").trim() === SUPABASE_ANON_KEY);
 
     let isUserAuthenticated = false;
+    let authenticatedUserId: string | null = null;
     if (authHeader && !isAnonKeyValid) {
       const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
         global: { headers: { Authorization: authHeader } },
@@ -45,6 +47,7 @@ serve(async (req: Request) => {
       const { data: { user }, error: authError } = await supabase.auth.getUser();
       if (!authError && user) {
         isUserAuthenticated = true;
+        authenticatedUserId = user.id;
       }
     }
 
@@ -137,11 +140,77 @@ serve(async (req: Request) => {
 
       const data = await response.json();
       const isVerified = data.verified === true || data.verified === "true";
+      const phoneNumber = data.msisdn || phone;
+
+      let tokenHash: string | null = null;
+      let email: string | null = null;
+
+      if (isVerified && phoneNumber) {
+        const cleanPhone = phoneNumber.replace(/[^0-9]/g, "");
+        const serviceRoleKey = SUPABASE_SERVICE_ROLE_KEY || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+
+        if (serviceRoleKey && SUPABASE_URL) {
+          try {
+            const supabaseAdmin = createClient(SUPABASE_URL, serviceRoleKey);
+
+            if (isUserAuthenticated && authenticatedUserId) {
+              // Logged-in user linking their phone number
+              await supabaseAdmin.from("profiles").update({
+                phone_number: cleanPhone,
+                updated_at: new Date().toISOString(),
+              }).eq("id", authenticatedUserId);
+            } else {
+              // Standalone phone login: find or create user and generate secure token
+              email = `phone_${cleanPhone}@plaza.internal`;
+
+              // Generate magic link / secure token hash for passwordless auth
+              const { data: linkData, error: linkErr } = await supabaseAdmin.auth.admin.generateLink({
+                type: "magiclink",
+                email,
+                options: {
+                  data: {
+                    phone_number: cleanPhone,
+                    full_name: "Campus Member",
+                  },
+                },
+              });
+
+              if (!linkErr && linkData?.properties?.hashed_token) {
+                tokenHash = linkData.properties.hashed_token;
+              } else if (linkErr) {
+                // If user does not exist yet, create them with a cryptographically secure random password
+                const randomPass = crypto.randomUUID() + "-" + crypto.randomUUID();
+                const { data: newUser, error: createErr } = await supabaseAdmin.auth.admin.createUser({
+                  email,
+                  password: randomPass,
+                  email_confirm: true,
+                  user_metadata: {
+                    phone_number: cleanPhone,
+                    full_name: "Campus Member",
+                  },
+                });
+
+                if (!createErr && newUser?.user) {
+                  const { data: newLinkData } = await supabaseAdmin.auth.admin.generateLink({
+                    type: "magiclink",
+                    email,
+                  });
+                  tokenHash = newLinkData?.properties?.hashed_token || null;
+                }
+              }
+            }
+          } catch (adminErr) {
+            console.error("Supabase Admin Auth error in send-sms:", adminErr);
+          }
+        }
+      }
 
       return new Response(
         JSON.stringify({
           isVerified,
-          phoneNumber: data.msisdn,
+          phoneNumber,
+          tokenHash,
+          email,
           message: isVerified ? "Phone verified successfully!" : (data.message || "Invalid or expired OTP code"),
         }),
         { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }

@@ -35,10 +35,7 @@ class AppConstants {
   // N-Alert is Termii's pre-registered generic sender — whitelisted across all Nigerian
   // networks (MTN, Airtel, Glo, 9mobile) and bypasses carrier DND filtering.
   // OE Alert is a custom sender but frequently dropped silently by carriers.
-  static const String termiiApiKey = String.fromEnvironment(
-    'TERMII_API_KEY',
-    defaultValue: 'TLOPQWKyqjNVlolJhfctEczNgrQcLrCXeomzfKtYkzgrnnEmwpqsLqqnqjLtcI',
-  );
+  static const String termiiApiKey = String.fromEnvironment('TERMII_API_KEY');
   static const String termiiDefaultSenderId = String.fromEnvironment(
     'TERMII_DEFAULT_SENDER_ID',
     defaultValue: 'N-Alert', // Termii generic sender — carrier-whitelisted

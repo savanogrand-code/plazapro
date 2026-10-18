@@ -5,13 +5,22 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../firebase_options.dart';
 import '../router/app_router.dart';
 
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
-  await Firebase.initializeApp();
-  if (kDebugMode) {
-    debugPrint('FCM Background message: ${message.messageId}');
+  try {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+    if (kDebugMode) {
+      debugPrint('FCM Background message: ${message.messageId}');
+    }
+  } catch (e) {
+    if (kDebugMode) {
+      debugPrint('FCM Background error: $e');
+    }
   }
 }
 
@@ -32,44 +41,49 @@ class FCMNotificationService {
     if (_isInitialized) return;
 
     try {
-      await Firebase.initializeApp();
-      FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
-
-      // Setup Local Notifications for Foreground display on Android
-      const androidSettings = AndroidInitializationSettings('@mipmap/ic_launcher');
-      const initSettings = InitializationSettings(
-        android: androidSettings,
-        iOS: DarwinInitializationSettings(),
+      await Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform,
       );
 
-      await _localNotifications.initialize(
-        settings: initSettings,
-        onDidReceiveNotificationResponse: (response) {
-          if (response.payload != null) {
-            try {
-              final data = jsonDecode(response.payload!) as Map<String, dynamic>;
-              _handleNotificationNavigation(data);
-            } catch (e) {
-              if (kDebugMode) debugPrint('Error decoding notification payload: $e');
+      if (!kIsWeb) {
+        FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+
+        // Setup Local Notifications for Foreground display on Android/iOS
+        const androidSettings = AndroidInitializationSettings('@mipmap/ic_launcher');
+        const initSettings = InitializationSettings(
+          android: androidSettings,
+          iOS: DarwinInitializationSettings(),
+        );
+
+        await _localNotifications.initialize(
+          settings: initSettings,
+          onDidReceiveNotificationResponse: (response) {
+            if (response.payload != null) {
+              try {
+                final data = jsonDecode(response.payload!) as Map<String, dynamic>;
+                _handleNotificationNavigation(data);
+              } catch (e) {
+                if (kDebugMode) debugPrint('Error decoding notification payload: $e');
+              }
             }
-          }
-        },
-      );
+          },
+        );
 
-      // Create Android Notification Channel
-      const androidChannel = AndroidNotificationChannel(
-        'plaza_high_importance_channel',
-        'Plaza Alerts & Messages',
-        description: 'Notifications for new chat messages, offers, and verification updates.',
-        importance: Importance.max,
-        playSound: true,
-        enableVibration: true,
-      );
+        // Create Android Notification Channel
+        const androidChannel = AndroidNotificationChannel(
+          'plaza_high_importance_channel',
+          'Plaza Alerts & Messages',
+          description: 'Notifications for new chat messages, offers, and verification updates.',
+          importance: Importance.max,
+          playSound: true,
+          enableVibration: true,
+        );
 
-      final androidPlugin = _localNotifications
-          .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
-      if (androidPlugin != null) {
-        await androidPlugin.createNotificationChannel(androidChannel);
+        final androidPlugin = _localNotifications
+            .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+        if (androidPlugin != null) {
+          await androidPlugin.createNotificationChannel(androidChannel);
+        }
       }
 
       // Request Permission
@@ -139,6 +153,7 @@ class FCMNotificationService {
   }
 
   void _showForegroundNotification(RemoteMessage message) {
+    if (kIsWeb) return;
     final notification = message.notification;
     final data = message.data;
 

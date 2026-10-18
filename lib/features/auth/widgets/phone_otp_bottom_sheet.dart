@@ -129,24 +129,22 @@ class _PhoneOtpBottomSheetState extends ConsumerState<PhoneOtpBottomSheet> {
 
         ref.invalidate(userProfileProvider);
       } else {
-        // Standalone phone login: sign in or sign up via email alias
-        final phoneEmail = 'phone_$_formattedPhone@plaza.internal';
-        final phonePass = 'Plaza#Secure_${_formattedPhone?.substring(0, 7)}';
-
-        try {
-          // Attempt sign in
-          await supabase.auth.signInWithPassword(email: phoneEmail, password: phonePass);
-        } catch (_) {
-          // If account does not exist, create it WITHOUT presetting role
-          // so router strictly redirects to /role-selection
-          await supabase.auth.signUp(
-            email: phoneEmail,
-            password: phonePass,
-            data: {
-              'full_name': 'Campus Member',
-              'phone_number': _formattedPhone,
-            },
-          );
+        // Standalone phone login: authenticate securely via Edge Function token exchange
+        if (result.tokenHash != null && result.tokenHash!.isNotEmpty) {
+          try {
+            await supabase.auth.verifyOTP(
+              tokenHash: result.tokenHash!,
+              type: OtpType.magiclink,
+            );
+          } catch (authError) {
+            debugPrint('Error establishing session from tokenHash: $authError');
+            setState(() => _errorMessage = 'Could not authenticate session. Please try again.');
+            return;
+          }
+        } else if (result.email != null && result.email!.isNotEmpty) {
+          try {
+            await supabase.auth.signInWithOtp(email: result.email!);
+          } catch (_) {}
         }
       }
 

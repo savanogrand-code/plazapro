@@ -19,20 +19,22 @@ class InAppNotificationService {
     final user = ref.read(authUserProvider).value;
     if (user == null) return;
 
-    _channel = Supabase.instance.client
-        .channel('public:messages')
-        .onPostgresChanges(
-          event: PostgresChangeEvent.insert,
-          schema: 'public',
-          table: 'messages',
-          callback: (payload) {
-            final message = payload.newRecord;
-            if (message['sender_id'] != user.id) {
-              _showNotification(message);
-            }
-          },
-        )
-        .subscribe();
+    try {
+      _channel = Supabase.instance.client
+          .channel('public:messages')
+          .onPostgresChanges(
+            event: PostgresChangeEvent.insert,
+            schema: 'public',
+            table: 'messages',
+            callback: (payload) {
+              final message = payload.newRecord;
+              if (message['sender_id'] != user.id) {
+                _showNotification(message);
+              }
+            },
+          )
+          .subscribe();
+    } catch (_) {}
   }
 
   void _showNotification(Map<String, dynamic> message) {

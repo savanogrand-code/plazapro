@@ -5,20 +5,44 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:path/path.dart' as p;
 
 final verificationRepositoryProvider = Provider<VerificationRepository>((ref) {
-  return VerificationRepository(Supabase.instance.client);
+  try {
+    return VerificationRepository(Supabase.instance.client);
+  } catch (_) {
+    return VerificationRepository();
+  }
 });
 
 class VerificationRepository {
-  final SupabaseClient _client;
+  final SupabaseClient? _client;
   static const _bucketName = 'verification-docs';
 
-  VerificationRepository(this._client);
+  VerificationRepository([this._client]);
+
+  /// Extracts the relative storage object path from a full public or raw URL
+  static String extractFilePath(String urlOrPath, {String bucketName = _bucketName}) {
+    String cleanUrl = urlOrPath;
+    if (cleanUrl.contains('?')) {
+      cleanUrl = cleanUrl.split('?').first;
+    }
+    if (cleanUrl.contains('/$bucketName/')) {
+      return cleanUrl.split('/$bucketName/').last;
+    } else if (cleanUrl.startsWith('http')) {
+      final uri = Uri.parse(cleanUrl);
+      final segments = uri.pathSegments;
+      final idx = segments.indexOf(bucketName);
+      if (idx != -1 && idx + 1 < segments.length) {
+        return segments.sublist(idx + 1).join('/');
+      }
+    }
+    return cleanUrl;
+  }
 
   Future<String> uploadDocument(
     String userId,
     String docType,
     XFile file,
   ) async {
+    if (_client == null) throw StateError('Supabase is not initialized');
     final extension = p.extension(file.name);
     final fileName =
         '$userId/$docType-${DateTime.now().millisecondsSinceEpoch}$extension';
@@ -43,6 +67,18 @@ class VerificationRepository {
     return _client.storage.from(_bucketName).getPublicUrl(fileName);
   }
 
+  /// Generates a temporary signed URL (default 60 minutes) for authorized viewing of a private KYC document.
+  Future<String> getSignedDocumentUrl(String urlOrPath, {int expiresIn = 3600}) async {
+    if (_client == null) return urlOrPath;
+    try {
+      final filePath = extractFilePath(urlOrPath, bucketName: _bucketName);
+      return await _client.storage.from(_bucketName).createSignedUrl(filePath, expiresIn);
+    } catch (e) {
+      debugPrint('Error generating signed verification doc URL: $e');
+      return urlOrPath;
+    }
+  }
+
   Future<void> submitVerification({
     required String userId,
     String? studentIdUrl,
@@ -61,10 +97,11 @@ class VerificationRepository {
     if (ninUrl != null) updates['nin_url'] = ninUrl;
     if (propertyDocUrl != null) updates['property_doc_url'] = propertyDocUrl;
 
-    debugPrint('VERIFICATION SUBMIT: Updating profile $userId with $updates');
     try {
-      await _client.from('profiles').update(updates).eq('id', userId);
-      debugPrint('VERIFICATION SUBMIT: Success!');
+      if (_client != null) {
+        await _client.from('profiles').update(updates).eq('id', userId);
+        debugPrint('VERIFICATION SUBMIT: Success!');
+      }
     } catch (e) {
       debugPrint('VERIFICATION SUBMIT ERROR: $e');
       // Graceful fallback for demo

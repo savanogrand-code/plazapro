@@ -4,15 +4,28 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/academic_material.dart';
 
 final academicRepositoryProvider = Provider<AcademicRepository>((ref) {
-  return AcademicRepository(Supabase.instance.client);
+  try {
+    return AcademicRepository(Supabase.instance.client);
+  } catch (_) {
+    return AcademicRepository();
+  }
 });
 
 class AcademicRepository {
-  final SupabaseClient _client;
+  final SupabaseClient? _client;
+  static const String bucketName = 'academic-docs';
 
-  AcademicRepository(this._client);
+  AcademicRepository([this._client]);
+
+  SupabaseClient get _safeClient {
+    if (_client == null) {
+      throw StateError('Supabase is not initialized');
+    }
+    return _client;
+  }
 
   Future<AcademicMaterial?> getMaterialById(String id) async {
+    if (_client == null) return null;
     try {
       final res = await _client.from('academic_materials').select().eq('id', id).maybeSingle();
       if (res != null) return AcademicMaterial.fromJson(res);
@@ -30,6 +43,7 @@ class AcademicRepository {
     String? searchQuery,
     int limit = 30,
   }) async {
+    if (_client == null) return [];
     try {
       var query = _client.from('academic_materials').select();
       if (level != null && level != 'All') {
@@ -55,22 +69,45 @@ class AcademicRepository {
 
   Future<void> upvoteMaterial(String id) async {
     try {
-      await _client.rpc('increment_material_upvotes', params: {'material_id': id});
+      if (_client != null) {
+        await _client.rpc('increment_material_upvotes', params: {'material_id': id});
+      }
     } catch (_) {}
   }
 
   Future<void> incrementDownload(String id) async {
     try {
-      await _client.rpc('increment_material_downloads', params: {'material_id': id});
+      if (_client != null) {
+        await _client.rpc('increment_material_downloads', params: {'material_id': id});
+      }
     } catch (_) {}
   }
 
+  static const _bucketName = bucketName;
+
   Future<String> uploadDocumentFile(String userId, String fileName, Uint8List bytes) async {
+    if (_client == null) throw StateError('Supabase is not initialized');
+    final client = _client;
     final cleanFileName = fileName.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
     final storagePath = '$userId/${DateTime.now().millisecondsSinceEpoch}_$cleanFileName';
 
     try {
-      await _client.storage
+      await client.storage
+          .from(_bucketName)
+          .uploadBinary(
+            storagePath,
+            bytes,
+            fileOptions: const FileOptions(
+              cacheControl: '3600',
+              upsert: true,
+              contentType: 'application/pdf',
+            ),
+          );
+
+      return client.storage.from(_bucketName).getPublicUrl(storagePath);
+    } catch (_) {
+      // Fallback to public marketplace-photos if academic-docs bucket is not yet initialized
+      await client.storage
           .from('marketplace-photos')
           .uploadBinary(
             storagePath,
@@ -78,27 +115,18 @@ class AcademicRepository {
             fileOptions: const FileOptions(cacheControl: '3600', upsert: true),
           );
 
-      return _client.storage.from('marketplace-photos').getPublicUrl(storagePath);
-    } catch (_) {
-      await _client.storage
-          .from('verification-docs')
-          .uploadBinary(
-            storagePath,
-            bytes,
-            fileOptions: const FileOptions(cacheControl: '3600', upsert: true),
-          );
-
-      return _client.storage.from('verification-docs').getPublicUrl(storagePath);
+      return client.storage.from('marketplace-photos').getPublicUrl(storagePath);
     }
   }
 
   Future<AcademicMaterial?> uploadMaterial(Map<String, dynamic> data) async {
+    final client = _safeClient;
     try {
-      final res = await _client.from('academic_materials').insert(data).select().single();
-      final uploaderId = _client.auth.currentUser?.id;
+      final res = await client.from('academic_materials').insert(data).select().single();
+      final uploaderId = client.auth.currentUser?.id;
       if (uploaderId != null) {
         try {
-          await _client.from('user_achievements').upsert({
+          await client.from('user_achievements').upsert({
             'user_id': uploaderId,
             'badge_id': 'study_rep',
           }, onConflict: 'user_id, badge_id');

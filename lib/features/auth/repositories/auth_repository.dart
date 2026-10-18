@@ -7,25 +7,37 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/user_profile.dart';
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
-  return AuthRepository(Supabase.instance.client);
+  try {
+    return AuthRepository(Supabase.instance.client);
+  } catch (_) {
+    return AuthRepository();
+  }
 });
 
 class AuthRepository {
-  final SupabaseClient _client;
+  final SupabaseClient? _client;
   static const String _cachedProfileKeyPrefix = 'plaza_cached_profile_';
   static const String _lastActiveUserIdKey = 'plaza_last_active_user_id';
 
-  AuthRepository(this._client);
+  AuthRepository([this._client]);
 
-  Stream<AuthState> get authStateChanges => _client.auth.onAuthStateChange;
+  SupabaseClient get _safeClient {
+    if (_client == null) {
+      throw StateError('Supabase is not initialized');
+    }
+    return _client;
+  }
 
-  User? get currentUser => _client.auth.currentUser;
+  Stream<AuthState> get authStateChanges =>
+      _client?.auth.onAuthStateChange ?? const Stream.empty();
+
+  User? get currentUser => _client?.auth.currentUser;
 
   Future<AuthResponse> signInWithEmail({
     required String email,
     required String password,
   }) async {
-    return await _client.auth.signInWithPassword(
+    return await _safeClient.auth.signInWithPassword(
       email: email,
       password: password,
     );
@@ -36,7 +48,7 @@ class AuthRepository {
     required String password,
     required String fullName,
   }) async {
-    return await _client.auth.signUp(
+    return await _safeClient.auth.signUp(
       email: email,
       password: password,
       data: {'full_name': fullName},
@@ -44,7 +56,7 @@ class AuthRepository {
   }
 
   Future<bool> signInWithGoogle() async {
-    return await _client.auth.signInWithOAuth(
+    return await _safeClient.auth.signInWithOAuth(
       OAuthProvider.google,
       redirectTo: kIsWeb ? null : 'io.supabase.plazapro://login-callback/',
     );
@@ -54,7 +66,7 @@ class AuthRepository {
     try {
       await clearCachedProfile();
     } catch (_) {}
-    await _client.auth.signOut();
+    await _safeClient.auth.signOut();
   }
 
   /// Retrieves cached UserProfile synchronously from local disk if available
@@ -100,6 +112,7 @@ class AuthRepository {
 
   /// Fetches UserProfile with Stale-While-Revalidate: saves to cache and falls back to cache on failure
   Future<UserProfile?> getProfile(String userId) async {
+    if (_client == null) return null;
     try {
       final response = await _client
           .from('profiles')
@@ -127,7 +140,7 @@ class AuthRepository {
     String role, {
     String? fullName,
   }) async {
-    final metadata = _client.auth.currentUser?.userMetadata;
+    final metadata = _client?.auth.currentUser?.userMetadata;
     final metadataPhone = metadata?['phone_number'] as String?;
 
     final updates = <String, dynamic>{
@@ -143,15 +156,16 @@ class AuthRepository {
     }
 
     try {
-      final existing = await _client
+      final client = _safeClient;
+      final existing = await client
           .from('profiles')
           .select('id')
           .eq('id', userId)
           .maybeSingle();
       if (existing != null) {
-        await _client.from('profiles').update(updates).eq('id', userId);
+        await client.from('profiles').update(updates).eq('id', userId);
       } else {
-        await _client.from('profiles').insert(updates);
+        await client.from('profiles').insert(updates);
       }
       // Warm up disk cache with updated profile
       await getProfile(userId);
@@ -181,15 +195,16 @@ class AuthRepository {
     if (level != null) updates['level'] = level;
 
     try {
-      final existing = await _client
+      final client = _safeClient;
+      final existing = await client
           .from('profiles')
           .select('id')
           .eq('id', userId)
           .maybeSingle();
       if (existing != null) {
-        await _client.from('profiles').update(updates).eq('id', userId);
+        await client.from('profiles').update(updates).eq('id', userId);
       } else {
-        await _client.from('profiles').insert(updates);
+        await client.from('profiles').insert(updates);
       }
     } on PostgrestException catch (e) {
       debugPrint('SUPABASE ERROR: ${e.message}');

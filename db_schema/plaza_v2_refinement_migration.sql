@@ -82,3 +82,18 @@ drop trigger if exists trg_award_verification_points on public.profiles;
 create trigger trg_award_verification_points
   before update on public.profiles
   for each row execute function public.award_verification_points();
+
+-- 7. Provision Dedicated 'academic-docs' Public Storage Bucket
+insert into storage.buckets (id, name, public)
+values ('academic-docs', 'academic-docs', true)
+on conflict (id) do nothing;
+
+drop policy if exists "Academic docs are publicly accessible." on storage.objects;
+create policy "Academic docs are publicly accessible."
+  on storage.objects for select
+  using ( bucket_id = 'academic-docs' );
+
+drop policy if exists "Authenticated users can upload academic materials." on storage.objects;
+create policy "Authenticated users can upload academic materials."
+  on storage.objects for insert
+  with check ( bucket_id = 'academic-docs' and auth.role() = 'authenticated' );

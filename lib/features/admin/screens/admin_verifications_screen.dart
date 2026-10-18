@@ -9,6 +9,7 @@ import 'package:plaza/core/theme/app_spacing.dart';
 import 'package:plaza/core/services/resend_service.dart';
 import '../providers/admin_provider.dart';
 import '../../auth/models/user_profile.dart';
+import '../../verification/repositories/verification_repository.dart';
 
 class AdminVerificationsScreen extends ConsumerWidget {
   const AdminVerificationsScreen({super.key});
@@ -401,7 +402,7 @@ class AdminVerificationsScreen extends ConsumerWidget {
   }
 }
 
-class _DocCard extends StatelessWidget {
+class _DocCard extends ConsumerWidget {
   final String title;
   final String url;
   final IconData icon;
@@ -413,14 +414,20 @@ class _DocCard extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final plaza = context.plaza;
     final theme = Theme.of(context);
     
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.sm),
       child: InkWell(
-        onTap: () {
+        onTap: () async {
+          // Resolve signed URL for private bucket access
+          final signedUrl = await ref
+              .read(verificationRepositoryProvider)
+              .getSignedDocumentUrl(url);
+          if (!context.mounted) return;
+
           showDialog(
             context: context,
             builder: (context) => Dialog(
@@ -433,17 +440,22 @@ class _DocCard extends StatelessWidget {
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(12),
                       child: CachedNetworkImage(
-  imageUrl: CloudinaryUrl.thumbnail(url),
-  memCacheWidth: 800, fit: BoxFit.contain, width: double.infinity, height: 300,
-  placeholder: (context, url) => Container(
-    color: Colors.grey.shade200,
-    child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
-  ),
-  errorWidget: (context, url, error) => Container(
-    color: Colors.grey.shade300,
-    child: const Center(child: Icon(Icons.broken_image_rounded, color: Colors.grey)),
-  ),
-),
+                        imageUrl: signedUrl,
+                        memCacheWidth: 1000,
+                        fit: BoxFit.contain,
+                        width: double.infinity,
+                        height: 380,
+                        placeholder: (context, url) => Container(
+                          color: Colors.grey.shade200,
+                          height: 300,
+                          child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+                        ),
+                        errorWidget: (context, url, error) => Container(
+                          color: Colors.grey.shade300,
+                          height: 300,
+                          child: const Center(child: Icon(Icons.broken_image_rounded, color: Colors.grey)),
+                        ),
+                      ),
                     ),
                   ),
                   Positioned(

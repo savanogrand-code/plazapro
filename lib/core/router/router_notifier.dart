@@ -8,16 +8,23 @@ class RouterNotifier extends ChangeNotifier {
   final Ref _ref;
   bool _isAuthLoading = true;
   bool _isProfileLoading = false;
+  User? get _currentSessionUser {
+    try {
+      return Supabase.instance.client.auth.currentUser;
+    } catch (_) {
+      return null;
+    }
+  }
 
   RouterNotifier(this._ref) {
-    final currentSessionUser = Supabase.instance.client.auth.currentUser;
+    final currentSessionUser = _currentSessionUser;
     _isAuthLoading = currentSessionUser == null && _ref.read(authUserProvider).isLoading;
     _isProfileLoading = currentSessionUser != null &&
         _ref.read(userProfileProvider).isLoading &&
         _ref.read(userProfileProvider).value == null;
 
     _ref.listen(authUserProvider, (_, next) {
-      final hasUser = next.value != null || Supabase.instance.client.auth.currentUser != null;
+      final hasUser = next.value != null || _currentSessionUser != null;
       _isAuthLoading = next.isLoading && !hasUser;
       notifyListeners();
     });

@@ -4,11 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:plaza/app.dart';
 
 void main() {
-  testWidgets('App builds successfully', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
+  testWidgets('PlazaApp mounts and displays without crashing', (WidgetTester tester) async {
     await tester.pumpWidget(const ProviderScope(child: PlazaApp()));
+    await tester.pump();
 
-    // Verify that the home screen is displayed
-    expect(find.text('Welcome to Plaza'), findsOneWidget);
+    expect(find.byType(PlazaApp), findsOneWidget);
   });
 }

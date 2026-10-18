@@ -80,7 +80,13 @@ final routerProvider = Provider<GoRouter>((ref) {
     initialLocation: '/splash',
     refreshListenable: notifier,
     redirect: (context, state) {
-      final user = ref.read(authUserProvider).value ?? Supabase.instance.client.auth.currentUser;
+      User? currentSessionUser;
+      try {
+        currentSessionUser = Supabase.instance.client.auth.currentUser;
+      } catch (_) {
+        currentSessionUser = null;
+      }
+      final user = ref.read(authUserProvider).value ?? currentSessionUser;
       final profile = ref.read(userProfileProvider).value;
       final isAuthLoading = ref.read(authUserProvider).isLoading && user == null;
       final isProfileLoading = ref.read(userProfileProvider).isLoading && profile == null;
