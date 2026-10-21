@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:plaza/core/theme/app_theme.dart';
+import 'package:plaza/core/providers/campus_provider.dart';
+import 'package:plaza/shared/widgets/campus_switcher_sheet.dart';
 import '../models/event_model.dart';
 import '../providers/event_provider.dart';
 import '../widgets/event_card.dart';
@@ -30,6 +32,7 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
     final plaza = context.plaza;
     final isDark = theme.brightness == Brightness.dark;
 
+    final activeCampus = ref.watch(activeCampusProvider);
     final selectedCategory = ref.watch(eventCategoryFilterProvider);
     final selectedDate = ref.watch(eventDateFilterProvider);
     final eventsAsync = ref.watch(eventsFeedProvider);
@@ -52,11 +55,47 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
             }
           },
         ),
-        title: const Text(
-          'Campus Events',
-          style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'Campus Events',
+              style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17),
+            ),
+            InkWell(
+              onTap: () {
+                HapticFeedback.lightImpact();
+                CampusSwitcherSheet.show(context);
+              },
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.location_on_rounded, size: 12, color: plaza.accent),
+                  const SizedBox(width: 3),
+                  Text(
+                    activeCampus.name,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: plaza.accent,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  Icon(Icons.keyboard_arrow_down_rounded, size: 14, color: plaza.accent),
+                ],
+              ),
+            ),
+          ],
         ),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.campaign_outlined),
+            tooltip: 'My Hosted Events',
+            onPressed: () {
+              HapticFeedback.lightImpact();
+              context.push('/my-hosted-events');
+            },
+          ),
           IconButton(
             icon: const Icon(Icons.add_circle_outline_rounded),
             tooltip: 'Host an Event',

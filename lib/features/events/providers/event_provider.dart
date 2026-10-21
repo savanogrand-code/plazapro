@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../auth/providers/auth_provider.dart';
+import 'package:plaza/core/providers/campus_provider.dart';
 import '../models/event_model.dart';
 import '../repositories/event_repository.dart';
 
@@ -12,8 +13,10 @@ final eventsFeedProvider = FutureProvider<List<CampusEvent>>((ref) async {
   final category = ref.watch(eventCategoryFilterProvider);
   final dateFilter = ref.watch(eventDateFilterProvider);
   final search = ref.watch(eventSearchQueryProvider);
+  final activeCampus = ref.watch(activeCampusProvider);
 
   return repo.getEvents(
+    campusId: activeCampus.id,
     category: category,
     dateFilter: dateFilter,
     searchQuery: search,
@@ -149,12 +152,14 @@ class CreateEventController extends StateNotifier<AsyncValue<void>> {
     try {
       final user = _ref.read(authUserProvider).value;
       final profile = _ref.read(userProfileProvider).value;
+      final activeCampus = _ref.read(activeCampusProvider);
 
       // Paid events require admin review if created by students
       final isPaid = !isFree && (regularPrice > 0 || vipPrice > 0);
       final status = isPaid ? 'pending_approval' : 'active';
 
       final data = <String, dynamic>{
+        'campus_id': activeCampus.id,
         'organizer_id': user?.id ?? 'org-student',
         'organizer_name': profile?.fullName ?? 'Student Organizer',
         'organizer_avatar': profile?.avatarUrl,

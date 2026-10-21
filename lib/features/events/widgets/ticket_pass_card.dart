@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_colors.dart';
 import '../models/event_model.dart';
@@ -18,6 +19,7 @@ class TicketPassCard extends StatelessWidget {
     final currencyFormatter = NumberFormat.currency(symbol: '₦', decimalDigits: 0);
 
     final dateStr = DateFormat('EEE, MMM d, yyyy').format(ticket.eventDate);
+    final isValid = ticket.status == 'valid';
 
     return Container(
       margin: const EdgeInsets.only(bottom: 20),
@@ -50,21 +52,44 @@ class TicketPassCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: plaza.accent,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          ticket.ticketType.toUpperCase().replaceAll('_', ' '),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 10,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 0.5,
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: plaza.accent,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              ticket.ticketType.toUpperCase().replaceAll('_', ' '),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 0.5,
+                              ),
+                            ),
                           ),
-                        ),
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: isValid
+                                  ? Colors.green.withValues(alpha: 0.15)
+                                  : Colors.orange.withValues(alpha: 0.15),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              isValid ? 'VALID PASS' : 'CHECKED IN',
+                              style: TextStyle(
+                                color: isValid ? Colors.green : Colors.orange,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 0.4,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 8),
                       Text(
@@ -83,10 +108,16 @@ class TicketPassCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: Colors.green.withValues(alpha: 0.15),
+                    color: isValid
+                        ? Colors.green.withValues(alpha: 0.15)
+                        : Colors.orange.withValues(alpha: 0.15),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.check_circle_rounded, color: Colors.green, size: 28),
+                  child: Icon(
+                    isValid ? Icons.confirmation_number_rounded : Icons.check_circle_rounded,
+                    color: isValid ? Colors.green : Colors.orange,
+                    size: 28,
+                  ),
                 ),
               ],
             ),
@@ -160,33 +191,34 @@ class TicketPassCard extends StatelessWidget {
             ],
           ),
 
-          // ── Barcode & Ticket Pass Verification Code ──
+          // ── QR Ticket Code Verification Section ──
           Padding(
             padding: const EdgeInsets.all(20),
             child: Column(
               children: [
-                // Simulated Barcode
-                Container(
-                  height: 48,
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.black.withValues(alpha: 0.04),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: List.generate(
-                      24,
-                      (idx) => Container(
-                        width: idx % 3 == 0 ? 3 : (idx % 2 == 0 ? 1.5 : 2),
-                        height: 32,
-                        color: isDark ? Colors.white70 : Colors.black87,
+                // Real Scannable QR Code
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: Container(
+                    color: Colors.white,
+                    padding: const EdgeInsets.all(12),
+                    child: QrImageView(
+                      data: ticket.ticketCode,
+                      version: QrVersions.auto,
+                      size: 140.0,
+                      backgroundColor: Colors.white,
+                      eyeStyle: const QrEyeStyle(
+                        eyeShape: QrEyeShape.square,
+                        color: Color(0xFF1C1917),
+                      ),
+                      dataModuleStyle: const QrDataModuleStyle(
+                        dataModuleShape: QrDataModuleShape.square,
+                        color: Color(0xFF1C1917),
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 12),
                 GestureDetector(
                   onTap: () {
                     Clipboard.setData(ClipboardData(text: ticket.ticketCode));
@@ -225,10 +257,11 @@ class TicketPassCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 8),
                 const Text(
-                  'Present this digital barcode pass at the entrance gate',
+                  'Present this QR ticket pass to the door organizer at venue check-in',
                   style: TextStyle(fontSize: 11, color: Colors.grey),
+                  textAlign: TextAlign.center,
                 ),
               ],
             ),

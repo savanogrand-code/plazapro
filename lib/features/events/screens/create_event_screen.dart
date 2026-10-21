@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
+import 'package:plaza/core/providers/campus_provider.dart';
 import '../models/event_model.dart';
 import '../providers/event_provider.dart';
 
@@ -103,6 +104,8 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen> {
     final plaza = context.plaza;
     final isDark = theme.brightness == Brightness.dark;
 
+    final activeCampus = ref.watch(activeCampusProvider);
+
     return Scaffold(
       backgroundColor: plaza.bg,
       appBar: AppBar(
@@ -112,9 +115,25 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen> {
           icon: const Icon(Icons.close_rounded),
           onPressed: () => context.pop(),
         ),
-        title: const Text(
-          'Host an Event 🎉',
-          style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'Host an Event 🎉',
+              style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17),
+            ),
+            Row(
+              children: [
+                Icon(Icons.school_rounded, size: 12, color: plaza.accent),
+                const SizedBox(width: 4),
+                Text(
+                  '${activeCampus.shortName} Campus Calendar',
+                  style: TextStyle(fontSize: 11, color: plaza.accent, fontWeight: FontWeight.bold),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
       body: Form(

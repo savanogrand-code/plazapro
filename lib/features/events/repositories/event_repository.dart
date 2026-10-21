@@ -24,15 +24,22 @@ class EventRepository {
   }
 
   Future<List<CampusEvent>> getEvents({
+    String? campusId,
     EventCategory? category,
     String? dateFilter, // 'all', 'this_week', 'upcoming'
     String? searchQuery,
-    int limit = 25,
+    int limit = 30,
   }) async {
     try {
       var query = _client.from('campus_events').select().eq('status', 'active');
+      if (campusId != null && campusId.isNotEmpty) {
+        query = query.eq('campus_id', campusId);
+      }
       if (category != null && category != EventCategory.other) {
         query = query.eq('category', category.name);
+      }
+      if (searchQuery != null && searchQuery.isNotEmpty) {
+        query = query.ilike('title', '%$searchQuery%');
       }
       final response = await query.order('event_date', ascending: true).limit(limit);
       final list = (response as List<dynamic>)
