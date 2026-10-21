@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
+import 'package:plaza/core/providers/campus_provider.dart';
+import 'package:plaza/features/auth/providers/auth_provider.dart';
 import '../models/roommate_model.dart';
 import '../providers/roommate_provider.dart';
 
@@ -18,9 +20,14 @@ class CreateRoommateScreen extends ConsumerStatefulWidget {
 class _CreateRoommateScreenState extends ConsumerState<CreateRoommateScreen> {
   final _formKey = GlobalKey<FormState>();
   bool _hasRoom = true;
+  String _roomType = 'Self-Contain';
   final _locationController = TextEditingController();
   final _amountController = TextEditingController();
   final _bioController = TextEditingController();
+
+  String _moveInTimeline = 'Immediate';
+  String _gender = 'Male';
+  String _genderPref = 'any';
 
   // 7-Point Habits
   String _sleep = 'night_owl';
@@ -28,10 +35,22 @@ class _CreateRoommateScreenState extends ConsumerState<CreateRoommateScreen> {
   String _studyNoise = 'silent';
   String _visitors = 'weekends_only';
   String _cooking = 'cook_together';
-  final String _lifestyle = 'non_smoker';
-  final String _genderPref = 'any';
+  String _lifestyle = 'non_smoker';
 
   bool _isSubmitting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final profile = ref.read(userProfileProvider).value;
+      if (profile != null) {
+        if (profile.bio?.toLowerCase().contains('female') == true) {
+          setState(() => _gender = 'Female');
+        }
+      }
+    });
+  }
 
   @override
   void dispose() {
@@ -67,9 +86,12 @@ class _CreateRoommateScreenState extends ConsumerState<CreateRoommateScreen> {
 
     final result = await ref.read(createRoommateControllerProvider.notifier).submitRequest(
           hasRoom: _hasRoom,
+          roomType: _roomType,
           preferredLocation: _locationController.text.trim(),
-          budgetMax: _hasRoom ? amount : amount,
+          budgetMax: amount,
           rentSplit: _hasRoom ? amount : (amount / 2).round(),
+          moveInTimeline: _moveInTimeline,
+          gender: _gender,
           habits: habits,
           bioNote: _bioController.text.trim(),
         );
@@ -89,9 +111,9 @@ class _CreateRoommateScreenState extends ConsumerState<CreateRoommateScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final plaza = context.plaza;
-    final isDark = theme.brightness == Brightness.dark;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final activeCampus = ref.watch(activeCampusProvider);
 
     return Scaffold(
       backgroundColor: plaza.bg,
@@ -102,9 +124,25 @@ class _CreateRoommateScreenState extends ConsumerState<CreateRoommateScreen> {
           icon: const Icon(Icons.close_rounded),
           onPressed: () => context.pop(),
         ),
-        title: const Text(
-          'Post Roomie Request 🤝',
-          style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'Post Roomie Request 🤝',
+              style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17),
+            ),
+            Row(
+              children: [
+                Icon(Icons.school_rounded, size: 12, color: plaza.accent),
+                const SizedBox(width: 4),
+                Text(
+                  '${activeCampus.shortName} Campus Feed',
+                  style: TextStyle(fontSize: 11, color: plaza.accent, fontWeight: FontWeight.bold),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
       body: Form(
@@ -112,11 +150,11 @@ class _CreateRoommateScreenState extends ConsumerState<CreateRoommateScreen> {
         child: ListView(
           padding: const EdgeInsets.all(AppSpacing.lg),
           children: [
-            // Status Selector Card
+            // 1. Accommodation Status Selector
             Text(
               '1. Accommodation Status',
               style: TextStyle(
-                fontSize: 16,
+                fontSize: 15,
                 fontWeight: FontWeight.w800,
                 color: plaza.accent,
               ),
@@ -127,7 +165,7 @@ class _CreateRoommateScreenState extends ConsumerState<CreateRoommateScreen> {
                 Expanded(
                   child: _buildChoiceCard(
                     title: 'I Have a Room 🏠',
-                    subtitle: 'Looking for a roommate to split rent',
+                    subtitle: 'Have a lodge, looking for roommate to split rent',
                     isSelected: _hasRoom,
                     onTap: () => setState(() => _hasRoom = true),
                     isDark: isDark,
@@ -138,7 +176,7 @@ class _CreateRoommateScreenState extends ConsumerState<CreateRoommateScreen> {
                 Expanded(
                   child: _buildChoiceCard(
                     title: 'Need a Room 🔎',
-                    subtitle: 'Looking for a roommate to hunt together',
+                    subtitle: 'Seeking accommodation and partner to rent together',
                     isSelected: !_hasRoom,
                     onTap: () => setState(() => _hasRoom = false),
                     isDark: isDark,
@@ -149,11 +187,71 @@ class _CreateRoommateScreenState extends ConsumerState<CreateRoommateScreen> {
             ),
             const SizedBox(height: AppSpacing.xl),
 
-            // Location & Pricing
+            // 2. Room Type & Timeline
             Text(
-              '2. Location & Budget',
+              '2. Space & Move-in Timeline',
               style: TextStyle(
-                fontSize: 16,
+                fontSize: 15,
+                fontWeight: FontWeight.w800,
+                color: plaza.accent,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Room Type', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: ['Single Room', 'Self-Contain', '2-Bedroom Flat', 'Apartment'].map((type) {
+                      final isSel = _roomType == type;
+                      return ChoiceChip(
+                        label: Text(type),
+                        selected: isSel,
+                        onSelected: (val) {
+                          if (val) setState(() => _roomType = type);
+                        },
+                      );
+                    }).toList(),
+                  ),
+                  const Divider(height: 24),
+                  const Text('Move-In Timeline', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: ['Immediate', 'Within 1 Month', 'Next Semester', 'Flexible'].map((time) {
+                      final isSel = _moveInTimeline == time;
+                      return ChoiceChip(
+                        label: Text(time),
+                        selected: isSel,
+                        onSelected: (val) {
+                          if (val) setState(() => _moveInTimeline = time);
+                        },
+                      );
+                    }).toList(),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xl),
+
+            // 3. Location & Pricing
+            Text(
+              '3. Location & Budget',
+              style: TextStyle(
+                fontSize: 15,
                 fontWeight: FontWeight.w800,
                 color: plaza.accent,
               ),
@@ -172,10 +270,10 @@ class _CreateRoommateScreenState extends ConsumerState<CreateRoommateScreen> {
                 children: [
                   TextFormField(
                     controller: _locationController,
-                    decoration: const InputDecoration(
-                      labelText: 'Lodge / Area Name',
-                      hintText: 'e.g. Precious Lodge, Campus Gate, Mararaba',
-                      prefixIcon: Icon(Icons.location_on_outlined),
+                    decoration: InputDecoration(
+                      labelText: 'Lodge / Area Near ${activeCampus.shortName}',
+                      hintText: 'e.g. Precious Lodge, Campus Second Gate, Mararaba',
+                      prefixIcon: const Icon(Icons.location_on_outlined),
                     ),
                     validator: (val) => val == null || val.trim().isEmpty ? 'Required' : null,
                   ),
@@ -185,7 +283,7 @@ class _CreateRoommateScreenState extends ConsumerState<CreateRoommateScreen> {
                     keyboardType: TextInputType.number,
                     decoration: InputDecoration(
                       labelText: _hasRoom ? 'Roommate Rent Share (₦ / year)' : 'Max Budget (₦ / year)',
-                      hintText: 'e.g. 50000',
+                      hintText: 'e.g. 75000',
                       prefixIcon: const Icon(Icons.payments_outlined),
                     ),
                     validator: (val) => val == null || val.trim().isEmpty ? 'Required' : null,
@@ -195,11 +293,77 @@ class _CreateRoommateScreenState extends ConsumerState<CreateRoommateScreen> {
             ),
             const SizedBox(height: AppSpacing.xl),
 
-            // 7-Point Lifestyle & Compatibility
+            // 4. Gender Preferences
             Text(
-              '3. Lifestyle & Compatibility Habits',
+              '4. Gender & Identity',
               style: TextStyle(
-                fontSize: 16,
+                fontSize: 15,
+                fontWeight: FontWeight.w800,
+                color: plaza.accent,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Your Gender', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: ['Male', 'Female'].map((g) {
+                      final isSel = _gender == g;
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ChoiceChip(
+                          label: Text(g),
+                          selected: isSel,
+                          onSelected: (val) {
+                            if (val) setState(() => _gender = g);
+                          },
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                  const Divider(height: 24),
+                  const Text('Roommate Gender Preference', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      ChoiceChip(
+                        label: const Text('Same Gender Only'),
+                        selected: _genderPref != 'any',
+                        onSelected: (val) {
+                          setState(() => _genderPref = _gender == 'Male' ? 'male_only' : 'female_only');
+                        },
+                      ),
+                      const SizedBox(width: 8),
+                      ChoiceChip(
+                        label: const Text('Any Gender'),
+                        selected: _genderPref == 'any',
+                        onSelected: (val) {
+                          setState(() => _genderPref = 'any');
+                        },
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xl),
+
+            // 5. 7-Point Lifestyle & Compatibility Habits
+            Text(
+              '5. Lifestyle & Compatibility Habits',
+              style: TextStyle(
+                fontSize: 15,
                 fontWeight: FontWeight.w800,
                 color: plaza.accent,
               ),
@@ -242,8 +406,8 @@ class _CreateRoommateScreenState extends ConsumerState<CreateRoommateScreen> {
                   _buildHabitOption(
                     title: 'Study Environment',
                     options: [
-                      {'val': 'silent', 'label': '🤫 Silent'},
-                      {'val': 'music_ok', 'label': '🎧 Music OK'},
+                      {'val': 'silent', 'label': '🤫 Silent Pin-drop'},
+                      {'val': 'music_ok', 'label': '🎧 Music / Group OK'},
                       {'val': 'flexible', 'label': '📖 Flexible'},
                     ],
                     current: _studyNoise,
@@ -255,7 +419,7 @@ class _CreateRoommateScreenState extends ConsumerState<CreateRoommateScreen> {
                     options: [
                       {'val': 'no_overnight', 'label': '🚫 No Overnight'},
                       {'val': 'weekends_only', 'label': '👥 Weekends Only'},
-                      {'val': 'welcome', 'label': '🎉 Welcome'},
+                      {'val': 'welcome', 'label': '🎉 Visitors Welcome'},
                     ],
                     current: _visitors,
                     onSelect: (v) => setState(() => _visitors = v),
@@ -264,23 +428,34 @@ class _CreateRoommateScreenState extends ConsumerState<CreateRoommateScreen> {
                   _buildHabitOption(
                     title: 'Cooking Style',
                     options: [
-                      {'val': 'cook_together', 'label': '🍲 Cook Together'},
-                      {'val': 'cook_separate', 'label': '🍳 Separate'},
-                      {'val': 'takeout', 'label': '🥡 Takeouts'},
+                      {'val': 'cook_together', 'label': '🍲 Cook Together & Share'},
+                      {'val': 'cook_separate', 'label': '🍳 Cook Separately'},
+                      {'val': 'takeout', 'label': '🥡 Takeouts & Eateries'},
                     ],
                     current: _cooking,
                     onSelect: (v) => setState(() => _cooking = v),
+                  ),
+                  const Divider(height: 24),
+                  _buildHabitOption(
+                    title: 'Substances & Lifestyle',
+                    options: [
+                      {'val': 'non_smoker', 'label': '🚭 Non-Smoker'},
+                      {'val': 'non_drinker', 'label': '🚫 Non-Drinker'},
+                      {'val': 'any', 'label': '⚡ Flexible'},
+                    ],
+                    current: _lifestyle,
+                    onSelect: (v) => setState(() => _lifestyle = v),
                   ),
                 ],
               ),
             ),
             const SizedBox(height: AppSpacing.xl),
 
-            // Bio & Details
+            // 6. Bio & Details
             Text(
-              '4. About You & Expectations',
+              '6. About You & Expectations',
               style: TextStyle(
-                fontSize: 16,
+                fontSize: 15,
                 fontWeight: FontWeight.w800,
                 color: plaza.accent,
               ),
@@ -291,7 +466,7 @@ class _CreateRoommateScreenState extends ConsumerState<CreateRoommateScreen> {
               maxLines: 3,
               decoration: const InputDecoration(
                 labelText: 'Notes & Preferences',
-                hintText: 'Mention utilities (light/water generator, reading table, department preference)...',
+                hintText: 'Describe your department, year, study schedule, or amenities (solar/generator, reading table)...',
               ),
             ),
             const SizedBox(height: AppSpacing.xxl),

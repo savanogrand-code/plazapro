@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:plaza/core/theme/app_theme.dart';
+import 'package:plaza/core/providers/campus_provider.dart';
+import 'package:plaza/shared/widgets/campus_switcher_sheet.dart';
 import '../providers/roommate_provider.dart';
 import '../widgets/roommate_card.dart';
 
@@ -32,6 +34,7 @@ class _RoommatesScreenState extends ConsumerState<RoommatesScreen> {
     final plaza = context.plaza;
     final isDark = theme.brightness == Brightness.dark;
 
+    final activeCampus = ref.watch(activeCampusProvider);
     final filter = ref.watch(roommateFilterProvider);
     final feedAsync = ref.watch(roommateFeedProvider);
 
@@ -50,22 +53,59 @@ class _RoommatesScreenState extends ConsumerState<RoommatesScreen> {
             }
           },
         ),
-        title: const Text(
-          'Campus Roommates',
-          style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'Campus Roommates',
+              style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17),
+            ),
+            InkWell(
+              onTap: () {
+                HapticFeedback.lightImpact();
+                CampusSwitcherSheet.show(context);
+              },
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.location_on_rounded, size: 12, color: plaza.accent),
+                  const SizedBox(width: 3),
+                  Text(
+                    activeCampus.name,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: plaza.accent,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  Icon(Icons.keyboard_arrow_down_rounded, size: 14, color: plaza.accent),
+                ],
+              ),
+            ),
+          ],
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.person_add_alt_1_rounded),
-            tooltip: 'Post Roomie Request',
+            icon: const Icon(Icons.assignment_ind_outlined),
+            tooltip: 'My Roommate Posts',
             onPressed: () {
               HapticFeedback.lightImpact();
-              context.push('/create-roommate');
+              context.push('/my-roommates');
             },
           ),
           IconButton(
             icon: const Icon(Icons.tune_rounded),
+            tooltip: 'Filters',
             onPressed: () => _showFilterSheet(context),
+          ),
+          IconButton(
+            icon: const Icon(Icons.person_add_alt_1_rounded),
+            tooltip: 'Post Request',
+            onPressed: () {
+              HapticFeedback.lightImpact();
+              context.push('/create-roommate');
+            },
           ),
         ],
       ),
@@ -100,7 +140,7 @@ class _RoommatesScreenState extends ConsumerState<RoommatesScreen> {
                           });
                         },
                         decoration: InputDecoration(
-                          hintText: 'Search location (e.g. Campus Gate, Mararaba)...',
+                          hintText: 'Search location near ${activeCampus.shortName}...',
                           hintStyle: TextStyle(
                             fontSize: 13,
                             color: plaza.textSecondary.withValues(alpha: 0.8),
@@ -181,15 +221,16 @@ class _RoommatesScreenState extends ConsumerState<RoommatesScreen> {
                           children: [
                             Icon(Icons.people_outline_rounded, size: 64, color: plaza.textSecondary),
                             const SizedBox(height: 16),
-                            const Text(
-                              'No roommate requests found',
-                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+                            Text(
+                              'No roommate posts for ${activeCampus.shortName} yet',
+                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17),
+                              textAlign: TextAlign.center,
                             ),
                             const SizedBox(height: 6),
                             Text(
-                              'Be the first to post a request or adjust your filters.',
+                              'Be the first student to publish a roommate match or adjust your filter preferences.',
                               textAlign: TextAlign.center,
-                              style: TextStyle(color: plaza.textSecondary, fontSize: 14),
+                              style: TextStyle(color: plaza.textSecondary, fontSize: 13),
                             ),
                             const SizedBox(height: 20),
                             ElevatedButton.icon(
@@ -262,54 +303,143 @@ class _RoommatesScreenState extends ConsumerState<RoommatesScreen> {
   void _showFilterSheet(BuildContext context) {
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (ctx) {
         final currentFilter = ref.read(roommateFilterProvider);
         String selectedGender = currentFilter.gender;
+        String selectedLevel = currentFilter.level;
+        String selectedTimeline = currentFilter.moveInTimeline;
+        int? selectedBudget = currentFilter.maxBudget;
 
         return StatefulBuilder(
           builder: (context, setSheetState) => Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('Filter Roommates',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
-                const SizedBox(height: 16),
-                const Text('Gender Preference',
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 8),
-                Row(
-                  children: ['All', 'Male', 'Female'].map((g) {
-                    final isSel = selectedGender == g;
-                    return Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: ChoiceChip(
+            padding: EdgeInsets.fromLTRB(24, 20, 24, MediaQuery.of(context).viewInsets.bottom + 24),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(color: Colors.grey.shade400, borderRadius: BorderRadius.circular(2)),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  const Text('Filter Roommates', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+                  const SizedBox(height: 16),
+                  
+                  // Gender Preference
+                  const Text('Gender Preference', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    children: ['All', 'Male', 'Female'].map((g) {
+                      final isSel = selectedGender == g;
+                      return ChoiceChip(
                         label: Text(g),
                         selected: isSel,
                         onSelected: (val) {
                           if (val) setSheetState(() => selectedGender = g);
                         },
-                      ),
-                    );
-                  }).toList(),
-                ),
-                const SizedBox(height: 24),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: () {
-                      ref.read(roommateFilterProvider.notifier).state =
-                          currentFilter.copyWith(gender: selectedGender);
-                      Navigator.pop(ctx);
-                    },
-                    child: const Text('Apply Filter'),
+                      );
+                    }).toList(),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 16),
+
+                  // Academic Level
+                  const Text('Student Level', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: ['All', '100 Level', '200 Level', '300 Level', '400 Level', '500 Level'].map((lvl) {
+                      final isSel = selectedLevel == lvl;
+                      return ChoiceChip(
+                        label: Text(lvl),
+                        selected: isSel,
+                        onSelected: (val) {
+                          if (val) setSheetState(() => selectedLevel = lvl);
+                        },
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Move-In Timeline
+                  const Text('Move-In Timeline', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: ['All', 'Immediate', 'Within 1 Month', 'Next Semester', 'Flexible'].map((time) {
+                      final isSel = selectedTimeline == time;
+                      return ChoiceChip(
+                        label: Text(time),
+                        selected: isSel,
+                        onSelected: (val) {
+                          if (val) setSheetState(() => selectedTimeline = time);
+                        },
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Max Budget
+                  const Text('Maximum Budget / Share', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      ChoiceChip(
+                        label: const Text('Any Budget'),
+                        selected: selectedBudget == null,
+                        onSelected: (val) {
+                          if (val) setSheetState(() => selectedBudget = null);
+                        },
+                      ),
+                      ...[50000, 80000, 120000, 180000].map((amt) {
+                        final isSel = selectedBudget == amt;
+                        return ChoiceChip(
+                          label: Text('≤ ₦${amt ~/ 1000}k'),
+                          selected: isSel,
+                          onSelected: (val) {
+                            if (val) setSheetState(() => selectedBudget = amt);
+                          },
+                        );
+                      }),
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+
+                  // Apply button
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: () {
+                        ref.read(roommateFilterProvider.notifier).state = currentFilter.copyWith(
+                          gender: selectedGender,
+                          level: selectedLevel,
+                          moveInTimeline: selectedTimeline,
+                          maxBudget: selectedBudget,
+                          clearMaxBudget: selectedBudget == null,
+                        );
+                        Navigator.pop(ctx);
+                      },
+                      style: ElevatedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      ),
+                      child: const Text('Apply Filters', style: TextStyle(fontWeight: FontWeight.bold)),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         );

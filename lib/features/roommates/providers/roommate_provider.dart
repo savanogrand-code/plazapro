@@ -1,17 +1,22 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../auth/providers/auth_provider.dart';
+import 'package:plaza/core/providers/campus_provider.dart';
 import '../models/roommate_model.dart';
 import '../repositories/roommate_repository.dart';
 
 class RoommateFilterState {
   final bool? hasRoom; // null = all, true = has room, false = needs room
   final String gender; // 'All', 'Male', 'Female'
+  final String level; // 'All', '100 Level', '200 Level', '300 Level', '400 Level', '500 Level', 'Postgraduate'
+  final String moveInTimeline; // 'All', 'Immediate', 'Within 1 Month', 'Next Semester', 'Flexible'
   final String searchQuery;
   final int? maxBudget;
 
   const RoommateFilterState({
     this.hasRoom,
     this.gender = 'All',
+    this.level = 'All',
+    this.moveInTimeline = 'All',
     this.searchQuery = '',
     this.maxBudget,
   });
@@ -20,14 +25,19 @@ class RoommateFilterState {
     bool? hasRoom,
     bool clearHasRoom = false,
     String? gender,
+    String? level,
+    String? moveInTimeline,
     String? searchQuery,
     int? maxBudget,
+    bool clearMaxBudget = false,
   }) {
     return RoommateFilterState(
       hasRoom: clearHasRoom ? null : (hasRoom ?? this.hasRoom),
       gender: gender ?? this.gender,
+      level: level ?? this.level,
+      moveInTimeline: moveInTimeline ?? this.moveInTimeline,
       searchQuery: searchQuery ?? this.searchQuery,
-      maxBudget: maxBudget ?? this.maxBudget,
+      maxBudget: clearMaxBudget ? null : (maxBudget ?? this.maxBudget),
     );
   }
 }
@@ -39,10 +49,13 @@ final roommateFilterProvider = StateProvider<RoommateFilterState>((ref) {
 final roommateFeedProvider = FutureProvider<List<RoommateRequest>>((ref) async {
   final repo = ref.watch(roommateRepositoryProvider);
   final filter = ref.watch(roommateFilterProvider);
+  final activeCampus = ref.watch(activeCampusProvider);
 
   final list = await repo.getRoommateRequests(
+    campusId: activeCampus.id,
     hasRoom: filter.hasRoom,
     gender: filter.gender,
+    level: filter.level,
     location: filter.searchQuery,
     maxBudget: filter.maxBudget,
   );
@@ -128,9 +141,12 @@ class CreateRoommateController extends StateNotifier<AsyncValue<void>> {
 
   Future<RoommateRequest?> submitRequest({
     required bool hasRoom,
+    required String roomType,
     required String preferredLocation,
     required int budgetMax,
     required int rentSplit,
+    required String moveInTimeline,
+    required String gender,
     required RoommateHabits habits,
     required String bioNote,
     List<String> photos = const [],
@@ -139,22 +155,27 @@ class CreateRoommateController extends StateNotifier<AsyncValue<void>> {
     try {
       final user = _ref.read(authUserProvider).value;
       final profile = _ref.read(userProfileProvider).value;
+      final activeCampus = _ref.read(activeCampusProvider);
 
       final data = <String, dynamic>{
         'user_id': user?.id ?? 'guest-user',
+        'campus_id': activeCampus.id,
         'user_name': profile?.fullName ?? 'Campus Student',
         'user_avatar': profile?.avatarUrl,
-        'gender': profile?.bio?.toLowerCase().contains('female') == true ? 'Female' : 'Male',
+        'gender': gender,
         'faculty': profile?.faculty ?? 'Science',
         'department': profile?.department ?? 'Computer Science',
         'level': profile?.level ?? '300 Level',
         'has_room': hasRoom,
+        'room_type': roomType,
         'preferred_location': preferredLocation,
         'budget_max': budgetMax,
         'rent_split': rentSplit,
+        'move_in_timeline': moveInTimeline,
         'habits': habits.toJson(),
         'bio_note': bioNote,
         'photos': photos,
+        'is_verified': profile?.isVerified ?? false,
         'status': 'active',
       };
 

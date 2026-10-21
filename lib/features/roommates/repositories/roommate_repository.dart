@@ -22,19 +22,33 @@ class RoommateRepository {
   }
 
   Future<List<RoommateRequest>> getRoommateRequests({
+    String? campusId,
     bool? hasRoom,
     String? gender,
     String? location,
+    String? level,
     int? maxBudget,
-    int limit = 25,
+    int limit = 30,
   }) async {
     try {
       var query = _client.from('roommate_requests').select().eq('status', 'active');
+      if (campusId != null && campusId.isNotEmpty) {
+        query = query.eq('campus_id', campusId);
+      }
       if (hasRoom != null) {
         query = query.eq('has_room', hasRoom);
       }
-      if (gender != null && gender != 'All') {
+      if (gender != null && gender != 'All' && gender.isNotEmpty) {
         query = query.eq('gender', gender);
+      }
+      if (level != null && level != 'All' && level.isNotEmpty) {
+        query = query.eq('level', level);
+      }
+      if (maxBudget != null && maxBudget > 0) {
+        query = query.lte('budget_max', maxBudget);
+      }
+      if (location != null && location.isNotEmpty) {
+        query = query.ilike('preferred_location', '%$location%');
       }
 
       final response = await query.order('created_at', ascending: false).limit(limit);

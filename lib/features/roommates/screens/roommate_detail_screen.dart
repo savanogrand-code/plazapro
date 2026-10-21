@@ -9,7 +9,6 @@ import 'package:plaza/core/theme/app_spacing.dart';
 import 'package:plaza/features/auth/providers/auth_provider.dart';
 import 'package:plaza/features/chat/providers/chat_provider.dart';
 import 'package:plaza/shared/widgets/universal_share_sheet.dart';
-import 'package:plaza/shared/widgets/plaza_button.dart';
 import '../../../core/utils/cloudinary_url_helper.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../models/roommate_model.dart';
@@ -63,6 +62,31 @@ class RoommateDetailScreen extends ConsumerWidget {
               );
             },
           ),
+          PopupMenuButton<String>(
+            icon: const Icon(Icons.more_vert_rounded),
+            onSelected: (val) {
+              if (val == 'report') {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Report submitted to Plaza Moderation Team.'),
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
+              }
+            },
+            itemBuilder: (ctx) => [
+              const PopupMenuItem(
+                value: 'report',
+                child: Row(
+                  children: [
+                    Icon(Icons.flag_outlined, size: 18, color: Colors.redAccent),
+                    SizedBox(width: 8),
+                    Text('Report Request', style: TextStyle(color: Colors.redAccent)),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ],
       ),
       body: ListView(
@@ -110,8 +134,10 @@ class RoommateDetailScreen extends ConsumerWidget {
                         fontSize: 20,
                       ),
                     ),
-                    const SizedBox(width: 6),
-                    const Icon(Icons.verified_rounded, color: Colors.blue, size: 20),
+                    if (request.isVerified) ...[
+                      const SizedBox(width: 6),
+                      const Icon(Icons.verified_rounded, color: Colors.blue, size: 20),
+                    ],
                   ],
                 ),
                 const SizedBox(height: 4),
@@ -222,6 +248,18 @@ class RoommateDetailScreen extends ConsumerWidget {
                 ),
                 const Divider(height: 20),
                 _buildInfoRow(
+                  icon: Icons.meeting_room_outlined,
+                  label: 'Room Type',
+                  value: request.roomType,
+                ),
+                const Divider(height: 20),
+                _buildInfoRow(
+                  icon: Icons.schedule_rounded,
+                  label: 'Move-in Timeline',
+                  value: request.moveInTimeline,
+                ),
+                const Divider(height: 20),
+                _buildInfoRow(
                   icon: Icons.location_on_outlined,
                   label: 'Location / Lodge',
                   value: request.preferredLocation,
@@ -272,6 +310,51 @@ class RoommateDetailScreen extends ConsumerWidget {
                                   h,
                                   style: const TextStyle(
                                     fontWeight: FontWeight.w700,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ))
+                    .toList(),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xl),
+          ],
+
+          // ── Potential Friction Points if any ──
+          if (matchResult.frictionPoints.isNotEmpty) ...[
+            Text(
+              'Habit Differences to Discuss 💡',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                color: Colors.orange.shade800,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.orange.withValues(alpha: 0.06),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: Colors.orange.withValues(alpha: 0.2)),
+              ),
+              child: Column(
+                children: matchResult.frictionPoints
+                    .map((f) => Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.info_outline_rounded,
+                                  size: 16, color: Colors.orange),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  f,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
                                     fontSize: 13,
                                   ),
                                 ),
@@ -400,38 +483,75 @@ class RoommateDetailScreen extends ConsumerWidget {
             const SizedBox(height: AppSpacing.xxl),
           ],
 
-          // ── Bottom Action Button ──
-          PlazaButton(
-            label: 'Message ${request.userName}',
-            icon: Icons.chat_bubble_rounded,
-            padding: const EdgeInsets.symmetric(vertical: 16),
-            onPressed: () async {
-              HapticFeedback.mediumImpact();
-              final currentUserId = ref.read(authUserProvider).value?.id;
-              if (currentUserId == null) {
-                context.push('/login');
-                return;
-              }
+          // ── Bottom Action Buttons ──
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () {
+                    HapticFeedback.lightImpact();
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('🤝 Sent Roommate Interest to ${request.userName}!'),
+                        behavior: SnackBarBehavior.floating,
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.waving_hand_rounded, size: 18),
+                  label: const Text('Send Interest', style: TextStyle(fontWeight: FontWeight.bold)),
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    side: BorderSide(color: plaza.accent),
+                    foregroundColor: plaza.accent,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                flex: 2,
+                child: ElevatedButton.icon(
+                  onPressed: () async {
+                    HapticFeedback.mediumImpact();
+                    final currentUserId = ref.read(authUserProvider).value?.id;
+                    if (currentUserId == null) {
+                      context.push('/login');
+                      return;
+                    }
 
-              if (currentUserId == request.userId) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('This is your own roommate request!')),
-                );
-                return;
-              }
+                    if (currentUserId == request.userId) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('This is your own roommate request!')),
+                      );
+                      return;
+                    }
 
-              final convId = await ref
-                  .read(startChatControllerProvider.notifier)
-                  .startChat(
-                    listingId: request.id,
-                    listingType: 'housing',
-                    ownerId: request.userId,
-                  );
+                    final convId = await ref
+                        .read(startChatControllerProvider.notifier)
+                        .startChat(
+                          listingId: request.id,
+                          listingType: 'housing',
+                          ownerId: request.userId,
+                        );
 
-              if (convId != null && context.mounted) {
-                context.push('/chat/$convId', extra: request.userName);
-              }
-            },
+                    if (convId != null && context.mounted) {
+                      context.push('/chat/$convId', extra: request.userName);
+                    }
+                  },
+                  icon: const Icon(Icons.chat_bubble_rounded, size: 18),
+                  label: Text(
+                    'Chat ${request.userName.split(" ").first}',
+                    style: const TextStyle(fontWeight: FontWeight.w900),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: plaza.accent,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 40),
         ],

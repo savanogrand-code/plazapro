@@ -100,6 +100,7 @@ class RoommateHabits {
 class RoommateRequest {
   final String id;
   final String userId;
+  final String campusId;
   final String userName;
   final String? userAvatar;
   final String? gender;
@@ -107,18 +108,22 @@ class RoommateRequest {
   final String? department;
   final String? level;
   final bool hasRoom; // true = has room to share, false = looking for room & partner
+  final String roomType; // 'Single Room', 'Self-Contain', '2-Bedroom Flat', 'Apartment'
   final String preferredLocation;
   final int budgetMax;
   final int rentSplit;
+  final String moveInTimeline; // 'Immediate', 'Within 1 Month', 'Next Semester', 'Flexible'
   final RoommateHabits habits;
   final String bioNote;
   final List<String> photos;
+  final bool isVerified;
   final String status; // 'active', 'matched', 'closed'
   final DateTime createdAt;
 
   RoommateRequest({
     required this.id,
     required this.userId,
+    this.campusId = 'fulafia',
     required this.userName,
     this.userAvatar,
     this.gender,
@@ -126,12 +131,15 @@ class RoommateRequest {
     this.department,
     this.level,
     required this.hasRoom,
+    this.roomType = 'Self-Contain',
     required this.preferredLocation,
     required this.budgetMax,
     required this.rentSplit,
+    this.moveInTimeline = 'Flexible',
     required this.habits,
     required this.bioNote,
     this.photos = const [],
+    this.isVerified = false,
     this.status = 'active',
     required this.createdAt,
   });
@@ -150,19 +158,23 @@ class RoommateRequest {
     return RoommateRequest(
       id: json['id'] as String? ?? '',
       userId: json['user_id'] as String? ?? '',
-      userName: json['user_name'] as String? ?? 'FULAFIA Student',
+      campusId: json['campus_id'] as String? ?? 'fulafia',
+      userName: json['user_name'] as String? ?? 'Campus Student',
       userAvatar: json['user_avatar'] as String?,
       gender: json['gender'] as String?,
       faculty: json['faculty'] as String?,
       department: json['department'] as String?,
       level: json['level'] as String?,
       hasRoom: json['has_room'] as bool? ?? false,
+      roomType: json['room_type'] as String? ?? 'Self-Contain',
       preferredLocation: json['preferred_location'] as String? ?? 'Campus Area',
       budgetMax: (json['budget_max'] as num?)?.toInt() ?? 0,
       rentSplit: (json['rent_split'] as num?)?.toInt() ?? 0,
+      moveInTimeline: json['move_in_timeline'] as String? ?? 'Flexible',
       habits: RoommateHabits.fromJson(habitsData),
       bioNote: json['bio_note'] as String? ?? '',
       photos: parsedPhotos,
+      isVerified: json['is_verified'] as bool? ?? false,
       status: json['status'] as String? ?? 'active',
       createdAt: json['created_at'] != null
           ? DateTime.tryParse(json['created_at'].toString()) ?? DateTime.now()
@@ -174,6 +186,7 @@ class RoommateRequest {
     return {
       'id': id,
       'user_id': userId,
+      'campus_id': campusId,
       'user_name': userName,
       'user_avatar': userAvatar,
       'gender': gender,
@@ -181,14 +194,65 @@ class RoommateRequest {
       'department': department,
       'level': level,
       'has_room': hasRoom,
+      'room_type': roomType,
       'preferred_location': preferredLocation,
       'budget_max': budgetMax,
       'rent_split': rentSplit,
+      'move_in_timeline': moveInTimeline,
       'habits': habits.toJson(),
       'bio_note': bioNote,
       'photos': photos,
+      'is_verified': isVerified,
       'status': status,
       'created_at': createdAt.toIso8601String(),
     };
+  }
+
+  RoommateRequest copyWith({
+    String? id,
+    String? userId,
+    String? campusId,
+    String? userName,
+    String? userAvatar,
+    String? gender,
+    String? faculty,
+    String? department,
+    String? level,
+    bool? hasRoom,
+    String? roomType,
+    String? preferredLocation,
+    int? budgetMax,
+    int? rentSplit,
+    String? moveInTimeline,
+    RoommateHabits? habits,
+    String? bioNote,
+    List<String>? photos,
+    bool? isVerified,
+    String? status,
+    DateTime? createdAt,
+  }) {
+    return RoommateRequest(
+      id: id ?? this.id,
+      userId: userId ?? this.userId,
+      campusId: campusId ?? this.campusId,
+      userName: userName ?? this.userName,
+      userAvatar: userAvatar ?? this.userAvatar,
+      gender: gender ?? this.gender,
+      faculty: faculty ?? this.faculty,
+      department: department ?? this.department,
+      level: level ?? this.level,
+      hasRoom: hasRoom ?? this.hasRoom,
+      roomType: roomType ?? this.roomType,
+      preferredLocation: preferredLocation ?? this.preferredLocation,
+      budgetMax: budgetMax ?? this.budgetMax,
+      rentSplit: rentSplit ?? this.rentSplit,
+      moveInTimeline: moveInTimeline ?? this.moveInTimeline,
+      habits: habits ?? this.habits,
+      bioNote: bioNote ?? this.bioNote,
+      photos: photos ?? this.photos,
+      isVerified: isVerified ?? this.isVerified,
+      status: status ?? this.status,
+      createdAt: createdAt ?? this.createdAt,
+    );
   }
 }

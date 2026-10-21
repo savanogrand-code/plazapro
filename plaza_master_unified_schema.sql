@@ -1066,6 +1066,10 @@ alter table public.campus_events add column if not exists campus_id text referen
 alter table public.campus_services add column if not exists campus_id text references public.campuses(id) on delete cascade default 'fulafia';
 alter table public.kitchen_vendors add column if not exists campus_id text references public.campuses(id) on delete cascade default 'fulafia';
 alter table public.campus_announcements add column if not exists campus_id text references public.campuses(id) on delete cascade default 'fulafia';
+alter table public.roommate_requests add column if not exists campus_id text references public.campuses(id) on delete cascade default 'fulafia';
+alter table public.roommate_requests add column if not exists move_in_timeline text default 'Flexible';
+alter table public.roommate_requests add column if not exists room_type text default 'Self-Contain';
+alter table public.roommate_requests add column if not exists is_verified boolean default false;
 
 update public.profiles set campus_id = 'fulafia' where campus_id is null;
 update public.listings set campus_id = 'fulafia' where campus_id is null;
@@ -1075,6 +1079,7 @@ update public.campus_events set campus_id = 'fulafia' where campus_id is null;
 update public.campus_services set campus_id = 'fulafia' where campus_id is null;
 update public.kitchen_vendors set campus_id = 'fulafia' where campus_id is null;
 update public.campus_announcements set campus_id = 'fulafia' where campus_id is null;
+update public.roommate_requests set campus_id = 'fulafia' where campus_id is null;
 
 create index if not exists idx_profiles_campus_id on public.profiles(campus_id);
 create index if not exists idx_listings_campus_id on public.listings(campus_id);
@@ -1083,6 +1088,7 @@ create index if not exists idx_academic_materials_campus_id on public.academic_m
 create index if not exists idx_campus_events_campus_id on public.campus_events(campus_id);
 create index if not exists idx_campus_services_campus_id on public.campus_services(campus_id);
 create index if not exists idx_kitchen_vendors_campus_id on public.kitchen_vendors(campus_id);
+create index if not exists idx_roommate_requests_campus_id on public.roommate_requests(campus_id);
 create index if not exists idx_campus_announcements_campus_id on public.campus_announcements(campus_id);
 
 do $$ begin
