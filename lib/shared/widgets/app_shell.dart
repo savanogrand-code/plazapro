@@ -157,12 +157,7 @@ class AppShell extends ConsumerWidget {
                 GestureDetector(
                   onTap: () {
                     HapticFeedback.mediumImpact();
-                    final profile = ref.read(userProfileProvider).value;
-                    if (profile?.role == 'student') {
-                      context.push('/create-marketplace-listing');
-                    } else {
-                      CreateBottomSheet.show(context);
-                    }
+                    CreateBottomSheet.show(context);
                   },
                   child: Column(
                     mainAxisSize: MainAxisSize.min,

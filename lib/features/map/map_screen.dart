@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -11,6 +12,9 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
 import 'package:plaza/core/theme/app_colors.dart';
 import 'package:plaza/core/constants/app_constants.dart';
+import 'package:plaza/core/providers/campus_provider.dart';
+import 'package:plaza/core/models/campus_model.dart';
+import 'package:plaza/core/config/campus_config.dart';
 import '../../core/utils/cloudinary_url_helper.dart';
 import '../housing/providers/housing_provider.dart';
 import '../housing/models/housing_listing.dart';
@@ -25,9 +29,21 @@ String get _mapboxStyle {
   return 'https://api.mapbox.com/styles/v1/mapbox/outdoors-v12/tiles/{z}/{x}/{y}@2x?access_token=$token';
 }
 
-const LatLng _campusCenter = LatLng(8.4966, 8.5156);
+enum MapFilter { all, housing, marketplace, landmarks }
 
-enum MapFilter { all, housing, marketplace }
+class CampusMeetupPoint {
+  final String id;
+  final String name;
+  final LatLng position;
+  final String campusName;
+
+  const CampusMeetupPoint({
+    required this.id,
+    required this.name,
+    required this.position,
+    required this.campusName,
+  });
+}
 
 class MapScreen extends ConsumerStatefulWidget {
   const MapScreen({super.key});
@@ -44,6 +60,7 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
   dynamic _selectedItem;
   String? _selectedType;
   bool _markersVisible = false;
+  String? _lastCampusId;
 
   @override
   void initState() {
@@ -57,6 +74,28 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
   void dispose() {
     _sheetController.dispose();
     super.dispose();
+  }
+
+  List<CampusMeetupPoint> _computeMeetupSpots(CampusModel campus) {
+    final spots = CampusConfig.getMeetupSpotsForCampus(campus);
+    if (spots.isEmpty) return [];
+
+    final List<CampusMeetupPoint> points = [];
+    final double radiusLat = 0.0035;
+    final double radiusLng = 0.0038;
+
+    for (int i = 0; i < spots.length; i++) {
+      final double angle = (2 * math.pi * i) / spots.length;
+      final lat = campus.latitude + (radiusLat * math.cos(angle));
+      final lng = campus.longitude + (radiusLng * math.sin(angle));
+      points.add(CampusMeetupPoint(
+        id: 'spot_${campus.id}_$i',
+        name: spots[i],
+        position: LatLng(lat, lng),
+        campusName: campus.shortName,
+      ));
+    }
+    return points;
   }
 
   LatLng _getListingPosition(dynamic listing, int index) {
@@ -73,7 +112,7 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
     if (_sheetController.isAttached) {
       _sheetController.animateTo(0.4, duration: const Duration(milliseconds: 400), curve: Curves.easeOutCubic);
     }
-    final targetPos = pos ?? _getListingPosition(item, 0);
+    final targetPos = pos ?? (type == 'landmark' ? (item as CampusMeetupPoint).position : _getListingPosition(item, 0));
     _animatedMapMove(LatLng(targetPos.latitude - 0.002, targetPos.longitude), 16.5);
   }
 
@@ -105,29 +144,50 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+
+    final activeCampus = ref.watch(activeCampusProvider);
+    final campusCenter = LatLng(activeCampus.latitude, activeCampus.longitude);
+
+    // Reactively transition when active campus changes
+    if (_lastCampusId != null && _lastCampusId != activeCampus.id) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _animatedMapMove(campusCenter, 14.5);
+          _clearSelection();
+        }
+      });
+    }
+    _lastCampusId = activeCampus.id;
     
     final housingAsync = ref.watch(listingsProvider);
     final marketplaceState = ref.watch(marketplaceListingsProvider((query: '', category: 'All')));
     
-    // Map shows more pins than feed screens
+    // Map filters by campus coordinates and campusId
     final housingList = (housingAsync.valueOrNull ?? [])
-        .where((item) => item.latitude != null && item.longitude != null)
+        .where((item) => 
+            item.latitude != null && 
+            item.longitude != null && 
+            (item.campusId == activeCampus.id || item.campusId.isEmpty))
         .toList();
     final marketList = (marketplaceState.valueOrNull ?? [])
-        .where((item) => item.latitude != null && item.longitude != null)
+        .where((item) => 
+            item.latitude != null && 
+            item.longitude != null && 
+            (item.campusId == activeCampus.id || item.campusId.isEmpty))
         .toList();
+    final landmarkList = _computeMeetupSpots(activeCampus);
 
     return Scaffold(
       backgroundColor: AppColors.lightBg,
       extendBodyBehindAppBar: true,
       body: Stack(
         children: [
-          // ── The Mapbox Map ──
+          // ── The Mapbox / OSM Map ──
           FlutterMap(
             mapController: _mapController,
             options: MapOptions(
-              initialCenter: _campusCenter,
-              initialZoom: 14.0,
+              initialCenter: campusCenter,
+              initialZoom: 14.5,
               onTap: (tapPosition, point) => _clearSelection(),
             ),
             children: [
@@ -140,15 +200,22 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
                 retinaMode: true,
               ),
 
-              // ── Markers ──
-              if (_activeFilter != MapFilter.marketplace && _markersVisible)
+              // ── Housing Markers ──
+              if ((_activeFilter == MapFilter.all || _activeFilter == MapFilter.housing) && _markersVisible)
                 MarkerLayer(
                   markers: housingList.asMap().entries.map((e) => _buildMarker(e.value, 'housing', e.key)).toList(),
                 ),
 
-              if (_activeFilter != MapFilter.housing && _markersVisible)
+              // ── Marketplace Markers ──
+              if ((_activeFilter == MapFilter.all || _activeFilter == MapFilter.marketplace) && _markersVisible)
                 MarkerLayer(
                   markers: marketList.asMap().entries.map((e) => _buildMarker(e.value, 'marketplace', e.key)).toList(),
+                ),
+
+              // ── Safe Meetup Landmark Markers ──
+              if ((_activeFilter == MapFilter.all || _activeFilter == MapFilter.landmarks) && _markersVisible)
+                MarkerLayer(
+                  markers: landmarkList.asMap().entries.map((e) => _buildLandmarkMarker(e.value, e.key)).toList(),
                 ),
             ],
           ),
@@ -158,27 +225,69 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
             top: 0, left: 0, right: 0,
             child: IgnorePointer(
               child: Container(
-                height: 100,
+                height: 110,
                 decoration: const BoxDecoration(
-                  gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.black38, Colors.transparent]),
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter, 
+                    end: Alignment.bottomCenter, 
+                    colors: [Colors.black45, Colors.transparent],
+                  ),
                 ),
               ),
             ),
           ),
 
-          // ── Floating Action Buttons (Top/Right) with Glassmorphism ──
+          // ── Back Button ──
           Positioned(
             top: MediaQuery.of(context).padding.top + 8,
             left: 16,
             child: _buildGlassButton(Icons.arrow_back_ios_new_rounded, onTap: () => context.pop()),
           ),
+
+          // ── Campus Pill Indicator ──
+          Positioned(
+            top: MediaQuery.of(context).padding.top + 8,
+            left: 70,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(24),
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                child: Container(
+                  height: 44,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  decoration: BoxDecoration(
+                    color: isDark ? Colors.black.withValues(alpha: 0.55) : Colors.white.withValues(alpha: 0.8),
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
+                    boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.1), blurRadius: 8)],
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.school_rounded, size: 16, color: Color(0xFFB86B00)),
+                      const SizedBox(width: 8),
+                      Text(
+                        activeCampus.shortName,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                          color: isDark ? Colors.white : Colors.black87,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
           
+          // ── Recenter on Campus Button ──
           Positioned(
             top: MediaQuery.of(context).padding.top + 8,
             right: 16,
             child: _buildGlassButton(Icons.location_searching_rounded, onTap: () {
               HapticFeedback.lightImpact();
-              _animatedMapMove(_campusCenter, 14.0);
+              _animatedMapMove(campusCenter, 14.5);
               _clearSelection();
             }),
           ),
@@ -198,7 +307,7 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
                   filter: ImageFilter.blur(sigmaX: 25, sigmaY: 25),
                   child: Container(
                     decoration: BoxDecoration(
-                      color: isDark ? Colors.black.withValues(alpha: 0.65) : Colors.white.withValues(alpha: 0.75),
+                      color: isDark ? Colors.black.withValues(alpha: 0.7) : Colors.white.withValues(alpha: 0.8),
                       borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
                       border: Border(top: BorderSide(color: Colors.white.withValues(alpha: 0.2))),
                       boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.1), blurRadius: 20)],
@@ -236,9 +345,16 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
                                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                                 child: Row(
                                   children: [
-                                    Icon(Icons.search_rounded, color: isDark ? Colors.white54 : Colors.black54),
+                                    Icon(Icons.radar_rounded, color: isDark ? Colors.white54 : Colors.black54),
                                     const SizedBox(width: 8),
-                                    Text('Search Campus Radar', style: TextStyle(color: isDark ? Colors.white54 : Colors.black54, fontSize: 16)),
+                                    Text(
+                                      '${activeCampus.shortName} Campus Radar',
+                                      style: TextStyle(
+                                        color: isDark ? Colors.white70 : Colors.black87,
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
                                   ],
                                 ),
                               ),
@@ -252,6 +368,8 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
                                 children: [
                                   _buildFilterChip('All', MapFilter.all, Icons.layers_rounded, Colors.grey),
                                   const SizedBox(width: AppSpacing.sm),
+                                  _buildFilterChip('Safe Spots', MapFilter.landmarks, Icons.verified_user_rounded, const Color(0xFF0D9488)),
+                                  const SizedBox(width: AppSpacing.sm),
                                   _buildFilterChip('Housing', MapFilter.housing, Icons.house_rounded, Colors.blue),
                                   const SizedBox(width: AppSpacing.sm),
                                   _buildFilterChip('Market', MapFilter.marketplace, Icons.shopping_bag_rounded, Colors.orange),
@@ -262,7 +380,7 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
                           SliverPadding(
                             padding: const EdgeInsets.all(AppSpacing.lg),
                             sliver: SliverList(
-                              delegate: SliverChildListDelegate(_buildListItems(housingList, marketList)),
+                              delegate: SliverChildListDelegate(_buildListItems(housingList, marketList, landmarkList)),
                             ),
                           ),
                         ]
@@ -299,8 +417,60 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
     );
   }
 
+  Marker _buildLandmarkMarker(CampusMeetupPoint spot, int index) {
+    final isSelected = _selectedItem != null && 
+        _selectedType == 'landmark' && 
+        (_selectedItem as CampusMeetupPoint).id == spot.id;
+
+    const color = Color(0xFF0D9488);
+
+    return Marker(
+      point: spot.position,
+      width: isSelected ? 140 : 115,
+      height: 44,
+      alignment: Alignment.topCenter,
+      child: GestureDetector(
+        onTap: () => _selectItem(spot, 'landmark', spot.position),
+        child: _AnimatedMapPin(
+          delay: Duration(milliseconds: 30 * index),
+          isSelected: isSelected,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: isSelected ? AppColors.darkAccent : Colors.white,
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: isSelected ? AppColors.darkAccent : color, width: 2),
+              boxShadow: [
+                BoxShadow(color: Colors.black.withValues(alpha: 0.25), blurRadius: 10, offset: const Offset(0, 5)),
+              ],
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.verified_user_rounded, color: isSelected ? Colors.white : color, size: 14),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: Text(
+                    spot.name,
+                    style: TextStyle(
+                      color: isSelected ? Colors.white : color,
+                      fontWeight: FontWeight.w800,
+                      fontSize: isSelected ? 12 : 11,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildMarkerIcon(IconData icon, Color color, int price, {required int index, bool isSelected = false}) {
-    final selectedBg = AppColors.darkAccent; // champagne gold
+    final selectedBg = AppColors.darkAccent;
     return _AnimatedMapPin(
       delay: Duration(milliseconds: 30 * index),
       isSelected: isSelected,
@@ -387,15 +557,34 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
     );
   }
 
-  List<Widget> _buildListItems(List<HousingListing> housing, List<MarketplaceListing> market) {
+  List<Widget> _buildListItems(
+    List<HousingListing> housing, 
+    List<MarketplaceListing> market,
+    List<CampusMeetupPoint> landmarks,
+  ) {
     final List<Widget> widgets = [];
+
+    // Landmarks / Safe spots
+    if (_activeFilter == MapFilter.all || _activeFilter == MapFilter.landmarks) {
+      for (final spot in landmarks) {
+        widgets.add(_buildListItem(
+          title: spot.name,
+          subtitle: '${spot.campusName} Safe Trade Zone',
+          price: 'Safe Spot',
+          imageUrl: null,
+          icon: Icons.verified_user_rounded,
+          color: const Color(0xFF0D9488),
+          onTap: () => _selectItem(spot, 'landmark', spot.position),
+        ));
+      }
+    }
     
     if (_activeFilter == MapFilter.all || _activeFilter == MapFilter.housing) {
       for (var i = 0; i < housing.length; i++) {
         final item = housing[i];
         widgets.add(_buildListItem(
           title: item.title,
-          subtitle: item.address ?? 'FULAFIA Environs',
+          subtitle: item.address ?? 'Campus Environs',
           price: '₦${NumberFormat.compact().format(item.rentAmount)}/yr',
           imageUrl: item.photos.isNotEmpty ? item.photos.first : null,
           icon: Icons.house_rounded,
@@ -418,6 +607,20 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
           onTap: () => _selectItem(item, 'marketplace'),
         ));
       }
+    }
+
+    if (widgets.isEmpty) {
+      widgets.add(
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 32),
+          child: Center(
+            child: Text(
+              'No items or landmarks found for this category',
+              style: TextStyle(color: Colors.grey.shade500, fontSize: 14),
+            ),
+          ),
+        ),
+      );
     }
     
     return widgets;
@@ -476,9 +679,130 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
     if (_selectedItem == null) return const SizedBox.shrink();
     
     final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    // Landmark / Safe meetup spot detail view
+    if (_selectedType == 'landmark') {
+      final spot = _selectedItem as CampusMeetupPoint;
+      return Padding(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF0D9488).withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.shield_rounded, size: 14, color: Color(0xFF0D9488)),
+                            SizedBox(width: 4),
+                            Text(
+                              'VERIFIED SAFE TRADE ZONE',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                                color: Color(0xFF0D9488),
+                                letterSpacing: 0.4,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        spot.name, 
+                        style: TextStyle(
+                          fontSize: 22, 
+                          fontWeight: FontWeight.w900, 
+                          color: isDark ? Colors.white : Colors.black,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${spot.campusName} Official Campus Landmark', 
+                        style: TextStyle(
+                          fontSize: 14, 
+                          color: isDark ? Colors.white54 : Colors.black54, 
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                GestureDetector(
+                  onTap: _clearSelection,
+                  child: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.05), 
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(Icons.close_rounded, size: 18, color: isDark ? Colors.white54 : Colors.black54),
+                  ),
+                )
+              ],
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: const Color(0xFF0D9488).withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: const Color(0xFF0D9488).withValues(alpha: 0.2)),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.verified_user_rounded, size: 36, color: Color(0xFF0D9488)),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Text(
+                      'Designated high-traffic campus zone recommended for in-person student marketplace exchanges and safe hostel inspections.',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: isDark ? Colors.white70 : Colors.black87,
+                        height: 1.4,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xl),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF0D9488),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                ),
+                icon: const Icon(Icons.navigation_rounded),
+                label: const Text('Center On Map', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                onPressed: () {
+                  _animatedMapMove(spot.position, 17.0);
+                },
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xxxl),
+          ],
+        ),
+      );
+    }
+
     final isHousing = _selectedType == 'housing';
     final title = isHousing ? (_selectedItem as HousingListing).title : (_selectedItem as MarketplaceListing).title;
-    final subtitle = isHousing ? ((_selectedItem as HousingListing).address ?? 'FULAFIA') : (_selectedItem as MarketplaceListing).category;
+    final subtitle = isHousing ? ((_selectedItem as HousingListing).address ?? 'Campus Area') : (_selectedItem as MarketplaceListing).category;
     final price = isHousing ? (_selectedItem as HousingListing).rentAmount : (_selectedItem as MarketplaceListing).price;
     final photos = isHousing ? (_selectedItem as HousingListing).photos : (_selectedItem as MarketplaceListing).photos;
     final color = isHousing ? Colors.blue : Colors.orange;
@@ -599,7 +923,7 @@ class _AnimatedMapPinState extends State<_AnimatedMapPin> with SingleTickerProvi
   void didUpdateWidget(_AnimatedMapPin oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.isSelected && !oldWidget.isSelected) {
-      _controller.forward(from: 0.5); // bounce when selected
+      _controller.forward(from: 0.5);
     }
   }
 

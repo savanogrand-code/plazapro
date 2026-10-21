@@ -1,6 +1,7 @@
 class HousingListing {
   final String id;
   final String ownerId;
+  final String campusId;
   final String title;
   final String? description;
   final String category;
@@ -26,6 +27,7 @@ class HousingListing {
   HousingListing({
     required this.id,
     required this.ownerId,
+    this.campusId = 'fulafia',
     required this.title,
     this.description,
     required this.category,
@@ -53,6 +55,7 @@ class HousingListing {
     return HousingListing(
       id: json['id'] as String,
       ownerId: json['owner_id'] as String,
+      campusId: json['campus_id'] as String? ?? 'fulafia',
       title: json['title'] as String,
       description: json['description'] as String?,
       category: json['category'] as String,
@@ -91,6 +94,7 @@ class HousingListing {
     return {
       'id': id,
       'owner_id': ownerId,
+      'campus_id': campusId,
       'title': title,
       if (description != null) 'description': description,
       'category': category,

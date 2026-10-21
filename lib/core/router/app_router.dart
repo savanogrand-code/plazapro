@@ -24,6 +24,7 @@ import '../../features/marketplace/models/marketplace_listing.dart';
 import '../../features/home/home_screen.dart';
 import '../../features/map/map_screen.dart';
 import '../../features/search/search_screen.dart';
+import '../../features/explore/screens/explore_screen.dart';
 import '../../features/favorites/screens/saved_screen.dart';
 import '../../features/favorites/screens/collection_detail_screen.dart';
 import '../../features/favorites/models/collection_model.dart';
@@ -565,7 +566,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/explore',
                 name: 'explore',
-                builder: (context, state) => const SearchScreen(),
+                builder: (context, state) => const ExploreScreen(),
               ),
             ],
           ),

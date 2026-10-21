@@ -1,6 +1,7 @@
 class MarketplaceListing {
   final String id;
   final String sellerId;
+  final String campusId;
   final String title;
   final String? description;
   final int price;
@@ -20,6 +21,7 @@ class MarketplaceListing {
   MarketplaceListing({
     required this.id,
     required this.sellerId,
+    this.campusId = 'fulafia',
     required this.title,
     this.description,
     required this.price,
@@ -41,6 +43,7 @@ class MarketplaceListing {
     return MarketplaceListing(
       id: json['id'] as String,
       sellerId: json['seller_id'] as String,
+      campusId: json['campus_id'] as String? ?? 'fulafia',
       title: json['title'] as String,
       description: json['description'] as String?,
       price: json['price'] as int,
@@ -67,6 +70,7 @@ class MarketplaceListing {
     return {
       'id': id,
       'seller_id': sellerId,
+      'campus_id': campusId,
       'title': title,
       if (description != null) 'description': description,
       'price': price,

@@ -25,12 +25,12 @@ class CreateBottomSheet extends ConsumerWidget {
     final profile = ref.watch(userProfileProvider).value;
 
     final isLandlord = profile?.role == 'landlord' || profile?.role == 'both';
-    final isGuest = profile?.role == 'guest';
+    final isGuest = profile?.role == 'guest' || profile == null;
 
     return Container(
       padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 12, AppSpacing.lg, AppSpacing.xl),
       decoration: BoxDecoration(
-        color: plaza.bg,
+        color: plaza.surfaceColor,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
       ),
       child: SafeArea(
@@ -58,13 +58,25 @@ class CreateBottomSheet extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Expanded(
-                  child: Text(
-                    'What do you want to post?',
-                    style: GoogleFonts.instrumentSerif(
-                      fontSize: 28,
-                      fontWeight: FontWeight.w400,
-                      color: isDark ? Colors.white : const Color(0xFF1C1917),
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'What would you like to post?',
+                        style: GoogleFonts.dmSerifDisplay(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w400,
+                          color: isDark ? Colors.white : const Color(0xFF1C1917),
+                        ),
+                      ),
+                      Text(
+                        'Select a category to publish to your campus community',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: plaza.textSecondary,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 GestureDetector(
@@ -88,7 +100,7 @@ class CreateBottomSheet extends ConsumerWidget {
             ),
             const SizedBox(height: 20),
 
-            // 2x2 Grid of Post Options (Verdant Design)
+            // 5 Creation Tiles (Screen 37 Specification)
             GridView.count(
               crossAxisCount: 2,
               shrinkWrap: true,
@@ -97,19 +109,21 @@ class CreateBottomSheet extends ConsumerWidget {
               mainAxisSpacing: 12,
               childAspectRatio: 1.15,
               children: [
-                // 1. List a home
+                // 1. List Housing
                 _buildGridCard(
                   context,
-                  title: 'List a home',
+                  title: 'List Housing',
                   subtitle: isLandlord
-                      ? 'Find the right person for your space.'
+                      ? 'Find student tenants for your space'
                       : 'Landlord & Host verified portal',
                   icon: Icons.home_outlined,
                   iconBg: const Color(0xFFFBF4E8),
-                  iconColor: plaza.accent,
+                  iconColor: const Color(0xFFE89005),
                   onTap: () {
                     context.pop();
-                    if (isLandlord) {
+                    if (isGuest) {
+                      _showGuestPrompt(context);
+                    } else if (isLandlord) {
                       context.push('/create-listing');
                     } else {
                       _showLandlordOnlyPrompt(context);
@@ -117,57 +131,84 @@ class CreateBottomSheet extends ConsumerWidget {
                   },
                 ),
 
-                // 2. Sell an item
+                // 2. Sell an Item
                 _buildGridCard(
                   context,
-                  title: 'Sell an item',
-                  subtitle: 'List items and reach interested buyers.',
+                  title: 'Sell an Item',
+                  subtitle: 'List textbooks, electronics, and goods',
                   icon: Icons.shopping_bag_outlined,
-                  iconBg: const Color(0xFFFBF4E8),
-                  iconColor: plaza.accent,
+                  iconBg: const Color(0xFFE8F5E9),
+                  iconColor: const Color(0xFF2E7D32),
                   onTap: () {
                     context.pop();
-                    context.push('/create-marketplace-listing');
-                  },
-                ),
-
-                // 3. Find roommate / Study notes (role adaptive)
-                _buildGridCard(
-                  context,
-                  title: isGuest ? 'Campus Connect' : 'Find a roommate',
-                  subtitle: isGuest
-                      ? 'Explore student verified market'
-                      : 'Match with compatible verified students.',
-                  icon: isGuest ? Icons.storefront_outlined : Icons.people_outline_rounded,
-                  iconBg: const Color(0xFFFBF4E8),
-                  iconColor: plaza.accent,
-                  onTap: () {
-                    context.pop();
-                    if (!isGuest) {
-                      context.push('/create-roommate');
+                    if (isGuest) {
+                      _showGuestPrompt(context);
+                    } else {
+                      context.push('/create-marketplace-listing');
                     }
                   },
                 ),
 
-                // 4. Create an event
+                // 3. Upload Study Notes
                 _buildGridCard(
                   context,
-                  title: 'Create an event',
-                  subtitle: 'Bring people together around what matters.',
-                  icon: Icons.calendar_today_outlined,
-                  iconBg: const Color(0xFFFBF4E8),
-                  iconColor: plaza.accent,
+                  title: 'Upload Study Pack',
+                  subtitle: 'Share past questions & handouts',
+                  icon: Icons.menu_book_outlined,
+                  iconBg: const Color(0xFFE3F2FD),
+                  iconColor: const Color(0xFF1565C0),
                   onTap: () {
                     context.pop();
-                    context.push('/create-event');
+                    if (isGuest) {
+                      _showGuestPrompt(context);
+                    } else {
+                      context.push('/upload-academic-material');
+                    }
+                  },
+                ),
+
+                // 4. Find Roommate
+                _buildGridCard(
+                  context,
+                  title: 'Find a Roommate',
+                  subtitle: 'Match with compatible verified students',
+                  icon: Icons.people_outline_rounded,
+                  iconBg: const Color(0xFFF3E5F5),
+                  iconColor: const Color(0xFF6A1B9A),
+                  onTap: () {
+                    context.pop();
+                    if (isGuest) {
+                      _showGuestPrompt(context);
+                    } else {
+                      context.push('/create-roommate');
+                    }
                   },
                 ),
               ],
             ),
+            const SizedBox(height: 12),
 
-            const SizedBox(height: 24),
+            // 5. Full Width Tile: Create an Event
+            _buildFullWidthCard(
+              context,
+              title: 'Create a Campus Event',
+              subtitle: 'Organize departmental dinners, academic symposiums, or shows',
+              icon: Icons.confirmation_number_outlined,
+              iconBg: const Color(0xFFFCE4EC),
+              iconColor: const Color(0xFFD81B60),
+              onTap: () {
+                context.pop();
+                if (isGuest) {
+                  _showGuestPrompt(context);
+                } else {
+                  context.push('/create-event');
+                }
+              },
+            ),
 
-            // Footer: Shield with "Your campus, your marketplace"
+            const SizedBox(height: 20),
+
+            // Footer
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -180,19 +221,14 @@ class CreateBottomSheet extends ConsumerWidget {
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   child: Row(
-                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
-                        Icons.shield_outlined,
-                        size: 15,
-                        color: plaza.accent,
-                      ),
-                      const SizedBox(width: 6),
+                      Icon(Icons.shield_outlined, size: 14, color: plaza.accent),
+                      const SizedBox(width: 4),
                       Text(
-                        'Your campus, your marketplace',
+                        'Verified Campus Network',
                         style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
                           color: plaza.textSecondary,
                         ),
                       ),
@@ -207,7 +243,6 @@ class CreateBottomSheet extends ConsumerWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 6),
           ],
         ),
       ),
@@ -226,13 +261,12 @@ class CreateBottomSheet extends ConsumerWidget {
     final plaza = context.plaza;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return InkWell(
+    return GestureDetector(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
       child: Container(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: plaza.surfaceColor,
+          color: isDark ? const Color(0xFF1E1E2C) : Colors.white,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: plaza.borderColor,
@@ -251,40 +285,117 @@ class CreateBottomSheet extends ConsumerWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              width: 48,
-              height: 48,
+              width: 44,
+              height: 44,
               decoration: BoxDecoration(
-                color: isDark ? plaza.accent.withValues(alpha: 0.15) : iconBg,
+                color: isDark ? iconColor.withValues(alpha: 0.15) : iconBg,
                 shape: BoxShape.circle,
               ),
               child: Icon(
                 icon,
                 color: iconColor,
-                size: 24,
+                size: 22,
               ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
             Text(
               title,
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
                 color: isDark ? Colors.white : const Color(0xFF1C1917),
               ),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 3),
             Text(
               subtitle,
               textAlign: TextAlign.center,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 10.5,
-                height: 1.3,
+                fontSize: 10,
+                height: 1.2,
                 color: plaza.textSecondary,
               ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFullWidthCard(
+    BuildContext context, {
+    required String title,
+    required String subtitle,
+    required IconData icon,
+    required Color iconBg,
+    required Color iconColor,
+    required VoidCallback onTap,
+  }) {
+    final plaza = context.plaza;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: isDark ? const Color(0xFF1E1E2C) : Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: plaza.borderColor,
+            width: 1,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.03),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: isDark ? iconColor.withValues(alpha: 0.15) : iconBg,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                icon,
+                color: iconColor,
+                size: 22,
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: isDark ? Colors.white : const Color(0xFF1C1917),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: plaza.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(Icons.arrow_forward_ios_rounded, size: 14, color: plaza.textSecondary),
           ],
         ),
       ),
@@ -295,21 +406,46 @@ class CreateBottomSheet extends ConsumerWidget {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Landlords Only'),
+        title: const Text('Host & Landlord Portal 🏠'),
         content: const Text(
-          'Listing housing accommodations is restricted to verified Landlords and Property Managers on Plaza. You can update your role in Profile Settings.',
+          'Listing full student lodges is reserved for verified Landlords and Caretakers. As a student, you can post a Bedspace/Roommate request under "Find a Roommate", or apply for Host verification in Settings.',
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
+            onPressed: () => Navigator.pop(ctx),
             child: const Text('Cancel'),
           ),
           ElevatedButton(
             onPressed: () {
-              Navigator.of(ctx).pop();
-              context.push('/profile-settings');
+              Navigator.pop(ctx);
+              context.push('/create-roommate');
             },
-            child: const Text('Go to Settings'),
+            child: const Text('Find Roommate'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showGuestPrompt(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Account Required 🎓'),
+        content: const Text(
+          'Please sign in or create a student account to publish listings, study materials, or roommate requests on Plaza.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(ctx);
+              context.push('/signin');
+            },
+            child: const Text('Sign In'),
           ),
         ],
       ),
