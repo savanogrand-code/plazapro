@@ -43,6 +43,7 @@ class AcademicMaterial {
   final String faculty; // e.g. "Science", "Arts", "Social Sciences"
   final String department; // e.g. "Computer Science", "Microbiology"
   final String level; // "100 Level", "200 Level", "300 Level", "400 Level", "500 Level"
+  final String campusId; // e.g. "fulafia", "unilag"
   final StudyMaterialType materialType;
   final String fileUrl;
   final String fileFormat; // "PDF", "DOCX", "ZIP"
@@ -61,6 +62,7 @@ class AcademicMaterial {
     required this.courseTitle,
     required this.faculty,
     required this.department,
+    this.campusId = 'fulafia',
     required this.level,
     required this.materialType,
     required this.fileUrl,
@@ -75,6 +77,11 @@ class AcademicMaterial {
     required this.createdAt,
   });
 
+  bool get isGeneralCourse =>
+      courseCode.toUpperCase().startsWith('GST') ||
+      courseCode.toUpperCase().startsWith('GNS') ||
+      faculty.toLowerCase().contains('general');
+
   factory AcademicMaterial.fromJson(Map<String, dynamic> json) {
     return AcademicMaterial(
       id: json['id'] as String? ?? '',
@@ -82,6 +89,7 @@ class AcademicMaterial {
       courseTitle: json['course_title'] as String? ?? 'General Course',
       faculty: json['faculty'] as String? ?? 'Science',
       department: json['department'] as String? ?? 'Computer Science',
+      campusId: json['campus_id'] as String? ?? 'fulafia',
       level: json['level'] as String? ?? '100 Level',
       materialType: StudyMaterialTypeX.fromString(json['material_type'] as String? ?? 'past_question'),
       fileUrl: json['file_url'] as String? ?? '',
@@ -106,6 +114,7 @@ class AcademicMaterial {
       'course_title': courseTitle,
       'faculty': faculty,
       'department': department,
+      'campus_id': campusId,
       'level': level,
       'material_type': materialType.name,
       'file_url': fileUrl,
@@ -127,6 +136,7 @@ class AcademicMaterial {
     String? courseTitle,
     String? faculty,
     String? department,
+    String? campusId,
     String? level,
     StudyMaterialType? materialType,
     String? fileUrl,
@@ -146,6 +156,7 @@ class AcademicMaterial {
       courseTitle: courseTitle ?? this.courseTitle,
       faculty: faculty ?? this.faculty,
       department: department ?? this.department,
+      campusId: campusId ?? this.campusId,
       level: level ?? this.level,
       materialType: materialType ?? this.materialType,
       fileUrl: fileUrl ?? this.fileUrl,

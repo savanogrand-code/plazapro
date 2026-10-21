@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../auth/providers/auth_provider.dart';
+import 'package:plaza/core/providers/campus_provider.dart';
 import '../models/academic_material.dart';
 import '../repositories/academic_repository.dart';
 
@@ -39,8 +40,10 @@ final academicFilterProvider = StateProvider<AcademicFilterState>((ref) {
 final academicMaterialsFeedProvider = FutureProvider<List<AcademicMaterial>>((ref) async {
   final repo = ref.watch(academicRepositoryProvider);
   final filter = ref.watch(academicFilterProvider);
+  final activeCampus = ref.watch(activeCampusProvider);
 
   return repo.getMaterials(
+    campusId: activeCampus.id,
     faculty: filter.faculty,
     level: filter.level,
     materialType: filter.materialType,
@@ -87,12 +90,14 @@ class UploadMaterialController extends StateNotifier<AsyncValue<void>> {
     state = const AsyncValue.loading();
     try {
       final profile = _ref.read(userProfileProvider).value;
+      final activeCampus = _ref.read(activeCampusProvider);
 
       final data = <String, dynamic>{
         'course_code': courseCode.toUpperCase(),
         'course_title': courseTitle,
         'faculty': faculty,
         'department': department,
+        'campus_id': activeCampus.id,
         'level': level,
         'material_type': materialType.name,
         'file_url': fileUrl,

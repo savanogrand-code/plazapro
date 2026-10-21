@@ -9,6 +9,7 @@ import 'dart:ui';
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
 import 'package:plaza/core/utils/location_service.dart';
+import '../../../core/providers/campus_provider.dart';
 import 'package:plaza/features/chat/providers/chat_provider.dart';
 import 'package:plaza/features/chat/repositories/chat_repository.dart';
 import 'package:plaza/features/favorites/providers/favorites_provider.dart';
@@ -483,13 +484,15 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                               builder: (context, ref, child) {
                                 String dist = '?';
                                 if (widget.listing.latitude != null && widget.listing.longitude != null) {
-                                  final campusDist = LocationUtils.distanceInKm(
-                                    LocationUtils.campusLat,
-                                    LocationUtils.campusLng,
-                                    widget.listing.latitude!,
-                                    widget.listing.longitude!,
+                                  final activeCampus = ref.watch(activeCampusProvider);
+                                  final campusDist = LocationUtils.distanceToCampusInKm(
+                                    lat: widget.listing.latitude!,
+                                    lng: widget.listing.longitude!,
+                                    campus: activeCampus,
                                   );
-                                  dist = '${campusDist?.toStringAsFixed(1) ?? '?'} km from campus';
+                                  dist = campusDist != null
+                                      ? '${campusDist.toStringAsFixed(1)} km from ${activeCampus.shortName}'
+                                      : '?';
                                 }
                                 return _buildInfoTag(Icons.map_rounded, dist, isDark);
                               },

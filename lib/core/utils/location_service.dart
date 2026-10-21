@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
+import '../models/campus_model.dart';
 
 final locationProvider = FutureProvider<Position?>((ref) async {
   bool serviceEnabled;
@@ -38,5 +39,29 @@ class LocationUtils {
     double lng2,
   ) {
     return Geolocator.distanceBetween(lat1, lng1, lat2, lng2) / 1000;
+  }
+
+  /// Calculates distance in km from a location to a specific campus center
+  static double? distanceToCampusInKm({
+    required double lat,
+    required double lng,
+    required CampusModel campus,
+  }) {
+    return distanceInKm(campus.latitude, campus.longitude, lat, lng);
+  }
+
+  /// Formats distance into a clean student-friendly badge string
+  static String formatDistance(double? km) {
+    if (km == null) return 'Distance unavailable';
+    if (km < 1.0) {
+      final meters = (km * 1000).round();
+      return '$meters m to gate';
+    }
+    return '${km.toStringAsFixed(1)} km to gate';
+  }
+
+  /// Estimates walking time from distance in km (~12.5 mins per km)
+  static int estimateWalkingMinutes(double km) {
+    return (km * 12.5).round();
   }
 }

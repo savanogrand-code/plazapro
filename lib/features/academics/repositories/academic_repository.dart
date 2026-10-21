@@ -36,16 +36,25 @@ class AcademicRepository {
   }
 
   Future<List<AcademicMaterial>> getMaterials({
+    String? campusId,
     String? faculty,
     String? department,
     String? level,
     StudyMaterialType? materialType,
     String? searchQuery,
+    bool includeCrossCampusGeneralCourses = true,
     int limit = 30,
   }) async {
     if (_client == null) return [];
     try {
       var query = _client.from('academic_materials').select();
+      if (campusId != null && campusId.isNotEmpty && campusId != 'all') {
+        if (includeCrossCampusGeneralCourses) {
+          query = query.or('campus_id.eq.$campusId,course_code.ilike.GST%,faculty.ilike.General%');
+        } else {
+          query = query.eq('campus_id', campusId);
+        }
+      }
       if (level != null && level != 'All') {
         query = query.eq('level', level);
       }

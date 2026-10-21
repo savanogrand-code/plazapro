@@ -11,6 +11,7 @@ import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
 import 'package:plaza/core/theme/app_colors.dart';
 import 'package:plaza/core/utils/location_service.dart';
+import '../../core/providers/campus_provider.dart';
 import 'package:plaza/features/favorites/providers/favorites_provider.dart';
 import 'package:plaza/shared/widgets/plaza_empty_state.dart';
 import 'package:plaza/shared/widgets/plaza_error_view.dart';
@@ -732,15 +733,15 @@ class _AirbnbListingCardState extends ConsumerState<_AirbnbListingCard> {
                                   builder: (context, ref, _) {
                                     if (widget.listing.latitude != null &&
                                         widget.listing.longitude != null) {
-                                      final campusDist = LocationUtils.distanceInKm(
-                                        LocationUtils.campusLat,
-                                        LocationUtils.campusLng,
-                                        widget.listing.latitude!,
-                                        widget.listing.longitude!,
+                                      final activeCampus = ref.watch(activeCampusProvider);
+                                      final campusDist = LocationUtils.distanceToCampusInKm(
+                                        lat: widget.listing.latitude!,
+                                        lng: widget.listing.longitude!,
+                                        campus: activeCampus,
                                       );
                                       if (campusDist != null) {
                                         return Text(
-                                          '${campusDist.toStringAsFixed(1)} km to gate',
+                                          LocationUtils.formatDistance(campusDist),
                                           style: TextStyle(
                                             color: plaza.accent,
                                             fontSize: 11,

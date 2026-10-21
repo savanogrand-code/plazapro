@@ -12,6 +12,7 @@ class UserProfile {
   final String? department;
   final String? level;
   final String? matricNumber;
+  final String? campusId;
 
   // Verification Fields
   final String verificationStatus; // 'unverified', 'pending', 'verified', 'rejected'
@@ -42,6 +43,7 @@ class UserProfile {
     this.department,
     this.level,
     this.matricNumber,
+    this.campusId = 'fulafia',
     this.verificationStatus = 'unverified',
     this.studentIdUrl,
     this.selfieWithIdUrl,
@@ -73,6 +75,7 @@ class UserProfile {
       department: json['department'] as String?,
       level: json['level'] as String?,
       matricNumber: json['matric_number'] as String?,
+      campusId: json['campus_id'] as String? ?? 'fulafia',
       verificationStatus:
           json['verification_status'] as String? ?? 'unverified',
       studentIdUrl: json['student_id_url'] as String?,
@@ -109,6 +112,7 @@ class UserProfile {
       if (department != null) 'department': department,
       if (level != null) 'level': level,
       if (matricNumber != null) 'matric_number': matricNumber,
+      if (campusId != null) 'campus_id': campusId,
       'verification_status': verificationStatus,
       if (studentIdUrl != null) 'student_id_url': studentIdUrl,
       if (selfieWithIdUrl != null) 'selfie_with_id_url': selfieWithIdUrl,
@@ -137,6 +141,7 @@ class UserProfile {
     String? department,
     String? level,
     String? matricNumber,
+    String? campusId,
     String? verificationStatus,
     String? studentIdUrl,
     String? selfieWithIdUrl,
@@ -165,6 +170,7 @@ class UserProfile {
       department: department ?? this.department,
       level: level ?? this.level,
       matricNumber: matricNumber ?? this.matricNumber,
+      campusId: campusId ?? this.campusId,
       verificationStatus: verificationStatus ?? this.verificationStatus,
       studentIdUrl: studentIdUrl ?? this.studentIdUrl,
       selfieWithIdUrl: selfieWithIdUrl ?? this.selfieWithIdUrl,

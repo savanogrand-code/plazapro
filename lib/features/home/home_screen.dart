@@ -20,6 +20,8 @@ import '../marketplace/providers/marketplace_provider.dart';
 import '../marketplace/models/marketplace_listing.dart';
 import '../favorites/providers/favorites_provider.dart';
 import '../notifications/providers/notification_provider.dart';
+import '../../core/providers/campus_provider.dart';
+import '../../shared/widgets/campus_switcher_sheet.dart';
 import 'package:animate_do/animate_do.dart';
 import 'widgets/campus_announcement_banner.dart';
 import '../../shared/widgets/plaza_error_view.dart';
@@ -115,12 +117,44 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   Text(
                     'Good ${DateTime.now().hour < 12 ? 'morning' : DateTime.now().hour < 17 ? 'afternoon' : 'evening'}${profile?.fullName != null ? ', ${(profile!.fullName ?? '').split(' ')[0]}' : ''}',
                     style: GoogleFonts.dmSerifDisplay(
-                      fontSize: 24,
+                      fontSize: 22,
                       fontWeight: FontWeight.w400,
                       color: isDark ? Colors.white : const Color(0xFF1E1E1E),
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
+                  ),
+                  Consumer(
+                    builder: (context, ref, _) {
+                      final activeCampus = ref.watch(activeCampusProvider);
+                      return InkWell(
+                        onTap: () {
+                          HapticFeedback.lightImpact();
+                          CampusSwitcherSheet.show(context);
+                        },
+                        borderRadius: BorderRadius.circular(12),
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.location_on_rounded, size: 13, color: plaza.accent),
+                              const SizedBox(width: 3),
+                              Text(
+                                activeCampus.shortName,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: plaza.accent,
+                                ),
+                              ),
+                              const SizedBox(width: 2),
+                              Icon(Icons.keyboard_arrow_down_rounded, size: 15, color: plaza.accent),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
                   ),
                 ],
               ),
