@@ -12,6 +12,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
 import 'package:plaza/core/theme/app_colors.dart';
+import 'package:plaza/core/providers/campus_provider.dart';
 import 'package:plaza/features/auth/providers/auth_provider.dart';
 import 'providers/chat_provider.dart';
 import 'repositories/chat_repository.dart';
@@ -34,7 +35,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     super.dispose();
   }
 
-  void _showSupportSheet(BuildContext context, PlazaThemeExtension plaza, bool isDark) {
+  void _showSupportSheet(BuildContext context, PlazaThemeExtension plaza, bool isDark, String campusShortName) {
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
@@ -80,7 +81,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17),
                       ),
                       Text(
-                        'FULAFIA Student & Host Assistance',
+                        '$campusShortName Student & Host Assistance',
                         style: TextStyle(fontSize: 12, color: plaza.textSecondary),
                       ),
                     ],
@@ -99,7 +100,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   child: const Icon(Icons.chat_bubble_outline_rounded, color: Colors.green),
                 ),
                 title: const Text('Direct WhatsApp Hotline', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-                subtitle: const Text('Chat with a Plaza student ambassador for urgent support', style: TextStyle(fontSize: 12)),
+                subtitle: Text('Chat with a $campusShortName student ambassador for urgent support', style: const TextStyle(fontSize: 12)),
                 trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14),
                 onTap: () {
                   Navigator.pop(ctx);
@@ -135,6 +136,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final plaza = context.plaza;
     final isDark = theme.brightness == Brightness.dark;
     final user = ref.watch(authUserProvider).value;
+    final activeCampus = ref.watch(activeCampusProvider);
 
     if (user == null) {
       return Scaffold(
@@ -178,7 +180,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             tooltip: 'New Message',
             onPressed: () {
               HapticFeedback.lightImpact();
-              _showSupportSheet(context, plaza, isDark);
+              _showSupportSheet(context, plaza, isDark, activeCampus.shortName);
             },
           ),
           const SizedBox(width: 8),
@@ -253,7 +255,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               borderRadius: BorderRadius.circular(16),
               onTap: () {
                 HapticFeedback.lightImpact();
-                _showSupportSheet(context, plaza, isDark);
+                _showSupportSheet(context, plaza, isDark, activeCampus.shortName);
               },
               child: Container(
                 padding: const EdgeInsets.all(14),
@@ -436,7 +438,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       floatingActionButton: FloatingActionButton(
         onPressed: () {
           HapticFeedback.lightImpact();
-          _showSupportSheet(context, plaza, isDark);
+          _showSupportSheet(context, plaza, isDark, activeCampus.shortName);
         },
         backgroundColor: plaza.accent,
         foregroundColor: Colors.white,

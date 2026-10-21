@@ -10,6 +10,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:record/record.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:plaza/core/theme/app_theme.dart';
+import 'package:plaza/core/providers/campus_provider.dart';
 import 'package:plaza/features/auth/providers/auth_provider.dart';
 import 'package:plaza/shared/widgets/report_bottom_sheet.dart';
 import 'package:go_router/go_router.dart';
@@ -444,6 +445,7 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
     final theme = Theme.of(context);
     final plaza = context.plaza;
     final isDark = theme.brightness == Brightness.dark;
+    final activeCampus = ref.watch(activeCampusProvider);
     final currencyFormatter = NumberFormat.currency(
       symbol: '₦',
       decimalDigits: 0,
@@ -709,7 +711,7 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Plaza Campus Protection: Transact within campus & verify item in person before payment.',
+                    '${activeCampus.shortName} Safe Trading: Transact at verified campus landmarks & inspect item before payment.',
                     style: TextStyle(
                       color: Colors.orange.shade900,
                       fontSize: 12,
