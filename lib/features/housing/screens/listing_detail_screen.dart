@@ -16,6 +16,7 @@ import 'package:plaza/features/favorites/providers/favorites_provider.dart';
 import 'package:plaza/shared/widgets/report_bottom_sheet.dart';
 import 'package:plaza/shared/widgets/video_tour_player.dart';
 import 'package:plaza/shared/widgets/plaza_button.dart';
+import 'package:plaza/shared/widgets/guest_prompt_sheet.dart';
 import 'package:go_router/go_router.dart';
 import 'package:plaza/features/auth/providers/auth_provider.dart';
 import 'package:plaza/features/favorites/widgets/save_to_collection_sheet.dart';
@@ -56,6 +57,15 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
   }
 
   void _openContactOptions(BuildContext context) {
+    final currentUserId = ref.read(authUserProvider).value?.id;
+    if (currentUserId == null) {
+      GuestPromptSheet.show(
+        context,
+        actionTitle: 'Sign in to Contact Host',
+        message: 'Create an account to schedule inspections and contact verified property managers.',
+      );
+      return;
+    }
     HapticFeedback.lightImpact();
     showModalBottomSheet(
       context: context,
@@ -198,6 +208,15 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                         return _buildGlassButton(
                           isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
                           () {
+                            final user = ref.read(authUserProvider).value;
+                            if (user == null) {
+                              GuestPromptSheet.show(
+                                context,
+                                actionTitle: 'Sign in to Save Lodges',
+                                message: 'Save your favorite hostels and lodges into custom collections.',
+                              );
+                              return;
+                            }
                             HapticFeedback.lightImpact();
                             if (isFav) {
                               ref.read(toggleFavoriteControllerProvider.notifier).toggle(widget.listing.id, 'housing', true);
@@ -797,6 +816,15 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                                 onPressed: chatState.isLoading
                                     ? null
                                     : () async {
+                                        final currentUserId = ref.read(authUserProvider).value?.id;
+                                        if (currentUserId == null) {
+                                          GuestPromptSheet.show(
+                                            context,
+                                            actionTitle: 'Sign in to Message Host',
+                                            message: 'Create a free Plaza account to chat directly with verified student lodge hosts and caretakers.',
+                                          );
+                                          return;
+                                        }
                                         HapticFeedback.mediumImpact();
                                         final photoUrl = widget.listing.photos.isNotEmpty ? widget.listing.photos.first : '';
                                         final convId = await ref.read(startChatControllerProvider.notifier).startChat(

@@ -471,7 +471,8 @@ create policy "Users can insert their own tickets." on public.event_tickets for 
 create table if not exists public.roommate_requests (
   id uuid primary key default gen_random_uuid(),
   user_id uuid references public.profiles(id) on delete cascade not null,
-  user_name text not null default 'FULAFIA Student',
+  campus_id text references public.campuses(id) on delete cascade default 'fulafia' not null,
+  user_name text not null default 'Campus Student',
   user_avatar text,
   gender text,
   faculty text,
@@ -775,7 +776,11 @@ create policy "Users can upload own verification docs" on storage.objects for in
 
 drop policy if exists "Users and admins can view verification docs" on storage.objects;
 create policy "Users and admins can view verification docs" on storage.objects for select 
-  using ( bucket_id = 'verification-docs' and (auth.uid() is not null or public.is_admin()) );
+  using (
+    bucket_id = 'verification-docs' and (
+      (storage.foldername(name))[1] = auth.uid()::text or public.is_admin()
+    )
+  );
 
 -- 2. academic-docs (PUBLIC: Past Questions, PDFs, Handouts)
 insert into storage.buckets (id, name, public)
@@ -1061,35 +1066,34 @@ create policy "Admins can manage campus requests" on public.campus_requests for 
 alter table public.profiles add column if not exists campus_id text references public.campuses(id) on delete set default default 'fulafia';
 alter table public.listings add column if not exists campus_id text references public.campuses(id) on delete cascade default 'fulafia';
 alter table public.marketplace_listings add column if not exists campus_id text references public.campuses(id) on delete cascade default 'fulafia';
+alter table public.roommate_requests add column if not exists campus_id text references public.campuses(id) on delete cascade default 'fulafia';
 alter table public.academic_materials add column if not exists campus_id text references public.campuses(id) on delete cascade default 'fulafia';
 alter table public.campus_events add column if not exists campus_id text references public.campuses(id) on delete cascade default 'fulafia';
 alter table public.campus_services add column if not exists campus_id text references public.campuses(id) on delete cascade default 'fulafia';
 alter table public.kitchen_vendors add column if not exists campus_id text references public.campuses(id) on delete cascade default 'fulafia';
 alter table public.campus_announcements add column if not exists campus_id text references public.campuses(id) on delete cascade default 'fulafia';
-alter table public.roommate_requests add column if not exists campus_id text references public.campuses(id) on delete cascade default 'fulafia';
-alter table public.roommate_requests add column if not exists move_in_timeline text default 'Flexible';
-alter table public.roommate_requests add column if not exists room_type text default 'Self-Contain';
-alter table public.roommate_requests add column if not exists is_verified boolean default false;
+alter table public.notifications add column if not exists campus_id text references public.campuses(id) on delete set null;
 
 update public.profiles set campus_id = 'fulafia' where campus_id is null;
 update public.listings set campus_id = 'fulafia' where campus_id is null;
 update public.marketplace_listings set campus_id = 'fulafia' where campus_id is null;
+update public.roommate_requests set campus_id = 'fulafia' where campus_id is null;
 update public.academic_materials set campus_id = 'fulafia' where campus_id is null;
 update public.campus_events set campus_id = 'fulafia' where campus_id is null;
 update public.campus_services set campus_id = 'fulafia' where campus_id is null;
 update public.kitchen_vendors set campus_id = 'fulafia' where campus_id is null;
 update public.campus_announcements set campus_id = 'fulafia' where campus_id is null;
-update public.roommate_requests set campus_id = 'fulafia' where campus_id is null;
 
 create index if not exists idx_profiles_campus_id on public.profiles(campus_id);
 create index if not exists idx_listings_campus_id on public.listings(campus_id);
 create index if not exists idx_marketplace_listings_campus_id on public.marketplace_listings(campus_id);
+create index if not exists idx_roommate_requests_campus_id on public.roommate_requests(campus_id);
 create index if not exists idx_academic_materials_campus_id on public.academic_materials(campus_id);
 create index if not exists idx_campus_events_campus_id on public.campus_events(campus_id);
 create index if not exists idx_campus_services_campus_id on public.campus_services(campus_id);
 create index if not exists idx_kitchen_vendors_campus_id on public.kitchen_vendors(campus_id);
-create index if not exists idx_roommate_requests_campus_id on public.roommate_requests(campus_id);
 create index if not exists idx_campus_announcements_campus_id on public.campus_announcements(campus_id);
+create index if not exists idx_notifications_campus_id on public.notifications(campus_id);
 
 do $$ begin
   execute 'alter publication supabase_realtime add table public.campuses';

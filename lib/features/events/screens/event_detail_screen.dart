@@ -7,10 +7,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import 'package:plaza/core/providers/campus_provider.dart';
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
+import 'package:plaza/features/auth/providers/auth_provider.dart';
 import 'package:plaza/shared/widgets/universal_share_sheet.dart';
 import 'package:plaza/shared/widgets/paystack_checkout_sheet.dart';
+import 'package:plaza/shared/widgets/guest_prompt_sheet.dart';
 import '../models/event_model.dart';
 import '../providers/event_provider.dart';
 import '../widgets/ticket_pass_card.dart';
@@ -52,6 +55,16 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
   }
 
   Future<void> _handleBookTicket() async {
+    final user = ref.read(authUserProvider).value;
+    if (user == null) {
+      GuestPromptSheet.show(
+        context,
+        actionTitle: 'Sign in to Reserve Tickets',
+        message: 'Sign in or create an account to get your digital event QR pass delivered to your wallet.',
+      );
+      return;
+    }
+
     if (_isBooking) return;
     setState(() => _isBooking = true);
     HapticFeedback.mediumImpact();
@@ -400,7 +413,15 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(widget.event.venue, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
-                                const Text('FULAFIA Campus', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                                Consumer(
+                                  builder: (context, ref, _) {
+                                    final activeCampus = ref.watch(activeCampusProvider);
+                                    return Text(
+                                      '${activeCampus.shortName} Campus',
+                                      style: const TextStyle(fontSize: 12, color: Colors.grey),
+                                    );
+                                  },
+                                ),
                               ],
                             ),
                           ),

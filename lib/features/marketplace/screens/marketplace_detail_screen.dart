@@ -20,6 +20,7 @@ import 'package:plaza/shared/widgets/report_bottom_sheet.dart';
 import 'package:plaza/shared/widgets/universal_share_sheet.dart';
 import 'package:plaza/shared/widgets/plaza_button.dart';
 import 'package:plaza/shared/widgets/plaza_badge.dart';
+import 'package:plaza/shared/widgets/guest_prompt_sheet.dart';
 import 'edit_marketplace_screen.dart';
 import '../models/marketplace_listing.dart';
 import 'package:plaza/features/monetization/widgets/boost_listing_bottom_sheet.dart';
@@ -120,6 +121,16 @@ class _MarketplaceDetailScreenState extends ConsumerState<MarketplaceDetailScree
   }
 
   void _showMakeOfferDialog(BuildContext context) {
+    final user = ref.read(authUserProvider).value;
+    if (user == null) {
+      GuestPromptSheet.show(
+        context,
+        actionTitle: 'Sign in to Make Offer',
+        message: 'Sign in or create an account to propose a deal to the seller.',
+      );
+      return;
+    }
+
     final plaza = context.plaza;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final currencyFormatter = NumberFormat.currency(symbol: '₦', decimalDigits: 0);
@@ -466,6 +477,15 @@ class _MarketplaceDetailScreenState extends ConsumerState<MarketplaceDetailScree
                                     return _buildGlassButton(
                                       isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
                                       () {
+                                        final user = ref.read(authUserProvider).value;
+                                        if (user == null) {
+                                          GuestPromptSheet.show(
+                                            context,
+                                            actionTitle: 'Sign in to Save Items',
+                                            message: 'Save this marketplace item to your personal saved collection.',
+                                          );
+                                          return;
+                                        }
                                         HapticFeedback.lightImpact();
                                         if (isFav) {
                                           ref.read(toggleFavoriteControllerProvider.notifier).toggle(widget.listing.id, 'marketplace', true);
@@ -760,8 +780,10 @@ class _MarketplaceDetailScreenState extends ConsumerState<MarketplaceDetailScree
                                     : () async {
                                         final user = ref.read(authUserProvider).value;
                                         if (user == null) {
-                                          ScaffoldMessenger.of(context).showSnackBar(
-                                            const SnackBar(content: Text('Please sign in to message this seller.')),
+                                          GuestPromptSheet.show(
+                                            context,
+                                            actionTitle: 'Sign in to Message Seller',
+                                            message: 'Sign in or create an account to chat directly with verified student sellers.',
                                           );
                                           return;
                                         }

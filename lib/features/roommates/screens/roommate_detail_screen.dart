@@ -9,6 +9,7 @@ import 'package:plaza/core/theme/app_spacing.dart';
 import 'package:plaza/features/auth/providers/auth_provider.dart';
 import 'package:plaza/features/chat/providers/chat_provider.dart';
 import 'package:plaza/shared/widgets/universal_share_sheet.dart';
+import 'package:plaza/shared/widgets/guest_prompt_sheet.dart';
 import '../../../core/utils/cloudinary_url_helper.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../models/roommate_model.dart';
@@ -489,6 +490,15 @@ class RoommateDetailScreen extends ConsumerWidget {
               Expanded(
                 child: OutlinedButton.icon(
                   onPressed: () {
+                    final currentUserId = ref.read(authUserProvider).value?.id;
+                    if (currentUserId == null) {
+                      GuestPromptSheet.show(
+                        context,
+                        actionTitle: 'Sign in to Connect with Roommates',
+                        message: 'Sign in to send compatibility inquiries and chat with verified student roommates.',
+                      );
+                      return;
+                    }
                     HapticFeedback.lightImpact();
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
@@ -512,12 +522,17 @@ class RoommateDetailScreen extends ConsumerWidget {
                 flex: 2,
                 child: ElevatedButton.icon(
                   onPressed: () async {
-                    HapticFeedback.mediumImpact();
                     final currentUserId = ref.read(authUserProvider).value?.id;
                     if (currentUserId == null) {
-                      context.push('/login');
+                      GuestPromptSheet.show(
+                        context,
+                        actionTitle: 'Sign in to Connect with Roommates',
+                        message: 'Sign in to send compatibility inquiries and chat with verified student roommates.',
+                      );
                       return;
                     }
+
+                    HapticFeedback.mediumImpact();
 
                     if (currentUserId == request.userId) {
                       ScaffoldMessenger.of(context).showSnackBar(

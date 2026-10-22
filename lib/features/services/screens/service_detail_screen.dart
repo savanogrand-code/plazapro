@@ -13,6 +13,7 @@ import 'package:plaza/features/auth/providers/auth_provider.dart';
 import 'package:plaza/features/chat/providers/chat_provider.dart';
 import 'package:plaza/shared/widgets/universal_share_sheet.dart';
 import 'package:plaza/shared/widgets/plaza_button.dart';
+import 'package:plaza/shared/widgets/guest_prompt_sheet.dart';
 import '../models/service_model.dart';
 
 class ServiceDetailScreen extends ConsumerStatefulWidget {
@@ -445,7 +446,11 @@ class _ServiceDetailScreenState extends ConsumerState<ServiceDetailScreen> {
               HapticFeedback.mediumImpact();
               final currentUserId = ref.read(authUserProvider).value?.id;
               if (currentUserId == null) {
-                context.push('/login');
+                GuestPromptSheet.show(
+                  context,
+                  actionTitle: 'Sign in to Message Service Provider',
+                  message: 'Sign in or create an account to chat with verified campus service providers.',
+                );
                 return;
               }
 

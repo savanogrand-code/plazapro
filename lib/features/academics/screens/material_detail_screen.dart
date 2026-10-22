@@ -5,7 +5,9 @@ import 'package:go_router/go_router.dart';
 
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
+import 'package:plaza/features/auth/providers/auth_provider.dart';
 import 'package:plaza/shared/widgets/universal_share_sheet.dart';
+import 'package:plaza/shared/widgets/guest_prompt_sheet.dart';
 import '../models/academic_material.dart';
 import '../providers/academic_provider.dart';
 import '../repositories/academic_repository.dart';
@@ -24,6 +26,16 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
   bool _isDownloading = false;
 
   Future<void> _handleUpvote() async {
+    final user = ref.read(authUserProvider).value;
+    if (user == null) {
+      GuestPromptSheet.show(
+        context,
+        actionTitle: 'Sign in to Upvote Material',
+        message: 'Create a free Plaza account to bookmark past questions and vote helpful study materials for your faculty.',
+      );
+      return;
+    }
+
     if (_hasUpvoted) return;
     setState(() => _hasUpvoted = true);
     HapticFeedback.lightImpact();
@@ -79,6 +91,15 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
             ),
             tooltip: 'Save to Study Bookmarks',
             onPressed: () {
+              final user = ref.read(authUserProvider).value;
+              if (user == null) {
+                GuestPromptSheet.show(
+                  context,
+                  actionTitle: 'Sign in to Bookmark Material',
+                  message: 'Sign in to save this past question or handout to your personal academic vault.',
+                );
+                return;
+              }
               HapticFeedback.lightImpact();
               final isBookmarked = ref
                   .read(savedAcademicMaterialsProvider.notifier)

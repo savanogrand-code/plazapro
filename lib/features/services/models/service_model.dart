@@ -72,6 +72,7 @@ class CampusService {
   final double rating;
   final int reviewCount;
   final String status; // 'active', 'busy', 'paused'
+  final String campusId;
   final DateTime createdAt;
 
   const CampusService({
@@ -95,6 +96,7 @@ class CampusService {
     this.rating = 5.0,
     this.reviewCount = 0,
     this.status = 'active',
+    this.campusId = 'fulafia',
     required this.createdAt,
   });
 
@@ -139,6 +141,7 @@ class CampusService {
       rating: (json['rating'] as num?)?.toDouble() ?? 5.0,
       reviewCount: (json['review_count'] as num?)?.toInt() ?? 0,
       status: json['status'] as String? ?? 'active',
+      campusId: json['campus_id'] as String? ?? 'fulafia',
       createdAt: json['created_at'] != null
           ? DateTime.tryParse(json['created_at'] as String) ?? DateTime.now()
           : DateTime.now(),
@@ -166,6 +169,7 @@ class CampusService {
         'rating': rating,
         'review_count': reviewCount,
         'status': status,
+        'campus_id': campusId,
         'created_at': createdAt.toIso8601String(),
       };
 }
