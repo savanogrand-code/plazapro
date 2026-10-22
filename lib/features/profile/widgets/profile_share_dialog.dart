@@ -5,9 +5,10 @@ import '../../../shared/widgets/universal_share_sheet.dart';
 class ProfileShareDialog {
   static Future<void> show(BuildContext context, UserProfile profile) {
     final displayName = profile.fullName ?? 'Campus Student';
+    final campusTag = (profile.campusId ?? 'campus').toUpperCase();
     final roleText = profile.role == 'landlord'
-        ? 'Verified Host / Agent • FULAFIA'
-        : 'Student Creator • FULAFIA Campus';
+        ? 'Verified Host / Agent • $campusTag'
+        : 'Student Creator • $campusTag Campus';
 
     return UniversalShareSheet.show(
       context,

@@ -8,8 +8,10 @@ import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:plaza/core/theme/app_theme.dart';
+import 'package:plaza/core/providers/campus_provider.dart';
 import 'package:plaza/features/auth/providers/auth_provider.dart';
 import '../providers/favorites_provider.dart';
+import '../widgets/save_to_collection_sheet.dart';
 import '../../events/providers/event_provider.dart';
 import '../../events/widgets/ticket_pass_card.dart';
 import '../../academics/providers/academic_provider.dart';
@@ -58,6 +60,7 @@ class SavedScreen extends ConsumerStatefulWidget {
 class _SavedScreenState extends ConsumerState<SavedScreen> {
   int _selectedCategoryIndex = 0;
   String _savedFilter = 'All'; // All, housing, marketplace
+  String _searchQuery = '';
 
   final List<Map<String, dynamic>> _vaultCategories = [
     {'label': 'Saved Items', 'icon': Icons.bookmark_rounded, 'color': Colors.blue},
@@ -214,11 +217,12 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
 
   // ── Segment 0: Saved Items (Housing & Marketplace) ──
   Widget _buildSavedItemsSection(BuildContext context, WidgetRef ref, AsyncValue<List<FavoriteListing>> favoritesAsync, bool isDark) {
+    final plaza = context.plaza;
     return favoritesAsync.when(
       data: (items) {
         final filtered = items.where((f) {
-          if (_savedFilter == 'All') return true;
-          return f.listingType == _savedFilter;
+          if (_savedFilter != 'All' && f.listingType != _savedFilter) return false;
+          return true;
         }).toList();
 
         if (filtered.isEmpty) {
@@ -233,8 +237,44 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
 
         return Column(
           children: [
+            // Search Saved Items (Screen 40 Spec)
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.black.withValues(alpha: 0.03),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: plaza.borderColor),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.search_rounded, size: 18, color: plaza.textSecondary),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: TextField(
+                        onChanged: (val) => setState(() => _searchQuery = val.trim().toLowerCase()),
+                        style: const TextStyle(fontSize: 13),
+                        decoration: InputDecoration(
+                          hintText: 'Search saved items...',
+                          hintStyle: TextStyle(color: plaza.textSecondary, fontSize: 13),
+                          border: InputBorder.none,
+                          isDense: true,
+                          contentPadding: EdgeInsets.zero,
+                        ),
+                      ),
+                    ),
+                    if (_searchQuery.isNotEmpty)
+                      GestureDetector(
+                        onTap: () => setState(() => _searchQuery = ''),
+                        child: Icon(Icons.close_rounded, size: 16, color: plaza.textSecondary),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
               child: Row(
                 children: [
                   _buildSubChip('All (${items.length})', 'All', isDark),
@@ -245,6 +285,7 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
                 ],
               ),
             ),
+            const SizedBox(height: 6),
             Expanded(
               child: GridView.builder(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
@@ -256,7 +297,10 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
                 ),
                 itemCount: filtered.length,
                 itemBuilder: (context, index) {
-                  return _SavedCardTile(fav: filtered[index]);
+                  return _SavedCardTile(
+                    fav: filtered[index],
+                    searchQuery: _searchQuery,
+                  );
                 },
               ),
             ),
@@ -322,6 +366,7 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
   // ── Segment 2: Lodge Inspections ──
   Widget _buildInspectionsSection(BuildContext context, bool isDark) {
     final plaza = context.plaza;
+    final activeCampus = ref.watch(activeCampusProvider);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
@@ -352,7 +397,7 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
               const SizedBox(height: 12),
               const Text('Precious Villa Self-Contain Room 4', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
               const SizedBox(height: 4),
-              Text('Gate 2 Road, FULAFIA Campus Vicinity', style: TextStyle(color: plaza.textSecondary, fontSize: 12)),
+              Text('Main Gate Road, ${activeCampus.shortName} Campus Vicinity', style: TextStyle(color: plaza.textSecondary, fontSize: 12)),
               const SizedBox(height: 12),
               Container(
                 padding: const EdgeInsets.all(10),
@@ -503,7 +548,12 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
 
 class _SavedCardTile extends ConsumerWidget {
   final FavoriteListing fav;
-  const _SavedCardTile({required this.fav});
+  final String searchQuery;
+
+  const _SavedCardTile({
+    required this.fav,
+    this.searchQuery = '',
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -522,6 +572,10 @@ class _SavedCardTile extends ConsumerWidget {
         final type = data['type'] as String;
         final id = data['id'] as String;
 
+        if (searchQuery.isNotEmpty && !title.toLowerCase().contains(searchQuery)) {
+          return const SizedBox.shrink();
+        }
+
         return InkWell(
           onTap: () {
             if (type == 'housing') {
@@ -529,6 +583,37 @@ class _SavedCardTile extends ConsumerWidget {
             } else {
               context.push('/marketplace/$id');
             }
+          },
+          onLongPress: () {
+            HapticFeedback.mediumImpact();
+            showModalBottomSheet(
+              context: context,
+              backgroundColor: plaza.surfaceColor,
+              shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+              builder: (ctx) => SafeArea(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ListTile(
+                      leading: const Icon(Icons.folder_open_rounded),
+                      title: const Text('Move to Collection', style: TextStyle(fontWeight: FontWeight.bold)),
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        SaveToCollectionSheet.show(context, fav.listingId, fav.listingType);
+                      },
+                    ),
+                    ListTile(
+                      leading: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent),
+                      title: const Text('Remove from Saved', style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold)),
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        ref.read(toggleFavoriteControllerProvider.notifier).toggleSimple(fav.listingId, fav.listingType);
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            );
           },
           borderRadius: BorderRadius.circular(16),
           child: Container(
@@ -547,17 +632,18 @@ class _SavedCardTile extends ConsumerWidget {
                     children: [
                       if (photo != null)
                         CachedNetworkImage(
-  imageUrl: CloudinaryUrl.thumbnail(photo),
-  memCacheWidth: 400, fit: BoxFit.cover,
-  placeholder: (context, url) => Container(
-    color: Colors.grey.shade200,
-    child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
-  ),
-  errorWidget: (context, url, error) => Container(
-    color: Colors.grey.shade300,
-    child: const Center(child: Icon(Icons.broken_image_rounded, color: Colors.grey)),
-  ),
-)
+                          imageUrl: CloudinaryUrl.thumbnail(photo),
+                          memCacheWidth: 400,
+                          fit: BoxFit.cover,
+                          placeholder: (context, url) => Container(
+                            color: Colors.grey.shade200,
+                            child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+                          ),
+                          errorWidget: (context, url, error) => Container(
+                            color: Colors.grey.shade300,
+                            child: const Center(child: Icon(Icons.broken_image_rounded, color: Colors.grey)),
+                          ),
+                        )
                       else
                         Container(
                           color: plaza.accent.withValues(alpha: 0.08),
@@ -569,16 +655,33 @@ class _SavedCardTile extends ConsumerWidget {
                       Positioned(
                         top: 6,
                         right: 6,
-                        child: GestureDetector(
-                          onTap: () {
-                            HapticFeedback.lightImpact();
-                            ref.read(toggleFavoriteControllerProvider.notifier).toggleSimple(fav.listingId, fav.listingType);
-                          },
-                          child: Container(
-                            padding: const EdgeInsets.all(4),
-                            decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.5), shape: BoxShape.circle),
-                            child: const Icon(Icons.favorite_rounded, color: Colors.redAccent, size: 14),
-                          ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            GestureDetector(
+                              onTap: () {
+                                HapticFeedback.lightImpact();
+                                SaveToCollectionSheet.show(context, fav.listingId, fav.listingType);
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.all(4),
+                                margin: const EdgeInsets.only(right: 4),
+                                decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.5), shape: BoxShape.circle),
+                                child: const Icon(Icons.folder_open_rounded, color: Colors.white, size: 14),
+                              ),
+                            ),
+                            GestureDetector(
+                              onTap: () {
+                                HapticFeedback.lightImpact();
+                                ref.read(toggleFavoriteControllerProvider.notifier).toggleSimple(fav.listingId, fav.listingType);
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.all(4),
+                                decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.5), shape: BoxShape.circle),
+                                child: const Icon(Icons.favorite_rounded, color: Colors.redAccent, size: 14),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],

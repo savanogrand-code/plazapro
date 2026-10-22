@@ -10,6 +10,8 @@ import 'package:plaza/core/theme/app_colors.dart';
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
 import 'package:plaza/core/theme/theme_provider.dart';
+import 'package:plaza/core/providers/campus_provider.dart';
+import 'package:plaza/shared/widgets/campus_switcher_sheet.dart';
 import 'package:plaza/features/auth/providers/auth_provider.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
@@ -62,6 +64,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Widget build(BuildContext context) {
     final plaza = context.plaza;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final activeCampus = ref.watch(activeCampusProvider);
     final profile = ref.watch(userProfileProvider).value;
     final isVerified = profile?.verificationStatus == 'verified';
 
@@ -161,6 +164,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             isDark: isDark,
             plaza: plaza,
             children: [
+              _buildSettingsTile(
+                title: 'Active Campus',
+                icon: Icons.school_outlined,
+                plaza: plaza,
+                trailingText: activeCampus.shortName,
+                trailingTextColor: plaza.accent,
+                onTap: () => CampusSwitcherSheet.show(context),
+              ),
+              const Divider(height: 1),
               _buildSettingsTile(
                 title: 'Edit profile',
                 icon: Icons.person_outline_rounded,
@@ -350,35 +362,48 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
           const SizedBox(height: 32),
 
-          // ── Brand Footer (Verdant Spec) ──
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+          // ── Legal Brand Footer (Blueprint spec) ──
+          Column(
             children: [
-              Container(
-                width: 22,
-                height: 22,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(color: plaza.accent, width: 1.2),
-                ),
-                child: Center(
-                  child: Text(
-                    'P',
-                    style: TextStyle(
-                      color: plaza.accent,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w900,
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 22,
+                    height: 22,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: plaza.accent, width: 1.2),
+                    ),
+                    child: Center(
+                      child: Text(
+                        'P',
+                        style: TextStyle(
+                          color: plaza.accent,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
                     ),
                   ),
-                ),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Plaza is a product of BT-LINKS CYBER VENTURES',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: plaza.textSecondary,
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(width: 8),
+              const SizedBox(height: 4),
               Text(
-                'Plaza is a product of BT-LINKS CYBER VENTURES',
+                'RC / BN: 8626419  •  TIN: 33363106-0001',
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w500,
-                  color: plaza.textSecondary,
+                  color: plaza.textSecondary.withValues(alpha: 0.8),
                 ),
               ),
             ],
@@ -497,25 +522,26 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   void _showAboutDialog(BuildContext context) {
+    final activeCampus = ref.read(activeCampusProvider);
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('About Plaza'),
-        content: const Column(
+        content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
+            const Text(
               'Plaza — Your campus super-app.',
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
-            SizedBox(height: 8),
+            const SizedBox(height: 8),
             Text(
-              'Plaza is built specifically for Federal University of Lafia (FULAFIA) students, verified landlords, and campus residents.',
+              'Plaza is built specifically for ${activeCampus.name} (${activeCampus.shortName}) students, verified hosts, and campus residents.',
             ),
-            SizedBox(height: 12),
-            Text(
-              'Operated by BT-LINKS CYBER VENTURES\nBN: 8626419 | TIN: 33363106-0001',
+            const SizedBox(height: 12),
+            const Text(
+              'Operated by BT-LINKS CYBER VENTURES\nRC / BN: 8626419 | TIN: 33363106-0001',
               style: TextStyle(fontSize: 12, color: Colors.grey),
             ),
           ],
@@ -591,17 +617,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   void _showTermsDialog(BuildContext context) {
+    final activeCampus = ref.read(activeCampusProvider);
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Terms of Service'),
-        content: const SingleChildScrollView(
+        content: SingleChildScrollView(
           child: Text(
-            'Plaza is a product of BT-LINKS CYBER VENTURES (CAC Reg. No. 8626419), the peer-to-peer campus marketplace for FULAFIA students and verified landlords.\n\n'
+            'Plaza is a product of BT-LINKS CYBER VENTURES (RC / BN: 8626419 | TIN: 33363106-0001), the multi-campus marketplace for ${activeCampus.shortName} and participating university communities.\n\n'
             '1. Users must provide accurate listing information.\n'
             '2. Fraudulent listings, counterfeit items, or illegal substances are strictly prohibited.\n'
             '3. Violations will result in permanent account suspension and reporting to campus authorities.',
-            style: TextStyle(height: 1.4),
+            style: const TextStyle(height: 1.4),
           ),
         ),
         actions: [

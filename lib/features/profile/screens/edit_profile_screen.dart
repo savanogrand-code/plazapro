@@ -9,6 +9,7 @@ import 'package:path/path.dart' as path;
 
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
+import 'package:plaza/core/providers/campus_provider.dart';
 import 'package:plaza/features/auth/providers/auth_provider.dart';
 import '../../../core/services/cloudinary_service.dart';
 import '../../../core/utils/cloudinary_url_helper.dart';
@@ -214,6 +215,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   Widget build(BuildContext context) {
     final plaza = context.plaza;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final activeCampus = ref.watch(activeCampusProvider);
 
     return Scaffold(
       backgroundColor: plaza.bg,
@@ -299,7 +301,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                       children: [
                         // Role & Institution (Locked)
                         TextFormField(
-                          initialValue: '${_role.toUpperCase()} • Federal University of Lafia (FULAFIA)',
+                          key: ValueKey('role_${activeCampus.id}_$_role'),
+                          initialValue: '${_role.toUpperCase()} • ${activeCampus.name} (${activeCampus.shortName})',
                           readOnly: true,
                           decoration: const InputDecoration(
                             labelText: 'Role & Institution',

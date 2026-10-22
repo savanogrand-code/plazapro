@@ -19,6 +19,8 @@ import '../marketplace/models/marketplace_listing.dart';
 import 'providers/profile_providers.dart';
 
 import 'package:google_fonts/google_fonts.dart';
+import 'package:plaza/core/providers/campus_provider.dart';
+import 'package:plaza/shared/widgets/campus_switcher_sheet.dart';
 import '../chat/providers/chat_provider.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
@@ -49,6 +51,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
     final plaza = context.plaza;
     final isDark = theme.brightness == Brightness.dark;
     final profile = ref.watch(userProfileProvider).value;
+    final activeCampus = ref.watch(activeCampusProvider);
 
     if (profile == null) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
@@ -137,12 +140,29 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                                 const SizedBox(height: 4),
                                 Row(
                                   children: [
-                                    Text(
-                                      'FULAFIA',
-                                      style: TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w600,
-                                        color: plaza.textSecondary,
+                                    GestureDetector(
+                                      onTap: () {
+                                        HapticFeedback.lightImpact();
+                                        CampusSwitcherSheet.show(context);
+                                      },
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(
+                                            activeCampus.shortName,
+                                            style: TextStyle(
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w700,
+                                              color: plaza.accent,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 2),
+                                          Icon(
+                                            Icons.keyboard_arrow_down_rounded,
+                                            size: 16,
+                                            color: plaza.accent,
+                                          ),
+                                        ],
                                       ),
                                     ),
                                     Padding(
