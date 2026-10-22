@@ -4,20 +4,32 @@
   "cleanUrls": true,
   "redirects": [
     {
+      "has": [
+        {
+          "type": "host",
+          "value": "(?:www\\.)?plazapro\\.shop"
+        }
+      ],
       "source": "/app",
       "destination": "https://app.plazapro.shop",
-      "permanent": false
-    },
-    {
-      "source": "/app/(.*)",
-      "destination": "https://app.plazapro.shop/$1",
       "permanent": false
     },
     {
       "has": [
         {
           "type": "host",
-          "value": "plazapro.shop"
+          "value": "(?:www\\.)?plazapro\\.shop"
+        }
+      ],
+      "source": "/app/:path*",
+      "destination": "https://app.plazapro.shop/:path*",
+      "permanent": false
+    },
+    {
+      "has": [
+        {
+          "type": "host",
+          "value": "(?:www\\.)?plazapro\\.shop"
         },
         {
           "type": "query",
@@ -32,7 +44,7 @@
       "has": [
         {
           "type": "host",
-          "value": "plazapro.shop"
+          "value": "(?:www\\.)?plazapro\\.shop"
         },
         {
           "type": "query",
@@ -47,7 +59,7 @@
       "has": [
         {
           "type": "host",
-          "value": "plazapro.shop"
+          "value": "(?:www\\.)?plazapro\\.shop"
         }
       ],
       "source": "/(housing|marketplace|food|kitchen|events|roommates|academics|services|profile|public-profile|search|map|signin|signup|home)",
@@ -58,11 +70,11 @@
       "has": [
         {
           "type": "host",
-          "value": "plazapro.shop"
+          "value": "(?:www\\.)?plazapro\\.shop"
         }
       ],
-      "source": "/(housing|marketplace|food|kitchen|events|roommates|academics|services|profile|public-profile|search|map|signin|signup|home)/(.*)",
-      "destination": "https://app.plazapro.shop/$1/$2",
+      "source": "/(housing|marketplace|food|kitchen|events|roommates|academics|services|profile|public-profile|search|map|signin|signup|home)/:path*",
+      "destination": "https://app.plazapro.shop/$1/:path*",
       "permanent": false
     }
   ],
@@ -74,8 +86,8 @@
           "value": "app.plazapro.shop"
         }
       ],
-      "source": "/(assets|canvaskit|icons|splash)/(.*)",
-      "destination": "/app/$1/$2"
+      "source": "/assets/:path*",
+      "destination": "/app/assets/:path*"
     },
     {
       "has": [
@@ -84,7 +96,37 @@
           "value": "app.plazapro.shop"
         }
       ],
-      "source": "/([^/]+\\.(?:js|json|png|ico|wasm|html|map|txt))",
+      "source": "/icons/:path*",
+      "destination": "/app/icons/:path*"
+    },
+    {
+      "has": [
+        {
+          "type": "host",
+          "value": "app.plazapro.shop"
+        }
+      ],
+      "source": "/canvaskit/:path*",
+      "destination": "/app/canvaskit/:path*"
+    },
+    {
+      "has": [
+        {
+          "type": "host",
+          "value": "app.plazapro.shop"
+        }
+      ],
+      "source": "/splash/:path*",
+      "destination": "/app/splash/:path*"
+    },
+    {
+      "has": [
+        {
+          "type": "host",
+          "value": "app.plazapro.shop"
+        }
+      ],
+      "source": "/(flutter\\.js|flutter_bootstrap\\.js|flutter_service_worker\\.js|main\\.dart\\.js|version\\.json|manifest\\.json|favicon\\.png|_redirects)",
       "destination": "/app/$1"
     },
     {
@@ -94,25 +136,50 @@
           "value": "app.plazapro.shop"
         }
       ],
-      "source": "/(.*)",
+      "source": "/:path*",
       "destination": "/app/index.html"
     },
     {
       "source": "/privacy",
-      "destination": "/privacy.html"
+      "destination": "/landing/privacy.html"
     },
     {
       "source": "/terms",
-      "destination": "/terms.html"
+      "destination": "/landing/terms.html"
     },
     {
       "source": "/contact",
-      "destination": "/contact.html"
+      "destination": "/landing/contact.html"
+    },
+    {
+      "source": "/css/:path*",
+      "destination": "/landing/css/:path*"
+    },
+    {
+      "source": "/js/:path*",
+      "destination": "/landing/js/:path*"
+    },
+    {
+      "source": "/assets/:path*",
+      "destination": "/landing/assets/:path*"
+    },
+    {
+      "source": "/:path*",
+      "destination": "/landing/index.html"
     }
   ],
   "headers": [
     {
-      "source": "/(index.html|app/index.html|privacy.html|terms.html|contact.html|app/flutter_service_worker.js|app/flutter_bootstrap.js|app/manifest.json|manifest.json)",
+      "source": "/:path*",
+      "headers": [
+        {
+          "key": "Cross-Origin-Opener-Policy",
+          "value": "same-origin-allow-popups"
+        }
+      ]
+    },
+    {
+      "source": "/(landing/index.html|app/index.html|landing/privacy.html|landing/terms.html|landing/contact.html|app/flutter_service_worker.js|app/flutter_bootstrap.js|app/manifest.json)",
       "headers": [
         {
           "key": "Cache-Control",
@@ -121,20 +188,11 @@
       ]
     },
     {
-      "source": "/(assets|app/assets)/(.*)",
+      "source": "/(app/assets/:path*|app/canvaskit/:path*)",
       "headers": [
         {
           "key": "Cache-Control",
           "value": "public, max-age=31536000, immutable"
-        }
-      ]
-    },
-    {
-      "source": "/(.*)",
-      "headers": [
-        {
-          "key": "Cross-Origin-Opener-Policy",
-          "value": "same-origin-allow-popups"
         }
       ]
     }
