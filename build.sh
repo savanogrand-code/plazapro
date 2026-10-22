@@ -12,17 +12,13 @@ echo "=== Installing Dependencies ==="
 flutter pub get
 
 echo "=== Cleaning previous build directory ==="
-rm -rf build/web build/temp_flutter_web build/temp_app build/app_dist
+rm -rf build/web
 
 echo "=== Building Flutter Web Release ==="
 flutter build web --release --no-wasm-dry-run --base-href "/"
 
-echo "=== Preparing Separated Subdomain Trees ==="
-mv build/web build/temp_flutter_web
-mkdir -p build/web/app build/web/landing
+echo "=== Copying Landing Site to Subdirectory ==="
+mkdir -p build/web/landing
 cp -r landing/* build/web/landing/
-mv build/temp_flutter_web/* build/web/app/
-rm -rf build/temp_flutter_web
-rm -f build/web/index.html
 
-echo "=== Hybrid Build Complete ==="
+echo "=== Build Complete ==="

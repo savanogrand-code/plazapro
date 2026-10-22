@@ -1,6 +1,17 @@
 <!DOCTYPE html><html lang="en"><head>
   <base href="$FLUTTER_BASE_HREF">
 
+  <script>
+    (function() {
+      var host = window.location.hostname;
+      if (host === 'plazapro.shop' || host === 'www.plazapro.shop') {
+        if (window.location.pathname === '/' || window.location.pathname === '') {
+          window.location.replace('/landing/' + window.location.search + window.location.hash);
+        }
+      }
+    })();
+  </script>
+
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport">
