@@ -1,7 +1,6 @@
 {
   "buildCommand": "bash ./build.sh",
   "outputDirectory": "build/web",
-  "cleanUrls": true,
   "redirects": [
     {
       "has": [
