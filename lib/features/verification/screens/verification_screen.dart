@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
+import 'package:plaza/core/providers/campus_provider.dart';
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
 import 'package:plaza/core/theme/app_colors.dart';
@@ -166,6 +167,7 @@ class _VerificationScreenState extends ConsumerState<VerificationScreen> {
     final isDark = theme.brightness == Brightness.dark;
     final profile = ref.watch(userProfileProvider).value;
     final verificationState = ref.watch(verificationControllerProvider);
+    final activeCampus = ref.watch(activeCampusProvider);
 
     final isVerified = profile?.isVerified ?? false;
     final isPending = profile?.verificationStatus == 'pending';
@@ -262,10 +264,10 @@ class _VerificationScreenState extends ConsumerState<VerificationScreen> {
                     const SizedBox(height: 6),
                     TextField(
                       controller: _matricController,
-                      decoration: const InputDecoration(
-                        hintText: 'e.g. 210103001 or FUL/SCI/21/0402',
-                        border: OutlineInputBorder(),
-                        contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      decoration: InputDecoration(
+                        hintText: 'e.g. 210103001 or ${activeCampus.shortName}/SCI/21/0402',
+                        border: const OutlineInputBorder(),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                       ),
                     ),
                   ],

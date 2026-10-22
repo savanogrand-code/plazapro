@@ -13,6 +13,7 @@ import 'package:plaza/features/housing/models/housing_listing.dart';
 import 'package:plaza/features/marketplace/models/marketplace_listing.dart';
 import 'package:plaza/features/chat/providers/deal_provider.dart';
 import 'package:plaza/features/chat/models/review_model.dart';
+import 'package:plaza/shared/widgets/guest_prompt_sheet.dart';
 import 'package:plaza/shared/widgets/report_bottom_sheet.dart';
 import '../widgets/profile_share_dialog.dart';
 import '../models/campus_badge.dart';
@@ -340,7 +341,7 @@ class PublicProfileScreen extends ConsumerWidget {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (err, _) => Center(child: Text('Error: $err')),
       ),
-      bottomNavigationBar: (currentUser != null && currentUser.id != userId)
+      bottomNavigationBar: (currentUser == null || currentUser.id != userId)
           ? Container(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
               decoration: BoxDecoration(
@@ -355,10 +356,21 @@ class PublicProfileScreen extends ConsumerWidget {
                       child: ElevatedButton.icon(
                         onPressed: () {
                           HapticFeedback.lightImpact();
-                          context.push('/chat?recipientId=$userId');
+                          if (currentUser == null) {
+                            GuestPromptSheet.show(
+                              context,
+                              actionTitle: 'Sign in to Message Member',
+                              message: 'Connect directly with verified students and property hosts on Plaza.',
+                            );
+                          } else {
+                            context.push('/chat?recipientId=$userId');
+                          }
                         },
                         icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
-                        label: const Text('Send Message', style: TextStyle(fontWeight: FontWeight.bold)),
+                        label: Text(
+                          currentUser == null ? 'Sign In to Message Member' : 'Send Message',
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: plaza.accent,
                           foregroundColor: Colors.white,

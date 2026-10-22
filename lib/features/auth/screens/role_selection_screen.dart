@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'package:plaza/core/providers/campus_provider.dart';
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_colors.dart';
 import '../providers/auth_provider.dart';
@@ -39,6 +40,7 @@ class _RoleSelectionScreenState extends ConsumerState<RoleSelectionScreen> {
     final plaza = context.plaza;
     final isDark = theme.brightness == Brightness.dark;
     final authState = ref.watch(authControllerProvider);
+    final activeCampus = ref.watch(activeCampusProvider);
 
     ref.listen<AsyncValue>(authControllerProvider, (_, state) {
       if (!state.isLoading && state.hasError) {
@@ -77,7 +79,7 @@ class _RoleSelectionScreenState extends ConsumerState<RoleSelectionScreen> {
               ),
               const SizedBox(height: 8),
               Text(
-                'Plaza verifies campus members to keep FULAFIA safe. Select how you will primarily use the platform.',
+                'Plaza verifies campus members to keep ${activeCampus.shortName} safe. Select how you will primarily use the platform.',
                 style: TextStyle(
                   color: plaza.textSecondary,
                   fontSize: 14,

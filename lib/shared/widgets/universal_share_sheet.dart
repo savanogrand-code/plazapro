@@ -92,7 +92,7 @@ class UniversalShareSheet extends StatelessWidget {
   Future<void> _shareToTwitter(BuildContext context) async {
     HapticFeedback.lightImpact();
     final text = Uri.encodeComponent(
-      'Check out "$title" on Plaza — FULAFIA Campus Hub: $deepLink',
+      'Check out "$title" on Plaza Campus Super-App: $deepLink',
     );
     final uri = Uri.parse('https://twitter.com/intent/tweet?text=$text');
     if (await canLaunchUrl(uri)) {
@@ -357,6 +357,15 @@ class UniversalShareSheet extends StatelessWidget {
                     onTap: () => _shareToTwitter(context),
                   ),
                 ],
+              ),
+              const SizedBox(height: 14),
+              Text(
+                'Powered by Plaza • BT-LINKS CYBER VENTURES (RC: 8626419)',
+                style: TextStyle(
+                  fontSize: 10,
+                  color: plaza.textSecondary.withValues(alpha: 0.7),
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ],
           ),
