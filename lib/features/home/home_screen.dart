@@ -359,8 +359,31 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     ),
                   ),
                 ),
-                error: (e, _) =>
-                    Center(child: Text('Error loading hostels: $e')),
+                error: (e, _) => Center(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'Unable to load hostels right now.',
+                          style: TextStyle(
+                            color: Theme.of(context).brightness == Brightness.dark
+                                ? Colors.white70
+                                : Colors.black54,
+                            fontSize: 14,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        TextButton.icon(
+                          onPressed: () => ref.read(featuredHousingProvider.notifier).refresh(),
+                          icon: const Icon(Icons.refresh, size: 16),
+                          label: const Text('Retry'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
                 data: (listings) {
                   if (listings.isEmpty) return const SizedBox.shrink();
                   return SizedBox(
@@ -626,7 +649,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           height: 260,
           child: Center(child: CircularProgressIndicator()),
         ),
-        error: (e, _) => PlazaErrorView(message: e.toString()),
+        error: (e, _) => PlazaErrorView(
+          message: 'Unable to load marketplace items right now.',
+          onRetry: () => ref.read(trendingMarketplaceProvider.notifier).refresh(),
+        ),
         data: (items) {
           if (items.isEmpty) {
             return const SizedBox(

@@ -25,7 +25,11 @@ class NotificationRepository {
           .stream(primaryKey: ['id'])
           .eq('user_id', userId)
           .order('created_at', ascending: false)
-          .map((list) => list.map((json) => NotificationItem.fromJson(json)).toList());
+          .map((list) => list.map((json) => NotificationItem.fromJson(json)).toList())
+          .handleError((error) {
+            debugPrint('Error streaming notifications: $error');
+            return <NotificationItem>[];
+          });
     } catch (e) {
       debugPrint('Error streaming notifications: $e');
       return Stream.value([]);

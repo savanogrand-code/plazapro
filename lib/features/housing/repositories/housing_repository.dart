@@ -19,14 +19,24 @@ class HousingRepository {
 
   Future<List<HousingListing>> getFeaturedListings({int limit = 5}) async {
     try {
-      final response = await _client
-          .from('listings')
-          .select()
-          .order('is_featured', ascending: false)
-          .order('bumped_at', ascending: false, nullsFirst: false)
-          .order('created_at', ascending: false)
-          .limit(limit);
-      return response.map((json) => HousingListing.fromJson(json)).toList();
+      try {
+        final response = await _client
+            .from('listings')
+            .select()
+            .order('is_featured', ascending: false)
+            .order('bumped_at', ascending: false, nullsFirst: false)
+            .order('created_at', ascending: false)
+            .limit(limit);
+        return response.map((json) => HousingListing.fromJson(json)).toList();
+      } catch (e) {
+        debugPrint('Monetization sort unavailable for listings, falling back to created_at: $e');
+        final response = await _client
+            .from('listings')
+            .select()
+            .order('created_at', ascending: false)
+            .limit(limit);
+        return response.map((json) => HousingListing.fromJson(json)).toList();
+      }
     } catch (e) {
       debugPrint('Housing Fetch Error: $e');
       rethrow;
@@ -63,13 +73,21 @@ class HousingRepository {
       queryBuilder = queryBuilder.or('title.ilike.%$q%,address.ilike.%$q%');
     }
 
-    final response = await queryBuilder
-        .order('is_featured', ascending: false)
-        .order('bumped_at', ascending: false, nullsFirst: false)
-        .order('created_at', ascending: false)
-        .range(offset, offset + limit - 1);
+    List<dynamic> response;
+    try {
+      response = await queryBuilder
+          .order('is_featured', ascending: false)
+          .order('bumped_at', ascending: false, nullsFirst: false)
+          .order('created_at', ascending: false)
+          .range(offset, offset + limit - 1);
+    } catch (e) {
+      debugPrint('Monetization sort unavailable for listings, falling back to created_at: $e');
+      response = await queryBuilder
+          .order('created_at', ascending: false)
+          .range(offset, offset + limit - 1);
+    }
 
-    return (response as List<dynamic>)
+    return (response)
         .map((json) => HousingListing.fromJson(json as Map<String, dynamic>))
         .toList();
   }
