@@ -181,7 +181,7 @@ class _VerificationScreenState extends ConsumerState<VerificationScreen> {
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
-          onPressed: () => context.pop(),
+          onPressed: () => context.canPop() ? context.pop() : context.go('/home'),
         ),
         title: const Text(
           'Identity Verification',
@@ -360,6 +360,28 @@ class _VerificationScreenState extends ConsumerState<VerificationScreen> {
                       ),
                     ),
                   ),
+
+            if (!isVerified) ...[
+              const SizedBox(height: 12),
+              TextButton(
+                onPressed: () => context.canPop() ? context.pop() : context.go('/home'),
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  foregroundColor: plaza.textSecondary,
+                ),
+                child: const Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      'Browse Campus First (Limited Privileges)',
+                      style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                    ),
+                    SizedBox(width: 6),
+                    Icon(Icons.arrow_forward_rounded, size: 14),
+                  ],
+                ),
+              ),
+            ],
           ],
           const SizedBox(height: 40),
         ],

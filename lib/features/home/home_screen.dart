@@ -12,6 +12,7 @@ import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
 import 'package:plaza/core/theme/app_colors.dart';
 import 'package:plaza/features/auth/providers/auth_provider.dart';
+import 'package:plaza/features/auth/models/user_profile.dart';
 import 'package:plaza/features/chat/providers/chat_provider.dart';
 
 import '../housing/providers/housing_provider.dart';
@@ -317,6 +318,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
             ),
 
+            // ── 2.5 Verification Prompt Banner (Unverified / Pending) ──
+            SliverToBoxAdapter(
+              child: _buildVerificationPromptBanner(
+                context,
+                profile,
+                plaza,
+                isDark,
+              ),
+            ),
+
             // ── 3. Live Broadcast Announcement ──
             const SliverToBoxAdapter(child: CampusAnnouncementBanner()),
 
@@ -382,6 +393,145 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             // Bottom space for floating navigation bar
             const SliverToBoxAdapter(child: SizedBox(height: 100)),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildVerificationPromptBanner(
+    BuildContext context,
+    UserProfile? profile,
+    PlazaThemeExtension plaza,
+    bool isDark,
+  ) {
+    if (profile == null || profile.isVerified) {
+      return const SizedBox.shrink();
+    }
+
+    final isPending = profile.verificationStatus == 'pending';
+    const accentGold = Color(0xFFD4A574);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: 4,
+      ),
+      child: InkWell(
+        onTap: () {
+          HapticFeedback.lightImpact();
+          context.push('/verification');
+        },
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: isPending
+                  ? (isDark
+                      ? [const Color(0xFF1E293B), const Color(0xFF0F172A)]
+                      : [const Color(0xFFF1F5F9), const Color(0xFFE2E8F0)])
+                  : (isDark
+                      ? [const Color(0xFF241B10), const Color(0xFF1A130B)]
+                      : [const Color(0xFFFDF8F3), const Color(0xFFF7ECE0)]),
+            ),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: isPending
+                  ? Colors.blue.withValues(alpha: 0.3)
+                  : accentGold.withValues(alpha: 0.35),
+              width: 1,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.04),
+                blurRadius: 8,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: isPending
+                      ? Colors.blue.withValues(alpha: 0.15)
+                      : accentGold.withValues(alpha: 0.15),
+                ),
+                child: Icon(
+                  isPending
+                      ? Icons.hourglass_top_rounded
+                      : Icons.verified_user_outlined,
+                  color: isPending ? Colors.blue : accentGold,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Text(
+                          isPending
+                              ? 'Verification in Review'
+                              : 'Verify Student Identity',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                            color: isDark ? Colors.white : const Color(0xFF1C1917),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 1.5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isPending
+                                ? Colors.blue.withValues(alpha: 0.15)
+                                : accentGold.withValues(alpha: 0.18),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            isPending ? 'Pending' : '+50 Pts',
+                            style: TextStyle(
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w800,
+                              color: isPending ? Colors.blue : accentGold,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      isPending
+                          ? 'Moderators are reviewing your ID. Full access unlocking soon.'
+                          : 'Unlock seller privileges & roommate matching on campus.',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: plaza.textSecondary,
+                        height: 1.25,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Icon(
+                Icons.arrow_forward_ios_rounded,
+                size: 13,
+                color: isPending ? Colors.blue : accentGold,
+              ),
+            ],
+          ),
         ),
       ),
     );

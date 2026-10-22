@@ -176,14 +176,22 @@ final routerProvider = Provider<GoRouter>((ref) {
             : '/role-selection';
       }
 
-      // Mandatory Verification Guard (Optimistic Pending Access):
-      // If unverified or rejected, require /verification.
-      // Once status is 'pending' or 'verified', /home is unlocked.
-      if (profile.verificationStatus == 'unverified' ||
-          profile.verificationStatus == 'rejected') {
-        return state.matchedLocation == '/verification'
-            ? null
-            : '/verification';
+      // Selective Verification Guard:
+      // Allow unverified students to browse /home, /explore, /food, /academics, etc.
+      // Strictly enforce verification when attempting to create listings or services.
+      final isCreatingContent = state.matchedLocation == '/create' ||
+          state.matchedLocation == '/create-listing' ||
+          state.matchedLocation == '/create-marketplace-listing' ||
+          state.matchedLocation == '/create-roommate' ||
+          state.matchedLocation == '/create-event' ||
+          state.matchedLocation == '/create-service' ||
+          state.matchedLocation == '/upload-material' ||
+          state.matchedLocation == '/upload-academic-material';
+
+      if (isCreatingContent &&
+          (profile.verificationStatus == 'unverified' ||
+              profile.verificationStatus == 'rejected')) {
+        return '/verification';
       }
 
       // Security Guard: Admin routes require isAdmin == true
