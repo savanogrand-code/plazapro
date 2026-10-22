@@ -37,48 +37,81 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
-  final ScrollController _trendingScrollController = ScrollController();
-  Timer? _carouselTimer;
+  bool _isNavigatingToExplore = false;
+  double _pullUpProgress = 0.0;
+  DateTime? _lastTriggerTime;
 
-  @override
-  void initState() {
-    super.initState();
-    _startCarouselTimer();
-  }
+  bool _handleScrollNotification(ScrollNotification notification) {
+    if (_isNavigatingToExplore || !mounted) return false;
 
-  void _startCarouselTimer() {
-    _carouselTimer = Timer.periodic(const Duration(seconds: 4), (timer) {
-      if (_trendingScrollController.hasClients && mounted) {
-        // Skip auto-scroll tick if user is actively touching or scrolling the list
-        if (_trendingScrollController.position.isScrollingNotifier.value) return;
+    final metrics = notification.metrics;
+    final isAtBottom = metrics.extentAfter <= 1.0;
 
-        final double maxScroll =
-            _trendingScrollController.position.maxScrollExtent;
-        final double currentScroll = _trendingScrollController.offset;
-        const double jumpSize = 192.0; // 180 width + 12 spacing
-
-        if (currentScroll + jumpSize >= maxScroll) {
-          _trendingScrollController.animateTo(
-            0,
-            duration: const Duration(milliseconds: 600),
-            curve: Curves.easeInOut,
-          );
-        } else {
-          _trendingScrollController.animateTo(
-            currentScroll + jumpSize,
-            duration: const Duration(milliseconds: 600),
-            curve: Curves.easeInOut,
-          );
+    if (isAtBottom) {
+      if (notification is OverscrollNotification && notification.overscroll > 0) {
+        final delta = notification.overscroll;
+        final newProgress = (_pullUpProgress + (delta / 80.0)).clamp(0.0, 1.0);
+        if (newProgress != _pullUpProgress) {
+          setState(() {
+            _pullUpProgress = newProgress;
+          });
+        }
+        if (_pullUpProgress >= 1.0) {
+          _triggerExploreTransition();
+        }
+      } else if (notification is ScrollUpdateNotification &&
+          notification.scrollDelta != null &&
+          notification.scrollDelta! > 0) {
+        final delta = notification.scrollDelta!;
+        final newProgress = (_pullUpProgress + (delta / 60.0)).clamp(0.0, 1.0);
+        if (newProgress != _pullUpProgress) {
+          setState(() {
+            _pullUpProgress = newProgress;
+          });
+        }
+        if (_pullUpProgress >= 1.0) {
+          _triggerExploreTransition();
+        }
+      } else if (notification is ScrollEndNotification) {
+        if (_pullUpProgress >= 0.6) {
+          _triggerExploreTransition();
+        } else if (_pullUpProgress > 0) {
+          setState(() {
+            _pullUpProgress = 0.0;
+          });
         }
       }
-    });
+    } else {
+      if (_pullUpProgress > 0) {
+        setState(() {
+          _pullUpProgress = 0.0;
+        });
+      }
+    }
+    return false;
   }
 
-  @override
-  void dispose() {
-    _carouselTimer?.cancel();
-    _trendingScrollController.dispose();
-    super.dispose();
+  void _triggerExploreTransition() {
+    if (_isNavigatingToExplore || !mounted) return;
+    final now = DateTime.now();
+    if (_lastTriggerTime != null &&
+        now.difference(_lastTriggerTime!) < const Duration(seconds: 2)) {
+      return;
+    }
+    _lastTriggerTime = now;
+    _isNavigatingToExplore = true;
+    HapticFeedback.mediumImpact();
+
+    context.go('/explore');
+
+    Future.delayed(const Duration(milliseconds: 1200), () {
+      if (mounted) {
+        setState(() {
+          _isNavigatingToExplore = false;
+          _pullUpProgress = 0.0;
+        });
+      }
+    });
   }
 
   @override
@@ -93,15 +126,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     return Scaffold(
       backgroundColor: plaza.bg,
-      body: RefreshIndicator(
-        color: plaza.accent,
-        onRefresh: () async {
-          ref.read(featuredHousingProvider.notifier).refresh();
-          ref.read(trendingMarketplaceProvider.notifier).refresh();
-        },
-        child: CustomScrollView(
-          physics: const BouncingScrollPhysics(),
-          slivers: [
+      body: NotificationListener<ScrollNotification>(
+        onNotification: _handleScrollNotification,
+        child: RefreshIndicator(
+          color: plaza.accent,
+          onRefresh: () async {
+            ref.read(featuredHousingProvider.notifier).refresh();
+            ref.read(trendingMarketplaceProvider.notifier).refresh();
+          },
+          child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(
+              parent: BouncingScrollPhysics(),
+            ),
+            slivers: [
             // ── 1. Compact Personalized App Bar ──
             SliverAppBar(
               floating: true,
@@ -411,15 +448,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               'Trending Marketplace Items',
               () => context.push('/marketplace'),
             ),
-            _buildMarketplaceSliverGrid(marketAsync),
+            _buildMarketplaceSliverGrid(marketAsync, isDark, plaza),
 
-            // Bottom space for floating navigation bar
-            const SliverToBoxAdapter(child: SizedBox(height: 100)),
+            // ── 7. Pull up to Explore Hub ──
+            _buildExplorePullUpFooter(isDark, plaza),
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 
   Widget _buildVerificationPromptBanner(
     BuildContext context,
@@ -642,47 +680,218 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   Widget _buildMarketplaceSliverGrid(
     AsyncValue<List<MarketplaceListing>> marketAsync,
+    bool isDark,
+    PlazaThemeExtension plaza,
   ) {
-    return SliverToBoxAdapter(
-      child: marketAsync.when(
-        loading: () => const SizedBox(
-          height: 260,
-          child: Center(child: CircularProgressIndicator()),
+    return marketAsync.when(
+      loading: () => SliverPadding(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+        sliver: SliverGrid(
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: MediaQuery.of(context).size.width > 900
+                ? 4
+                : (MediaQuery.of(context).size.width > 600 ? 3 : 2),
+            crossAxisSpacing: AppSpacing.md,
+            mainAxisSpacing: AppSpacing.md,
+            childAspectRatio: 0.74,
+          ),
+          delegate: SliverChildBuilderDelegate(
+            (context, index) => const PlazaSkeletonCard(imageHeight: 140),
+            childCount: 4,
+          ),
         ),
-        error: (e, _) => PlazaErrorView(
+      ),
+      error: (e, _) => SliverToBoxAdapter(
+        child: PlazaErrorView(
           message: 'Unable to load marketplace items right now.',
-          onRetry: () => ref.read(trendingMarketplaceProvider.notifier).refresh(),
+          onRetry: () =>
+              ref.read(trendingMarketplaceProvider.notifier).refresh(),
         ),
-        data: (items) {
-          if (items.isEmpty) {
-            return const SizedBox(
-              height: 260,
+      ),
+      data: (items) {
+        if (items.isEmpty) {
+          return const SliverToBoxAdapter(
+            child: SizedBox(
+              height: 160,
               child: Center(
                 child: Padding(
-                  padding: EdgeInsets.all(40),
-                  child: Text('No marketplace items yet.'),
+                  padding: EdgeInsets.all(32),
+                  child: Text(
+                    'No marketplace items yet.',
+                    style: TextStyle(color: Colors.grey),
+                  ),
                 ),
               ),
-            );
-          }
-          return SizedBox(
-            height: 260,
-            child: ListView.separated(
-              controller: _trendingScrollController,
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-              scrollDirection: Axis.horizontal,
-              itemCount: items.length,
-              separatorBuilder: (context, index) =>
-                  const SizedBox(width: AppSpacing.md),
-              itemBuilder: (context, index) {
-                return SizedBox(
-                  width: 180,
-                  child: _MarketplaceMiniCard(listing: items[index]),
-                );
-              },
             ),
           );
-        },
+        }
+
+        final displayItems = items.take(8).toList();
+
+        return SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+          sliver: SliverGrid(
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: MediaQuery.of(context).size.width > 900
+                  ? 4
+                  : (MediaQuery.of(context).size.width > 600 ? 3 : 2),
+              crossAxisSpacing: AppSpacing.md,
+              mainAxisSpacing: AppSpacing.md,
+              childAspectRatio: 0.74,
+            ),
+            delegate: SliverChildBuilderDelegate(
+              (context, index) {
+                return _MarketplaceMiniCard(listing: displayItems[index]);
+              },
+              childCount: displayItems.length,
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildExplorePullUpFooter(bool isDark, PlazaThemeExtension plaza) {
+    final isTriggered = _pullUpProgress >= 0.6 || _isNavigatingToExplore;
+
+    return SliverToBoxAdapter(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 24, AppSpacing.lg, 120),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOutCubic,
+          decoration: BoxDecoration(
+            color: isTriggered
+                ? plaza.accent.withValues(alpha: isDark ? 0.22 : 0.12)
+                : (isDark ? const Color(0xFF16181D) : Colors.white),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: isTriggered
+                  ? plaza.accent
+                  : (isDark
+                      ? Colors.white.withValues(alpha: 0.08)
+                      : Colors.black.withValues(alpha: 0.06)),
+              width: isTriggered ? 1.5 : 1.0,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.05),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: _triggerExploreTransition,
+              borderRadius: BorderRadius.circular(20),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 18),
+                child: Row(
+                  children: [
+                    Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        SizedBox(
+                          width: 44,
+                          height: 44,
+                          child: CircularProgressIndicator(
+                            value: isTriggered ? 1.0 : _pullUpProgress,
+                            strokeWidth: 2.5,
+                            backgroundColor:
+                                isDark ? Colors.white12 : Colors.black12,
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              isTriggered
+                                  ? plaza.accent
+                                  : plaza.accent.withValues(alpha: 0.7),
+                            ),
+                          ),
+                        ),
+                        AnimatedRotation(
+                          turns: _pullUpProgress * 0.5,
+                          duration: const Duration(milliseconds: 150),
+                          child: Icon(
+                            Icons.explore_rounded,
+                            size: 22,
+                            color: isTriggered
+                                ? plaza.accent
+                                : (isDark ? Colors.white70 : Colors.black87),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Row(
+                            children: [
+                              Text(
+                                isTriggered
+                                    ? 'Switching to Explore...'
+                                    : (_pullUpProgress > 0.2
+                                        ? 'Release to Open Explore'
+                                        : 'Pull up for Explore Hub'),
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.bold,
+                                  color: isTriggered
+                                      ? plaza.accent
+                                      : (isDark ? Colors.white : Colors.black87),
+                                ),
+                              ),
+                              if (isTriggered) ...[
+                                const SizedBox(width: 6),
+                                SizedBox(
+                                  width: 12,
+                                  height: 12,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: plaza.accent,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            'Browse past questions, roommates, events & services',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: plaza.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: isTriggered
+                            ? plaza.accent
+                            : (isDark
+                                ? Colors.white10
+                                : Colors.black.withValues(alpha: 0.05)),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Icons.arrow_forward_rounded,
+                        size: 16,
+                        color: isTriggered
+                            ? Colors.white
+                            : (isDark ? Colors.white70 : Colors.black87),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -1116,13 +1325,20 @@ class _MarketplaceMiniCard extends ConsumerWidget {
       borderRadius: BorderRadius.circular(16),
       child: Container(
         decoration: BoxDecoration(
-          color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
+          color: isDark ? const Color(0xFF16181D) : Colors.white,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: isDark
-                ? Colors.white10
+                ? Colors.white.withValues(alpha: 0.08)
                 : Colors.black.withValues(alpha: 0.06),
           ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.04),
+              blurRadius: 8,
+              offset: const Offset(0, 3),
+            ),
+          ],
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(

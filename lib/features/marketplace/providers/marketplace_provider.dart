@@ -46,7 +46,7 @@ class TrendingMarketplaceNotifier extends StateNotifier<AsyncValue<List<Marketpl
     } catch (_) {}
 
     try {
-      final newList = await repository.getTrendingListings(limit: 6);
+      final newList = await repository.getTrendingListings(limit: 10);
       state = AsyncValue.data(newList);
       prefs.setString('cache_trending_marketplace', jsonEncode(newList.map((e) => e.toJson()).toList()));
     } catch (e, st) {

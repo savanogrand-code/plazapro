@@ -17,7 +17,7 @@ class MarketplaceRepository {
 
   MarketplaceRepository(this._client);
 
-  Future<List<MarketplaceListing>> getTrendingListings({int limit = 6}) async {
+  Future<List<MarketplaceListing>> getTrendingListings({int limit = 10}) async {
     try {
       try {
         final response = await _client
