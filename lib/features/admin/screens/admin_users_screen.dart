@@ -183,7 +183,7 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
                           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                         ),
                         subtitle: Text(
-                          '${isAdmin ? "ADMIN • " : ""}${user['role']?.toUpperCase() ?? 'STUDENT'} · ${isSuspended ? "SUSPENDED" : "ACTIVE"}',
+                          '${isAdmin ? "ADMIN • " : ""}${user['role']?.toUpperCase() ?? 'STUDENT'} · ${(user['campus_id'] ?? 'fulafia').toString().toUpperCase()} · ${isSuspended ? "SUSPENDED" : "ACTIVE"}',
                           style: TextStyle(
                             color: isSuspended ? Colors.red : (isAdmin ? Colors.purple : plaza.textSecondary),
                             fontSize: 11,

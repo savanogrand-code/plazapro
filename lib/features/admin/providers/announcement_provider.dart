@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:plaza/core/providers/campus_provider.dart';
 import '../models/campus_announcement.dart';
 
 final announcementsStreamProvider = StreamProvider.autoDispose<List<CampusAnnouncement>>((ref) {
@@ -36,10 +37,11 @@ class AnnouncementNotifier extends StateNotifier<List<CampusAnnouncement>> {
     DateTime? scheduledStart,
     DateTime? scheduledEnd,
     String? targetAudience,
+    String? campusId,
   }) async {
     final maxOrder = state.isEmpty ? 0 : state.map((a) => a.displayOrder).reduce((a, b) => a > b ? a : b);
     try {
-      final res = await _supabase.from('campus_announcements').insert({
+      final insertData = <String, dynamic>{
         'title': title,
         'message': message,
         'priority': priority.name,
@@ -51,7 +53,12 @@ class AnnouncementNotifier extends StateNotifier<List<CampusAnnouncement>> {
         'scheduled_start': scheduledStart?.toIso8601String(),
         'scheduled_end': scheduledEnd?.toIso8601String(),
         'target_audience': targetAudience,
-      }).select().single();
+      };
+      if (campusId != null) {
+        insertData['campus_id'] = campusId;
+      }
+
+      final res = await _supabase.from('campus_announcements').insert(insertData).select().single();
 
       final created = CampusAnnouncement.fromJson(res);
       state = [created, ...state];
@@ -70,6 +77,7 @@ class AnnouncementNotifier extends StateNotifier<List<CampusAnnouncement>> {
         scheduledStart: scheduledStart,
         scheduledEnd: scheduledEnd,
         targetAudience: targetAudience,
+        campusId: campusId,
       );
       state = [newAnn, ...state];
     }
@@ -131,9 +139,11 @@ final announcementsProvider =
 
 final activeAnnouncementsProvider = Provider<List<CampusAnnouncement>>((ref) {
   final all = ref.watch(announcementsProvider);
+  final activeCampus = ref.watch(activeCampusProvider);
   final now = DateTime.now();
   final filtered = all.where((a) {
     if (!a.isActive) return false;
+    if (a.campusId != null && a.campusId != 'all' && a.campusId != activeCampus.id) return false;
     if (a.scheduledStart != null && now.isBefore(a.scheduledStart!)) return false;
     if (a.scheduledEnd != null && now.isAfter(a.scheduledEnd!)) return false;
     return true;

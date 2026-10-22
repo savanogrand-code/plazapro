@@ -218,15 +218,6 @@ class AdminDashboardScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 8),
             _ActionTile(
-              title: 'Campus Kitchens & Delivery',
-              subtitle: 'Review student kitchens, specialties, and inspect menus',
-              icon: Icons.restaurant_rounded,
-              color: Colors.deepOrange,
-              isDark: isDark,
-              onTap: () => context.push('/admin/food'),
-            ),
-            const SizedBox(height: 8),
-            _ActionTile(
               title: 'Past Questions & Course Materials',
               subtitle: 'Verify and approve uploaded past exam questions & handouts',
               icon: Icons.school_rounded,

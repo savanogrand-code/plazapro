@@ -55,6 +55,7 @@ class CampusAnnouncement {
   final DateTime? scheduledEnd;
   final int impressionCount;
   final String? targetAudience;
+  final String? campusId;
 
   const CampusAnnouncement({
     required this.id,
@@ -72,6 +73,7 @@ class CampusAnnouncement {
     this.scheduledEnd,
     this.impressionCount = 0,
     this.targetAudience,
+    this.campusId,
   });
 
   factory CampusAnnouncement.fromJson(Map<String, dynamic> json) {
@@ -105,6 +107,7 @@ class CampusAnnouncement {
           : null,
       impressionCount: json['impression_count'] as int? ?? 0,
       targetAudience: json['target_audience'] as String?,
+      campusId: json['campus_id'] as String?,
     );
   }
 
@@ -125,6 +128,7 @@ class CampusAnnouncement {
       'scheduled_end': scheduledEnd?.toIso8601String(),
       'impression_count': impressionCount,
       'target_audience': targetAudience,
+      if (campusId != null) 'campus_id': campusId,
     };
   }
 
@@ -144,6 +148,7 @@ class CampusAnnouncement {
     DateTime? scheduledEnd,
     int? impressionCount,
     String? targetAudience,
+    String? campusId,
   }) {
     return CampusAnnouncement(
       id: id ?? this.id,
@@ -161,6 +166,7 @@ class CampusAnnouncement {
       scheduledEnd: scheduledEnd ?? this.scheduledEnd,
       impressionCount: impressionCount ?? this.impressionCount,
       targetAudience: targetAudience ?? this.targetAudience,
+      campusId: campusId ?? this.campusId,
     );
   }
 }

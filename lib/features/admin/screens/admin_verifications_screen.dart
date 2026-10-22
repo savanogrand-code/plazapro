@@ -179,6 +179,21 @@ class AdminVerificationsScreen extends ConsumerWidget {
                                             ),
                                           ),
                                         ),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                        decoration: BoxDecoration(
+                                          color: Colors.teal.withValues(alpha: 0.1),
+                                          borderRadius: BorderRadius.circular(4),
+                                        ),
+                                        child: Text(
+                                          'Campus: ${user.campusId?.toUpperCase() ?? "FULAFIA"}',
+                                          style: const TextStyle(
+                                            color: Colors.teal,
+                                            fontWeight: FontWeight.w700,
+                                            fontSize: 10,
+                                          ),
+                                        ),
+                                      ),
                                     ],
                                   ),
                                 ],

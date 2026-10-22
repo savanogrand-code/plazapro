@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
 import 'package:plaza/core/theme/app_colors.dart';
+import 'package:plaza/core/providers/campus_provider.dart';
 import '../models/campus_announcement.dart';
 import '../providers/announcement_provider.dart';
 
@@ -291,6 +292,7 @@ class _AdminAnnouncementsScreenState extends ConsumerState<AdminAnnouncementsScr
                             scheduledStart: _scheduledStart,
                             scheduledEnd: _scheduledEnd,
                             targetAudience: _targetAudience,
+                            campusId: ref.read(activeCampusProvider).id,
                           );
 
                       _titleController.clear();
