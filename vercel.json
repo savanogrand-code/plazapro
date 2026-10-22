@@ -62,6 +62,17 @@
           "value": "(?:www\\.)?plazapro\\.shop"
         }
       ],
+      "source": "/",
+      "destination": "/landing/",
+      "permanent": false
+    },
+    {
+      "has": [
+        {
+          "type": "host",
+          "value": "(?:www\\.)?plazapro\\.shop"
+        }
+      ],
       "source": "/(housing|marketplace|food|kitchen|events|roommates|academics|services|profile|public-profile|search|map|signin|signup|home)",
       "destination": "https://app.plazapro.shop/$1",
       "permanent": false
@@ -150,7 +161,7 @@
       "destination": "/landing/assets/images/:path*"
     },
     {
-      "source": "/((?!assets|canvaskit|icons|splash|landing|favicon\\.png|manifest\\.json|version\\.json|flutter.*\\.js|main\\.dart\\.js).*)",
+      "source": "/:path*",
       "destination": "/index.html"
     }
   ],
