@@ -76,6 +76,10 @@ class AppConstants {
   // Web App & Domain
   static const String webAppUrl = String.fromEnvironment(
     'WEB_APP_URL',
+    defaultValue: 'https://app.plazapro.shop',
+  );
+  static const String landingUrl = String.fromEnvironment(
+    'LANDING_URL',
     defaultValue: 'https://plazapro.shop',
   );
 }

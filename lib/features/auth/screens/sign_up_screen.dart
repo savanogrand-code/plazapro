@@ -32,13 +32,14 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
   bool _obscureConfirmPassword = true;
   bool _agreedToTerms = false;
   String _passwordStrength = 'Too short';
-  double _strengthProgress = 0.0;
+  int _strengthSegment = 0; // 0 to 4
   Color _strengthColor = Colors.grey;
 
   @override
   void initState() {
     super.initState();
     _passwordController.addListener(_evalPasswordStrength);
+    _confirmPasswordController.addListener(() => setState(() {}));
   }
 
   @override
@@ -56,7 +57,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
     if (pwd.isEmpty) {
       setState(() {
         _passwordStrength = 'Too short';
-        _strengthProgress = 0.0;
+        _strengthSegment = 0;
         _strengthColor = Colors.grey;
       });
       return;
@@ -70,20 +71,20 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
 
     setState(() {
       if (pwd.length < 6) {
-        _passwordStrength = 'Too short (min 6)';
-        _strengthProgress = 0.25;
+        _passwordStrength = 'Too short (min 6 chars)';
+        _strengthSegment = 1;
         _strengthColor = AppColors.error;
       } else if (score <= 2) {
         _passwordStrength = 'Fair';
-        _strengthProgress = 0.5;
+        _strengthSegment = 2;
         _strengthColor = Colors.orange;
       } else if (score == 3) {
         _passwordStrength = 'Good';
-        _strengthProgress = 0.75;
+        _strengthSegment = 3;
         _strengthColor = Colors.blue;
       } else {
-        _passwordStrength = 'Strong';
-        _strengthProgress = 1.0;
+        _passwordStrength = 'Strong & Secure';
+        _strengthSegment = 4;
         _strengthColor = AppColors.success;
       }
     });
@@ -93,9 +94,22 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
     if (!_agreedToTerms) {
       HapticFeedback.mediumImpact();
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please accept the Terms of Service to continue.'),
+        SnackBar(
+          content: const Row(
+            children: [
+              Icon(Icons.shield_outlined, color: Colors.white, size: 18),
+              SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Please accept the Terms of Service to create your account.',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+              ),
+            ],
+          ),
+          backgroundColor: AppColors.error,
           behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
       );
       return;
@@ -124,9 +138,21 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
       if (!state.isLoading && state.hasError) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(state.error.toString().replaceAll('Exception: ', '')),
+            content: Row(
+              children: [
+                const Icon(Icons.error_outline_rounded, color: Colors.white, size: 18),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    state.error.toString().replaceAll('Exception: ', ''),
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ],
+            ),
             backgroundColor: theme.colorScheme.error,
             behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           ),
         );
       }
@@ -138,7 +164,16 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
         backgroundColor: plaza.bg,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+          icon: Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: plaza.surfaceColor,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: plaza.borderColor),
+            ),
+            child: const Icon(Icons.arrow_back_ios_new_rounded, size: 16),
+          ),
           onPressed: () {
             if (context.canPop()) {
               context.pop();
@@ -156,24 +191,33 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                 HapticFeedback.lightImpact();
                 CampusSwitcherSheet.show(context);
               },
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(20),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
                   color: plaza.surfaceColor,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: plaza.borderColor),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: plaza.accent.withValues(alpha: 0.3),
+                  ),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.location_on_rounded, size: 13, color: plaza.accent),
-                    const SizedBox(width: 4),
+                    Container(
+                      width: 7,
+                      height: 7,
+                      decoration: const BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: AppColors.success,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
                     Text(
                       activeCampus.shortName,
                       style: TextStyle(
                         fontSize: 12,
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w800,
                         color: isDark ? Colors.white : const Color(0xFF1C1917),
                       ),
                     ),
@@ -189,65 +233,121 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
       body: SafeArea(
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
           child: Form(
             key: _formKey,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SizedBox(height: 8),
+                const SizedBox(height: 6),
 
-                // Monogram Icon
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: plaza.accent.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: plaza.accent.withValues(alpha: 0.3)),
-                  ),
-                  child: Center(
-                    child: Text(
-                      'P',
-                      style: GoogleFonts.instrumentSerif(
-                        fontSize: 26,
-                        fontWeight: FontWeight.w900,
+                // Monogram Icon & Editorial Header
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: 52,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            const Color(0xFF1C1917),
+                            isDark ? const Color(0xFF2A241E) : const Color(0xFF332D27),
+                          ],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: plaza.accent.withValues(alpha: 0.4),
+                          width: 1.2,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: plaza.accent.withValues(alpha: 0.25),
+                            blurRadius: 14,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: Center(
+                        child: Text(
+                          'P',
+                          style: GoogleFonts.instrumentSerif(
+                            fontSize: 32,
+                            fontWeight: FontWeight.w900,
+                            color: plaza.accent,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Create Account',
+                            style: GoogleFonts.instrumentSerif(
+                              fontSize: 34,
+                              fontWeight: FontWeight.w600,
+                              height: 1.05,
+                              color: isDark ? Colors.white : AppColors.lightTextPrimary,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Join verified ${activeCampus.shortName} students',
+                            style: TextStyle(
+                              color: plaza.textSecondary,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+
+                const SizedBox(height: 24),
+
+                // ── SECTION 1: STUDENT IDENTITY ──
+                Row(
+                  children: [
+                    Text(
+                      'STUDENT IDENTITY',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.2,
                         color: plaza.accent,
                       ),
                     ),
-                  ),
+                    const SizedBox(width: 8),
+                    Expanded(child: Divider(color: plaza.borderColor)),
+                  ],
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 14),
 
-                // Editorial Title
+                // 1. Full Name
                 Text(
-                  'Create your Plaza account',
-                  style: GoogleFonts.instrumentSerif(
-                    fontSize: 34,
-                    fontWeight: FontWeight.w500,
-                    color: isDark ? Colors.white : AppColors.lightTextPrimary,
+                  'Full Name',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: isDark ? Colors.white70 : const Color(0xFF332D27),
                   ),
                 ),
                 const SizedBox(height: 6),
-                Text(
-                  'Join thousands of verified ${activeCampus.shortName} students discovering verified hostels and deals.',
-                  style: TextStyle(
-                    color: plaza.textSecondary,
-                    fontSize: 14,
-                    height: 1.45,
-                  ),
-                ),
-                const SizedBox(height: 28),
-
-                // 1. Full Name
                 TextFormField(
                   controller: _nameController,
                   decoration: InputDecoration(
-                    labelText: 'Full Name',
                     hintText: 'e.g. Samuel Adebayo',
-                    prefixIcon: const Icon(
+                    prefixIcon: Icon(
                       Icons.person_outline_rounded,
-                      size: 22,
+                      size: 20,
+                      color: plaza.accent,
                     ),
                     filled: true,
                     fillColor: plaza.surfaceColor,
@@ -261,16 +361,16 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(16),
-                      borderSide: BorderSide(color: plaza.accent, width: 1.5),
+                      borderSide: BorderSide(color: plaza.accent, width: 1.8),
                     ),
-                    contentPadding: const EdgeInsets.all(18),
+                    contentPadding: const EdgeInsets.all(16),
                   ),
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
                       return 'Full name is required';
                     }
                     if (value.trim().length < 2) {
-                      return 'Please enter your full name';
+                      return 'Please enter your full legal or student name';
                     }
                     return null;
                   },
@@ -278,14 +378,23 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                 const SizedBox(height: 16),
 
                 // 2. Email Address
+                Text(
+                  'Campus or Personal Email',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: isDark ? Colors.white70 : const Color(0xFF332D27),
+                  ),
+                ),
+                const SizedBox(height: 6),
                 TextFormField(
                   controller: _emailController,
                   decoration: InputDecoration(
-                    labelText: 'Campus or Personal Email',
                     hintText: 'student@${activeCampus.shortName.toLowerCase()}.edu.ng',
-                    prefixIcon: const Icon(
+                    prefixIcon: Icon(
                       Icons.mail_outline_rounded,
-                      size: 22,
+                      size: 20,
+                      color: plaza.accent,
                     ),
                     filled: true,
                     fillColor: plaza.surfaceColor,
@@ -299,9 +408,9 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(16),
-                      borderSide: BorderSide(color: plaza.accent, width: 1.5),
+                      borderSide: BorderSide(color: plaza.accent, width: 1.8),
                     ),
-                    contentPadding: const EdgeInsets.all(18),
+                    contentPadding: const EdgeInsets.all(16),
                   ),
                   keyboardType: TextInputType.emailAddress,
                   validator: (value) {
@@ -317,14 +426,23 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                 const SizedBox(height: 16),
 
                 // 3. Phone Number
+                Text(
+                  'Phone Number (Optional)',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: isDark ? Colors.white70 : const Color(0xFF332D27),
+                  ),
+                ),
+                const SizedBox(height: 6),
                 TextFormField(
                   controller: _phoneController,
                   decoration: InputDecoration(
-                    labelText: 'Phone Number (Optional)',
                     hintText: '0801 234 5678',
-                    prefixIcon: const Icon(
+                    prefixIcon: Icon(
                       Icons.phone_outlined,
-                      size: 22,
+                      size: 20,
+                      color: plaza.accent,
                     ),
                     filled: true,
                     fillColor: plaza.surfaceColor,
@@ -338,22 +456,50 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(16),
-                      borderSide: BorderSide(color: plaza.accent, width: 1.5),
+                      borderSide: BorderSide(color: plaza.accent, width: 1.8),
                     ),
-                    contentPadding: const EdgeInsets.all(18),
+                    contentPadding: const EdgeInsets.all(16),
                   ),
                   keyboardType: TextInputType.phone,
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 24),
+
+                // ── SECTION 2: SECURITY & PASSWORDS ──
+                Row(
+                  children: [
+                    Text(
+                      'ACCOUNT SECURITY',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.2,
+                        color: plaza.accent,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(child: Divider(color: plaza.borderColor)),
+                  ],
+                ),
+                const SizedBox(height: 14),
 
                 // 4. Password
+                Text(
+                  'Password',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: isDark ? Colors.white70 : const Color(0xFF332D27),
+                  ),
+                ),
+                const SizedBox(height: 6),
                 TextFormField(
                   controller: _passwordController,
                   decoration: InputDecoration(
-                    labelText: 'Password (min. 6 characters)',
-                    prefixIcon: const Icon(
+                    hintText: 'Min. 6 characters',
+                    prefixIcon: Icon(
                       Icons.lock_outline_rounded,
-                      size: 22,
+                      size: 20,
+                      color: plaza.accent,
                     ),
                     suffixIcon: IconButton(
                       icon: Icon(
@@ -361,6 +507,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                             ? Icons.visibility_off_rounded
                             : Icons.visibility_rounded,
                         size: 20,
+                        color: plaza.textSecondary,
                       ),
                       onPressed: () =>
                           setState(() => _obscurePassword = !_obscurePassword),
@@ -377,9 +524,9 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(16),
-                      borderSide: BorderSide(color: plaza.accent, width: 1.5),
+                      borderSide: BorderSide(color: plaza.accent, width: 1.8),
                     ),
-                    contentPadding: const EdgeInsets.all(18),
+                    contentPadding: const EdgeInsets.all(16),
                   ),
                   obscureText: _obscurePassword,
                   validator: (value) => value == null || value.length < 6
@@ -387,54 +534,79 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                       : null,
                 ),
 
-                // Password strength indicator
+                // 4-Segmented visual password strength meter
                 if (_passwordController.text.isNotEmpty) ...[
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 10),
                   Row(
                     children: [
-                      Expanded(
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(4),
-                          child: LinearProgressIndicator(
-                            value: _strengthProgress,
-                            backgroundColor: plaza.borderColor,
-                            valueColor: AlwaysStoppedAnimation<Color>(_strengthColor),
-                            minHeight: 4,
+                      for (int i = 1; i <= 4; i++)
+                        Expanded(
+                          child: Container(
+                            height: 4,
+                            margin: const EdgeInsets.symmetric(horizontal: 2),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(2),
+                              color: i <= _strengthSegment
+                                  ? _strengthColor
+                                  : plaza.borderColor,
+                            ),
                           ),
                         ),
-                      ),
                       const SizedBox(width: 10),
                       Text(
                         _passwordStrength,
                         style: TextStyle(
                           fontSize: 11,
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w800,
                           color: _strengthColor,
                         ),
                       ),
                     ],
                   ),
                 ],
+
                 const SizedBox(height: 16),
 
                 // 5. Confirm Password
+                Text(
+                  'Confirm Password',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: isDark ? Colors.white70 : const Color(0xFF332D27),
+                  ),
+                ),
+                const SizedBox(height: 6),
                 TextFormField(
                   controller: _confirmPasswordController,
                   decoration: InputDecoration(
-                    labelText: 'Confirm Password',
-                    prefixIcon: const Icon(
+                    hintText: 'Re-enter your password',
+                    prefixIcon: Icon(
                       Icons.lock_reset_rounded,
-                      size: 22,
+                      size: 20,
+                      color: plaza.accent,
                     ),
-                    suffixIcon: IconButton(
-                      icon: Icon(
-                        _obscureConfirmPassword
-                            ? Icons.visibility_off_rounded
-                            : Icons.visibility_rounded,
-                        size: 20,
-                      ),
-                      onPressed: () => setState(
-                          () => _obscureConfirmPassword = !_obscureConfirmPassword),
+                    suffixIcon: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (_confirmPasswordController.text.isNotEmpty &&
+                            _confirmPasswordController.text == _passwordController.text)
+                          const Padding(
+                            padding: EdgeInsets.only(right: 6),
+                            child: Icon(Icons.check_circle_rounded, color: AppColors.success, size: 20),
+                          ),
+                        IconButton(
+                          icon: Icon(
+                            _obscureConfirmPassword
+                                ? Icons.visibility_off_rounded
+                                : Icons.visibility_rounded,
+                            size: 20,
+                            color: plaza.textSecondary,
+                          ),
+                          onPressed: () => setState(
+                              () => _obscureConfirmPassword = !_obscureConfirmPassword),
+                        ),
+                      ],
                     ),
                     filled: true,
                     fillColor: plaza.surfaceColor,
@@ -448,9 +620,9 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(16),
-                      borderSide: BorderSide(color: plaza.accent, width: 1.5),
+                      borderSide: BorderSide(color: plaza.accent, width: 1.8),
                     ),
-                    contentPadding: const EdgeInsets.all(18),
+                    contentPadding: const EdgeInsets.all(16),
                   ),
                   obscureText: _obscureConfirmPassword,
                   validator: (value) {
@@ -463,69 +635,91 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                     return null;
                   },
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 22),
 
-                // Terms Acceptance Checkbox
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SizedBox(
-                      width: 24,
-                      height: 24,
-                      child: Checkbox(
-                        value: _agreedToTerms,
-                        onChanged: (val) {
-                          HapticFeedback.selectionClick();
-                          setState(() => _agreedToTerms = val ?? false);
-                        },
-                        activeColor: plaza.accent,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(6),
+                // Terms Acceptance Checkbox Card
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: plaza.surfaceColor,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: _agreedToTerms
+                          ? plaza.accent.withValues(alpha: 0.4)
+                          : plaza.borderColor,
+                    ),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: Checkbox(
+                          value: _agreedToTerms,
+                          onChanged: (val) {
+                            HapticFeedback.selectionClick();
+                            setState(() => _agreedToTerms = val ?? false);
+                          },
+                          activeColor: plaza.accent,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(6),
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Wrap(
-                        children: [
-                          Text(
-                            'I agree to the ',
-                            style: TextStyle(fontSize: 12.5, color: plaza.textSecondary),
-                          ),
-                          GestureDetector(
-                            onTap: () => LegalTermsSheet.show(context, initialTab: 0),
-                            child: Text(
-                              'Terms of Service',
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Wrap(
+                          children: [
+                            Text(
+                              'I agree to the ',
                               style: TextStyle(
                                 fontSize: 12.5,
-                                fontWeight: FontWeight.bold,
-                                color: plaza.accent,
+                                color: plaza.textSecondary,
+                                height: 1.4,
                               ),
                             ),
-                          ),
-                          Text(
-                            ' and ',
-                            style: TextStyle(fontSize: 12.5, color: plaza.textSecondary),
-                          ),
-                          GestureDetector(
-                            onTap: () => LegalTermsSheet.show(context, initialTab: 1),
-                            child: Text(
-                              'Privacy Policy',
+                            GestureDetector(
+                              onTap: () => LegalTermsSheet.show(context, initialTab: 0),
+                              child: Text(
+                                'Terms of Service',
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: plaza.accent,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              ' and ',
                               style: TextStyle(
                                 fontSize: 12.5,
-                                fontWeight: FontWeight.bold,
-                                color: plaza.accent,
+                                color: plaza.textSecondary,
                               ),
                             ),
-                          ),
-                          Text(
-                            ' of BT-LINKS CYBER VENTURES (RC: 8626419).',
-                            style: TextStyle(fontSize: 12.5, color: plaza.textSecondary),
-                          ),
-                        ],
+                            GestureDetector(
+                              onTap: () => LegalTermsSheet.show(context, initialTab: 1),
+                              child: Text(
+                                'Privacy Policy',
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: plaza.accent,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              ' of BT-LINKS CYBER VENTURES (RC: 8626419).',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: plaza.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 24),
 
@@ -533,7 +727,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                 SizedBox(
                   width: double.infinity,
                   child: PlazaButton(
-                    label: 'Create Account with Email',
+                    label: 'Create Your Plaza Account',
                     loading: authState.isLoading,
                     onPressed: authState.isLoading ? null : _submit,
                   ),
@@ -543,11 +737,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                 // Divider
                 Row(
                   children: [
-                    Expanded(
-                      child: Divider(
-                        color: plaza.borderColor,
-                      ),
-                    ),
+                    Expanded(child: Divider(color: plaza.borderColor)),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 14),
                       child: Text(
@@ -555,16 +745,12 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                         style: TextStyle(
                           color: plaza.textSecondary,
                           fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 1,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.2,
                         ),
                       ),
                     ),
-                    Expanded(
-                      child: Divider(
-                        color: plaza.borderColor,
-                      ),
-                    ),
+                    Expanded(child: Divider(color: plaza.borderColor)),
                   ],
                 ),
                 const SizedBox(height: 20),
@@ -583,25 +769,34 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                           },
                     style: OutlinedButton.styleFrom(
                       backgroundColor: plaza.surfaceColor,
-                      padding: const EdgeInsets.symmetric(vertical: 15),
+                      padding: const EdgeInsets.symmetric(vertical: 16),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16),
                       ),
-                      side: BorderSide(color: plaza.borderColor),
+                      side: BorderSide(color: plaza.borderColor, width: 1.2),
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(
-                          Icons.g_mobiledata_rounded,
-                          size: 26,
-                          color: AppColors.error,
+                        Container(
+                          width: 22,
+                          height: 22,
+                          alignment: Alignment.center,
+                          child: const Text(
+                            'G',
+                            style: TextStyle(
+                              fontFamily: 'sans-serif',
+                              fontSize: 18,
+                              fontWeight: FontWeight.w900,
+                              color: AppColors.error,
+                            ),
+                          ),
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 10),
                         Text(
                           'Sign Up with Google',
                           style: TextStyle(
-                            fontWeight: FontWeight.bold,
+                            fontWeight: FontWeight.w800,
                             fontSize: 14.5,
                             color: isDark ? Colors.white : const Color(0xFF1C1917),
                           ),
@@ -620,16 +815,23 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                       HapticFeedback.lightImpact();
                       PhoneOtpBottomSheet.show(context);
                     },
-                    icon: const Icon(
-                      Icons.phone_android_rounded,
-                      size: 20,
-                      color: AppColors.success,
+                    icon: Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: AppColors.success.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: const Icon(
+                        Icons.phone_iphone_rounded,
+                        size: 16,
+                        color: AppColors.success,
+                      ),
                     ),
                     label: Text(
-                      'Sign Up with Phone OTP (Termii)',
+                      'Sign Up with Phone OTP (Termii SMS)',
                       style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 14.5,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 14,
                         color: isDark ? Colors.white : const Color(0xFF1C1917),
                       ),
                     ),
@@ -639,40 +841,49 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16),
                       ),
-                      side: BorderSide(color: plaza.borderColor),
+                      side: BorderSide(color: plaza.borderColor, width: 1.2),
                     ),
                   ),
                 ),
-                const SizedBox(height: 28),
+                const SizedBox(height: 26),
 
                 // Switch to Sign In
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      'Already have an account? ',
-                      style: TextStyle(
-                        color: plaza.textSecondary,
-                        fontSize: 14,
-                      ),
-                    ),
-                    GestureDetector(
-                      onTap: () {
-                        HapticFeedback.lightImpact();
-                        context.pushReplacement('/signin');
-                      },
-                      child: Text(
-                        'Sign In',
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: plaza.surfaceColor,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: plaza.borderColor),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        'Already have an account? ',
                         style: TextStyle(
-                          color: plaza.accent,
-                          fontWeight: FontWeight.w900,
-                          fontSize: 14,
+                          color: plaza.textSecondary,
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
-                    ),
-                  ],
+                      GestureDetector(
+                        onTap: () {
+                          HapticFeedback.lightImpact();
+                          context.pushReplacement('/signin');
+                        },
+                        child: Text(
+                          'Sign In',
+                          style: TextStyle(
+                            color: plaza.accent,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 14,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 18),
               ],
             ),
           ),

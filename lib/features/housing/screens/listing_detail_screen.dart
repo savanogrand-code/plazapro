@@ -23,6 +23,7 @@ import 'package:plaza/features/favorites/widgets/save_to_collection_sheet.dart';
 import 'package:plaza/features/chat/providers/deal_provider.dart';
 import 'package:plaza/shared/widgets/universal_share_sheet.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../core/constants/app_constants.dart';
 import '../models/housing_listing.dart';
 import 'edit_housing_screen.dart';
 import 'package:plaza/features/monetization/widgets/boost_listing_bottom_sheet.dart';
@@ -158,8 +159,8 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
       categoryLabel: 'Campus Housing',
       categoryColor: Colors.blue,
       imageUrl: widget.listing.photos.isNotEmpty ? widget.listing.photos.first : null,
-      deepLink: 'https://plazapro.shop/housing/${widget.listing.id}',
-      shareText: 'Check out ${widget.listing.title} on Plaza! Rent: ₦${NumberFormat("#,##0").format(widget.listing.rentAmount)}/yr - ${widget.listing.address ?? "FULAFIA"} https://plazapro.shop/housing/${widget.listing.id}',
+      deepLink: '${AppConstants.webAppUrl}/housing/${widget.listing.id}',
+      shareText: 'Check out ${widget.listing.title} on Plaza! Rent: ₦${NumberFormat("#,##0").format(widget.listing.rentAmount)}/yr - ${widget.listing.address ?? "FULAFIA"} ${AppConstants.webAppUrl}/housing/${widget.listing.id}',
     );
   }
 

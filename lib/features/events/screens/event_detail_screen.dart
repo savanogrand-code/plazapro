@@ -14,6 +14,7 @@ import 'package:plaza/features/auth/providers/auth_provider.dart';
 import 'package:plaza/shared/widgets/universal_share_sheet.dart';
 import 'package:plaza/shared/widgets/paystack_checkout_sheet.dart';
 import 'package:plaza/shared/widgets/guest_prompt_sheet.dart';
+import '../../../core/constants/app_constants.dart';
 import '../models/event_model.dart';
 import '../providers/event_provider.dart';
 import '../widgets/ticket_pass_card.dart';
@@ -211,8 +212,8 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                         categoryLabel: 'Campus Event',
                         categoryColor: Colors.purple,
                         imageUrl: widget.event.bannerUrl,
-                        deepLink: 'https://plazapro.shop/events/${widget.event.id}',
-                        shareText: 'Join me at "${widget.event.title}" on ${DateFormat("MMM d").format(widget.event.eventDate)} at ${widget.event.venue}! Details & Tickets on Plaza: https://plazapro.shop/events/${widget.event.id}',
+                        deepLink: '${AppConstants.webAppUrl}/events/${widget.event.id}',
+                        shareText: 'Join me at "${widget.event.title}" on ${DateFormat("MMM d").format(widget.event.eventDate)} at ${widget.event.venue}! Details & Tickets on Plaza: ${AppConstants.webAppUrl}/events/${widget.event.id}',
                       );
                     },
                   ),

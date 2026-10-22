@@ -69,11 +69,19 @@ import '../../features/admin/screens/admin_academics_screen.dart';
 import '../../features/admin/screens/admin_roommates_screen.dart';
 import '../../features/admin/screens/admin_audit_screen.dart';
 import '../../features/admin/screens/admin_push_screen.dart';
+import '../../features/admin/screens/admin_food_screen.dart';
 import '../../features/services/screens/services_screen.dart';
 import '../../features/services/screens/create_service_screen.dart';
 import '../../features/services/screens/service_detail_screen.dart';
 import '../../features/services/models/service_model.dart';
 import '../../features/services/repositories/service_repository.dart';
+import '../../features/food/screens/food_screen.dart';
+import '../../features/food/screens/food_cart_screen.dart';
+import '../../features/food/screens/kitchen_detail_screen.dart';
+import '../../features/food/models/food_model.dart';
+import '../../features/food/repositories/food_repository.dart';
+import '../../features/housing/screens/edit_housing_screen.dart';
+import '../../features/marketplace/screens/edit_marketplace_screen.dart';
 import '../../shared/widgets/app_shell.dart';
 import 'router_notifier.dart';
 
@@ -92,6 +100,8 @@ bool _isPublicRoute(String location) {
       location.startsWith('/housing') ||
       location.startsWith('/marketplace') ||
       location.startsWith('/item/') ||
+      location.startsWith('/food') ||
+      location.startsWith('/kitchen/') ||
       location.startsWith('/event/') ||
       location.startsWith('/events') ||
       location.startsWith('/roommate/') ||
@@ -102,7 +112,9 @@ bool _isPublicRoute(String location) {
       location.startsWith('/public-profile/') ||
       location.startsWith('/u/') ||
       location.startsWith('/service/') ||
-      location.startsWith('/services')) {
+      location.startsWith('/services') ||
+      location.startsWith('/map') ||
+      location.startsWith('/search')) {
     return true;
   }
   // Public profile with user ID (e.g. /profile/:id vs personal shell /profile)
@@ -137,6 +149,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           state.matchedLocation == '/signup';
 
       final isGoingToSplash = state.matchedLocation == '/splash';
+      final isGoingToRoot = state.matchedLocation == '/';
 
       // Only hold splash on genuine first-time uninitialized state
       if (user == null && isAuthLoading) {
@@ -144,6 +157,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       }
 
       if (user == null) {
+        if (isGoingToRoot) return '/welcome';
         return _isPublicRoute(state.matchedLocation) ? null : '/welcome';
       }
 
@@ -179,6 +193,7 @@ final routerProvider = Provider<GoRouter>((ref) {
 
       if (isGoingToAuth ||
           isGoingToSplash ||
+          isGoingToRoot ||
           state.matchedLocation == '/role-selection') {
         return '/home';
       }
@@ -186,6 +201,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
+      GoRoute(
+        path: '/',
+        builder: (context, state) => const SplashScreen(),
+      ),
       GoRoute(
         path: '/splash',
         builder: (context, state) => const SplashScreen(),
@@ -826,6 +845,113 @@ final routerProvider = Provider<GoRouter>((ref) {
             },
           );
         },
+      ),
+      GoRoute(
+        path: '/food',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const FoodScreen(),
+      ),
+      GoRoute(
+        path: '/food-cart',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const FoodCartScreen(),
+      ),
+      GoRoute(
+        path: '/food/:id',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) {
+          final extra = state.extra as KitchenChef?;
+          if (extra != null) {
+            return KitchenDetailScreen(chef: extra);
+          }
+          final id = state.pathParameters['id'] ?? '';
+          return Consumer(
+            builder: (context, ref, _) {
+              return FutureBuilder<KitchenChef?>(
+                future: ref.read(foodRepositoryProvider).getChefById(id),
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return const Scaffold(
+                      body: Center(child: CircularProgressIndicator()),
+                    );
+                  }
+                  if (snapshot.hasError || snapshot.data == null) {
+                    return Scaffold(
+                      appBar: AppBar(),
+                      body: const Center(child: Text('Campus kitchen or chef not found.')),
+                    );
+                  }
+                  return KitchenDetailScreen(chef: snapshot.data!);
+                },
+              );
+            },
+          );
+        },
+      ),
+      GoRoute(
+        path: '/kitchen/:id',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) {
+          final extra = state.extra as KitchenChef?;
+          if (extra != null) {
+            return KitchenDetailScreen(chef: extra);
+          }
+          final id = state.pathParameters['id'] ?? '';
+          return Consumer(
+            builder: (context, ref, _) {
+              return FutureBuilder<KitchenChef?>(
+                future: ref.read(foodRepositoryProvider).getChefById(id),
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return const Scaffold(
+                      body: Center(child: CircularProgressIndicator()),
+                    );
+                  }
+                  if (snapshot.hasError || snapshot.data == null) {
+                    return Scaffold(
+                      appBar: AppBar(),
+                      body: const Center(child: Text('Campus kitchen or chef not found.')),
+                    );
+                  }
+                  return KitchenDetailScreen(chef: snapshot.data!);
+                },
+              );
+            },
+          );
+        },
+      ),
+      GoRoute(
+        path: '/edit-housing',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) {
+          final listing = state.extra as HousingListing?;
+          if (listing == null) {
+            return Scaffold(
+              appBar: AppBar(),
+              body: const Center(child: Text('Listing data not found')),
+            );
+          }
+          return EditHousingScreen(listing: listing);
+        },
+      ),
+      GoRoute(
+        path: '/edit-marketplace',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) {
+          final listing = state.extra as MarketplaceListing?;
+          if (listing == null) {
+            return Scaffold(
+              appBar: AppBar(),
+              body: const Center(child: Text('Marketplace listing not found')),
+            );
+          }
+          return EditMarketplaceScreen(listing: listing);
+        },
+      ),
+      GoRoute(
+        path: '/admin/food',
+        name: 'admin-food',
+        builder: (context, state) => const AdminFoodScreen(),
       ),
       GoRoute(
         path: '/saved',

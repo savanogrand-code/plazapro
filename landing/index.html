@@ -5,6 +5,24 @@
   <meta http-equiv="X-UA-Compatible" content="IE=edge">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
+  <!-- OAuth Redirect Bridge: If Supabase returns auth codes/tokens to plazapro.shop, forward immediately to app.plazapro.shop -->
+  <script>
+    (function() {
+      try {
+        var url = new URL(window.location.href);
+        var hasCode = url.searchParams.has('code');
+        var hasError = url.searchParams.has('error');
+        var hasHashAuth = window.location.hash && (
+          window.location.hash.indexOf('access_token=') !== -1 ||
+          window.location.hash.indexOf('error=') !== -1
+        );
+        if (hasCode || hasError || hasHashAuth) {
+          window.location.replace('https://app.plazapro.shop/' + url.search + url.hash);
+        }
+      } catch (e) {}
+    })();
+  </script>
+
   <!-- Primary Meta Tags -->
   <title>Plaza — The Campus Super-App | FULAFIA</title>
   <meta name="title" content="Plaza — The Campus Super-App | FULAFIA">
@@ -44,7 +62,7 @@
   <!-- ─── 1. Navigation Bar ─────────────────────────────────────────────── -->
   <nav class="navbar" id="navbar">
     <div class="container">
-      <a href="#" class="nav-brand">
+      <a href="/" class="nav-brand">
         <div class="nav-logo-box">
           <img src="assets/images/app_icon.png" alt="Plaza Monogram" class="nav-logo-img">
         </div>
@@ -62,8 +80,8 @@
       </ul>
 
       <div class="nav-actions">
-        <a href="https://plazapro.shop/app/#/signin" class="btn btn-secondary btn-sm" target="_blank" rel="noopener">Sign In</a>
-        <a href="https://plazapro.shop/app/#/signup" class="btn btn-primary btn-sm" target="_blank" rel="noopener">
+        <a href="https://app.plazapro.shop/signin" class="btn btn-secondary btn-sm" target="_blank" rel="noopener">Sign In</a>
+        <a href="https://app.plazapro.shop/signup" class="btn btn-primary btn-sm" target="_blank" rel="noopener">
           <span>Launch Web App</span>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
         </a>
@@ -102,7 +120,7 @@
     </div>
 
     <div style="display: flex; flex-direction: column; gap: 12px;">
-      <a href="https://plazapro.shop/app/#/signin" class="btn btn-primary btn-large" style="width: 100%;">Launch Web App</a>
+      <a href="https://app.plazapro.shop/signin" class="btn btn-primary btn-large" style="width: 100%;">Launch Web App</a>
       <a href="#download" class="btn btn-secondary" style="width: 100%;">Download Mobile App</a>
     </div>
   </div>
@@ -129,7 +147,7 @@
           </p>
 
           <div class="hero-cta-group">
-            <a href="https://plazapro.shop/app/#/signup" class="btn btn-primary btn-large" target="_blank" rel="noopener">
+            <a href="https://app.plazapro.shop/signup" class="btn btn-primary btn-large" target="_blank" rel="noopener">
               <span>Launch Web App</span>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
             </a>
@@ -431,7 +449,7 @@
           </ul>
 
           <div>
-            <a href="https://plazapro.shop/app/#/housing" class="btn btn-primary" target="_blank" rel="noopener">Explore Hostels on Plaza</a>
+            <a href="https://app.plazapro.shop/housing" class="btn btn-primary" target="_blank" rel="noopener">Explore Hostels on Plaza</a>
           </div>
         </div>
 
@@ -511,7 +529,7 @@
                       <span class="demo-price-tag">₦120,000</span>
                       <span style="font-size: 0.76rem; color: var(--text-muted);">/ year</span>
                     </div>
-                    <a href="https://plazapro.shop/app/#/signin" class="btn btn-sm btn-primary" target="_blank" rel="noopener">Chat Caretaker</a>
+                    <a href="https://app.plazapro.shop/housing" class="btn btn-sm btn-primary" target="_blank" rel="noopener">Chat Caretaker</a>
                   </div>
                 </div>
 
@@ -565,7 +583,7 @@
                       <span class="demo-price-tag">₦180,000</span>
                       <span style="font-size: 0.76rem; color: var(--text-muted);">/ year</span>
                     </div>
-                    <a href="https://plazapro.shop/app/#/signin" class="btn btn-sm btn-primary" target="_blank" rel="noopener">Chat Caretaker</a>
+                    <a href="https://app.plazapro.shop/housing" class="btn btn-sm btn-primary" target="_blank" rel="noopener">Chat Caretaker</a>
                   </div>
                 </div>
 
@@ -619,7 +637,7 @@
                       <span class="demo-price-tag">₦95,000</span>
                       <span style="font-size: 0.76rem; color: var(--text-muted);">/ year</span>
                     </div>
-                    <a href="https://plazapro.shop/app/#/signin" class="btn btn-sm btn-primary" target="_blank" rel="noopener">Chat Caretaker</a>
+                    <a href="https://app.plazapro.shop/housing" class="btn btn-sm btn-primary" target="_blank" rel="noopener">Chat Caretaker</a>
                   </div>
                 </div>
 
@@ -668,7 +686,7 @@
           </ul>
 
           <div>
-            <a href="https://plazapro.shop/app/#/create-marketplace-listing" class="btn btn-primary" target="_blank" rel="noopener">Start Selling on Plaza</a>
+            <a href="https://app.plazapro.shop/create-marketplace-listing" class="btn btn-primary" target="_blank" rel="noopener">Start Selling on Plaza</a>
           </div>
         </div>
 
@@ -716,7 +734,7 @@
 
             <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 6px; border-top: 1px solid var(--border-subtle);">
               <span style="font-size: 0.78rem; color: var(--text-muted);">Safe Zone: Library Foyer</span>
-              <a href="https://plazapro.shop/app/#/marketplace" class="btn btn-sm btn-primary" target="_blank" rel="noopener">Make Offer</a>
+              <a href="https://app.plazapro.shop/marketplace" class="btn btn-sm btn-primary" target="_blank" rel="noopener">Make Offer</a>
             </div>
           </div>
         </div>
@@ -947,7 +965,7 @@
         </p>
 
         <div class="cta-banner-buttons">
-          <a href="https://plazapro.shop/app/#/signup" class="btn btn-primary btn-large" target="_blank" rel="noopener">
+          <a href="https://app.plazapro.shop/signup" class="btn btn-primary btn-large" target="_blank" rel="noopener">
             <span>Launch Web App Now</span>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
           </a>
@@ -1014,9 +1032,9 @@
         <div>
           <div class="footer-col-title">Platforms</div>
           <ul class="footer-links-list">
-            <li><a href="https://plazapro.shop/app/#/signin" target="_blank" rel="noopener">Launch Web App</a></li>
+            <li><a href="https://app.plazapro.shop/signin" target="_blank" rel="noopener">Launch Web App</a></li>
             <li><a href="#download">Android Mobile APK</a></li>
-            <li><a href="https://plazapro.shop/app/#/home" target="_blank" rel="noopener">Progressive Web App</a></li>
+            <li><a href="https://app.plazapro.shop/home" target="_blank" rel="noopener">Progressive Web App</a></li>
             <li><a href="#expansion">Request Your Campus</a></li>
             <li><a href="/contact">Company & Address</a></li>
           </ul>
@@ -1058,7 +1076,7 @@
         You can launch the web app right now, or install it directly to your home screen as a high-performance Progressive Web App (PWA).
       </p>
       <div style="display: flex; flex-direction: column; gap: 12px;">
-        <a href="https://plazapro.shop/app/#/home" class="btn btn-primary btn-large" style="width: 100%;" target="_blank" rel="noopener">Open in Browser (Instant)</a>
+        <a href="https://app.plazapro.shop/home" class="btn btn-primary btn-large" style="width: 100%;" target="_blank" rel="noopener">Open in Browser (Instant)</a>
         <button class="btn btn-secondary" onclick="alert('Android APK direct download will be provided in release builds!')">Download Direct APK</button>
       </div>
     </div>

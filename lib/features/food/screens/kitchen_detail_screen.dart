@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/shared/widgets/universal_share_sheet.dart';
+import '../../../core/constants/app_constants.dart';
 import '../models/food_model.dart';
 import '../providers/food_provider.dart';
 import '../widgets/food_card.dart';
@@ -72,8 +73,8 @@ class KitchenDetailScreen extends ConsumerWidget {
                     categoryLabel: 'Campus Kitchen',
                     categoryColor: Colors.orange,
                     imageUrl: chef.avatarUrl,
-                    deepLink: 'https://plazapro.shop/food/${chef.id}',
-                    shareText: 'Order delicious food from "${chef.name}" on Plaza! Menu & Fast Delivery: https://plazapro.shop/food/${chef.id}',
+                    deepLink: '${AppConstants.webAppUrl}/food/${chef.id}',
+                    shareText: 'Order delicious food from "${chef.name}" on Plaza! Menu & Fast Delivery: ${AppConstants.webAppUrl}/food/${chef.id}',
                   );
                 },
                 tooltip: 'Share Kitchen',

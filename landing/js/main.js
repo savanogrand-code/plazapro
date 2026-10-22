@@ -243,15 +243,29 @@ document.addEventListener('DOMContentLoaded', () => {
     header.setAttribute('aria-expanded', item.classList.contains('active') ? 'true' : 'false');
   });
 
-  // 7. QR / Download Modal
+  // 7. QR / Download Modal & PWA Install Prompt
+  let deferredPrompt = null;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+  });
+
   const downloadBtns = document.querySelectorAll('[data-action="download-app"]');
   const qrModal = document.getElementById('qr-modal');
   const modalClose = document.querySelector('.modal-close');
 
   if (downloadBtns && qrModal) {
     downloadBtns.forEach(btn => {
-      btn.addEventListener('click', (e) => {
+      btn.addEventListener('click', async (e) => {
         e.preventDefault();
+        if (deferredPrompt) {
+          deferredPrompt.prompt();
+          const { outcome } = await deferredPrompt.userChoice;
+          if (outcome === 'accepted') {
+            deferredPrompt = null;
+            return;
+          }
+        }
         qrModal.classList.add('open');
       });
     });
@@ -277,5 +291,16 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  console.log('🏛️ Plaza Campus Platform Initialized');
+  // 9. Smart App & Environment Link Resolver
+  // Dynamically adapts app links when running on local development, codespaces, or preview deployments
+  const isCustomOrLocal = !window.location.hostname.includes('plazapro.shop') && window.location.hostname !== '';
+  if (isCustomOrLocal) {
+    document.querySelectorAll('a[href^="https://app.plazapro.shop"], a[href^="https://plazapro.shop/app"]').forEach(link => {
+      const originalHref = link.getAttribute('href');
+      const relativeHref = originalHref
+        .replace('https://app.plazapro.shop', '/app')
+        .replace('https://plazapro.shop/app', '/app');
+      link.setAttribute('href', relativeHref);
+    });
+  }
 });

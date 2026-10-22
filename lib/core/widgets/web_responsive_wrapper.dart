@@ -139,7 +139,7 @@ class WebResponsiveWrapper extends StatelessWidget {
           ),
           const Spacer(),
           Text(
-            'plazapro.shop',
+            'app.plazapro.shop',
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w800,

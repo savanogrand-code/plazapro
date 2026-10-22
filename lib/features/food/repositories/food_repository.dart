@@ -51,4 +51,18 @@ class FoodRepository {
       return [];
     }
   }
+
+  Future<KitchenChef?> getChefById(String id) async {
+    try {
+      final res = await _client
+          .from('kitchen_chefs')
+          .select()
+          .eq('id', id)
+          .maybeSingle();
+      if (res == null) return null;
+      return KitchenChef.fromJson(res);
+    } catch (_) {
+      return null;
+    }
+  }
 }

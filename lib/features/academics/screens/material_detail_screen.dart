@@ -8,6 +8,7 @@ import 'package:plaza/core/theme/app_spacing.dart';
 import 'package:plaza/features/auth/providers/auth_provider.dart';
 import 'package:plaza/shared/widgets/universal_share_sheet.dart';
 import 'package:plaza/shared/widgets/guest_prompt_sheet.dart';
+import '../../../core/constants/app_constants.dart';
 import '../models/academic_material.dart';
 import '../providers/academic_provider.dart';
 import '../repositories/academic_repository.dart';
@@ -129,8 +130,8 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
                 subtitle: '${widget.material.materialType.displayName} • ${widget.material.department}',
                 categoryLabel: 'Academic Material',
                 categoryColor: Colors.indigo,
-                deepLink: 'https://plazapro.shop/academics/${widget.material.id}',
-                shareText: 'Study ${widget.material.courseCode} (${widget.material.courseTitle}) on Plaza Academic Vault: https://plazapro.shop/academics/${widget.material.id}',
+                deepLink: '${AppConstants.webAppUrl}/academics/${widget.material.id}',
+                shareText: 'Study ${widget.material.courseCode} (${widget.material.courseTitle}) on Plaza Academic Vault: ${AppConstants.webAppUrl}/academics/${widget.material.id}',
               );
             },
           ),

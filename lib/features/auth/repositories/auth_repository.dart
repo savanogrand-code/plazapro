@@ -56,9 +56,21 @@ class AuthRepository {
   }
 
   Future<bool> signInWithGoogle() async {
+    String? redirectUrl;
+    if (kIsWeb) {
+      final origin = Uri.base.origin;
+      if (origin.contains('plazapro.shop')) {
+        redirectUrl = 'https://app.plazapro.shop';
+      } else {
+        redirectUrl = origin;
+      }
+    } else {
+      redirectUrl = 'io.supabase.plazapro://login-callback/';
+    }
+
     return await _safeClient.auth.signInWithOAuth(
       OAuthProvider.google,
-      redirectTo: kIsWeb ? null : 'io.supabase.plazapro://login-callback/',
+      redirectTo: redirectUrl,
     );
   }
 
@@ -125,6 +137,43 @@ class AuthRepository {
         // Persist to local disk cache in background
         cacheProfile(profile);
         return profile;
+      } else {
+        // Auto-provision profile for OAuth / Google sign-in users if database row doesn't exist yet
+        final user = _client.auth.currentUser;
+        if (user != null && user.id == userId) {
+          final metadata = user.userMetadata ?? {};
+          final fullName = metadata['full_name'] as String? ??
+              metadata['name'] as String? ??
+              user.email?.split('@').first ??
+              'Campus Member';
+          final avatarUrl = metadata['avatar_url'] as String? ??
+              metadata['picture'] as String?;
+          final phone = metadata['phone_number'] as String? ?? user.phone;
+
+          final newProfileMap = <String, dynamic>{
+            'id': userId,
+            'email': user.email,
+            'full_name': fullName,
+            'avatar_url': avatarUrl,
+            'phone_number': phone,
+            'role': 'student',
+            'verification_status': 'unverified',
+            'campus_points': 0,
+            'campus_id': 'fulafia',
+            'created_at': DateTime.now().toIso8601String(),
+          };
+
+          try {
+            await _client.from('profiles').upsert(newProfileMap);
+            final provisionedProfile = UserProfile.fromJson(newProfileMap);
+            cacheProfile(provisionedProfile);
+            return provisionedProfile;
+          } catch (e) {
+            debugPrint('Auto-provisioning profile failed: $e');
+            final fallbackProfile = UserProfile.fromJson(newProfileMap);
+            return fallbackProfile;
+          }
+        }
       }
     } catch (e) {
       debugPrint('getProfile network error (using cached profile fallback): $e');

@@ -71,27 +71,45 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
               children: [
                 Center(
                   child: Container(
-                    width: 40,
-                    height: 4,
+                    width: 44,
+                    height: 5,
                     decoration: BoxDecoration(
                       color: isDark ? Colors.white24 : Colors.black12,
-                      borderRadius: BorderRadius.circular(2),
+                      borderRadius: BorderRadius.circular(3),
                     ),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.xl),
-                Text(
-                  'Reset Your Password',
-                  style: GoogleFonts.instrumentSerif(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 24,
-                    color: isDark ? Colors.white : AppColors.lightTextPrimary,
-                  ),
+                Row(
+                  children: [
+                    Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: plaza.accent.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Icon(Icons.lock_reset_rounded, color: plaza.accent, size: 20),
+                    ),
+                    const SizedBox(width: 12),
+                    Text(
+                      'Reset Password',
+                      style: GoogleFonts.instrumentSerif(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 26,
+                        color: isDark ? Colors.white : AppColors.lightTextPrimary,
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 Text(
-                  'Enter the email address registered with your $campusShort Plaza account. We will send a secure reset link.',
-                  style: TextStyle(color: plaza.textSecondary, fontSize: 13, height: 1.4),
+                  'Enter the email registered with your $campusShort Plaza account. We will send a secure password reset link.',
+                  style: TextStyle(
+                    color: plaza.textSecondary,
+                    fontSize: 13.5,
+                    height: 1.45,
+                  ),
                 ),
                 const SizedBox(height: AppSpacing.xl),
                 TextField(
@@ -102,7 +120,8 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                     hintText: 'student@${campusShort.toLowerCase()}.edu.ng',
                     prefixIcon: const Icon(Icons.mail_outline_rounded, size: 20),
                     border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide(color: plaza.borderColor),
                     ),
                     filled: true,
                     fillColor: plaza.surfaceColor,
@@ -122,7 +141,13 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                             Navigator.pop(context);
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
-                                content: Text('Password reset link sent to $email'),
+                                content: Row(
+                                  children: [
+                                    const Icon(Icons.check_circle_rounded, color: Colors.white, size: 18),
+                                    const SizedBox(width: 8),
+                                    Expanded(child: Text('Reset link sent to $email')),
+                                  ],
+                                ),
                                 backgroundColor: AppColors.success,
                                 behavior: SnackBarBehavior.floating,
                               ),
@@ -144,14 +169,15 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: plaza.accent,
                       foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
+                      padding: const EdgeInsets.symmetric(vertical: 16),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(16),
                       ),
+                      elevation: 0,
                     ),
                     child: const Text(
                       'Send Reset Link',
-                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                      style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5),
                     ),
                   ),
                 ),
@@ -176,9 +202,21 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
       if (!state.isLoading && state.hasError) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(state.error.toString().replaceAll('Exception: ', '')),
+            content: Row(
+              children: [
+                const Icon(Icons.error_outline_rounded, color: Colors.white, size: 18),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    state.error.toString().replaceAll('Exception: ', ''),
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ],
+            ),
             backgroundColor: theme.colorScheme.error,
             behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           ),
         );
       }
@@ -190,7 +228,16 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
         backgroundColor: plaza.bg,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+          icon: Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: plaza.surfaceColor,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: plaza.borderColor),
+            ),
+            child: const Icon(Icons.arrow_back_ios_new_rounded, size: 16),
+          ),
           onPressed: () {
             if (context.canPop()) {
               context.pop();
@@ -208,24 +255,33 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                 HapticFeedback.lightImpact();
                 CampusSwitcherSheet.show(context);
               },
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(20),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
                   color: plaza.surfaceColor,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: plaza.borderColor),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: plaza.accent.withValues(alpha: 0.3),
+                  ),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.location_on_rounded, size: 13, color: plaza.accent),
-                    const SizedBox(width: 4),
+                    Container(
+                      width: 7,
+                      height: 7,
+                      decoration: const BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: AppColors.success,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
                     Text(
                       activeCampus.shortName,
                       style: TextStyle(
                         fontSize: 12,
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w800,
                         color: isDark ? Colors.white : const Color(0xFF1C1917),
                       ),
                     ),
@@ -241,65 +297,130 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
       body: SafeArea(
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
           child: Form(
             key: _formKey,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SizedBox(height: 8),
+                const SizedBox(height: 6),
 
-                // Monogram Icon
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: plaza.accent.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: plaza.accent.withValues(alpha: 0.3)),
-                  ),
-                  child: Center(
-                    child: Text(
-                      'P',
-                      style: GoogleFonts.instrumentSerif(
-                        fontSize: 26,
-                        fontWeight: FontWeight.w900,
-                        color: plaza.accent,
+                // Monogram Icon & Header
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: 52,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            const Color(0xFF1C1917),
+                            isDark ? const Color(0xFF2A241E) : const Color(0xFF332D27),
+                          ],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: plaza.accent.withValues(alpha: 0.4),
+                          width: 1.2,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: plaza.accent.withValues(alpha: 0.25),
+                            blurRadius: 14,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: Center(
+                        child: Text(
+                          'P',
+                          style: GoogleFonts.instrumentSerif(
+                            fontSize: 32,
+                            fontWeight: FontWeight.w900,
+                            color: plaza.accent,
+                          ),
+                        ),
                       ),
                     ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Welcome back',
+                            style: GoogleFonts.instrumentSerif(
+                              fontSize: 34,
+                              fontWeight: FontWeight.w600,
+                              height: 1.05,
+                              color: isDark ? Colors.white : AppColors.lightTextPrimary,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Sign in to your ${activeCampus.shortName} Plaza account',
+                            style: TextStyle(
+                              color: plaza.textSecondary,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+
+                const SizedBox(height: 28),
+
+                // Security trust badge
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                  decoration: BoxDecoration(
+                    color: plaza.surfaceColor,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: plaza.borderColor),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.lock_outline_rounded, size: 14, color: AppColors.success),
+                      const SizedBox(width: 6),
+                      Text(
+                        'End-to-End Encrypted Session · ${activeCampus.name}',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: plaza.textSecondary,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 16),
 
-                // Heading
+                const SizedBox(height: 20),
+
+                // Email Address
                 Text(
-                  'Welcome back',
-                  style: GoogleFonts.instrumentSerif(
-                    fontSize: 34,
-                    fontWeight: FontWeight.w500,
-                    color: isDark ? Colors.white : AppColors.lightTextPrimary,
+                  'Email Address',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: isDark ? Colors.white70 : const Color(0xFF332D27),
                   ),
                 ),
                 const SizedBox(height: 6),
-                Text(
-                  'Sign in to your ${activeCampus.shortName} Plaza account to access verified lodges, trade deals, and chats.',
-                  style: TextStyle(
-                    color: plaza.textSecondary,
-                    fontSize: 14,
-                    height: 1.45,
-                  ),
-                ),
-                const SizedBox(height: 32),
-
-                // Email Address
                 TextFormField(
                   controller: _emailController,
                   decoration: InputDecoration(
-                    labelText: 'Campus or Personal Email',
-                    hintText: 'you@${activeCampus.shortName.toLowerCase()}.edu.ng',
-                    prefixIcon: const Icon(
+                    hintText: 'student@${activeCampus.shortName.toLowerCase()}.edu.ng',
+                    prefixIcon: Icon(
                       Icons.mail_outline_rounded,
-                      size: 22,
+                      size: 20,
+                      color: plaza.accent,
                     ),
                     filled: true,
                     fillColor: plaza.surfaceColor,
@@ -313,9 +434,9 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(16),
-                      borderSide: BorderSide(color: plaza.accent, width: 1.5),
+                      borderSide: BorderSide(color: plaza.accent, width: 1.8),
                     ),
-                    contentPadding: const EdgeInsets.all(18),
+                    contentPadding: const EdgeInsets.all(16),
                   ),
                   keyboardType: TextInputType.emailAddress,
                   validator: (value) {
@@ -331,13 +452,23 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                 const SizedBox(height: 18),
 
                 // Password
+                Text(
+                  'Password',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: isDark ? Colors.white70 : const Color(0xFF332D27),
+                  ),
+                ),
+                const SizedBox(height: 6),
                 TextFormField(
                   controller: _passwordController,
                   decoration: InputDecoration(
-                    labelText: 'Password',
-                    prefixIcon: const Icon(
+                    hintText: 'Enter your account password',
+                    prefixIcon: Icon(
                       Icons.lock_outline_rounded,
-                      size: 22,
+                      size: 20,
+                      color: plaza.accent,
                     ),
                     suffixIcon: IconButton(
                       icon: Icon(
@@ -345,6 +476,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                             ? Icons.visibility_off_rounded
                             : Icons.visibility_rounded,
                         size: 20,
+                        color: plaza.textSecondary,
                       ),
                       onPressed: () =>
                           setState(() => _obscurePassword = !_obscurePassword),
@@ -361,9 +493,9 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(16),
-                      borderSide: BorderSide(color: plaza.accent, width: 1.5),
+                      borderSide: BorderSide(color: plaza.accent, width: 1.8),
                     ),
-                    contentPadding: const EdgeInsets.all(18),
+                    contentPadding: const EdgeInsets.all(16),
                   ),
                   obscureText: _obscurePassword,
                   validator: (value) => value == null || value.isEmpty
@@ -371,22 +503,25 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       : null,
                 ),
 
-                // Forgot Password
+                // Forgot Password link
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton(
                     onPressed: () => _showForgotPasswordSheet(activeCampus.shortName),
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
+                    ),
                     child: Text(
                       'Forgot Password?',
                       style: TextStyle(
                         color: plaza.accent,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w800,
                         fontSize: 13,
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 12),
 
                 // Submit Button
                 SizedBox(
@@ -402,11 +537,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                 // Divider
                 Row(
                   children: [
-                    Expanded(
-                      child: Divider(
-                        color: plaza.borderColor,
-                      ),
-                    ),
+                    Expanded(child: Divider(color: plaza.borderColor)),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 14),
                       child: Text(
@@ -414,16 +545,12 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                         style: TextStyle(
                           color: plaza.textSecondary,
                           fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 1,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.2,
                         ),
                       ),
                     ),
-                    Expanded(
-                      child: Divider(
-                        color: plaza.borderColor,
-                      ),
-                    ),
+                    Expanded(child: Divider(color: plaza.borderColor)),
                   ],
                 ),
                 const SizedBox(height: 20),
@@ -442,25 +569,34 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                           },
                     style: OutlinedButton.styleFrom(
                       backgroundColor: plaza.surfaceColor,
-                      padding: const EdgeInsets.symmetric(vertical: 15),
+                      padding: const EdgeInsets.symmetric(vertical: 16),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16),
                       ),
-                      side: BorderSide(color: plaza.borderColor),
+                      side: BorderSide(color: plaza.borderColor, width: 1.2),
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(
-                          Icons.g_mobiledata_rounded,
-                          size: 26,
-                          color: AppColors.error,
+                        Container(
+                          width: 22,
+                          height: 22,
+                          alignment: Alignment.center,
+                          child: const Text(
+                            'G',
+                            style: TextStyle(
+                              fontFamily: 'sans-serif',
+                              fontSize: 18,
+                              fontWeight: FontWeight.w900,
+                              color: AppColors.error,
+                            ),
+                          ),
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 10),
                         Text(
                           'Continue with Google',
                           style: TextStyle(
-                            fontWeight: FontWeight.bold,
+                            fontWeight: FontWeight.w800,
                             fontSize: 14.5,
                             color: isDark ? Colors.white : const Color(0xFF1C1917),
                           ),
@@ -479,16 +615,23 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       HapticFeedback.lightImpact();
                       PhoneOtpBottomSheet.show(context);
                     },
-                    icon: const Icon(
-                      Icons.phone_android_rounded,
-                      size: 20,
-                      color: AppColors.success,
+                    icon: Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: AppColors.success.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: const Icon(
+                        Icons.phone_iphone_rounded,
+                        size: 16,
+                        color: AppColors.success,
+                      ),
                     ),
                     label: Text(
-                      'Continue with Phone OTP (Termii)',
+                      'Sign In with Phone OTP (Termii SMS)',
                       style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 14.5,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 14,
                         color: isDark ? Colors.white : const Color(0xFF1C1917),
                       ),
                     ),
@@ -498,41 +641,50 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16),
                       ),
-                      side: BorderSide(color: plaza.borderColor),
+                      side: BorderSide(color: plaza.borderColor, width: 1.2),
                     ),
                   ),
                 ),
-                const SizedBox(height: 28),
+                const SizedBox(height: 26),
 
                 // Switch to Sign Up
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      'Don\'t have an account? ',
-                      style: TextStyle(
-                        color: plaza.textSecondary,
-                        fontSize: 14,
-                      ),
-                    ),
-                    GestureDetector(
-                      onTap: () {
-                        HapticFeedback.lightImpact();
-                        context.pushReplacement('/signup');
-                      },
-                      child: Text(
-                        'Create Account',
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: plaza.surfaceColor,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: plaza.borderColor),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        'Don\'t have an account? ',
                         style: TextStyle(
-                          color: plaza.accent,
-                          fontWeight: FontWeight.w900,
-                          fontSize: 14,
+                          color: plaza.textSecondary,
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
-                    ),
-                  ],
+                      GestureDetector(
+                        onTap: () {
+                          HapticFeedback.lightImpact();
+                          context.pushReplacement('/signup');
+                        },
+                        child: Text(
+                          'Create Account',
+                          style: TextStyle(
+                            color: plaza.accent,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 14,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
 
-                const SizedBox(height: 24),
+                const SizedBox(height: 22),
 
                 // Legal entity subtext
                 Center(
@@ -541,6 +693,8 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 10.5,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.3,
                       color: plaza.textSecondary.withValues(alpha: 0.8),
                     ),
                   ),

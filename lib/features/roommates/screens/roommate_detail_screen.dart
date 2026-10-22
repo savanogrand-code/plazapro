@@ -10,6 +10,7 @@ import 'package:plaza/features/auth/providers/auth_provider.dart';
 import 'package:plaza/features/chat/providers/chat_provider.dart';
 import 'package:plaza/shared/widgets/universal_share_sheet.dart';
 import 'package:plaza/shared/widgets/guest_prompt_sheet.dart';
+import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/cloudinary_url_helper.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../models/roommate_model.dart';
@@ -58,8 +59,8 @@ class RoommateDetailScreen extends ConsumerWidget {
                 categoryLabel: 'Roommate Match',
                 categoryColor: Colors.teal,
                 imageUrl: request.userAvatar,
-                deepLink: 'https://plazapro.shop/roommates/${request.id}',
-                shareText: 'Match with ${request.userName} for campus housing on Plaza Roommate Finder: https://plazapro.shop/roommates/${request.id}',
+                deepLink: '${AppConstants.webAppUrl}/roommates/${request.id}',
+                shareText: 'Match with ${request.userName} for campus housing on Plaza Roommate Finder: ${AppConstants.webAppUrl}/roommates/${request.id}',
               );
             },
           ),

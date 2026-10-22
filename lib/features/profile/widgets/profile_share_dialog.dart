@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../auth/models/user_profile.dart';
 import '../../../shared/widgets/universal_share_sheet.dart';
+import '../../../core/constants/app_constants.dart';
 
 class ProfileShareDialog {
   static Future<void> show(BuildContext context, UserProfile profile) {
@@ -17,8 +18,8 @@ class ProfileShareDialog {
       categoryLabel: 'Verified Profile',
       categoryColor: Colors.blue,
       imageUrl: profile.avatarUrl,
-      deepLink: 'https://plazapro.shop/profile/${profile.id}',
-      shareText: 'Connect with $displayName on Plaza Campus Hub: https://plazapro.shop/profile/${profile.id}',
+      deepLink: '${AppConstants.webAppUrl}/profile/${profile.id}',
+      shareText: 'Connect with $displayName on Plaza Campus Hub: ${AppConstants.webAppUrl}/profile/${profile.id}',
     );
   }
 }

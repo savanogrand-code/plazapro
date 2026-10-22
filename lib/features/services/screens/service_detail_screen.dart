@@ -14,6 +14,7 @@ import 'package:plaza/features/chat/providers/chat_provider.dart';
 import 'package:plaza/shared/widgets/universal_share_sheet.dart';
 import 'package:plaza/shared/widgets/plaza_button.dart';
 import 'package:plaza/shared/widgets/guest_prompt_sheet.dart';
+import '../../../core/constants/app_constants.dart';
 import '../models/service_model.dart';
 
 class ServiceDetailScreen extends ConsumerStatefulWidget {
@@ -100,8 +101,8 @@ class _ServiceDetailScreenState extends ConsumerState<ServiceDetailScreen> {
                 categoryLabel: 'Freelance Service',
                 categoryColor: Colors.teal,
                 imageUrl: widget.service.portfolioPhotos.isNotEmpty ? widget.service.portfolioPhotos.first : null,
-                deepLink: 'https://plazapro.shop/services/${widget.service.id}',
-                shareText: 'Book "${widget.service.title}" by ${widget.service.providerName} on Plaza Campus Hub: https://plazapro.shop/services/${widget.service.id}',
+                deepLink: '${AppConstants.webAppUrl}/services/${widget.service.id}',
+                shareText: 'Book "${widget.service.title}" by ${widget.service.providerName} on Plaza Campus Hub: ${AppConstants.webAppUrl}/services/${widget.service.id}',
               );
             },
           ),

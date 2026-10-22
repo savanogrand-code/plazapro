@@ -22,6 +22,7 @@ import 'package:plaza/shared/widgets/plaza_button.dart';
 import 'package:plaza/shared/widgets/plaza_badge.dart';
 import 'package:plaza/shared/widgets/guest_prompt_sheet.dart';
 import 'edit_marketplace_screen.dart';
+import '../../../core/constants/app_constants.dart';
 import '../models/marketplace_listing.dart';
 import 'package:plaza/features/monetization/widgets/boost_listing_bottom_sheet.dart';
 
@@ -56,8 +57,8 @@ class _MarketplaceDetailScreenState extends ConsumerState<MarketplaceDetailScree
       categoryLabel: 'Marketplace Item',
       categoryColor: Colors.amber.shade700,
       imageUrl: widget.listing.photos.isNotEmpty ? widget.listing.photos.first : null,
-      deepLink: 'https://plazapro.shop/marketplace/${widget.listing.id}',
-      shareText: 'Check out "${widget.listing.title}" for ₦${NumberFormat("#,##0").format(widget.listing.price)} on Plaza: https://plazapro.shop/marketplace/${widget.listing.id}',
+      deepLink: '${AppConstants.webAppUrl}/marketplace/${widget.listing.id}',
+      shareText: 'Check out "${widget.listing.title}" for ₦${NumberFormat("#,##0").format(widget.listing.price)} on Plaza: ${AppConstants.webAppUrl}/marketplace/${widget.listing.id}',
     );
   }
 
