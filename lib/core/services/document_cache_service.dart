@@ -77,4 +77,43 @@ class DocumentCacheService {
     }
     return false;
   }
+
+  /// Calculates total size of cached offline documents in bytes
+  static Future<int> getTotalDocumentCacheSizeBytes() async {
+    if (kIsWeb) return 0;
+    try {
+      final dir = await _cacheDirectory;
+      if (dir == null || !await dir.exists()) return 0;
+      int total = 0;
+      await for (final entity in dir.list(recursive: false)) {
+        if (entity is File) {
+          total += await entity.length();
+        }
+      }
+      return total;
+    } catch (e) {
+      debugPrint('Error calculating document cache size: $e');
+      return 0;
+    }
+  }
+
+  /// Clears all cached study documents to free up device space
+  static Future<int> clearAllCachedDocuments() async {
+    if (kIsWeb) return 0;
+    try {
+      final dir = await _cacheDirectory;
+      if (dir == null || !await dir.exists()) return 0;
+      int count = 0;
+      await for (final entity in dir.list(recursive: false)) {
+        if (entity is File) {
+          await entity.delete();
+          count++;
+        }
+      }
+      return count;
+    } catch (e) {
+      debugPrint('Error clearing all cached documents: $e');
+      return 0;
+    }
+  }
 }

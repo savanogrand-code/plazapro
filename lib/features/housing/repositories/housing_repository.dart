@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
@@ -5,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:path/path.dart' as p;
 
 import '../../../core/services/cloudinary_service.dart';
+import '../../../core/services/plaza_cache_service.dart';
 import '../models/housing_listing.dart';
 
 final housingRepositoryProvider = Provider<HousingRepository>((ref) {
@@ -73,18 +75,40 @@ class HousingRepository {
       queryBuilder = queryBuilder.or('title.ilike.%$q%,address.ilike.%$q%');
     }
 
+    final isDefaultFeed = (query == null || query.trim().isEmpty) &&
+        (category == null || category == 'All') &&
+        offset == 0;
     List<dynamic> response;
     try {
-      response = await queryBuilder
-          .order('is_featured', ascending: false)
-          .order('bumped_at', ascending: false, nullsFirst: false)
-          .order('created_at', ascending: false)
-          .range(offset, offset + limit - 1);
-    } catch (e) {
-      debugPrint('Monetization sort unavailable for listings, falling back to created_at: $e');
-      response = await queryBuilder
-          .order('created_at', ascending: false)
-          .range(offset, offset + limit - 1);
+      try {
+        response = await queryBuilder
+            .order('is_featured', ascending: false)
+            .order('bumped_at', ascending: false, nullsFirst: false)
+            .order('created_at', ascending: false)
+            .range(offset, offset + limit - 1);
+      } catch (e) {
+        debugPrint('Monetization sort unavailable for listings, falling back to created_at: $e');
+        response = await queryBuilder
+            .order('created_at', ascending: false)
+            .range(offset, offset + limit - 1);
+      }
+
+      if (isDefaultFeed && response.isNotEmpty) {
+        unawaited(PlazaCacheService.set('housing_active_feed', response, ttl: const Duration(minutes: 30)));
+      }
+    } catch (networkError) {
+      debugPrint('Housing network error (checking offline cache): $networkError');
+      if (isDefaultFeed) {
+        final cached = await PlazaCacheService.getList(
+          'housing_active_feed',
+          itemParser: (json) => HousingListing.fromJson(json),
+        );
+        if (cached != null && cached.isNotEmpty) {
+          debugPrint('HousingRepository: Resiliently serving ${cached.length} listings from offline cache');
+          return cached;
+        }
+      }
+      rethrow;
     }
 
     return (response)
@@ -93,13 +117,24 @@ class HousingRepository {
   }
 
   Future<HousingListing> getListingById(String id) async {
-    final response = await _client
-        .from('listings')
-        .select()
-        .eq('id', id)
-        .single();
+    try {
+      final response = await _client
+          .from('listings')
+          .select()
+          .eq('id', id)
+          .single();
 
-    return HousingListing.fromJson(response);
+      unawaited(PlazaCacheService.set('housing_listing_$id', response, ttl: const Duration(hours: 1)));
+      return HousingListing.fromJson(response);
+    } catch (networkError) {
+      debugPrint('Listing detail network error (checking offline cache): $networkError');
+      final cached = await PlazaCacheService.get(
+        'housing_listing_$id',
+        parser: (json) => HousingListing.fromJson(json as Map<String, dynamic>),
+      );
+      if (cached != null) return cached;
+      rethrow;
+    }
   }
 
   Future<String> uploadPhoto(String userId, XFile file) async {

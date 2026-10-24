@@ -13,6 +13,8 @@ import 'package:plaza/core/theme/theme_provider.dart';
 import 'package:plaza/core/providers/campus_provider.dart';
 import 'package:plaza/shared/widgets/campus_switcher_sheet.dart';
 import 'package:plaza/features/auth/providers/auth_provider.dart';
+import 'package:plaza/core/services/plaza_cache_service.dart';
+import 'package:plaza/core/services/document_cache_service.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -294,6 +296,23 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
           const SizedBox(height: 20),
 
+          // ── STORAGE & OFFLINE CACHE ──
+          _buildSectionHeader('STORAGE & CACHE', plaza),
+          _buildSettingsGroup(
+            isDark: isDark,
+            plaza: plaza,
+            children: [
+              _buildSettingsTile(
+                title: 'Offline Storage & Cache',
+                icon: Icons.storage_rounded,
+                plaza: plaza,
+                onTap: () => _showCacheStorageDialog(context),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 20),
+
           // ── ABOUT ──
           _buildSectionHeader('ABOUT', plaza),
           _buildSettingsGroup(
@@ -507,6 +526,140 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             child: const Text('Update'),
           ),
         ],
+      ),
+    );
+  }
+
+  void _showCacheStorageDialog(BuildContext context) async {
+    final plaza = context.plaza;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final jsonCacheBytes = await PlazaCacheService.getTotalCacheSizeBytes();
+    final docCacheBytes = await DocumentCacheService.getTotalDocumentCacheSizeBytes();
+    final totalBytes = jsonCacheBytes + docCacheBytes;
+
+    if (!context.mounted) return;
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: plaza.surfaceColor,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(24, 20, 24, 36),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: plaza.textSecondary.withValues(alpha: 0.3),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 18),
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: plaza.accent.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(Icons.storage_rounded, color: plaza.accent, size: 22),
+                ),
+                const SizedBox(width: 12),
+                const Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Offline Storage & Cache', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
+                    Text('Manage campus data saved locally', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                  ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.black.withValues(alpha: 0.03),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Column(
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Row(
+                        children: [
+                          Icon(Icons.feed_outlined, size: 18, color: Colors.blue),
+                          SizedBox(width: 8),
+                          Text('Feed & Listings Cache', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                        ],
+                      ),
+                      Text(PlazaCacheService.formatBytes(jsonCacheBytes), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                    ],
+                  ),
+                  const Divider(height: 18),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Row(
+                        children: [
+                          Icon(Icons.picture_as_pdf_outlined, size: 18, color: Colors.teal),
+                          SizedBox(width: 8),
+                          Text('Offline Study Materials', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                        ],
+                      ),
+                      Text(PlazaCacheService.formatBytes(docCacheBytes), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                    ],
+                  ),
+                  const Divider(height: 18),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text('Total Space Occupied', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+                      Text(PlazaCacheService.formatBytes(totalBytes), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: plaza.accent)),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 24),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: () async {
+                  HapticFeedback.mediumImpact();
+                  await PlazaCacheService.clearAll();
+                  await DocumentCacheService.clearAllCachedDocuments();
+                  if (ctx.mounted) Navigator.pop(ctx);
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Offline cache and temporary data cleared successfully.'),
+                        behavior: SnackBarBehavior.floating,
+                      ),
+                    );
+                  }
+                },
+                icon: const Icon(Icons.cleaning_services_rounded, size: 18),
+                label: const Text('Free Up Device Storage', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: isDark ? Colors.white12 : Colors.black87,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

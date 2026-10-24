@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/academic_material.dart';
+import '../../../core/services/plaza_cache_service.dart';
 
 final academicRepositoryProvider = Provider<AcademicRepository>((ref) {
   try {
@@ -25,12 +27,25 @@ class AcademicRepository {
   }
 
   Future<AcademicMaterial?> getMaterialById(String id) async {
-    if (_client == null) return null;
+    if (_client == null) {
+      return await PlazaCacheService.get(
+        'academic_material_$id',
+        parser: (json) => AcademicMaterial.fromJson(json as Map<String, dynamic>),
+      );
+    }
     try {
       final res = await _client.from('academic_materials').select().eq('id', id).maybeSingle();
-      if (res != null) return AcademicMaterial.fromJson(res);
+      if (res != null) {
+        unawaited(PlazaCacheService.set('academic_material_$id', res, ttl: const Duration(hours: 2)));
+        return AcademicMaterial.fromJson(res);
+      }
       return null;
     } catch (_) {
+      final cached = await PlazaCacheService.get(
+        'academic_material_$id',
+        parser: (json) => AcademicMaterial.fromJson(json as Map<String, dynamic>),
+      );
+      if (cached != null) return cached;
       return null;
     }
   }
@@ -45,7 +60,14 @@ class AcademicRepository {
     bool includeCrossCampusGeneralCourses = true,
     int limit = 30,
   }) async {
-    if (_client == null) return [];
+    final cacheKey = 'academic_materials_${campusId ?? "fulafia"}';
+    if (_client == null) {
+      final cached = await PlazaCacheService.getList(
+        cacheKey,
+        itemParser: (json) => AcademicMaterial.fromJson(json),
+      );
+      return cached ?? [];
+    }
     try {
       var query = _client.from('academic_materials').select();
       if (campusId != null && campusId.isNotEmpty && campusId != 'all') {
@@ -66,12 +88,20 @@ class AcademicRepository {
       }
 
       final response = await query.order('download_count', ascending: false).limit(limit);
+      if ((faculty == null || faculty == 'All') && (searchQuery == null || searchQuery.isEmpty)) {
+        unawaited(PlazaCacheService.set(cacheKey, response, ttl: const Duration(hours: 2)));
+      }
       final list = (response as List<dynamic>)
           .map((json) => AcademicMaterial.fromJson(json as Map<String, dynamic>))
           .toList();
 
       return list;
     } catch (_) {
+      final cached = await PlazaCacheService.getList(
+        cacheKey,
+        itemParser: (json) => AcademicMaterial.fromJson(json),
+      );
+      if (cached != null && cached.isNotEmpty) return cached;
       return [];
     }
   }

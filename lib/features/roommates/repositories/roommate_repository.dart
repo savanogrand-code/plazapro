@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/roommate_model.dart';
+import '../../../core/services/plaza_cache_service.dart';
 
 final roommateRepositoryProvider = Provider<RoommateRepository>((ref) {
   return RoommateRepository(Supabase.instance.client);
@@ -14,9 +16,17 @@ class RoommateRepository {
   Future<RoommateRequest?> getRequestById(String id) async {
     try {
       final res = await _client.from('roommate_requests').select().eq('id', id).maybeSingle();
-      if (res != null) return RoommateRequest.fromJson(res);
+      if (res != null) {
+        unawaited(PlazaCacheService.set('roommate_request_$id', res, ttl: const Duration(hours: 1)));
+        return RoommateRequest.fromJson(res);
+      }
       return null;
     } catch (_) {
+      final cached = await PlazaCacheService.get(
+        'roommate_request_$id',
+        parser: (json) => RoommateRequest.fromJson(json as Map<String, dynamic>),
+      );
+      if (cached != null) return cached;
       return null;
     }
   }
@@ -30,6 +40,7 @@ class RoommateRepository {
     int? maxBudget,
     int limit = 30,
   }) async {
+    final cacheKey = 'roommate_requests_${campusId ?? "fulafia"}';
     try {
       var query = _client.from('roommate_requests').select().eq('status', 'active');
       if (campusId != null && campusId.isNotEmpty) {
@@ -52,12 +63,20 @@ class RoommateRepository {
       }
 
       final response = await query.order('created_at', ascending: false).limit(limit);
+      if ((gender == null || gender == 'All') && (location == null || location.isEmpty)) {
+        unawaited(PlazaCacheService.set(cacheKey, response, ttl: const Duration(minutes: 30)));
+      }
       final list = (response as List<dynamic>)
           .map((json) => RoommateRequest.fromJson(json as Map<String, dynamic>))
           .toList();
 
       return list;
     } catch (_) {
+      final cached = await PlazaCacheService.getList(
+        cacheKey,
+        itemParser: (json) => RoommateRequest.fromJson(json),
+      );
+      if (cached != null && cached.isNotEmpty) return cached;
       return [];
     }
   }
