@@ -106,6 +106,16 @@
           "value": "(?:www\\.)?plazapro\\.shop"
         }
       ],
+      "source": "/preview",
+      "destination": "/landing/preview.html"
+    },
+    {
+      "has": [
+        {
+          "type": "host",
+          "value": "(?:www\\.)?plazapro\\.shop"
+        }
+      ],
       "source": "/privacy",
       "destination": "/landing/privacy.html"
     },
@@ -175,7 +185,7 @@
       ]
     },
     {
-      "source": "/(index.html|landing/index.html|landing/privacy.html|landing/terms.html|landing/contact.html|flutter_service_worker.js|flutter_bootstrap.js|manifest.json)",
+      "source": "/(index.html|landing/index.html|landing/preview.html|landing/privacy.html|landing/terms.html|landing/contact.html|flutter_service_worker.js|flutter_bootstrap.js|manifest.json)",
       "headers": [
         {
           "key": "Cache-Control",

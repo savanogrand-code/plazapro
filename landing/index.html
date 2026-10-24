@@ -5,7 +5,7 @@
   <meta http-equiv="X-UA-Compatible" content="IE=edge">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-  <!-- OAuth Redirect Bridge: If Supabase returns auth codes/tokens to plazapro.shop, forward immediately to app.plazapro.shop -->
+  <!-- OAuth Redirect Bridge: Forward auth redirects from plazapro.shop to app.plazapro.shop -->
   <script>
     (function() {
       try {
@@ -24,25 +24,25 @@
   </script>
 
   <!-- Primary Meta Tags -->
-  <title>Plaza — The Campus Super-App | FULAFIA</title>
-  <meta name="title" content="Plaza — The Campus Super-App | FULAFIA">
-  <meta name="description" content="Verified student housing, 0% commission marketplace, campus dining delivery, past questions & event passes. Live at Federal University of Lafia.">
-  <meta name="keywords" content="Plaza, FULAFIA student app, student housing Lafia, campus marketplace, past questions PDF, Lafia student accommodation">
+  <title>Plaza — The Campus Super-App | FULAFIA Launch Nov 9</title>
+  <meta name="title" content="Plaza — The Campus Super-App | FULAFIA Launch Nov 9">
+  <meta name="description" content="Verified student housing with video tours, 0% commission marketplace, campus food delivery, past questions study vault & roommate matchmaking. Official FULAFIA Flagship Launch on November 9, 2026.">
+  <meta name="keywords" content="Plaza, FULAFIA, student housing Lafia, campus marketplace, past questions PDF, roommate matching Lafia, university super-app">
   <meta name="author" content="BT-LINKS CYBER VENTURES">
-  <meta name="theme-color" content="#FAF8F3">
+  <meta name="theme-color" content="#070605">
 
-  <!-- Open Graph / WhatsApp / Social Share -->
+  <!-- Open Graph / WhatsApp Social Previews -->
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://plazapro.shop/">
-  <meta property="og:title" content="Plaza — The Campus Super-App | FULAFIA">
-  <meta property="og:description" content="Verified student housing with video tours, 0% fee marketplace, late-night campus dining, past questions & event passes.">
+  <meta property="og:title" content="Plaza — Campus Super-App | Launching Nov 9 at FULAFIA">
+  <meta property="og:description" content="Verified housing with video tours, 0% fee marketplace, late-night campus dining, past questions vault & roommate matchmaking. Claim your VIP pass.">
   <meta property="og:image" content="https://plazapro.shop/assets/images/plaza_lockup.png">
 
   <!-- Twitter / X Cards -->
   <meta property="twitter:card" content="summary_large_image">
   <meta property="twitter:url" content="https://plazapro.shop/">
-  <meta property="twitter:title" content="Plaza — The Campus Super-App | FULAFIA">
-  <meta property="twitter:description" content="Verified student housing, marketplace, food delivery & past questions for FULAFIA.">
+  <meta property="twitter:title" content="Plaza — Campus Super-App | Launching Nov 9 at FULAFIA">
+  <meta property="twitter:description" content="Verified student housing, marketplace, campus dining & past questions. Claim your VIP pioneer ticket.">
   <meta property="twitter:image" content="https://plazapro.shop/assets/images/plaza_lockup.png">
 
   <!-- Favicon Icons -->
@@ -52,1037 +52,337 @@
   <!-- Google Fonts: Instrument Serif + Plus Jakarta Sans -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
-  <!-- Main Stylesheet -->
-  <link rel="stylesheet" href="css/styles.css">
+  <!-- Luxury Theme Stylesheet -->
+  <link rel="stylesheet" href="css/luxury-theme.css">
 </head>
 <body>
 
-  <!-- ─── 1. Navigation Bar ─────────────────────────────────────────────── -->
-  <nav class="navbar" id="navbar">
-    <div class="container">
-      <a href="/" class="nav-brand">
-        <div class="nav-logo-box">
-          <img src="assets/images/app_icon.png" alt="Plaza Monogram" class="nav-logo-img">
-        </div>
-        <span class="nav-brand-text">Plaza</span>
-        <span class="nav-campus-badge">FULAFIA Flagship</span>
-      </a>
-
-      <ul class="nav-links">
-        <li><a href="#features" class="nav-link">Features</a></li>
-        <li><a href="#spotlights" class="nav-link">Housing & Market</a></li>
-        <li><a href="#how-it-works" class="nav-link">How It Works</a></li>
-        <li><a href="#testimonials" class="nav-link">Community</a></li>
-        <li><a href="#expansion" class="nav-link">Expansion</a></li>
-        <li><a href="#faq" class="nav-link">FAQ</a></li>
-      </ul>
-
-      <div class="nav-actions">
-        <a href="https://app.plazapro.shop/signin" class="btn btn-secondary btn-sm" target="_blank" rel="noopener">Sign In</a>
-        <a href="https://app.plazapro.shop/signup" class="btn btn-primary btn-sm" target="_blank" rel="noopener">
-          <span>Launch Web App</span>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-        </a>
-      </div>
-
-      <button class="nav-hamburger" id="nav-hamburger" type="button" aria-label="Toggle menu" aria-controls="mobile-nav-drawer" aria-expanded="false">
-        <span></span>
-        <span></span>
-        <span></span>
-      </button>
-    </div>
-  </nav>
-
-  <!-- Mobile Navigation Drawer -->
-  <div class="mobile-nav-backdrop" id="mobile-nav-backdrop"></div>
-  <div class="mobile-nav-drawer" id="mobile-nav-drawer">
-    <div>
-      <div style="display: flex; justify-content: space-between; align-items: center;">
-        <div class="nav-brand">
-          <div class="nav-logo-box">
-            <img src="assets/images/app_icon.png" alt="Plaza" class="nav-logo-img">
-          </div>
-          <span class="nav-brand-text">Plaza</span>
-        </div>
-        <button class="mobile-nav-close" id="mobile-nav-close" type="button" aria-label="Close menu">&times;</button>
-      </div>
-
-      <ul class="mobile-nav-list">
-        <li><a href="#features">Features</a></li>
-        <li><a href="#spotlights">Housing & Market</a></li>
-        <li><a href="#how-it-works">How It Works</a></li>
-        <li><a href="#testimonials">Community</a></li>
-        <li><a href="#expansion">Expansion</a></li>
-        <li><a href="#faq">FAQ</a></li>
-      </ul>
-    </div>
-
-    <div style="display: flex; flex-direction: column; gap: 12px;">
-      <a href="https://app.plazapro.shop/signin" class="btn btn-primary btn-large" style="width: 100%;">Launch Web App</a>
-      <a href="#download" class="btn btn-secondary" style="width: 100%;">Download Mobile App</a>
-    </div>
+  <!-- ─── Top Launch Bar ────────────────────────────────────────────────── -->
+  <div style="background:linear-gradient(90deg, #1A1713, #2B2314, #1A1713);border-bottom:1px solid rgba(212,175,55,0.25);padding:10px 16px;text-align:center;font-size:0.82rem;font-weight:700;color:#F3E5AB;display:flex;align-items:center;justify-content:center;gap:12px;position:relative;z-index:101;">
+    <span>⚡ OFFICIAL FLAGSHIP LAUNCH: <strong>MONDAY, NOV 9, 2026 (9:00 AM WAT)</strong></span>
+    <span style="opacity:0.4;">|</span>
+    <a href="preview.html" style="color:#FFF;text-decoration:underline;letter-spacing:0.02em;">Preview Full App Experience &rarr;</a>
   </div>
 
-  <!-- ─── 2. Hero Section with 3D Mockup ─────────────────────────────────── -->
-  <section class="hero" id="hero">
-    <div class="container">
-      <div class="hero-grid">
-        
-        <!-- Hero Text -->
-        <div class="hero-content animate-on-scroll">
-          <div class="hero-badge-pill">
-            <span class="pulse-dot"></span>
-            <span class="hero-badge-text">Now Live at FULAFIA · Genesis Launch</span>
+  <!-- ─── 1. Navigation Bar ─────────────────────────────────────────────── -->
+  <header class="lux-navbar" id="lux-navbar">
+    <div class="lux-container">
+      <div class="lux-nav-wrap">
+        <a href="/" class="lux-brand">
+          <div class="lux-brand-icon">
+            <img src="assets/images/app_icon.png" alt="Plaza Icon">
+          </div>
+          <span class="lux-brand-name">Plaza</span>
+          <span class="lux-campus-pill">FULAFIA Flagship</span>
+        </a>
+
+        <div class="lux-nav-actions">
+          <a href="preview.html" class="btn-gold-secondary" style="font-size:0.85rem;padding:9px 18px;">
+            <span>Preview Full App</span>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+          </a>
+          <a href="#vip-waitlist" class="btn-gold-primary" style="font-size:0.85rem;padding:9px 20px;">
+            Claim VIP Pass
+          </a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ─── 2. Hero Section & Live Countdown ──────────────────────────────── -->
+  <section class="prelaunch-hero">
+    <div class="lux-container">
+      <div class="prelaunch-hero-content">
+        <div class="gold-badge">
+          <span style="width:7px;height:7px;background:#D4AF37;border-radius:50%;display:inline-block;box-shadow:0 0 8px #D4AF37;"></span>
+          Official Launch Countdown
+        </div>
+
+        <h1 class="prelaunch-title serif-heading">
+          The Campus Super-App<br>
+          <span class="gold-text-gradient">Has Arrived.</span>
+        </h1>
+
+        <p class="prelaunch-subtitle">
+          Verified student lodges with video walkthroughs, 0% fee marketplace, late-night campus dining, past exam study vault & roommate matchmaking. Built specifically for <strong>Federal University of Lafia</strong>.
+        </p>
+
+        <!-- The 4-Dial Precision Countdown Clock -->
+        <div class="countdown-clock-wrapper">
+          <div class="countdown-clock-grid">
+            <div class="countdown-dial">
+              <div class="countdown-number" id="cd-days">16</div>
+              <div class="countdown-label">Days</div>
+            </div>
+            <div class="countdown-dial">
+              <div class="countdown-number" id="cd-hours">08</div>
+              <div class="countdown-label">Hours</div>
+            </div>
+            <div class="countdown-dial">
+              <div class="countdown-number" id="cd-mins">45</div>
+              <div class="countdown-label">Minutes</div>
+            </div>
+            <div class="countdown-dial">
+              <div class="countdown-number" id="cd-secs">12</div>
+              <div class="countdown-label">Seconds</div>
+            </div>
           </div>
 
-          <h1 class="hero-title">
-            Your Campus.<br>
-            <span class="text-gradient-gold">One Super-App.</span>
-          </h1>
-
-          <p class="hero-description">
-            Verified student housing with video walkthroughs, 0% commission marketplace, late-night campus dining, past question vaults, and event passes — protected with student ID & NIN verification.
-          </p>
-
-          <div class="hero-cta-group">
-            <a href="https://app.plazapro.shop/signup" class="btn btn-primary btn-large" target="_blank" rel="noopener">
-              <span>Launch Web App</span>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-            </a>
-
-            <a href="#download" class="btn btn-secondary btn-large" data-action="download-app">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
-              <span>Download Android App</span>
-            </a>
-          </div>
-
-          <!-- Hero Verified Stats Ticker -->
-          <div class="hero-stats-row">
-            <div class="hero-stat-item">
-              <div class="hero-stat-number" data-target="1200" data-suffix="+">1,200+</div>
-              <div class="hero-stat-label">Active FULAFIA Students</div>
-            </div>
-            <div class="hero-stat-item">
-              <div class="hero-stat-number" data-target="450" data-suffix="+">450+</div>
-              <div class="hero-stat-label">Verified Hostels & Deals</div>
-            </div>
-            <div class="hero-stat-item">
-              <div class="hero-stat-number" data-target="100" data-suffix="%" data-prefix="">100%</div>
-              <div class="hero-stat-label">Scam-Free Escrow Standard</div>
-            </div>
+          <div class="countdown-target-pill" id="launch-status-text">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#D4AF37" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <span>Targeting <strong>Monday, Nov 9, 2026 at 9:00 AM WAT</strong></span>
           </div>
         </div>
 
-        <!-- 3D Perspective Phone Mockup -->
-        <div class="hero-mockup-wrapper animate-on-scroll delay-2">
-          <div class="hero-mockup-glow"></div>
-          
-          <div class="hero-phone-card">
-            <img src="assets/images/hero_mockup_light.png" alt="Plaza Campus Super-App Interface" class="phone-screen-img">
-          </div>
+        <!-- Live Community Social Proof -->
+        <div style="display:inline-flex;align-items:center;gap:12px;padding:8px 18px;background:rgba(212,175,55,0.06);border:1px solid rgba(212,175,55,0.18);border-radius:9999px;font-size:0.85rem;color:#F3E5AB;margin-bottom:32px;">
+          <span style="font-size:1.1rem;">🔥</span>
+          <span>Over <strong id="live-waitlist-count">874</strong> FULAFIA students & 52 lodge managers already on the Pioneer list</span>
+        </div>
+      </div>
 
-          <!-- Floating Badge 1: Verification -->
-          <div class="floating-badge floating-badge-1">
-            <div class="badge-icon-box green">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
-            </div>
-            <div>
-              <div class="badge-title">NIN & Student ID Verified</div>
-              <div class="badge-sub">Zero unverified landlords</div>
-            </div>
-          </div>
+      <!-- VIP Pioneer Waitlist Form Card -->
+      <div class="vip-form-card" id="vip-waitlist">
+        <div id="vip-already-registered-notice" style="display:none;"></div>
 
-          <!-- Floating Badge 2: Zero Fees -->
-          <div class="floating-badge floating-badge-2">
-            <div class="badge-icon-box gold">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
-            </div>
-            <div>
-              <div class="badge-title">0% Marketplace Fees</div>
-              <div class="badge-sub">Direct peer-to-peer payout</div>
-            </div>
+        <div class="vip-form-header">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+            <span class="emerald-badge">LIMITED PIONEER SLOTS</span>
+            <span style="font-size:0.75rem;color:#D4AF37;font-weight:700;">BATCH #1</span>
           </div>
-
+          <h2 class="vip-form-title">Claim Your VIP Pioneer Pass</h2>
+          <p class="vip-form-desc">Reserve your unique ticket number, unlock lifetime free marketplace seller perks, and enter the Launch Day ₦50,000 semester allowance raffle.</p>
         </div>
 
+        <form id="vip-waitlist-form">
+          <div class="vip-input-group">
+            <label class="vip-label" for="vip-name">Full Name</label>
+            <input type="text" id="vip-name" class="vip-input" placeholder="e.g. Chinedu Ibrahim" required>
+          </div>
+
+          <div class="vip-input-group">
+            <label class="vip-label" for="vip-phone">WhatsApp Number (For Instant Launch Notification)</label>
+            <input type="tel" id="vip-phone" class="vip-input" placeholder="e.g. 0801 234 5678" required>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+            <div class="vip-input-group">
+              <label class="vip-label" for="vip-role">I Am A...</label>
+              <select id="vip-role" class="vip-select">
+                <option value="Student">Student 🎓</option>
+                <option value="Hostel Landlord">Hostel Landlord / Agent 🏠</option>
+                <option value="Campus Chef">Campus Chef / Food Vendor 🍲</option>
+                <option value="Student Merchant">Campus Merchant / Trader 🛍️</option>
+              </select>
+            </div>
+
+            <div class="vip-input-group">
+              <label class="vip-label" for="vip-dept">Department / Level</label>
+              <input type="text" id="vip-dept" class="vip-input" placeholder="e.g. CSC 300L" required>
+            </div>
+          </div>
+
+          <!-- 4 Pioneer Guaranteed Perks -->
+          <div class="vip-perks-row">
+            <div class="vip-perk-item">
+              <span class="vip-perk-icon">✓</span>
+              <span><strong>Verified Pioneer Badge</strong> prominently displayed on your student profile</span>
+            </div>
+            <div class="vip-perk-item">
+              <span class="vip-perk-icon">✓</span>
+              <span><strong>₦0 Commission</strong> marketplace seller fee privileges for life</span>
+            </div>
+            <div class="vip-perk-item">
+              <span class="vip-perk-icon">✓</span>
+              <span><strong>₦50,000 Raffle Entry</strong> for Launch Day Semester Support</span>
+            </div>
+            <div class="vip-perk-item">
+              <span class="vip-perk-icon">✓</span>
+              <span><strong>Priority SMS & WhatsApp Ping</strong> the exact instant servers go live on Nov 9</span>
+            </div>
+          </div>
+
+          <button type="submit" id="btn-submit-waitlist" class="btn-gold-primary" style="width:100%;padding:16px;">
+            Claim VIP Pioneer Pass ↗
+          </button>
+        </form>
       </div>
     </div>
   </section>
 
-  <!-- ─── 3. Trust Marquee ────────────────────────────────────────────────── -->
-  <section class="trust-bar">
-    <div class="trust-marquee" aria-label="Platform trust highlights">
-
-      <div class="trust-item">
-        <div class="trust-icon-circle">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
-        </div>
-        <div>
-          <div class="trust-title">Verified Identity</div>
-          <div class="trust-desc">Every seller & caretaker verified</div>
-        </div>
-      </div>
-
-      <div class="trust-item">
-        <div class="trust-icon-circle">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
-        </div>
-        <div>
-          <div class="trust-title">Virtual Video Tours</div>
-          <div class="trust-desc">Inspect lodges without agent fees</div>
-        </div>
-      </div>
-
-      <div class="trust-item">
-        <div class="trust-icon-circle">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-        </div>
-        <div>
-          <div class="trust-title">Instant Dispatch</div>
-          <div class="trust-desc">Live email receipts & alerts</div>
-        </div>
-      </div>
-
-      <div class="trust-item">
-        <div class="trust-icon-circle">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
-        </div>
-        <div>
-          <div class="trust-title">Campus-Focused</div>
-          <div class="trust-desc">Starting at FULAFIA · Expanding slowly</div>
-        </div>
-      </div>
-
-      <div class="trust-item" aria-hidden="true">
-        <div class="trust-icon-circle">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
-        </div>
-        <div>
-          <div class="trust-title">Verified Identity</div>
-          <div class="trust-desc">Every seller & caretaker verified</div>
-        </div>
-      </div>
-
-      <div class="trust-item" aria-hidden="true">
-        <div class="trust-icon-circle">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
-        </div>
-        <div>
-          <div class="trust-title">Virtual Video Tours</div>
-          <div class="trust-desc">Inspect lodges without agent fees</div>
-        </div>
-      </div>
-
-      <div class="trust-item" aria-hidden="true">
-        <div class="trust-icon-circle">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-        </div>
-        <div>
-          <div class="trust-title">Instant Dispatch</div>
-          <div class="trust-desc">Live email receipts & alerts</div>
-        </div>
-      </div>
-
-      <div class="trust-item" aria-hidden="true">
-        <div class="trust-icon-circle">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
-        </div>
-        <div>
-          <div class="trust-title">Campus-Focused</div>
-          <div class="trust-desc">Starting at FULAFIA · Expanding slowly</div>
-        </div>
-      </div>
-
-    </div>
-  </section>
-
-  <!-- ─── 4. Features Grid (6 Pillars with Vector Icons) ─────────────────── -->
-  <section id="features">
-    <div class="container">
-      <div class="section-header animate-on-scroll">
-        <div class="section-tag">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-          Campus Ecosystem
-        </div>
-        <h2 class="section-title">Everything You Need on Campus</h2>
-        <p class="section-subtitle">
-          No more hopping between 10 chaotic WhatsApp groups. Plaza unifies housing, peer commerce, dining, and academic resources under one secure platform.
+  <!-- ─── 3. Sneak Peek Bento Grid (The 6 Super-App Verticals) ────────────── -->
+  <section class="sneak-peek-section">
+    <div class="lux-container">
+      <div class="sneak-peek-header">
+        <div class="gold-badge" style="margin-bottom:14px;">UNIFIED CAMPUS ECOSYSTEM</div>
+        <h2 class="serif-heading" style="font-size:clamp(2.2rem,4vw,3.2rem);margin-bottom:14px;color:#FFF;">
+          6 Super-App Modules.<br>
+          <span class="gold-text-gradient">Zero Campus Friction.</span>
+        </h2>
+        <p style="color:var(--lux-text-secondary);font-size:1.05rem;">
+          Everything you need to thrive at Federal University of Lafia, engineered into one ultra-fast, zero-scam platform.
         </p>
       </div>
 
-      <div class="features-grid">
-
-        <!-- Pillar 1: Student Housing -->
-        <div class="feature-card animate-on-scroll">
-          <div class="feature-icon-wrapper blue">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <div class="bento-grid">
+        <!-- 1. Housing -->
+        <div class="bento-card">
+          <div class="bento-card-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
           </div>
-          <h3 class="feature-card-title">Student Housing & Hostels</h3>
-          <p class="feature-card-desc">
-            Discover verified self-contain rooms and shared lodges around Millionaires Quarter, Gandu, and Lafia campus perimeters. Watch 4K video walkthroughs before scheduling visits.
-          </p>
-          <div class="feature-card-pills">
-            <span class="feature-mini-pill">Video Inspections</span>
-            <span class="feature-mini-pill">Roommate Matching</span>
-            <span class="feature-mini-pill">Verified Caretakers</span>
-          </div>
+          <h3 class="bento-card-title">Verified Student Hostels</h3>
+          <p class="bento-card-desc">Browse self-contain rooms and flats with authentic 4K video walkthrough tours. Zero agent inspection fees guaranteed.</p>
+          <span class="bento-card-badge">🏠 Zero-Inspection Fee Shield &rarr;</span>
         </div>
 
-        <!-- Pillar 2: Marketplace -->
-        <div class="feature-card animate-on-scroll delay-1">
-          <div class="feature-icon-wrapper orange">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+        <!-- 2. Marketplace -->
+        <div class="bento-card">
+          <div class="bento-card-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
           </div>
-          <h3 class="feature-card-title">Campus Marketplace</h3>
-          <p class="feature-card-desc">
-            Buy and sell laptops, smartphones, gas cylinders, study desks, sneakers, and textbooks safely with fellow students. Direct in-app chat with offer negotiations.
-          </p>
-          <div class="feature-card-pills">
-            <span class="feature-mini-pill">0% Commission</span>
-            <span class="feature-mini-pill">In-App Chat</span>
-            <span class="feature-mini-pill">Official Deal Receipts</span>
-          </div>
+          <h3 class="bento-card-title">0% Fee Student Marketplace</h3>
+          <p class="bento-card-desc">Buy and sell phones, laptops, generators, and mini-fridges. Safe meetup trades at verified campus landmarks.</p>
+          <span class="bento-card-badge">🛍️ Direct Student Trade &rarr;</span>
         </div>
 
-        <!-- Pillar 3: Food & Kitchens -->
-        <div class="feature-card animate-on-scroll delay-2">
-          <div class="feature-icon-wrapper gold">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
+        <!-- 3. Food Delivery -->
+        <div class="bento-card">
+          <div class="bento-card-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
           </div>
-          <h3 class="feature-card-title">Campus Kitchens & Dining</h3>
-          <p class="feature-card-desc">
-            Hungry during late-night study sessions? Order fresh jollof, pastries, grills, and shawarma from verified student chefs delivered right to your lodge gate.
-          </p>
-          <div class="feature-card-pills">
-            <span class="feature-mini-pill">Late-Night Delivery</span>
-            <span class="feature-mini-pill">Custom Extras</span>
-            <span class="feature-mini-pill">Fast WhatsApp Checkout</span>
-          </div>
+          <h3 class="bento-card-title">Campus Dining & Bites</h3>
+          <p class="bento-card-desc">Order piping-hot Jollof, shawarma, and swallows from verified campus lodge chefs. Fast doorstep delivery in 20-30 mins.</p>
+          <span class="bento-card-badge">🍲 Late-Night Lodge Delivery &rarr;</span>
         </div>
 
-        <!-- Pillar 4: Campus Events -->
-        <div class="feature-card animate-on-scroll">
-          <div class="feature-icon-wrapper pink">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <!-- 4. Academics -->
+        <div class="bento-card">
+          <div class="bento-card-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
           </div>
-          <h3 class="feature-card-title">Campus Events & Tickets</h3>
-          <p class="feature-card-desc">
-            Faculty dinners, departmental week bashes, hackathons, and fellowship conferences. Book passes and receive scannable QR ticket confirmations in your email inbox.
-          </p>
-          <div class="feature-card-pills">
-            <span class="feature-mini-pill">QR Scannable Entry</span>
-            <span class="feature-mini-pill">Email Confirmations</span>
-            <span class="feature-mini-pill">Organizer Dashboard</span>
-          </div>
+          <h3 class="bento-card-title">Study Vault & Past Questions</h3>
+          <p class="bento-card-desc">Free departmental exam past questions, course summaries, and lecture handouts. Download once and read offline anytime.</p>
+          <span class="bento-card-badge">📚 100% Free Offline Access &rarr;</span>
         </div>
 
-        <!-- Pillar 5: Past Questions & Academics -->
-        <div class="feature-card animate-on-scroll delay-1">
-          <div class="feature-icon-wrapper purple">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        <!-- 5. Roommates -->
+        <div class="bento-card">
+          <div class="bento-card-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
           </div>
-          <h3 class="feature-card-title">Past Questions & Study Hub</h3>
-          <p class="feature-card-desc">
-            Access 100L to 500L past exam questions, lecture slide notes, and departmental study guides across Science, Arts, Medicine, Computing, and Social Sciences.
-          </p>
-          <div class="feature-card-pills">
-            <span class="feature-mini-pill">PDF Document Reader</span>
-            <span class="feature-mini-pill">Faculty Filters</span>
-            <span class="feature-mini-pill">100% Free Vault</span>
-          </div>
+          <h3 class="bento-card-title">Roommate Compatibility Match</h3>
+          <p class="bento-card-desc">Find compatible study partners and split rent. Algorithm matches sleep schedules, tidiness, and departmental courses.</p>
+          <span class="bento-card-badge">🤝 Habit Matching Algorithm &rarr;</span>
         </div>
 
-        <!-- Pillar 6: Student Services -->
-        <div class="feature-card animate-on-scroll delay-2">
-          <div class="feature-icon-wrapper green">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+        <!-- 6. Events -->
+        <div class="bento-card">
+          <div class="bento-card-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
           </div>
-          <h3 class="feature-card-title">Student Freelance Services</h3>
-          <p class="feature-card-desc">
-            Need a graphic designer, hostel barber, laptop repair tech, wig stylist, or private tutor? Hire talented, identity-verified students on campus.
-          </p>
-          <div class="feature-card-pills">
-            <span class="feature-mini-pill">Portfolio Previews</span>
-            <span class="feature-mini-pill">Student Rates</span>
-            <span class="feature-mini-pill">Direct Messaging</span>
-          </div>
-        </div>
-
-      </div>
-    </div>
-  </section>
-
-  <!-- ─── 5. Feature Deep-Dive Spotlights ────────────────────────────────── -->
-  <section id="spotlights" class="spotlight-section">
-    <div class="container">
-
-      <!-- Spotlight 1: Housing -->
-      <div class="spotlight-row animate-on-scroll">
-        <div class="spotlight-content">
-          <div class="section-tag">Zero Agent Scams</div>
-          <h2 class="spotlight-title">Find Your Next Hostel Without Stress or Bogus Fees</h2>
-          <p class="spotlight-desc">
-            Moving off-campus in Lafia shouldn't feel like a gamble. Every hostel on Plaza comes with clear rent breakdowns, verified water/light amenities, and virtual video tours.
-          </p>
-
-          <ul class="spotlight-checklist">
-            <li class="spotlight-check-item">
-              <span class="check-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
-              </span>
-              <span class="check-text"><strong>Virtual Video Inspections:</strong> Inspect the rooms, bathroom, and kitchen from your phone before scheduling a physical visit.</span>
-            </li>
-            <li class="spotlight-check-item">
-              <span class="check-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
-              </span>
-              <span class="check-text"><strong>Verified Caretakers:</strong> Landlords upload identification to prevent fake agent rental scams.</span>
-            </li>
-            <li class="spotlight-check-item">
-              <span class="check-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
-              </span>
-              <span class="check-text"><strong>Roommate Compatibility:</strong> Post roommate requests with budget, level, department, and lifestyle preferences.</span>
-            </li>
-          </ul>
-
-          <div>
-            <a href="https://app.plazapro.shop/housing" class="btn btn-primary" target="_blank" rel="noopener">Explore Hostels on Plaza</a>
-          </div>
-        </div>
-
-        <div class="spotlight-graphic-box">
-          <div class="spotlight-mockup-frame">
-            
-            <!-- Slider Header & Controls -->
-            <div class="property-slider-topbar">
-              <div style="display: flex; align-items: center; gap: 8px;">
-                <span class="demo-verified-chip">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
-                  Verified Lodge Tours
-                </span>
-                <span id="property-slide-count" style="font-size: 0.76rem; color: var(--text-muted); font-weight: 600;">1 of 3</span>
-              </div>
-              <div class="property-slider-controls">
-                <button class="property-nav-btn" id="prop-prev-btn" aria-label="Previous Property">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
-                </button>
-                <button class="property-nav-btn" id="prop-next-btn" aria-label="Next Property">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
-                </button>
-              </div>
-            </div>
-
-            <!-- Property Slider Container -->
-            <div class="property-slider-container" id="property-slider">
-              <div class="property-slides-track" id="property-track">
-                
-                <!-- Slide 1: Prestige Executive Lodge -->
-                <div class="property-slide">
-                  <div class="demo-listing-header">
-                    <div class="demo-avatar-row">
-                      <div class="demo-avatar">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
-                      </div>
-                      <div>
-                        <div style="font-weight: 700; font-size: 0.92rem; color: var(--text-primary);">Prestige Executive Lodge</div>
-                        <div style="font-size: 0.76rem; color: var(--text-muted);">Opposite Campus Gate 2, Lafia</div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div style="border-radius: 14px; overflow: hidden; margin: 12px 0; position: relative; border: 1px solid var(--border-subtle); background: var(--bg-tertiary); box-shadow: var(--shadow-card);">
-                    <img src="assets/images/lodge_video_preview.jpg" alt="Prestige Executive Lodge Walkthrough" style="width: 100%; height: 200px; object-fit: cover; display: block; filter: brightness(0.92);">
-                    <div style="position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0.1) 0%, rgba(0,0,0,0.65) 100%); display: flex; flex-direction: column; justify-content: space-between; padding: 12px;">
-                      <div style="display: flex; justify-content: space-between; align-items: center;">
-                        <span style="background: rgba(28,25,23,0.88); backdrop-filter: blur(8px); padding: 3px 9px; border-radius: var(--radius-full); font-size: 0.7rem; font-weight: 700; color: var(--accent-gold); border: 1px solid var(--border-card); display: flex; align-items: center; gap: 5px;">
-                          <span style="width: 6px; height: 6px; border-radius: 50%; background: var(--color-green);"></span>
-                          4K Video Tour Attached
-                        </span>
-                        <span style="background: rgba(0,0,0,0.7); padding: 2px 7px; border-radius: 4px; font-size: 0.68rem; font-weight: 600; color: var(--text-primary);">01:45</span>
-                      </div>
-                      <div style="align-self: center; width: 44px; height: 44px; border-radius: 50%; background: rgba(212,165,116,0.92); box-shadow: 0 0 25px rgba(212,165,116,0.5); display: flex; align-items: center; justify-content: center; cursor: pointer;">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="var(--text-primary)" style="margin-left: 2px;"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-                      </div>
-                      <div>
-                        <div style="height: 3px; background: rgba(255,255,255,0.25); border-radius: 2px; overflow: hidden; margin-bottom: 4px;">
-                          <div style="width: 40%; height: 100%; background: var(--accent-gold);"></div>
-                        </div>
-                        <div style="display: flex; justify-content: space-between; font-size: 0.68rem; color: rgba(255,255,255,0.8); font-weight: 500;">
-                          <span>Ensuite Bedroom & Tiled Bathroom</span>
-                          <span>HD 60FPS</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div class="feature-card-pills" style="margin-bottom: 12px;">
-                    <span class="feature-mini-pill">Borehole Water</span>
-                    <span class="feature-mini-pill">Dedicated Meter</span>
-                    <span class="feature-mini-pill">Fenced & Gated</span>
-                  </div>
-
-                  <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 6px; border-top: 1px solid var(--border-subtle);">
-                    <div>
-                      <span class="demo-price-tag">₦120,000</span>
-                      <span style="font-size: 0.76rem; color: var(--text-muted);">/ year</span>
-                    </div>
-                    <a href="https://app.plazapro.shop/housing" class="btn btn-sm btn-primary" target="_blank" rel="noopener">Chat Caretaker</a>
-                  </div>
-                </div>
-
-                <!-- Slide 2: Royal Palms Villa -->
-                <div class="property-slide">
-                  <div class="demo-listing-header">
-                    <div class="demo-avatar-row">
-                      <div class="demo-avatar">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
-                      </div>
-                      <div>
-                        <div style="font-weight: 700; font-size: 0.92rem; color: var(--text-primary);">Royal Palms Villa</div>
-                        <div style="font-size: 0.76rem; color: var(--text-muted);">Millionaires Quarter, Lafia</div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div style="border-radius: 14px; overflow: hidden; margin: 12px 0; position: relative; border: 1px solid var(--border-subtle); background: var(--bg-tertiary); box-shadow: var(--shadow-card);">
-                    <img src="assets/images/royal_palms_villa.jpg" alt="Royal Palms Villa Walkthrough" style="width: 100%; height: 200px; object-fit: cover; display: block; filter: brightness(0.92);">
-                    <div style="position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0.1) 0%, rgba(0,0,0,0.65) 100%); display: flex; flex-direction: column; justify-content: space-between; padding: 12px;">
-                      <div style="display: flex; justify-content: space-between; align-items: center;">
-                        <span style="background: rgba(28,25,23,0.88); backdrop-filter: blur(8px); padding: 3px 9px; border-radius: var(--radius-full); font-size: 0.7rem; font-weight: 700; color: var(--accent-gold); border: 1px solid var(--border-card); display: flex; align-items: center; gap: 5px;">
-                          <span style="width: 6px; height: 6px; border-radius: 50%; background: var(--color-green);"></span>
-                          4K Video Tour Attached
-                        </span>
-                        <span style="background: rgba(0,0,0,0.7); padding: 2px 7px; border-radius: 4px; font-size: 0.68rem; font-weight: 600; color: var(--text-primary);">02:10</span>
-                      </div>
-                      <div style="align-self: center; width: 44px; height: 44px; border-radius: 50%; background: rgba(212,165,116,0.92); box-shadow: 0 0 25px rgba(212,165,116,0.5); display: flex; align-items: center; justify-content: center; cursor: pointer;">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="var(--text-primary)" style="margin-left: 2px;"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-                      </div>
-                      <div>
-                        <div style="height: 3px; background: rgba(255,255,255,0.25); border-radius: 2px; overflow: hidden; margin-bottom: 4px;">
-                          <div style="width: 65%; height: 100%; background: var(--accent-gold);"></div>
-                        </div>
-                        <div style="display: flex; justify-content: space-between; font-size: 0.68rem; color: rgba(255,255,255,0.8); font-weight: 500;">
-                          <span>Luxury POP Ceiling & Solar Inverter</span>
-                          <span>HD 60FPS</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div class="feature-card-pills" style="margin-bottom: 12px;">
-                    <span class="feature-mini-pill">Solar Backup</span>
-                    <span class="feature-mini-pill">POP Ceiling</span>
-                    <span class="feature-mini-pill">Marble Tiles</span>
-                  </div>
-
-                  <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 6px; border-top: 1px solid var(--border-subtle);">
-                    <div>
-                      <span class="demo-price-tag">₦180,000</span>
-                      <span style="font-size: 0.76rem; color: var(--text-muted);">/ year</span>
-                    </div>
-                    <a href="https://app.plazapro.shop/housing" class="btn btn-sm btn-primary" target="_blank" rel="noopener">Chat Caretaker</a>
-                  </div>
-                </div>
-
-                <!-- Slide 3: Silvercrest Student Suites -->
-                <div class="property-slide">
-                  <div class="demo-listing-header">
-                    <div class="demo-avatar-row">
-                      <div class="demo-avatar">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
-                      </div>
-                      <div>
-                        <div style="font-weight: 700; font-size: 0.92rem; color: var(--text-primary);">Silvercrest Student Suites</div>
-                        <div style="font-size: 0.76rem; color: var(--text-muted);">Gandu Main Road, Lafia</div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div style="border-radius: 14px; overflow: hidden; margin: 12px 0; position: relative; border: 1px solid var(--border-subtle); background: var(--bg-tertiary); box-shadow: var(--shadow-card);">
-                    <img src="assets/images/silvercrest_suites.jpg" alt="Silvercrest Student Suites Walkthrough" style="width: 100%; height: 200px; object-fit: cover; display: block; filter: brightness(0.92);">
-                    <div style="position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0.1) 0%, rgba(0,0,0,0.65) 100%); display: flex; flex-direction: column; justify-content: space-between; padding: 12px;">
-                      <div style="display: flex; justify-content: space-between; align-items: center;">
-                        <span style="background: rgba(28,25,23,0.88); backdrop-filter: blur(8px); padding: 3px 9px; border-radius: var(--radius-full); font-size: 0.7rem; font-weight: 700; color: var(--accent-gold); border: 1px solid var(--border-card); display: flex; align-items: center; gap: 5px;">
-                          <span style="width: 6px; height: 6px; border-radius: 50%; background: var(--color-green);"></span>
-                          4K Video Tour Attached
-                        </span>
-                        <span style="background: rgba(0,0,0,0.7); padding: 2px 7px; border-radius: 4px; font-size: 0.68rem; font-weight: 600; color: var(--text-primary);">01:20</span>
-                      </div>
-                      <div style="align-self: center; width: 44px; height: 44px; border-radius: 50%; background: rgba(212,165,116,0.92); box-shadow: 0 0 25px rgba(212,165,116,0.5); display: flex; align-items: center; justify-content: center; cursor: pointer;">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="var(--text-primary)" style="margin-left: 2px;"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-                      </div>
-                      <div>
-                        <div style="height: 3px; background: rgba(255,255,255,0.25); border-radius: 2px; overflow: hidden; margin-bottom: 4px;">
-                          <div style="width: 80%; height: 100%; background: var(--accent-gold);"></div>
-                        </div>
-                        <div style="display: flex; justify-content: space-between; font-size: 0.68rem; color: rgba(255,255,255,0.8); font-weight: 500;">
-                          <span>Student Single Room & Study Area</span>
-                          <span>HD 60FPS</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div class="feature-card-pills" style="margin-bottom: 12px;">
-                    <span class="feature-mini-pill">Affordable Rent</span>
-                    <span class="feature-mini-pill">Running Water</span>
-                    <span class="feature-mini-pill">Walk to Classes</span>
-                  </div>
-
-                  <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 6px; border-top: 1px solid var(--border-subtle);">
-                    <div>
-                      <span class="demo-price-tag">₦95,000</span>
-                      <span style="font-size: 0.76rem; color: var(--text-muted);">/ year</span>
-                    </div>
-                    <a href="https://app.plazapro.shop/housing" class="btn btn-sm btn-primary" target="_blank" rel="noopener">Chat Caretaker</a>
-                  </div>
-                </div>
-
-              </div>
-            </div>
-
-            <!-- Indicator Dots -->
-            <div class="property-slider-indicators" id="prop-indicators">
-              <span class="property-indicator-dot active" data-slide="0"></span>
-              <span class="property-indicator-dot" data-slide="1"></span>
-              <span class="property-indicator-dot" data-slide="2"></span>
-            </div>
-
-          </div>
+          <h3 class="bento-card-title">Campus Events & Passes</h3>
+          <p class="bento-card-desc">Secure dinner tickets, faculty games passes, and student week access with instant 256-bit SSL Paystack checkout.</p>
+          <span class="bento-card-badge">🎟️ Instant QR Check-in &rarr;</span>
         </div>
       </div>
 
-      <!-- Spotlight 2: Marketplace -->
-      <div class="spotlight-row reverse animate-on-scroll">
-        <div class="spotlight-content">
-          <div class="section-tag">Campus Trade</div>
-          <h2 class="spotlight-title">Turn Your Used Gadgets & Textbooks into Instant Cash</h2>
-          <p class="spotlight-desc">
-            Finished a 200L course? Upgrading your smartphone? List your items in 45 seconds on Plaza. Reach hundreds of eager buyers on campus without paying ridiculous commission fees.
-          </p>
-
-          <ul class="spotlight-checklist">
-            <li class="spotlight-check-item">
-              <span class="check-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
-              </span>
-              <span class="check-text"><strong>0% Platform Commission:</strong> Keep 100% of your sale money. Deal directly with students.</span>
-            </li>
-            <li class="spotlight-check-item">
-              <span class="check-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
-              </span>
-              <span class="check-text"><strong>In-App Offer Negotiation:</strong> Counter-offer, agree on prices, and generate verified deal receipts automatically.</span>
-            </li>
-            <li class="spotlight-check-item">
-              <span class="check-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
-              </span>
-              <span class="check-text"><strong>Safe Meetup Protocol:</strong> Transact safely at designated public campus spots (Library, Senate Building, Cafeteria).</span>
-            </li>
-          </ul>
-
-          <div>
-            <a href="https://app.plazapro.shop/create-marketplace-listing" class="btn btn-primary" target="_blank" rel="noopener">Start Selling on Plaza</a>
-          </div>
-        </div>
-
-        <div class="spotlight-graphic-box">
-          <div class="spotlight-mockup-frame">
-            <div class="demo-listing-header">
-              <div class="demo-avatar-row">
-                <div class="demo-avatar">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/></svg>
-                </div>
-                <div>
-                  <div style="font-weight: 700; font-size: 0.92rem; color: var(--text-primary);">iPhone 12 Pro (128GB, Pacific Blue)</div>
-                  <div style="font-size: 0.76rem; color: var(--text-muted);">Posted by David · 400L Biochemistry · FULAFIA</div>
-                </div>
-              </div>
-              <span class="demo-verified-chip">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
-                Student Verified
-              </span>
-            </div>
-            
-            <!-- High-Res Product Image Frame -->
-            <div style="border-radius: 14px; overflow: hidden; margin: 14px 0; position: relative; border: 1px solid var(--border-subtle); background: var(--bg-tertiary);">
-              <img src="assets/images/iphone_12_pacific_blue.jpg" alt="Apple iPhone 12 Pro Pacific Blue Student Listing" style="width: 100%; height: 195px; object-fit: cover; display: block;">
-              <div style="position: absolute; bottom: 8px; right: 8px; background: rgba(28,25,23,0.88); backdrop-filter: blur(6px); padding: 3px 9px; border-radius: 6px; font-size: 0.72rem; font-weight: 700; color: var(--accent-gold); border: 1px solid var(--border-card);">
-                Pristine Condition (94% Battery)
-              </div>
-            </div>
-
-            <!-- In-App Deal Negotiation Receipt -->
-            <div style="background: var(--bg-secondary); border-radius: 12px; padding: 14px; margin-bottom: 14px; border: 1px dashed rgba(161,98,7,0.35);">
-              <div style="display: flex; justify-content: space-between; font-size: 0.82rem; margin-bottom: 6px;">
-                <span style="color: var(--text-muted);">Listed Price:</span>
-                <span style="font-weight: 700; text-decoration: line-through; color: var(--text-muted);">₦310,000</span>
-              </div>
-              <div style="display: flex; justify-content: space-between; font-size: 0.84rem; margin-bottom: 6px;">
-                <span style="color: var(--accent-gold); font-weight: 600;">Agreed Deal Offer:</span>
-                <span style="font-weight: 800; color: var(--accent-gold); font-size: 0.95rem;">₦295,000</span>
-              </div>
-              <div style="display: flex; justify-content: space-between; font-size: 0.76rem; color: var(--color-green); font-weight: 600;">
-                <span>Status:</span>
-                <span>Official Deal Receipt Emailed</span>
-              </div>
-            </div>
-
-            <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 6px; border-top: 1px solid var(--border-subtle);">
-              <span style="font-size: 0.78rem; color: var(--text-muted);">Safe Zone: Library Foyer</span>
-              <a href="https://app.plazapro.shop/marketplace" class="btn btn-sm btn-primary" target="_blank" rel="noopener">Make Offer</a>
-            </div>
-          </div>
-        </div>
-      </div>
-
-    </div>
-  </section>
-
-  <!-- ─── 6. How It Works ────────────────────────────────────────────────── -->
-  <section id="how-it-works" class="howitworks-band">
-    <div class="container">
-      <div class="section-header animate-on-scroll">
-        <div class="section-tag">Simple & Fast</div>
-        <h2 class="section-title">Get Started in 3 Easy Steps</h2>
-        <p class="section-subtitle">
-          Designed from the ground up for seamless, high-speed usage on Nigerian mobile connections.
-        </p>
-      </div>
-
-      <div class="how-it-works-grid">
-
-        <div class="step-card animate-on-scroll">
-          <div class="step-number-watermark">01</div>
-          <div class="step-icon-badge">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
-          </div>
-          <h3 class="step-title">Create Free Account</h3>
-          <p class="step-desc">
-            Sign up in under 30 seconds with your email or phone number. Complete fast student verification to unlock trusted badges.
-          </p>
-        </div>
-
-        <div class="step-card animate-on-scroll delay-1">
-          <div class="step-number-watermark">02</div>
-          <div class="step-icon-badge">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          </div>
-          <h3 class="step-title">Discover & Connect</h3>
-          <p class="step-desc">
-            Search verified hostels, marketplace gadgets, food menus, past questions, or event tickets with instant smart filters.
-          </p>
-        </div>
-
-        <div class="step-card animate-on-scroll delay-2">
-          <div class="step-number-watermark">03</div>
-          <div class="step-icon-badge">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>
-          </div>
-          <h3 class="step-title">Transact Safely</h3>
-          <p class="step-desc">
-            Chat in real-time, negotiate prices, book hostel appointments, and receive automated email receipts and QR tickets.
-          </p>
-        </div>
-
-      </div>
-
-      <!-- Expansion Waitlist Section -->
-      <div class="expansion-waitlist-box animate-on-scroll" id="expansion">
-        <div class="section-tag" style="margin-bottom: 12px;">Rollout Strategy</div>
-        <h3 class="expansion-title">Expanding to More Campuses Step by Step</h3>
-        <p class="expansion-desc">
-          We are launching deeply at FULAFIA first to ensure a flawless experience. Are you at another university or polytechnic? Vote for your school to be added next!
-        </p>
-
-        <div class="campus-vote-chips">
-          <span class="campus-vote-chip">UNILAG (Lagos)</span>
-          <span class="campus-vote-chip">UI (Ibadan)</span>
-          <span class="campus-vote-chip">ABU (Zaria)</span>
-          <span class="campus-vote-chip">UNN (Nsukka)</span>
-          <span class="campus-vote-chip">OAU (Ife)</span>
-          <span class="campus-vote-chip">Covenant</span>
-          <span class="campus-vote-chip">UNIBEN (Benin)</span>
-          <span class="campus-vote-chip">LASU (Ojo)</span>
-        </div>
-
-        <a href="mailto:expansion@plazapro.shop?subject=Request%20Plaza%20for%20My%20Campus" class="btn btn-secondary btn-sm">
-          <span>Request Your Campus Next</span>
+      <div style="text-align:center;margin-top:54px;">
+        <a href="preview.html" class="btn-gold-secondary" style="font-size:1rem;padding:16px 36px;">
+          <span>Explore Interactive Flagship Preview</span>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
         </a>
       </div>
-
     </div>
   </section>
 
-  <!-- ─── 7. Testimonials ────────────────────────────────────────────────── -->
-  <section id="testimonials" class="testimonials-section">
-    <div class="container">
-      <div class="section-header animate-on-scroll">
-        <div class="section-tag">Student Community</div>
-        <h2 class="section-title">Loved by FULAFIA Students</h2>
-        <p class="section-subtitle">
-          Hear from students across faculties who use Plaza daily to power their campus lifestyle.
-        </p>
+  <!-- ─── 4. Holographic Metallic Golden VIP Pass Modal Overlay ───────────── -->
+  <div class="vip-pass-overlay" id="vip-pass-modal">
+    <div class="vip-pass-card">
+      <button class="btn-pass-close" id="btn-close-pass">&times;</button>
+
+      <div class="vip-pass-top">
+        <div>
+          <div class="vip-pass-monogram">Plaza</div>
+          <div style="font-size:0.75rem;color:#D4AF37;font-weight:700;letter-spacing:0.08em;margin-top:2px;">OFFICIAL PIONEER PASS</div>
+        </div>
+        <span class="vip-pass-badge">PRIORITY VIP</span>
       </div>
 
-      <div class="testimonials-grid">
+      <div class="vip-pass-number" id="pass-display-number">VIP-FULAFIA-#0429</div>
+      <div class="vip-pass-name" id="pass-display-name">Chinedu Ibrahim</div>
+      <div class="vip-pass-role" id="pass-display-role">Student &bull; FULAFIA Pioneer</div>
+      <div style="font-size:0.8rem;color:#A8A29E;margin-bottom:16px;" id="pass-display-dept">Computer Science 300L</div>
 
-        <div class="testimonial-card animate-on-scroll">
-          <div>
-            <div class="quote-mark">“</div>
-            <p class="testimonial-text">
-              Plaza literally saved me from getting scammed in Gandu. The video tour showed me the exact state of the lodge before I even visited. No fake inspection fee wahala!
-            </p>
-          </div>
-          <div class="testimonial-author-row">
-            <div class="author-avatar">AM</div>
-            <div>
-              <div class="author-name">Aisha Mohammed</div>
-              <div class="author-dept">300L Computer Science · FULAFIA</div>
+      <div style="background:rgba(212,175,55,0.08);border:1px solid rgba(212,175,55,0.2);border-radius:12px;padding:12px;font-size:0.8rem;color:#F3E5AB;line-height:1.5;">
+        ✨ <strong>Guaranteed Perks Unlocked:</strong><br>
+        &bull; ₦0 Marketplace listing commissions for life<br>
+        &bull; Entry into the ₦50,000 Semester Allowance Raffle<br>
+        &bull; Instant WhatsApp alert when doors open on Nov 9 (9:00 AM)
+      </div>
+
+      <a href="#" id="btn-whatsapp-share" target="_blank" class="btn-whatsapp-viral">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
+        <span>Share on WhatsApp to Move Up in Queue</span>
+      </a>
+
+      <div class="vip-pass-footer">
+        <span style="font-size:0.75rem;color:#736E68;">FEDERAL UNIVERSITY OF LAFIA</span>
+        <span style="font-size:0.75rem;color:#D4AF37;font-weight:700;">NOV 9 LAUNCH</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── 5. Luxury Corporate Footer ────────────────────────────────────── -->
+  <footer class="lux-footer">
+    <div class="lux-container">
+      <div class="lux-footer-grid">
+        <div style="max-width:380px;">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+            <div class="lux-brand-icon" style="width:32px;height:32px;">
+              <img src="assets/images/app_icon.png" alt="Plaza">
             </div>
+            <span style="font-size:1.2rem;font-weight:800;color:#FFF;">Plaza</span>
           </div>
-        </div>
-
-        <div class="testimonial-card animate-on-scroll delay-1">
-          <div>
-            <div class="quote-mark">“</div>
-            <p class="testimonial-text">
-              I put up my old generator and study table on the marketplace and sold both within 24 hours. The deal receipt feature made the buyer trust me completely.
-            </p>
-          </div>
-          <div class="testimonial-author-row">
-            <div class="author-avatar">EO</div>
-            <div>
-              <div class="author-name">Emmanuel Okon</div>
-              <div class="author-dept">400L Economics · FULAFIA</div>
-            </div>
-          </div>
-        </div>
-
-        <div class="testimonial-card animate-on-scroll delay-2">
-          <div>
-            <div class="quote-mark">“</div>
-            <p class="testimonial-text">
-              Downloading 200L past questions directly as clean PDFs instead of begging in 5 WhatsApp group chats is the best thing that happened to my semester exams.
-            </p>
-          </div>
-          <div class="testimonial-author-row">
-            <div class="author-avatar">BK</div>
-            <div>
-              <div class="author-name">Blessing Kalu</div>
-              <div class="author-dept">200L Microbiology · FULAFIA</div>
-            </div>
-          </div>
-        </div>
-
-      </div>
-    </div>
-  </section>
-
-  <!-- ─── 8. FAQ Accordion ───────────────────────────────────────────────── -->
-  <section id="faq">
-    <div class="container">
-      <div class="section-header animate-on-scroll">
-        <div class="section-tag">Got Questions?</div>
-        <h2 class="section-title">Frequently Asked Questions</h2>
-        <p class="section-subtitle">
-          Everything you need to know about getting started and trading safely on Plaza.
-        </p>
-      </div>
-
-      <div class="faq-container animate-on-scroll">
-
-        <div class="faq-item active">
-          <div class="faq-header" role="button" tabindex="0" aria-expanded="false">
-            <span class="faq-question">Is Plaza free for students?</span>
-            <span class="faq-toggle-icon">+</span>
-          </div>
-          <div class="faq-body">
-            Yes! Plaza is 100% free for students to browse hostels, post marketplace items, download past question materials, and connect with peers. We charge zero commission on student-to-student sales.
-          </div>
-        </div>
-
-        <div class="faq-item">
-          <div class="faq-header" role="button" tabindex="0" aria-expanded="false">
-            <span class="faq-question">How does Plaza prevent hostel and marketplace scams?</span>
-            <span class="faq-toggle-icon">+</span>
-          </div>
-          <div class="faq-body">
-            We use a rigorous verification system requiring student ID cards or National Identification Numbers (NIN) for sellers and caretakers. Verified profiles display a prominent green verification badge. Additionally, our public campus meetup protocol and automated deal receipts ensure complete transparency.
-          </div>
-        </div>
-
-        <div class="faq-item">
-          <div class="faq-header" role="button" tabindex="0" aria-expanded="false">
-            <span class="faq-question">Can I use Plaza on the web without downloading an app?</span>
-            <span class="faq-toggle-icon">+</span>
-          </div>
-          <div class="faq-body">
-            Absolutely! You can click "Launch Web App" to use Plaza directly in any mobile or desktop browser (Chrome, Safari, Firefox). You can also install it as a Progressive Web App (PWA) to your home screen or download the native Android APK.
-          </div>
-        </div>
-
-        <div class="faq-item">
-          <div class="faq-header" role="button" tabindex="0" aria-expanded="false">
-            <span class="faq-question">How do I list my campus food kitchen or service?</span>
-            <span class="faq-toggle-icon">+</span>
-          </div>
-          <div class="faq-body">
-            Sign up, select "Vendor" or "Service Provider" during role selection, add your menu or service catalogue with pricing and delivery details, and start receiving orders directly from hungry students.
-          </div>
-        </div>
-
-        <div class="faq-item">
-          <div class="faq-header" role="button" tabindex="0" aria-expanded="false">
-            <span class="faq-question">When will Plaza launch at other universities?</span>
-            <span class="faq-toggle-icon">+</span>
-          </div>
-          <div class="faq-body">
-            We are currently focused on providing the best possible experience at our flagship campus (FULAFIA). We plan to expand campus-by-campus across other Nigerian tertiary institutions based on student demand. You can vote for your school in the Expansion section above.
-          </div>
-        </div>
-
-      </div>
-    </div>
-  </section>
-
-  <!-- ─── 9. Final Conversion CTA Banner ─────────────────────────────────── -->
-  <section id="download" style="padding-bottom: 60px;">
-    <div class="container">
-      <div class="cta-banner-box animate-on-scroll">
-        <h2 class="cta-banner-title">
-          Ready to Upgrade Your <br>
-          <span class="text-gradient-gold">Campus Life at FULAFIA?</span>
-        </h2>
-
-        <p class="cta-banner-desc">
-          Join over 1,200 students who buy, sell, rent, eat, and study smarter every single day.
-        </p>
-
-        <div class="cta-banner-buttons">
-          <a href="https://app.plazapro.shop/signup" class="btn btn-primary btn-large" target="_blank" rel="noopener">
-            <span>Launch Web App Now</span>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-          </a>
-
-          <a href="#" class="btn btn-secondary btn-large" data-action="download-app">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
-            <span>Download for Android</span>
-          </a>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ─── 10. Footer ─────────────────────────────────────────────────────── -->
-  <footer class="footer">
-    <div class="container">
-      <div class="footer-grid">
-        
-        <!-- Brand & Address Column -->
-        <div class="footer-brand-col">
-          <div class="footer-logo-row">
-            <img src="assets/images/app_icon.png" alt="Plaza" class="footer-logo-img">
-            <span class="footer-brand-name">Plaza</span>
-          </div>
-          <p class="footer-tagline">
-            The student super-app empowering campus commerce, verified housing, dining, and academics. Plaza is a product of BT-LINKS CYBER VENTURES.
+          <p style="font-size:0.85rem;color:var(--lux-text-secondary);line-height:1.6;">
+            The tertiary campus super-app built to eliminate student exploitation, agent extortion, and campus trade friction. Proudly launching at Federal University of Lafia.
           </p>
-
-          <!-- Physical Office & Contact Block (Mandatory Compliance) -->
-          <div style="font-size: 0.84rem; color: var(--text-secondary); line-height: 1.6; background: rgba(255,255,255,0.02); border: 1px solid var(--border-card); border-radius: 12px; padding: 14px;">
-            <div style="font-weight: 700; color: var(--accent-gold); margin-bottom: 4px; font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.06em;">Operational Headquarters</div>
-            <div>Suite 4, Innovation Hub Complex, Opposite FULAFIA Permanent Site, Lafia, Nasarawa State, Nigeria.</div>
-            <div style="margin-top: 6px; color: var(--text-primary);">Tel: <strong>+234 814 000 7529</strong></div>
-            <div>Email: <a href="mailto:support@plazapro.shop" style="color: var(--accent-gold);">support@plazapro.shop</a></div>
-          </div>
-
-          <div class="footer-social-links">
-            <a href="https://wa.me/" class="footer-social-btn" aria-label="WhatsApp" target="_blank" rel="noopener">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86.174.086.275.073.376-.043.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.099.824z"/></svg>
-            </a>
-            <a href="https://twitter.com/" class="footer-social-btn" aria-label="Twitter / X" target="_blank" rel="noopener">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
-            </a>
-            <a href="mailto:support@plazapro.shop" class="footer-social-btn" aria-label="Email Support">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
-            </a>
-          </div>
         </div>
 
-        <!-- Features Column -->
         <div>
-          <div class="footer-col-title">Campus Hub</div>
-          <ul class="footer-links-list">
-            <li><a href="#features">Student Hostels</a></li>
-            <li><a href="#features">Campus Marketplace</a></li>
-            <li><a href="#features">Food & Dining</a></li>
-            <li><a href="#features">Past Questions</a></li>
-            <li><a href="#features">Event Tickets</a></li>
-            <li><a href="#features">Freelance Services</a></li>
+          <h4 style="font-size:0.8rem;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:#D4AF37;margin-bottom:14px;">Navigation</h4>
+          <ul class="lux-footer-links" style="flex-direction:column;gap:10px;">
+            <li><a href="preview.html">Flagship Super-App Preview</a></li>
+            <li><a href="#vip-waitlist">Claim VIP Pioneer Pass</a></li>
+            <li><a href="https://app.plazapro.shop">Launch Live Web App</a></li>
+            <li><a href="contact.html">Support & Campus Ambassadors</a></li>
           </ul>
         </div>
 
-        <!-- App & Platforms -->
         <div>
-          <div class="footer-col-title">Platforms</div>
-          <ul class="footer-links-list">
-            <li><a href="https://app.plazapro.shop/signin" target="_blank" rel="noopener">Launch Web App</a></li>
-            <li><a href="#download">Android Mobile APK</a></li>
-            <li><a href="https://app.plazapro.shop/home" target="_blank" rel="noopener">Progressive Web App</a></li>
-            <li><a href="#expansion">Request Your Campus</a></li>
-            <li><a href="/contact">Company & Address</a></li>
+          <h4 style="font-size:0.8rem;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:#D4AF37;margin-bottom:14px;">Legal & Security</h4>
+          <ul class="lux-footer-links" style="flex-direction:column;gap:10px;">
+            <li><a href="privacy.html">Privacy Policy</a></li>
+            <li><a href="terms.html">Terms of Service</a></li>
+            <li><span style="color:#10B981;font-size:0.82rem;font-weight:600;">✓ 256-bit SSL Bank-Grade Encryption</span></li>
+            <li><span style="color:#3B82F6;font-size:0.82rem;font-weight:600;">✓ Zero-Inspection-Fee Pledge</span></li>
           </ul>
         </div>
-
-        <!-- Legal & Compliance -->
-        <div>
-          <div class="footer-col-title">Legal & Trust</div>
-          <ul class="footer-links-list">
-            <li><a href="/privacy">Privacy Policy (NDPR)</a></li>
-            <li><a href="/terms">Terms of Service</a></li>
-            <li><a href="/contact">Contact & Support</a></li>
-            <li><a href="mailto:compliance@plazapro.shop">Compliance Inquiries</a></li>
-          </ul>
-          <div style="margin-top: 18px; font-size: 0.75rem; color: var(--text-muted); line-height: 1.5;">
-            SMS Sender ID: <strong style="color: var(--accent-gold);">PLAZA</strong>
-          </div>
-        </div>
-
       </div>
 
-      <!-- Bottom Bar -->
-      <div class="footer-bottom-bar">
-        <div>© 2026 Plaza. Plaza is a product of BT-LINKS CYBER VENTURES.<br><span style="font-size: 0.8rem; opacity: 0.8;">RC / BN: 8626419 | TIN: 33363106-0001</span></div>
-        <div><a href="/privacy" style="color: var(--accent-gold); margin-right: 12px;">Privacy</a> <a href="/terms" style="color: var(--accent-gold); margin-right: 12px;">Terms</a> <a href="/contact" style="color: var(--accent-gold);">Contact</a></div>
+      <div class="lux-footer-corp">
+        <div>
+          &copy; 2026 Plaza Technologies. Operated by <strong>BT-LINKS CYBER VENTURES</strong>. All rights reserved.
+        </div>
+        <div>
+          Corporate Registration: <strong>RC / BN: 8626419</strong> &bull; TIN: <strong>33363106-0001</strong>
+        </div>
       </div>
     </div>
   </footer>
 
-  <!-- QR / Download Modal Dialog -->
-  <div id="qr-modal">
-    <div class="modal-card">
-      <button class="modal-close" type="button" aria-label="Close download dialog">&times;</button>
-      <div class="modal-icon-box">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
-      </div>
-      <h3 class="modal-title">Get Plaza on Your Phone</h3>
-      <p class="modal-desc">
-        You can launch the web app right now, or install it directly to your home screen as a high-performance Progressive Web App (PWA).
-      </p>
-      <div style="display: flex; flex-direction: column; gap: 12px;">
-        <a href="https://app.plazapro.shop/home" class="btn btn-primary btn-large" style="width: 100%;" target="_blank" rel="noopener">Open in Browser (Instant)</a>
-        <button class="btn btn-secondary" onclick="alert('Android APK direct download will be provided in release builds!')">Download Direct APK</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- JavaScript -->
-  <script src="js/main.js"></script>
+  <!-- Precision Countdown & VIP Engine Script -->
+  <script src="js/countdown.js"></script>
 </body>
 </html>
