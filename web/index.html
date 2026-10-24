@@ -43,9 +43,9 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Plaza">
   <meta name="application-name" content="Plaza">
-  <meta name="theme-color" content="#D4A574" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0C0B0A" media="(prefers-color-scheme: dark)">
-  <meta name="msapplication-TileColor" content="#A16207">
+  <meta name="theme-color" content="#D4AF37" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#070605" media="(prefers-color-scheme: dark)">
+  <meta name="msapplication-TileColor" content="#D4AF37">
 
   <!-- Icons -->
   <link rel="apple-touch-icon" sizes="192x192" href="icons/Icon-192.png">
@@ -70,8 +70,8 @@
     body {
       margin: 0;
       min-height: 100%;
-      background-color: #0C0B0A;
-          background-size: 100% 100%;
+      background-color: #070605;
+      background-size: 100% 100%;
     }
 
     .center {
@@ -122,8 +122,8 @@
 
     @media (prefers-color-scheme: dark) {
       body {
-        background-color: #0C0B0A;
-          }
+        background-color: #070605;
+      }
     }
   </style>
   <script id="splash-screen-script">
@@ -143,6 +143,25 @@
   
   
   
+
+  <!-- PWA Install Prompt Listener -->
+  <script>
+    window.deferredPWAInstallPrompt = null;
+    window.addEventListener('beforeinstallprompt', function(e) {
+      e.preventDefault();
+      window.deferredPWAInstallPrompt = e;
+      window.dispatchEvent(new CustomEvent('plaza-pwa-installable'));
+    });
+    window.triggerPWAInstall = async function() {
+      if (window.deferredPWAInstallPrompt) {
+        window.deferredPWAInstallPrompt.prompt();
+        var choice = await window.deferredPWAInstallPrompt.userChoice;
+        window.deferredPWAInstallPrompt = null;
+        return choice.outcome === 'accepted';
+      }
+      return false;
+    };
+  </script>
 
   <script src="flutter_bootstrap.js" async=""></script>
 

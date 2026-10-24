@@ -90,6 +90,17 @@ class AdminListingsController extends StateNotifier<AsyncValue<void>> {
     }
   }
 
+  Future<bool> toggleHousingVerification(String id, bool currentVerified) async {
+    final newVerified = !currentVerified;
+    try {
+      await Supabase.instance.client.from('listings').update({'is_verified': newVerified}).eq('id', id);
+      ref.invalidate(adminHousingListingsProvider);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<bool> toggleMarketplaceStatus(String id, String currentStatus) async {
     final newStatus = currentStatus == 'active' ? 'delisted' : 'active';
     try {

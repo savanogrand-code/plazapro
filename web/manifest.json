@@ -1,13 +1,13 @@
 {
     "name": "Plaza – Campus Super-App",
     "short_name": "Plaza",
-    "description": "Student housing, campus marketplace, past questions, events & student services for FULAFIA campus.",
+    "description": "Verified student housing with 4K video tours, 0% commission marketplace, campus dining delivery, past questions study vault & roommate matchmaking for FULAFIA.",
     "start_url": "/",
     "scope": "/",
     "display": "standalone",
     "orientation": "portrait-primary",
-    "background_color": "#0C0B0A",
-    "theme_color": "#A16207",
+    "background_color": "#070605",
+    "theme_color": "#D4AF37",
     "prefer_related_applications": false,
     "categories": [
         "education",

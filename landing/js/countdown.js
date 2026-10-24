@@ -46,6 +46,30 @@
   updateCountdown();
   setInterval(updateCountdown, 1000);
 
+  // ─── Fetch Live Waitlist Metric ─────────────────────────────────────
+  async function fetchLiveMetrics() {
+    try {
+      const supabaseUrl = 'https://uroekdmwwuqfllalhbma.supabase.co';
+      const anonKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVyb2VrZG13d3VxZmxsYWxoYm1hIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU4MTMwOTMsImV4cCI6MjEwMTM4OTA5M30.JdxGFWjr3JV4vV-tb6zuTpXiaoTz1xg1QAu5NH4PBSs';
+      const res = await fetch(`${supabaseUrl}/rest/v1/rpc/get_waitlist_metrics`, {
+        method: 'POST',
+        headers: {
+          'apikey': anonKey,
+          'Authorization': `Bearer ${anonKey}`,
+          'Content-Type': 'application/json'
+        }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const countEl = document.getElementById('live-waitlist-count');
+        if (countEl && data && data.total_count) {
+          countEl.textContent = Number(data.total_count).toLocaleString();
+        }
+      }
+    } catch (_) {}
+  }
+  fetchLiveMetrics();
+
   // ─── Navbar Scroll Effect ───────────────────────────────────────────
   const navbar = document.getElementById('lux-navbar');
   window.addEventListener('scroll', function() {

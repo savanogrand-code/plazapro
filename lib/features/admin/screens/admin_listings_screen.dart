@@ -258,23 +258,64 @@ class _AdminListingsScreenState extends ConsumerState<AdminListingsScreen> with 
                       style: TextStyle(color: plaza.accent, fontWeight: FontWeight.w700, fontSize: 12),
                     ),
                     const SizedBox(height: 4),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: (isDelisted ? Colors.redAccent : Colors.green).withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        item.status.toUpperCase(),
-                        style: TextStyle(
-                          color: isDelisted ? Colors.redAccent : Colors.green,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w900,
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: (isDelisted ? Colors.redAccent : Colors.green).withValues(alpha: 0.15),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            item.status.toUpperCase(),
+                            style: TextStyle(
+                              color: isDelisted ? Colors.redAccent : Colors.green,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
                         ),
-                      ),
+                        if (item.isVerified) ...[
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: Colors.blue.withValues(alpha: 0.15),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.verified_rounded, color: Colors.blue, size: 10),
+                                SizedBox(width: 3),
+                                Text(
+                                  'VERIFIED',
+                                  style: TextStyle(
+                                    color: Colors.blue,
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ],
                 ),
+              ),
+              IconButton(
+                icon: Icon(
+                  item.isVerified ? Icons.verified_rounded : Icons.verified_outlined,
+                  color: item.isVerified ? Colors.blue : Colors.grey,
+                  size: 20,
+                ),
+                tooltip: item.isVerified ? 'Revoke Verification' : 'Verify Lodge',
+                onPressed: () {
+                  HapticFeedback.lightImpact();
+                  ref.read(adminListingsControllerProvider.notifier).toggleHousingVerification(item.id, item.isVerified);
+                },
               ),
               IconButton(
                 icon: Icon(
