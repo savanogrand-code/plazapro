@@ -11,6 +11,8 @@ import 'package:plaza/features/chat/providers/chat_provider.dart';
 import 'package:plaza/shared/widgets/universal_share_sheet.dart';
 import 'package:plaza/shared/widgets/guest_prompt_sheet.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/utils/currency_helper.dart';
+import '../../../shared/utils/plaza_share_formatter.dart';
 import '../../../shared/widgets/plaza_image.dart';
 import '../../../shared/widgets/plaza_avatar.dart';
 import '../models/roommate_model.dart';
@@ -52,15 +54,25 @@ class RoommateDetailScreen extends ConsumerWidget {
             tooltip: 'Share Roommate Request',
             onPressed: () {
               HapticFeedback.lightImpact();
+              final deepLink = '${AppConstants.webAppUrl}/roommates/${request.id}';
+              final formattedMessage = PlazaShareFormatter.formatRoommate(
+                name: request.userName,
+                lodgeName: request.preferredLocation,
+                budget: request.budgetMax.toInt(),
+                department: request.department,
+                gender: request.gender,
+                deepLink: deepLink,
+              );
+
               UniversalShareSheet.show(
                 context,
                 title: '${request.userName} (Roommate Match)',
-                subtitle: 'Budget: ₦${NumberFormat("#,##0").format(request.budgetMax)} • ${request.department ?? "Student"}',
+                subtitle: 'Budget: ${PlazaCurrency.format(request.budgetMax.toInt())} • ${request.department ?? "Student"}',
                 categoryLabel: 'Roommate Match',
                 categoryColor: Colors.teal,
                 imageUrl: request.userAvatar,
-                deepLink: '${AppConstants.webAppUrl}/roommates/${request.id}',
-                shareText: 'Match with ${request.userName} for campus housing on Plaza Roommate Finder: ${AppConstants.webAppUrl}/roommates/${request.id}',
+                deepLink: deepLink,
+                shareText: formattedMessage,
               );
             },
           ),

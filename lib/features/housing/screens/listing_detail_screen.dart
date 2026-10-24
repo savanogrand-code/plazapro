@@ -27,6 +27,7 @@ import 'package:plaza/shared/widgets/universal_share_sheet.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/currency_helper.dart';
+import '../../../shared/utils/plaza_share_formatter.dart';
 import '../models/housing_listing.dart';
 import 'edit_housing_screen.dart';
 import 'package:plaza/features/monetization/widgets/boost_listing_bottom_sheet.dart';
@@ -157,15 +158,26 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
 
   void _shareListing(BuildContext context) {
     HapticFeedback.lightImpact();
+    final deepLink = '${AppConstants.webAppUrl}/housing/${widget.listing.id}';
+    final formattedMessage = PlazaShareFormatter.formatHousing(
+      title: widget.listing.title,
+      rentAmount: widget.listing.rentAmount,
+      rentPeriod: widget.listing.rentPeriod,
+      address: widget.listing.address,
+      noSuddenIncrement: widget.listing.noSuddenIncrement,
+      hasVideo: widget.listing.videoUrl != null,
+      deepLink: deepLink,
+    );
+
     UniversalShareSheet.show(
       context,
       title: widget.listing.title,
-      subtitle: '₦${NumberFormat("#,##0").format(widget.listing.rentAmount)}/yr • ${widget.listing.address ?? "FULAFIA Campus"}',
+      subtitle: '${PlazaCurrency.format(widget.listing.rentAmount)}/${widget.listing.rentPeriod} • ${widget.listing.address ?? "FULAFIA Campus"}',
       categoryLabel: 'Campus Housing',
       categoryColor: Colors.blue,
       imageUrl: widget.listing.photos.isNotEmpty ? widget.listing.photos.first : null,
-      deepLink: '${AppConstants.webAppUrl}/housing/${widget.listing.id}',
-      shareText: 'Check out ${widget.listing.title} on Plaza! Rent: ₦${NumberFormat("#,##0").format(widget.listing.rentAmount)}/yr - ${widget.listing.address ?? "FULAFIA"} ${AppConstants.webAppUrl}/housing/${widget.listing.id}',
+      deepLink: deepLink,
+      shareText: formattedMessage,
     );
   }
 
@@ -618,6 +630,73 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                           ],
                         ),
                         const SizedBox(height: AppSpacing.xl),
+
+                        // ── Zero Inspection Fee Guarantee ──
+                        Container(
+                          margin: const EdgeInsets.only(bottom: AppSpacing.xl),
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: Colors.green.withValues(alpha: isDark ? 0.12 : 0.08),
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: Colors.green.withValues(alpha: isDark ? 0.35 : 0.25),
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  const Icon(Icons.verified_user_rounded, color: Colors.green, size: 20),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      'Zero Inspection Fee Guarantee',
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w900,
+                                        color: isDark ? Colors.green.shade300 : Colors.green.shade800,
+                                      ),
+                                    ),
+                                  ),
+                                  TextButton(
+                                    style: TextButton.styleFrom(
+                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                      minimumSize: Size.zero,
+                                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                    ),
+                                    onPressed: () {
+                                      HapticFeedback.lightImpact();
+                                      ReportBottomSheet.show(
+                                        context,
+                                        targetId: widget.listing.id,
+                                        targetType: 'housing',
+                                        reportedUserId: widget.listing.ownerId,
+                                      );
+                                    },
+                                    child: const Text(
+                                      'Report Extortion',
+                                      style: TextStyle(
+                                        color: Colors.redAccent,
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                'Never pay viewing fees! FULAFIA campus standards strictly forbid charging students for room inspection. Any caretaker demanding advance viewing money will be permanently blacklisted.',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  height: 1.35,
+                                  color: isDark ? Colors.white70 : const Color(0xFF2C2219),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
 
                         // Video Walkthrough Preview Card
                         if (widget.listing.videoUrl != null) ...[
@@ -1444,7 +1523,30 @@ class _ScheduleInspectionSheetState extends ConsumerState<_ScheduleInspectionShe
                 _buildChoiceChip('Evening (5:00 PM)', _selectedTimeSlot == 'Evening (5:00 PM)', (s) => setState(() => _selectedTimeSlot = 'Evening (5:00 PM)')),
               ],
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 16),
+
+            // 100% Free Inspection Guarantee Notice
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.green.withValues(alpha: isDark ? 0.15 : 0.08),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.green.withValues(alpha: 0.25)),
+              ),
+              child: const Row(
+                children: [
+                  Icon(Icons.shield_rounded, color: Colors.green, size: 18),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      '100% Free Inspection: Never wire inspection or viewing money to anyone before physically checking this room.',
+                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, height: 1.3),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 18),
 
             // Book Button
             SizedBox(

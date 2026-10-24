@@ -9,6 +9,8 @@ import 'package:plaza/features/auth/providers/auth_provider.dart';
 import 'package:plaza/shared/widgets/universal_share_sheet.dart';
 import 'package:plaza/shared/widgets/guest_prompt_sheet.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/services/document_cache_service.dart';
+import '../../../shared/utils/plaza_share_formatter.dart';
 import '../models/academic_material.dart';
 import '../providers/academic_provider.dart';
 import '../repositories/academic_repository.dart';
@@ -25,6 +27,18 @@ class MaterialDetailScreen extends ConsumerStatefulWidget {
 class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
   bool _hasUpvoted = false;
   bool _isDownloading = false;
+  bool _isOfflineCached = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkCacheStatus();
+  }
+
+  Future<void> _checkCacheStatus() async {
+    final cached = await DocumentCacheService.isDocumentCached(widget.material.id);
+    if (mounted) setState(() => _isOfflineCached = cached);
+  }
 
   Future<void> _handleUpvote() async {
     final user = ref.read(authUserProvider).value;
@@ -44,17 +58,28 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
   }
 
   Future<void> _handleDownload() async {
+    if (_isDownloading) return;
     setState(() => _isDownloading = true);
     HapticFeedback.mediumImpact();
+
     await ref.read(academicRepositoryProvider).incrementDownload(widget.material.id);
     ref.invalidate(academicMaterialsFeedProvider);
 
-    await Future.delayed(const Duration(milliseconds: 600));
+    // Download to local cache
+    await DocumentCacheService.downloadAndCacheDocument(
+      widget.material.id,
+      widget.material.fileUrl,
+    );
+
     if (mounted) {
-      setState(() => _isDownloading = false);
+      setState(() {
+        _isDownloading = false;
+        _isOfflineCached = true;
+      });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('✅ ${widget.material.courseCode} ${widget.material.materialType.displayName} opened!'),
+          content: Text('✅ ${widget.material.courseCode} saved offline! You can read it anytime with zero mobile data.'),
+          backgroundColor: Colors.green.shade800,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -124,14 +149,24 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
             tooltip: 'Share Course Material',
             onPressed: () {
               HapticFeedback.lightImpact();
+              final deepLink = '${AppConstants.webAppUrl}/academics/${widget.material.id}';
+              final formattedMessage = PlazaShareFormatter.formatStudyMaterial(
+                courseCode: widget.material.courseCode,
+                courseTitle: widget.material.courseTitle,
+                faculty: widget.material.faculty,
+                materialType: widget.material.materialType.displayName,
+                fileSize: widget.material.fileSize,
+                deepLink: deepLink,
+              );
+
               UniversalShareSheet.show(
                 context,
                 title: '${widget.material.courseCode}: ${widget.material.courseTitle}',
                 subtitle: '${widget.material.materialType.displayName} • ${widget.material.department}',
                 categoryLabel: 'Academic Material',
                 categoryColor: Colors.indigo,
-                deepLink: '${AppConstants.webAppUrl}/academics/${widget.material.id}',
-                shareText: 'Study ${widget.material.courseCode} (${widget.material.courseTitle}) on Plaza Academic Vault: ${AppConstants.webAppUrl}/academics/${widget.material.id}',
+                deepLink: deepLink,
+                shareText: formattedMessage,
               );
             },
           ),
@@ -275,6 +310,32 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
           const SizedBox(height: AppSpacing.xxl),
 
           // ── Action Buttons (Read Pages / Download / Upvote) ──
+          if (_isOfflineCached)
+            Container(
+              margin: const EdgeInsets.only(bottom: 14),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              decoration: BoxDecoration(
+                color: Colors.green.withValues(alpha: isDark ? 0.15 : 0.08),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.green.withValues(alpha: 0.3)),
+              ),
+              child: const Row(
+                children: [
+                  Icon(Icons.offline_pin_rounded, color: Colors.green, size: 18),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Saved to Device • Read anytime with zero mobile data!',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.green,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           _isDownloading
               ? const Center(child: CircularProgressIndicator())
               : Column(
@@ -287,9 +348,9 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
                           context.push('/material-reader/${widget.material.id}', extra: widget.material);
                         },
                         icon: const Icon(Icons.auto_stories_rounded, size: 20),
-                        label: const Text(
-                          '📖 Read & Preview Document Pages',
-                          style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
+                        label: Text(
+                          _isOfflineCached ? '📖 Open & Read (Offline Ready)' : '📖 Read & Preview Document Pages',
+                          style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
                         ),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.blue.shade700,
@@ -306,10 +367,20 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
                       width: double.infinity,
                       child: OutlinedButton.icon(
                         onPressed: _handleDownload,
-                        icon: const Icon(Icons.file_download_rounded, size: 20),
+                        icon: Icon(
+                          _isOfflineCached ? Icons.check_circle_rounded : Icons.file_download_rounded,
+                          size: 20,
+                          color: _isOfflineCached ? Colors.green : null,
+                        ),
                         label: Text(
-                          'Download ${widget.material.fileFormat} File (${widget.material.fileSize})',
-                          style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14),
+                          _isOfflineCached
+                              ? 'Saved Offline (${widget.material.fileSize})'
+                              : 'Download for Offline Reading (${widget.material.fileSize})',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w900,
+                            fontSize: 14,
+                            color: _isOfflineCached ? Colors.green : null,
+                          ),
                         ),
                         style: OutlinedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(vertical: 16),

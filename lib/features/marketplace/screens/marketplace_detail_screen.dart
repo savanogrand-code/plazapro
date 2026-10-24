@@ -24,6 +24,7 @@ import 'package:plaza/shared/widgets/guest_prompt_sheet.dart';
 import 'edit_marketplace_screen.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/currency_helper.dart';
+import '../../../shared/utils/plaza_share_formatter.dart';
 import '../models/marketplace_listing.dart';
 import 'package:plaza/features/monetization/widgets/boost_listing_bottom_sheet.dart';
 
@@ -51,6 +52,14 @@ class _MarketplaceDetailScreenState extends ConsumerState<MarketplaceDetailScree
 
   void _shareListing(BuildContext context) {
     HapticFeedback.lightImpact();
+    final deepLink = '${AppConstants.webAppUrl}/marketplace/${widget.listing.id}';
+    final formattedMessage = PlazaShareFormatter.formatMarketplace(
+      title: widget.listing.title,
+      price: widget.listing.price,
+      condition: widget.listing.condition.replaceAll('_', ' '),
+      deepLink: deepLink,
+    );
+
     UniversalShareSheet.show(
       context,
       title: widget.listing.title,
@@ -58,8 +67,8 @@ class _MarketplaceDetailScreenState extends ConsumerState<MarketplaceDetailScree
       categoryLabel: 'Marketplace Item',
       categoryColor: Colors.amber.shade700,
       imageUrl: widget.listing.photos.isNotEmpty ? widget.listing.photos.first : null,
-      deepLink: '${AppConstants.webAppUrl}/marketplace/${widget.listing.id}',
-      shareText: 'Check out "${widget.listing.title}" for ${PlazaCurrency.format(widget.listing.price)} on Plaza: ${AppConstants.webAppUrl}/marketplace/${widget.listing.id}',
+      deepLink: deepLink,
+      shareText: formattedMessage,
     );
   }
 

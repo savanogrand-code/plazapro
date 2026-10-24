@@ -17,6 +17,10 @@ import '../housing/providers/housing_provider.dart';
 import '../housing/models/housing_listing.dart';
 import '../marketplace/providers/marketplace_provider.dart';
 import '../marketplace/models/marketplace_listing.dart';
+import '../food/providers/food_provider.dart';
+import '../food/models/food_model.dart';
+import '../academics/providers/academic_provider.dart';
+import '../academics/models/academic_material.dart';
 import '../favorites/providers/favorites_provider.dart';
 import '../notifications/providers/notification_provider.dart';
 import '../../core/providers/campus_provider.dart';
@@ -44,7 +48,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final profile = ref.watch(userProfileProvider).value;
 
     final housingAsync = ref.watch(featuredHousingProvider);
+    final foodAsync = ref.watch(foodFeedProvider);
     final marketAsync = ref.watch(trendingMarketplaceProvider);
+    final academicAsync = ref.watch(academicMaterialsFeedProvider);
 
     return Scaffold(
       backgroundColor: plaza.bg,
@@ -52,7 +58,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         color: plaza.accent,
         onRefresh: () async {
           ref.read(featuredHousingProvider.notifier).refresh();
+          ref.invalidate(foodFeedProvider);
           ref.read(trendingMarketplaceProvider.notifier).refresh();
+          ref.invalidate(academicMaterialsFeedProvider);
         },
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(
@@ -335,12 +343,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
             const SliverToBoxAdapter(child: SizedBox(height: 14)),
 
+            // ── 5.5 Daily Campus Food & Bites ──
+            _buildDailyFoodBitesSection(foodAsync, isDark, plaza),
+
+            const SliverToBoxAdapter(child: SizedBox(height: 14)),
+
             // ── 6. Trending Marketplace Deals ──
             _buildSectionHeader(
               'Trending Marketplace Items',
               () => context.push('/marketplace'),
             ),
             _buildMarketplaceSliverGrid(marketAsync, isDark, plaza),
+
+            const SliverToBoxAdapter(child: SizedBox(height: 14)),
+
+            // ── 6.5 Academics Vault & Past Questions Spotlight ──
+            _buildAcademicsVaultSpotlight(context, academicAsync, isDark, plaza),
 
             // ── 7. Campus Super-Hub Quick Links ──
             _buildCampusQuickLinksSection(context, isDark, plaza),
@@ -492,6 +510,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Widget _buildCampusHubBar(BuildContext context, bool isDark) {
     final modules = [
       {
+        'label': 'Food',
+        'icon': Icons.restaurant_rounded,
+        'route': '/food',
+      },
+      {
         'label': 'Housing',
         'icon': Icons.home_outlined,
         'route': '/housing',
@@ -502,14 +525,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         'route': '/marketplace',
       },
       {
-        'label': 'Roommates',
-        'icon': Icons.people_outline_rounded,
-        'route': '/roommates',
-      },
-      {
         'label': 'Study',
         'icon': Icons.menu_book_outlined,
         'route': '/academics',
+      },
+      {
+        'label': 'Roommates',
+        'icon': Icons.people_outline_rounded,
+        'route': '/roommates',
       },
       {
         'label': 'Events',
@@ -518,13 +541,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       },
     ];
 
-    return Padding(
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      physics: const BouncingScrollPhysics(),
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.lg,
         vertical: 6,
       ),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: List.generate(modules.length, (index) {
           final m = modules[index];
           final icon = m['icon'] as IconData;
@@ -532,28 +556,218 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           final route = m['route'] as String;
           final isComingSoon = m['comingSoon'] as bool? ?? false;
 
-          return _AnimatedHubTile(
-            index: index,
-            label: label,
-            icon: icon,
-            color: context.plaza.accent,
-            isDark: isDark,
-            isComingSoon: isComingSoon,
-            onTap: () {
-              HapticFeedback.lightImpact();
-              if (isComingSoon) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('$label is coming soon!'),
-                    duration: const Duration(seconds: 2),
-                  ),
-                );
-              } else {
-                context.push(route);
-              }
-            },
+          return Padding(
+            padding: EdgeInsets.only(
+              right: index < modules.length - 1 ? 16.0 : 0.0,
+            ),
+            child: _AnimatedHubTile(
+              index: index,
+              label: label,
+              icon: icon,
+              color: context.plaza.accent,
+              isDark: isDark,
+              isComingSoon: isComingSoon,
+              onTap: () {
+                HapticFeedback.lightImpact();
+                if (isComingSoon) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('$label is coming soon!'),
+                      duration: const Duration(seconds: 2),
+                    ),
+                  );
+                } else {
+                  context.push(route);
+                }
+              },
+            ),
           );
         }),
+      ),
+    );
+  }
+
+  Widget _buildDailyFoodBitesSection(
+    AsyncValue<List<FoodItem>> foodAsync,
+    bool isDark,
+    PlazaThemeExtension plaza,
+  ) {
+    return SliverToBoxAdapter(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          PlazaSectionHeader(
+            title: 'Campus Food & Bites 🍲',
+            actionLabel: 'Order now',
+            onAction: () => context.push('/food'),
+            padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 8, AppSpacing.lg, 8),
+          ),
+          foodAsync.when(
+            loading: () => SizedBox(
+              height: 205,
+              child: ListView.separated(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                scrollDirection: Axis.horizontal,
+                itemCount: 3,
+                separatorBuilder: (context, index) => const SizedBox(width: AppSpacing.md),
+                itemBuilder: (context, index) => const SizedBox(
+                  width: 200,
+                  child: PlazaSkeletonCard(imageHeight: 115),
+                ),
+              ),
+            ),
+            error: (e, _) => const SizedBox.shrink(),
+            data: (items) {
+              if (items.isEmpty) return const SizedBox.shrink();
+              final display = items.take(6).toList();
+              return SizedBox(
+                height: 215,
+                child: ListView.separated(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                  scrollDirection: Axis.horizontal,
+                  itemCount: display.length,
+                  separatorBuilder: (context, index) => const SizedBox(width: AppSpacing.md),
+                  itemBuilder: (context, index) {
+                    return _HomeFoodCard(item: display[index]);
+                  },
+                ),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAcademicsVaultSpotlight(
+    BuildContext context,
+    AsyncValue<List<AcademicMaterial>> academicAsync,
+    bool isDark,
+    PlazaThemeExtension plaza,
+  ) {
+    return SliverToBoxAdapter(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: 4),
+        child: InkWell(
+          onTap: () {
+            HapticFeedback.lightImpact();
+            context.push('/academics');
+          },
+          borderRadius: BorderRadius.circular(20),
+          child: Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: isDark
+                    ? [const Color(0xFF1E293B), const Color(0xFF0F172A)]
+                    : [const Color(0xFFF0FDF4), const Color(0xFFDCFCE7)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: Colors.green.withValues(alpha: isDark ? 0.35 : 0.3),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.04),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: Colors.green.withValues(alpha: 0.2),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(Icons.school_rounded, color: Colors.green, size: 22),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const Text(
+                                'Academics Vault',
+                                style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
+                              ),
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: Colors.green,
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: const Text(
+                                  '100% FREE',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            'Download FULAFIA past questions & lecture slides offline.',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: isDark ? Colors.white70 : Colors.black87,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: Colors.green),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    _buildCoursePill('GST 111', isDark),
+                    _buildCoursePill('CSC 201', isDark),
+                    _buildCoursePill('MTH 112', isDark),
+                    _buildCoursePill('CHM 101', isDark),
+                    _buildCoursePill('BIO 101', isDark),
+                    _buildCoursePill('PHY 111', isDark),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCoursePill(String code, bool isDark) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: isDark ? Colors.black38 : Colors.white.withValues(alpha: 0.8),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.green.withValues(alpha: 0.25)),
+      ),
+      child: Text(
+        code,
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          color: isDark ? Colors.white : Colors.green.shade900,
+        ),
       ),
     );
   }
@@ -1345,6 +1559,143 @@ class _MarketplaceMiniCard extends ConsumerWidget {
                         color: plaza.textSecondary,
                       ),
                     ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _HomeFoodCard extends StatelessWidget {
+  final FoodItem item;
+
+  const _HomeFoodCard({required this.item});
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final plaza = context.plaza;
+
+    return InkWell(
+      onTap: () {
+        HapticFeedback.lightImpact();
+        context.push('/food');
+      },
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        width: 195,
+        decoration: BoxDecoration(
+          color: plaza.surfaceColor,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: plaza.borderColor),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.04),
+              blurRadius: 8,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Stack(
+              children: [
+                ClipRRect(
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+                  child: PlazaImage(
+                    imageUrl: item.photoUrl,
+                    width: 195,
+                    height: 115,
+                    memCacheWidth: 400,
+                    category: PlazaImageCategory.food,
+                    fallbackLabel: item.name,
+                  ),
+                ),
+                Positioned(
+                  top: 8,
+                  left: 8,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.75),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.bolt_rounded, color: Colors.amberAccent, size: 12),
+                        const SizedBox(width: 3),
+                        Text(
+                          item.prepTime,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.all(10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    item.kitchenName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: plaza.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        PlazaCurrency.format(item.price),
+                        style: TextStyle(
+                          color: plaza.accent,
+                          fontWeight: FontWeight.w900,
+                          fontSize: 13,
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: plaza.accent.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          'Order',
+                          style: TextStyle(
+                            color: plaza.accent,
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
