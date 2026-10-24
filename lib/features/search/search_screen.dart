@@ -6,11 +6,18 @@ import '../../core/utils/currency_helper.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
 import 'package:plaza/core/theme/app_theme.dart';
 import '../../features/housing/providers/housing_provider.dart';
+import '../../features/housing/models/housing_listing.dart';
 import '../../features/marketplace/providers/marketplace_provider.dart';
+import '../../features/marketplace/models/marketplace_listing.dart';
+import '../../features/food/providers/food_provider.dart';
+import '../../features/food/models/food_model.dart';
+import '../../features/academics/providers/academic_provider.dart';
+import '../../features/academics/models/academic_material.dart';
+import '../../features/roommates/providers/roommate_provider.dart';
+import '../../features/roommates/models/roommate_model.dart';
 
 final searchQueryProvider = StateProvider.autoDispose<String>((ref) => '');
 final searchCategoryFilterProvider = StateProvider.autoDispose<String>((ref) => 'All'); // All, housing, marketplace
@@ -64,7 +71,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           final currentType = ref.watch(searchCategoryFilterProvider);
           final currentMaxPrice = ref.watch(searchMaxPriceProvider);
           final currentVerified = ref.watch(searchVerifiedOnlyProvider);
-          final currencyFormatter = NumberFormat.currency(symbol: '₦', decimalDigits: 0);
 
           return Container(
             padding: const EdgeInsets.fromLTRB(24, 20, 24, 40),
@@ -106,13 +112,16 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 // Type
                 const Text('Category Type', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
                 const SizedBox(height: 12),
-                Row(
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
                   children: [
                     _buildModalTypeChip(ref, 'All', 'All', currentType, isDark),
-                    const SizedBox(width: 8),
                     _buildModalTypeChip(ref, 'Hostels', 'housing', currentType, isDark),
-                    const SizedBox(width: 8),
                     _buildModalTypeChip(ref, 'Marketplace', 'marketplace', currentType, isDark),
+                    _buildModalTypeChip(ref, 'Food 🍲', 'food', currentType, isDark),
+                    _buildModalTypeChip(ref, 'Study Vault 📚', 'academics', currentType, isDark),
+                    _buildModalTypeChip(ref, 'Roommates 🤝', 'roommates', currentType, isDark),
                   ],
                 ),
                 const SizedBox(height: 24),
@@ -123,7 +132,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   children: [
                     const Text('Max Price Budget', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
                     Text(
-                      currentMaxPrice >= 1000000 ? 'Any Budget' : currencyFormatter.format(currentMaxPrice.toInt()),
+                      currentMaxPrice >= 1000000 ? 'Any Budget' : PlazaCurrency.format(currentMaxPrice.toInt()),
                       style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.blue),
                     ),
                   ],
@@ -266,6 +275,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
     final housingAsync = ref.watch(listingsProvider);
     final marketplaceAsync = ref.watch(marketplaceListingsProvider((query: '', category: 'All')));
+    final foodAsync = ref.watch(foodFeedProvider);
+    final academicsAsync = ref.watch(academicMaterialsFeedProvider);
+    final roommatesAsync = ref.watch(roommateFeedProvider);
 
     return Scaffold(
       backgroundColor: plaza.bg,
@@ -339,6 +351,12 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 _buildQuickCategoryChip('Hostels', 'housing', typeFilter, isDark),
                 const SizedBox(width: 8),
                 _buildQuickCategoryChip('Marketplace', 'marketplace', typeFilter, isDark),
+                const SizedBox(width: 8),
+                _buildQuickCategoryChip('Food 🍲', 'food', typeFilter, isDark),
+                const SizedBox(width: 8),
+                _buildQuickCategoryChip('Past Questions 📚', 'academics', typeFilter, isDark),
+                const SizedBox(width: 8),
+                _buildQuickCategoryChip('Roommates 🤝', 'roommates', typeFilter, isDark),
               ],
             ),
           ),
@@ -346,7 +364,19 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       ),
       body: query.isEmpty
           ? _buildDiscoveryState(context, isDark)
-          : _buildSearchResults(context, query, housingAsync, marketplaceAsync, typeFilter, maxPrice, verifiedOnly, isDark),
+          : _buildSearchResults(
+              context,
+              query,
+              housingAsync,
+              marketplaceAsync,
+              foodAsync,
+              academicsAsync,
+              roommatesAsync,
+              typeFilter,
+              maxPrice,
+              verifiedOnly,
+              isDark,
+            ),
     );
   }
 
@@ -493,14 +523,18 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   Widget _buildSearchResults(
     BuildContext context,
     String query,
-    AsyncValue housingAsync,
-    AsyncValue marketplaceAsync,
+    AsyncValue<List<HousingListing>> housingAsync,
+    AsyncValue<List<MarketplaceListing>> marketplaceAsync,
+    AsyncValue<List<FoodItem>> foodAsync,
+    AsyncValue<List<AcademicMaterial>> academicsAsync,
+    AsyncValue<List<RoommateRequest>> roommatesAsync,
     String typeFilter,
     double maxPrice,
     bool verifiedOnly,
     bool isDark,
   ) {
-    if (housingAsync.isLoading || marketplaceAsync.isLoading) {
+    final plaza = context.plaza;
+    if (housingAsync.isLoading || marketplaceAsync.isLoading || foodAsync.isLoading || academicsAsync.isLoading || roommatesAsync.isLoading) {
       return ListView(
         physics: const NeverScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 100),
@@ -514,10 +548,13 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
     final housingListings = housingAsync.valueOrNull ?? [];
     final marketplaceListings = marketplaceAsync.valueOrNull ?? [];
+    final foodItems = foodAsync.valueOrNull ?? [];
+    final academicMaterials = academicsAsync.valueOrNull ?? [];
+    final roommateRequests = roommatesAsync.valueOrNull ?? [];
     final q = query.toLowerCase();
 
-    final filteredHousing = typeFilter == 'marketplace'
-        ? []
+    final filteredHousing = (typeFilter != 'All' && typeFilter != 'housing')
+        ? <HousingListing>[]
         : housingListings.where((h) {
             final matchesQuery = h.title.toLowerCase().contains(q) ||
                 (h.address?.toLowerCase().contains(q) ?? false) ||
@@ -527,8 +564,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             return matchesQuery && matchesPrice && matchesVerified;
           }).toList();
 
-    final filteredMarketplace = typeFilter == 'housing'
-        ? []
+    final filteredMarketplace = (typeFilter != 'All' && typeFilter != 'marketplace')
+        ? <MarketplaceListing>[]
         : marketplaceListings.where((m) {
             final matchesQuery = m.title.toLowerCase().contains(q) ||
                 m.category.toLowerCase().contains(q) ||
@@ -537,11 +574,54 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             return matchesQuery && matchesPrice;
           }).toList();
 
-    if (filteredHousing.isEmpty && filteredMarketplace.isEmpty) {
+    final filteredFood = (typeFilter != 'All' && typeFilter != 'food')
+        ? <FoodItem>[]
+        : foodItems.where((f) {
+            final matchesQuery = f.name.toLowerCase().contains(q) ||
+                f.kitchenName.toLowerCase().contains(q) ||
+                f.description.toLowerCase().contains(q) ||
+                f.category.displayName.toLowerCase().contains(q);
+            final matchesPrice = f.price <= maxPrice;
+            return matchesQuery && matchesPrice;
+          }).toList();
+
+    final filteredAcademics = (typeFilter != 'All' && typeFilter != 'academics')
+        ? <AcademicMaterial>[]
+        : academicMaterials.where((a) {
+            final matchesQuery = a.courseCode.toLowerCase().contains(q) ||
+                a.courseTitle.toLowerCase().contains(q) ||
+                a.faculty.toLowerCase().contains(q) ||
+                a.department.toLowerCase().contains(q) ||
+                a.materialType.displayName.toLowerCase().contains(q) ||
+                a.description.toLowerCase().contains(q);
+            return matchesQuery;
+          }).toList();
+
+    final filteredRoommates = (typeFilter != 'All' && typeFilter != 'roommates')
+        ? <RoommateRequest>[]
+        : roommateRequests.where((r) {
+            final matchesQuery = r.userName.toLowerCase().contains(q) ||
+                r.preferredLocation.toLowerCase().contains(q) ||
+                r.roomType.toLowerCase().contains(q) ||
+                (r.department?.toLowerCase().contains(q) ?? false) ||
+                (r.faculty?.toLowerCase().contains(q) ?? false) ||
+                r.bioNote.toLowerCase().contains(q);
+            final matchesPrice = r.budgetMax <= maxPrice;
+            final matchesVerified = !verifiedOnly || r.isVerified;
+            return matchesQuery && matchesPrice && matchesVerified;
+          }).toList();
+
+    final hasAnyResults = filteredHousing.isNotEmpty ||
+        filteredMarketplace.isNotEmpty ||
+        filteredFood.isNotEmpty ||
+        filteredAcademics.isNotEmpty ||
+        filteredRoommates.isNotEmpty;
+
+    if (!hasAnyResults) {
       return PlazaEmptyState(
         icon: Icons.search_off_rounded,
         title: 'No Results for "$query"',
-        subtitle: 'No campus listings match your current keywords or filter criteria. Try adjusting your search or clearing filters.',
+        subtitle: 'No campus items or listings match your current keywords or filter criteria. Try adjusting your search or clearing filters.',
         actionLabel: 'Clear Search',
         onAction: () {
           _searchController.clear();
@@ -673,6 +753,246 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                           Text(
                             PlazaCurrency.format(m.price),
                             style: const TextStyle(color: Colors.orange, fontWeight: FontWeight.w900, fontSize: 14),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(Icons.chevron_right_rounded, color: Colors.grey),
+                  ],
+                ),
+              ),
+            );
+          }),
+          const SizedBox(height: 20),
+        ],
+
+        // Food Matches
+        if (filteredFood.isNotEmpty) ...[
+          Row(
+            children: [
+              const Icon(Icons.restaurant_rounded, color: Colors.deepOrange, size: 20),
+              const SizedBox(width: 8),
+              Text('Campus Bites & Food (${filteredFood.length})', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+            ],
+          ),
+          const SizedBox(height: 12),
+          ...filteredFood.map((f) {
+            return GestureDetector(
+              onTap: () {
+                HapticFeedback.lightImpact();
+                if (f.kitchenId.isNotEmpty) {
+                  context.push('/food/${f.kitchenId}');
+                } else {
+                  context.push('/food');
+                }
+              },
+              child: Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.white,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06)),
+                ),
+                child: Row(
+                  children: [
+                    PlazaImage(
+                      imageUrl: f.photoUrl.isNotEmpty ? f.photoUrl : null,
+                      width: 72,
+                      height: 72,
+                      borderRadius: BorderRadius.circular(14),
+                      category: PlazaImageCategory.food,
+                      fallbackLabel: f.name,
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            f.name,
+                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            '${f.kitchenName} • ⏱ ${f.prepTime}',
+                            style: TextStyle(color: Colors.grey.shade500, fontSize: 12),
+                            maxLines: 1,
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            PlazaCurrency.format(f.price),
+                            style: const TextStyle(color: Colors.deepOrange, fontWeight: FontWeight.w900, fontSize: 14),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(Icons.chevron_right_rounded, color: Colors.grey),
+                  ],
+                ),
+              ),
+            );
+          }),
+          const SizedBox(height: 20),
+        ],
+
+        // Academic Matches
+        if (filteredAcademics.isNotEmpty) ...[
+          Row(
+            children: [
+              const Icon(Icons.school_rounded, color: Colors.teal, size: 20),
+              const SizedBox(width: 8),
+              Text('Study Vault & Past Questions (${filteredAcademics.length})', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+            ],
+          ),
+          const SizedBox(height: 12),
+          ...filteredAcademics.map((a) {
+            return GestureDetector(
+              onTap: () {
+                HapticFeedback.lightImpact();
+                context.push('/academics/${a.id}', extra: a);
+              },
+              child: Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.white,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06)),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 72,
+                      height: 72,
+                      decoration: BoxDecoration(
+                        color: Colors.teal.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: Colors.teal.withValues(alpha: 0.2)),
+                      ),
+                      child: const Center(
+                        child: Icon(Icons.menu_book_rounded, color: Colors.teal, size: 30),
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            a.courseCode,
+                            style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            '${a.courseTitle} • ${a.department}',
+                            style: TextStyle(color: Colors.grey.shade500, fontSize: 12),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 4),
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: Colors.teal.withValues(alpha: 0.1),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  a.materialType.displayName,
+                                  style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.teal),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                '${a.fileSize} • 👍 ${a.upvoteCount}',
+                                style: TextStyle(color: plaza.textSecondary, fontSize: 11),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(Icons.chevron_right_rounded, color: Colors.grey),
+                  ],
+                ),
+              ),
+            );
+          }),
+          const SizedBox(height: 20),
+        ],
+
+        // Roommate Matches
+        if (filteredRoommates.isNotEmpty) ...[
+          Row(
+            children: [
+              const Icon(Icons.people_alt_rounded, color: Colors.indigo, size: 20),
+              const SizedBox(width: 8),
+              Text('Roommate Requests (${filteredRoommates.length})', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+            ],
+          ),
+          const SizedBox(height: 12),
+          ...filteredRoommates.map((r) {
+            return GestureDetector(
+              onTap: () {
+                HapticFeedback.lightImpact();
+                context.push('/roommate/${r.id}', extra: r);
+              },
+              child: Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.white,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06)),
+                ),
+                child: Row(
+                  children: [
+                    PlazaImage(
+                      imageUrl: (r.photos.isNotEmpty ? r.photos.first : r.userAvatar),
+                      width: 72,
+                      height: 72,
+                      borderRadius: BorderRadius.circular(14),
+                      category: PlazaImageCategory.avatar,
+                      fallbackLabel: r.userName,
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  r.userName,
+                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              if (r.isVerified) ...[
+                                const SizedBox(width: 4),
+                                const Icon(Icons.verified_rounded, size: 14, color: Colors.blue),
+                              ],
+                            ],
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            '${r.roomType} • ${r.preferredLocation}',
+                            style: TextStyle(color: Colors.grey.shade500, fontSize: 12),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Budget: ${PlazaCurrency.format(r.budgetMax)}/yr',
+                            style: const TextStyle(color: Colors.indigo, fontWeight: FontWeight.w900, fontSize: 13),
                           ),
                         ],
                       ),

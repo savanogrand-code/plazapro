@@ -3,7 +3,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/models/payment_model.dart';
@@ -11,6 +10,7 @@ import '../../core/services/paystack_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/currency_helper.dart';
 import '../../features/auth/providers/auth_provider.dart';
 import 'plaza_button.dart';
 
@@ -81,8 +81,7 @@ class _PaystackCheckoutSheetState extends ConsumerState<PaystackCheckoutSheet> {
   Widget build(BuildContext context) {
     final plaza = context.plaza;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final currencyFormat = NumberFormat.currency(symbol: '₦', decimalDigits: 0);
-    final formattedAmount = currencyFormat.format(widget.amount);
+    final formattedAmount = PlazaCurrency.format(widget.amount);
 
     return Container(
       padding: EdgeInsets.only(
@@ -273,46 +272,54 @@ class _PaystackCheckoutSheetState extends ConsumerState<PaystackCheckoutSheet> {
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: plaza.accent.withValues(alpha: 0.1),
+                    color: AppColors.success.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: plaza.accent.withValues(alpha: 0.3)),
+                    border: Border.all(color: AppColors.success.withValues(alpha: 0.3)),
                   ),
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
                         children: [
-                          Icon(Icons.info_outline_rounded, color: plaza.accent, size: 20),
+                          const Icon(Icons.check_circle_outline_rounded, color: AppColors.success, size: 20),
                           const SizedBox(width: 8),
                           const Expanded(
                             child: Text(
-                              'Checkout window launched in browser.',
-                              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                              'Payment Session Ready',
+                              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
                             ),
                           ),
                         ],
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'Complete your payment in Paystack, then tap "Verify Payment" below to complete.',
+                        'If mobile Safari or Chrome blocked the popup, tap the button below to open Paystack directly.',
                         style: TextStyle(color: plaza.textSecondary, fontSize: 12),
                       ),
+                      if (_reference != null) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          'Ref: $_reference',
+                          style: TextStyle(color: plaza.textSecondary.withValues(alpha: 0.8), fontSize: 11, fontFamily: 'monospace'),
+                        ),
+                      ],
                     ],
                   ),
                 ),
                 const SizedBox(height: AppSpacing.md),
                 PlazaButton(
-                  label: _isVerifying ? 'Verifying payment...' : 'I Have Completed Payment',
-                  icon: Icons.check_circle_rounded,
+                  label: 'Open Secure Paystack Page ↗',
+                  icon: Icons.open_in_new_rounded,
+                  onPressed: _launchPaymentUrl,
+                ),
+                const SizedBox(height: 10),
+                PlazaButton(
+                  label: _isVerifying ? 'Confirming with Paystack...' : 'I Have Completed Payment',
+                  variant: PlazaButtonVariant.secondary,
+                  icon: Icons.verified_user_rounded,
                   loading: _isVerifying,
                   onPressed: _isVerifying ? null : _handleVerifyPayment,
                 ),
-                const SizedBox(height: 8),
-                if (_authorizationUrl != null)
-                  TextButton.icon(
-                    onPressed: _launchPaymentUrl,
-                    icon: const Icon(Icons.open_in_new_rounded, size: 16),
-                    label: const Text('Re-open Paystack Checkout Page'),
-                  ),
               ],
             ],
           ),

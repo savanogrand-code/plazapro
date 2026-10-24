@@ -147,6 +147,52 @@ void main() {
       expect(result.frictionPoints, anyElement(contains('Visitor rules')));
     });
 
+    test('CompatibilityCalculator awards bonuses for shared department and aligned budget', () {
+      const habits1 = RoommateHabits(
+        sleep: 'night_owl',
+        cleanliness: 'neat',
+        studyNoise: 'silent',
+        visitors: 'weekends_only',
+        cooking: 'cook_together',
+      );
+      const habits2 = RoommateHabits(
+        sleep: 'night_owl',
+        cleanliness: 'neat',
+        studyNoise: 'silent',
+        visitors: 'weekends_only',
+        cooking: 'cook_together',
+      );
+
+      final result = CompatibilityCalculator.calculate(
+        habits1,
+        habits2,
+        userDepartment: 'Computer Science',
+        candidateDepartment: 'Computer Science',
+        userFaculty: 'Science',
+        candidateFaculty: 'Science',
+        userBudget: 150000,
+        candidateBudget: 160000,
+      );
+
+      expect(result.scorePercentage, greaterThanOrEqualTo(90));
+      expect(result.matchingHighlights, anyElement(contains('Same Academic Department')));
+      expect(result.matchingHighlights, anyElement(contains('Aligned Budget Target')));
+    });
+
+    test('CompatibilityCalculator flags extreme budget disparity', () {
+      const habits1 = RoommateHabits();
+      const habits2 = RoommateHabits();
+
+      final result = CompatibilityCalculator.calculate(
+        habits1,
+        habits2,
+        userBudget: 100000,
+        candidateBudget: 300000,
+      );
+
+      expect(result.frictionPoints, anyElement(contains('Budget disparity')));
+    });
+
     test('Multi-campus roommate request filtering', () {
       final now = DateTime.now();
       final requests = [

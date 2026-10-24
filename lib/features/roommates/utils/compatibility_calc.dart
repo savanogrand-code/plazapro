@@ -17,8 +17,14 @@ class CompatibilityResult {
 class CompatibilityCalculator {
   static CompatibilityResult calculate(
     RoommateHabits userHabits,
-    RoommateHabits candidateHabits,
-  ) {
+    RoommateHabits candidateHabits, {
+    String? userFaculty,
+    String? candidateFaculty,
+    String? userDepartment,
+    String? candidateDepartment,
+    int? userBudget,
+    int? candidateBudget,
+  }) {
     int score = 50; // base compatibility
     final matchingHighlights = <String>[];
     final frictionPoints = <String>[];
@@ -97,6 +103,37 @@ class CompatibilityCalculator {
       }
     } else {
       score += 5;
+    }
+
+    // 6. Academic Alignment (Bonus up to 15 pts)
+    final uDept = userDepartment?.trim().toLowerCase();
+    final cDept = candidateDepartment?.trim().toLowerCase();
+    final uFac = userFaculty?.trim().toLowerCase();
+    final cFac = candidateFaculty?.trim().toLowerCase();
+
+    if (uDept != null && cDept != null && uDept.isNotEmpty && cDept.isNotEmpty && uDept == cDept) {
+      score += 15;
+      matchingHighlights.add('Same Academic Department 🎓 (${candidateDepartment!.trim()})');
+    } else if (uFac != null && cFac != null && uFac.isNotEmpty && cFac.isNotEmpty && uFac == cFac) {
+      score += 8;
+      matchingHighlights.add('Same Faculty 🏛️ (${candidateFaculty!.trim()})');
+    }
+
+    // 7. Budget Alignment (Bonus up to 15 pts, friction if wide disparity)
+    if (userBudget != null && candidateBudget != null && userBudget > 0 && candidateBudget > 0) {
+      final diff = (userBudget - candidateBudget).abs();
+      final disparityRatio = diff / userBudget;
+
+      if (disparityRatio <= 0.15) {
+        score += 15;
+        matchingHighlights.add('Aligned Budget Target 💰 (Within 15% range)');
+      } else if (disparityRatio <= 0.35) {
+        score += 8;
+        matchingHighlights.add('Compatible Budget Range 💵');
+      } else if (disparityRatio > 0.60 && diff >= 80000) {
+        score -= 10;
+        frictionPoints.add('Budget disparity exceeds 60%');
+      }
     }
 
     // Clamp score between 25% and 99%

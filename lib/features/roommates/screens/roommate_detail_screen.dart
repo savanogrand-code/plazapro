@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
@@ -29,10 +28,24 @@ class RoommateDetailScreen extends ConsumerWidget {
     final theme = Theme.of(context);
     final plaza = context.plaza;
     final isDark = theme.brightness == Brightness.dark;
-    final currencyFormatter = NumberFormat.currency(symbol: '₦', decimalDigits: 0);
 
     final userHabits = ref.watch(currentUserHabitsProvider);
-    final matchResult = CompatibilityCalculator.calculate(userHabits, request.habits);
+    final userProfile = ref.watch(userProfileProvider).value;
+    final myRequests = ref.watch(myRoommatesProvider).valueOrNull;
+    final userBudget = (myRequests != null && myRequests.isNotEmpty)
+        ? myRequests.first.budgetMax
+        : ref.watch(roommateFilterProvider).maxBudget;
+
+    final matchResult = CompatibilityCalculator.calculate(
+      userHabits,
+      request.habits,
+      userFaculty: userProfile?.faculty,
+      candidateFaculty: request.faculty,
+      userDepartment: userProfile?.department,
+      candidateDepartment: request.department,
+      userBudget: userBudget,
+      candidateBudget: request.budgetMax,
+    );
     final isHighMatch = matchResult.scorePercentage >= 75;
 
     return Scaffold(
@@ -270,8 +283,8 @@ class RoommateDetailScreen extends ConsumerWidget {
                   icon: Icons.payments_outlined,
                   label: request.hasRoom ? 'Rent Split Share' : 'Max Budget',
                   value: request.hasRoom
-                      ? '${currencyFormatter.format(request.rentSplit)} / person / yr'
-                      : '≤ ${currencyFormatter.format(request.budgetMax)} / yr',
+                      ? '${PlazaCurrency.format(request.rentSplit)} / person / yr'
+                      : '≤ ${PlazaCurrency.format(request.budgetMax)} / yr',
                   isBold: true,
                 ),
               ],

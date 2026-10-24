@@ -10,6 +10,7 @@ import '../../../shared/widgets/plaza_avatar.dart';
 import '../models/roommate_model.dart';
 import '../utils/compatibility_calc.dart';
 import '../providers/roommate_provider.dart';
+import '../../auth/providers/auth_provider.dart';
 
 class RoommateCard extends ConsumerWidget {
   final RoommateRequest request;
@@ -23,7 +24,22 @@ class RoommateCard extends ConsumerWidget {
     final isDark = theme.brightness == Brightness.dark;
 
     final userHabits = ref.watch(currentUserHabitsProvider);
-    final matchResult = CompatibilityCalculator.calculate(userHabits, request.habits);
+    final userProfile = ref.watch(userProfileProvider).value;
+    final myRequests = ref.watch(myRoommatesProvider).valueOrNull;
+    final userBudget = (myRequests != null && myRequests.isNotEmpty)
+        ? myRequests.first.budgetMax
+        : ref.watch(roommateFilterProvider).maxBudget;
+
+    final matchResult = CompatibilityCalculator.calculate(
+      userHabits,
+      request.habits,
+      userFaculty: userProfile?.faculty,
+      candidateFaculty: request.faculty,
+      userDepartment: userProfile?.department,
+      candidateDepartment: request.department,
+      userBudget: userBudget,
+      candidateBudget: request.budgetMax,
+    );
 
     final isHighMatch = matchResult.scorePercentage >= 75;
 
@@ -175,6 +191,36 @@ class RoommateCard extends ConsumerWidget {
                   ),
                 ],
               ),
+              if (matchResult.matchingHighlights.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: Colors.green.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: Colors.green.withValues(alpha: 0.2)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.stars_rounded, color: Colors.green, size: 14),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          matchResult.matchingHighlights.first,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.green,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
               const SizedBox(height: 14),
 
               // Accommodation Type Badge & Price Row
