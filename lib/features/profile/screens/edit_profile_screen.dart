@@ -41,6 +41,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   int _daysUntilUsernameChange = 0;
   String? _originalUsername;
   String _role = 'student';
+  String _verificationStatus = 'unverified';
 
   final List<String> _levels = ['100 Level', '200 Level', '300 Level', '400 Level', '500 Level', 'Postgraduate'];
 
@@ -93,6 +94,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
         _usernameController.text = username;
         _originalUsername = username;
         _role = res['role'] ?? 'student';
+        _verificationStatus = res['verification_status'] ?? 'unverified';
         _canChangeUsername = canChange;
         _daysUntilUsernameChange = daysLeft;
         _phoneController.text = res['phone_number'] ?? '';
@@ -164,6 +166,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       }
 
       final updateData = <String, dynamic>{
+        if (_verificationStatus != 'verified' && _nameController.text.trim().isNotEmpty)
+          'full_name': _nameController.text.trim(),
         'phone_number': _phoneController.text.trim(),
         'bio': _bioController.text.trim(),
         'faculty': _facultyController.text.trim(),
@@ -313,16 +317,26 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                         ),
                         const SizedBox(height: 14),
 
-                        // Full Name (Locked)
+                        // Full Name (Editable before verification, locked after)
                         TextFormField(
                           controller: _nameController,
-                          readOnly: true,
-                          decoration: const InputDecoration(
+                          readOnly: _verificationStatus == 'verified',
+                          decoration: InputDecoration(
                             labelText: 'Full Legal Name',
-                            prefixIcon: Icon(Icons.badge_outlined),
-                            suffixIcon: Icon(Icons.lock_rounded, size: 16, color: Colors.grey),
-                            helperText: 'Identity verified. Cannot be changed arbitrarily.',
+                            prefixIcon: const Icon(Icons.badge_outlined),
+                            suffixIcon: _verificationStatus == 'verified'
+                                ? const Icon(Icons.lock_rounded, size: 16, color: Colors.grey)
+                                : const Icon(Icons.edit_outlined, size: 16),
+                            helperText: _verificationStatus == 'verified'
+                                ? 'Identity verified. Locked to your verified student document.'
+                                : 'Enter your full legal name as it appears on your student ID.',
                           ),
+                          validator: (val) {
+                            if (val == null || val.trim().isEmpty) {
+                              return 'Please enter your full legal name';
+                            }
+                            return null;
+                          },
                         ),
                         const SizedBox(height: 14),
 

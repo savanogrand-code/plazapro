@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -83,10 +84,20 @@ class DealRepository {
 
   /// Seller accepts an offer
   Future<void> acceptOffer(String offerId) async {
-    await _client.from('offers').update({
-      'status': 'accepted',
-      'updated_at': DateTime.now().toUtc().toIso8601String(),
-    }).eq('id', offerId);
+    final code = (1000 + Random().nextInt(9000)).toString();
+    try {
+      await _client.from('offers').update({
+        'status': 'accepted',
+        'handover_code': code,
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      }).eq('id', offerId);
+    } catch (_) {
+      // Fallback if handover_code column does not exist on legacy database schema
+      await _client.from('offers').update({
+        'status': 'accepted',
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      }).eq('id', offerId);
+    }
 
     // Notify buyer
     if (_pushService != null) {

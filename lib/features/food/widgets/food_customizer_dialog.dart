@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_colors.dart';
+import 'package:plaza/core/utils/currency_helper.dart';
+import 'package:plaza/shared/widgets/plaza_image.dart';
 import '../models/food_model.dart';
 import '../providers/food_provider.dart';
 
@@ -109,11 +110,14 @@ class _FoodCustomizerDialogState extends ConsumerState<FoodCustomizerDialog> {
               children: [
                 ClipRRect(
                   borderRadius: BorderRadius.circular(16),
-                  child: CachedNetworkImage(
-                    imageUrl: widget.item.photoUrl,
+                  child: SizedBox(
                     width: 80,
                     height: 80,
-                    fit: BoxFit.cover,
+                    child: PlazaImage(
+                      imageUrl: widget.item.photoUrl,
+                      fit: BoxFit.cover,
+                      category: PlazaImageCategory.food,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 14),
@@ -136,7 +140,7 @@ class _FoodCustomizerDialogState extends ConsumerState<FoodCustomizerDialog> {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        '₦${widget.item.price}',
+                        PlazaCurrency.format(widget.item.price),
                         style: TextStyle(
                           color: plaza.accent,
                           fontWeight: FontWeight.w900,
@@ -182,7 +186,7 @@ class _FoodCustomizerDialogState extends ConsumerState<FoodCustomizerDialog> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          '+₦${extra.price}',
+                          '+${PlazaCurrency.format(extra.price)}',
                           style: TextStyle(
                             color: plaza.accent,
                             fontWeight: FontWeight.w900,
@@ -254,7 +258,7 @@ class _FoodCustomizerDialogState extends ConsumerState<FoodCustomizerDialog> {
                     onPressed: _addToCart,
                     icon: const Icon(Icons.shopping_bag_outlined, size: 18),
                     label: Text(
-                      'Add • ₦$_totalPrice',
+                      'Add • ${PlazaCurrency.format(_totalPrice)}',
                       style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
                     ),
                     style: ElevatedButton.styleFrom(

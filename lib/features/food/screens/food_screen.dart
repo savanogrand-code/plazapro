@@ -5,6 +5,9 @@ import 'package:go_router/go_router.dart';
 
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
+import 'package:plaza/core/utils/currency_helper.dart';
+import 'package:plaza/shared/widgets/plaza_empty_state.dart';
+import 'package:plaza/shared/widgets/plaza_skeleton.dart';
 import '../models/food_model.dart';
 import '../providers/food_provider.dart';
 import '../widgets/food_card.dart';
@@ -81,9 +84,14 @@ class _FoodScreenState extends ConsumerState<FoodScreen> {
           ),
         ],
       ),
-      body: CustomScrollView(
-        slivers: [
-          // ── Search & Filter Bar ──
+      body: RefreshIndicator(
+        onRefresh: () async {
+          ref.invalidate(chefsFeedProvider);
+          ref.invalidate(foodFeedProvider);
+        },
+        child: CustomScrollView(
+          slivers: [
+            // ── Search & Filter Bar ──
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 4, AppSpacing.lg, 12),
@@ -199,7 +207,17 @@ class _FoodScreenState extends ConsumerState<FoodScreen> {
                     );
                   },
                 ),
-                loading: () => const Center(child: CircularProgressIndicator()),
+                loading: () => ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  physics: const NeverScrollableScrollPhysics(),
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                  itemCount: 3,
+                  separatorBuilder: (context, index) => const SizedBox(width: 12),
+                  itemBuilder: (context, index) => const SizedBox(
+                    width: 220,
+                    child: PlazaSkeletonCard(),
+                  ),
+                ),
                 error: (e, _) => Center(child: Text('Error: $e')),
               ),
             ),
@@ -233,17 +251,13 @@ class _FoodScreenState extends ConsumerState<FoodScreen> {
           foodAsync.when(
             data: (items) {
               if (items.isEmpty) {
-                return SliverToBoxAdapter(
+                return const SliverToBoxAdapter(
                   child: Padding(
-                    padding: const EdgeInsets.all(40),
-                    child: Center(
-                      child: Column(
-                        children: [
-                          Icon(Icons.restaurant_menu_rounded, size: 60, color: plaza.textSecondary.withValues(alpha: 0.4)),
-                          const SizedBox(height: 12),
-                          const Text('No meals found in this category', style: TextStyle(fontWeight: FontWeight.bold)),
-                        ],
-                      ),
+                    padding: EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+                    child: PlazaEmptyState(
+                      icon: Icons.restaurant_menu_rounded,
+                      title: 'No Meals Found',
+                      subtitle: 'No campus meals currently match this category or search term.',
                     ),
                   ),
                 );
@@ -272,8 +286,20 @@ class _FoodScreenState extends ConsumerState<FoodScreen> {
                 ),
               );
             },
-            loading: () => const SliverToBoxAdapter(
-              child: Center(child: Padding(padding: EdgeInsets.all(40), child: CircularProgressIndicator())),
+            loading: () => SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+              sliver: SliverGrid(
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  mainAxisSpacing: 14,
+                  crossAxisSpacing: 14,
+                  childAspectRatio: 0.76,
+                ),
+                delegate: SliverChildBuilderDelegate(
+                  (context, index) => const PlazaSkeletonCard(),
+                  childCount: 4,
+                ),
+              ),
             ),
             error: (e, _) => SliverToBoxAdapter(
               child: Center(child: Text('Error loading meals: $e')),
@@ -283,6 +309,7 @@ class _FoodScreenState extends ConsumerState<FoodScreen> {
           const SliverToBoxAdapter(child: SizedBox(height: 100)),
         ],
       ),
+    ),
 
       // ── Floating Cart Bar ──
       bottomNavigationBar: cartCount > 0
@@ -329,7 +356,7 @@ class _FoodScreenState extends ConsumerState<FoodScreen> {
                         ],
                       ),
                       Text(
-                        '₦$cartSubtotal',
+                        PlazaCurrency.format(cartSubtotal),
                         style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
                       ),
                     ],

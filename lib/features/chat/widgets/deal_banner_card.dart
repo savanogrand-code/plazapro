@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:plaza/core/theme/app_theme.dart';
+import 'package:plaza/core/utils/currency_helper.dart';
 import '../models/offer_model.dart';
 import '../repositories/deal_repository.dart';
 import '../providers/deal_provider.dart';
@@ -118,23 +118,80 @@ class _DealBannerCardState extends ConsumerState<DealBannerCard> {
 
   Future<void> _handleSellerConfirm() async {
     if (_isLoading) return;
+    final pinController = TextEditingController();
+    String? errorMessage;
+
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('Confirm Sale & Handover?'),
-        content: Text(
-          'Are you sure you want to finalize this sale for ₦${NumberFormat('#,###').format(widget.offer.effectiveAmount)}? '
-          'This will mark the listing as SOLD across Plaza.',
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white),
-            child: const Text('Yes, Confirm Sale'),
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: const Row(
+            children: [
+              Icon(Icons.shield_rounded, color: Colors.green, size: 24),
+              SizedBox(width: 8),
+              Expanded(
+                child: Text('Confirm Sale & Handover', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
+              ),
+            ],
           ),
-        ],
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Ask buyer for their 4-digit Safe Handover PIN shown in their Plaza chat to finalize this deal for ${PlazaCurrency.format(widget.offer.effectiveAmount)}:',
+                style: const TextStyle(fontSize: 13, height: 1.3),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: pinController,
+                keyboardType: TextInputType.number,
+                maxLength: 4,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, letterSpacing: 8),
+                decoration: InputDecoration(
+                  hintText: '••••',
+                  counterText: '',
+                  errorText: errorMessage,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                ),
+              ),
+              const SizedBox(height: 10),
+              const Text(
+                'This verifies you are meeting at an official campus safe spot and prevents disputes.',
+                style: TextStyle(fontSize: 11, color: Colors.grey),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                final entered = pinController.text.trim();
+                final expected = widget.offer.verifiedHandoverCode;
+                if (entered != expected) {
+                  setDialogState(() {
+                    errorMessage = 'Incorrect PIN. Ask buyer to check app.';
+                  });
+                  HapticFeedback.heavyImpact();
+                  return;
+                }
+                Navigator.pop(context, true);
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.green,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+              child: const Text('Verify & Complete Sale', style: TextStyle(fontWeight: FontWeight.bold)),
+            ),
+          ],
+        ),
       ),
     );
 
@@ -215,7 +272,6 @@ class _DealBannerCardState extends ConsumerState<DealBannerCard> {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final plaza = context.plaza;
-    final currencyFormatter = NumberFormat.currency(symbol: '₦', decimalDigits: 0);
 
     final offer = widget.offer;
     final hasReviewedAsync = ref.watch(hasReviewedDealProvider((dealId: offer.id, userId: widget.currentUserId)));
@@ -236,14 +292,14 @@ class _DealBannerCardState extends ConsumerState<DealBannerCard> {
     } else if (offer.isCountered) {
       badgeBg = Colors.blue.withValues(alpha: 0.15);
       badgeText = Colors.blue.shade700;
-      statusTitle = 'Counter-Offer: ${currencyFormatter.format(offer.counterAmount)}';
+      statusTitle = 'Counter-Offer: ${PlazaCurrency.format(offer.counterAmount ?? 0)}';
       statusSubtitle = isSeller ? 'Waiting for buyer to accept counter' : 'Seller sent a counter price';
       statusIcon = Icons.swap_horiz_rounded;
     } else if (offer.isAccepted) {
       badgeBg = Colors.green.withValues(alpha: 0.15);
       badgeText = Colors.green.shade700;
       statusTitle = 'Offer Accepted 🎉';
-      statusSubtitle = 'Agreed on ${currencyFormatter.format(offer.effectiveAmount)}. Propose a meetup to handover.';
+      statusSubtitle = 'Agreed on ${PlazaCurrency.format(offer.effectiveAmount)}. Propose a meetup to handover.';
       statusIcon = Icons.check_circle_rounded;
     } else if (offer.isSellerConfirmed) {
       badgeBg = Colors.teal.withValues(alpha: 0.15);
@@ -276,7 +332,7 @@ class _DealBannerCardState extends ConsumerState<DealBannerCard> {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: isDark ? Colors.white.withValues(alpha: 0.06) : Colors.white,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.08),
         ),
@@ -322,7 +378,7 @@ class _DealBannerCardState extends ConsumerState<DealBannerCard> {
                 ),
               ),
               Text(
-                currencyFormatter.format(offer.effectiveAmount),
+                PlazaCurrency.format(offer.effectiveAmount),
                 style: TextStyle(
                   fontWeight: FontWeight.w900,
                   fontSize: 16,
@@ -331,6 +387,64 @@ class _DealBannerCardState extends ConsumerState<DealBannerCard> {
               ),
             ],
           ),
+
+          // ── Safe Meetup Handover Code Box (For Buyer) ──
+          if ((offer.isAccepted || offer.isSellerConfirmed) && isBuyer) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: plaza.accent.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: plaza.accent.withValues(alpha: 0.3)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(Icons.security_rounded, size: 16, color: plaza.accent),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Campus Safe-Trade PIN',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w900,
+                          fontSize: 12,
+                          color: plaza.accent,
+                        ),
+                      ),
+                      const Spacer(),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: plaza.accent,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          offer.verifiedHandoverCode,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 15,
+                            letterSpacing: 2,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Meet the seller at a FULAFIA Safe-Trade Zone. Only give this 4-digit PIN to the seller AFTER physically inspecting the item!',
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: plaza.textSecondary,
+                      height: 1.3,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
 
           // Action Buttons
           if (_isLoading) ...[

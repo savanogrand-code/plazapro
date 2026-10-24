@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
-import '../../../core/utils/cloudinary_url_helper.dart';
-import 'package:cached_network_image/cached_network_image.dart';
+import '../../../shared/widgets/plaza_image.dart';
+import '../../../shared/widgets/plaza_empty_state.dart';
+import '../../../shared/widgets/plaza_skeleton.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/providers/campus_provider.dart';
+import 'package:plaza/core/utils/currency_helper.dart';
 import 'package:plaza/features/auth/providers/auth_provider.dart';
 import '../providers/favorites_provider.dart';
 import '../widgets/save_to_collection_sheet.dart';
@@ -178,15 +179,22 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
 
           // ── 3. Dynamic Section Body ──
           Expanded(
-            child: IndexedStack(
-              index: _selectedCategoryIndex,
-              children: [
-                _buildSavedItemsSection(context, ref, favoritesAsync, isDark),
-                _buildTicketsSection(context, ref, ticketsAsync, isDark),
-                _buildInspectionsSection(context, isDark),
-                _buildStudyVaultSection(context, ref, isDark),
-                _buildRoommatesSection(context, ref, isDark),
-              ],
+            child: RefreshIndicator(
+              onRefresh: () async {
+                ref.invalidate(userFavoritesProvider);
+                ref.invalidate(userTicketsProvider);
+                ref.invalidate(academicMaterialsFeedProvider);
+              },
+              child: IndexedStack(
+                index: _selectedCategoryIndex,
+                children: [
+                  _buildSavedItemsSection(context, ref, favoritesAsync, isDark),
+                  _buildTicketsSection(context, ref, ticketsAsync, isDark),
+                  _buildInspectionsSection(context, isDark),
+                  _buildStudyVaultSection(context, ref, isDark),
+                  _buildRoommatesSection(context, ref, isDark),
+                ],
+              ),
             ),
           ),
         ],
@@ -307,7 +315,17 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
           ],
         );
       },
-      loading: () => const Center(child: CircularProgressIndicator()),
+      loading: () => GridView.builder(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2,
+          crossAxisSpacing: 12,
+          mainAxisSpacing: 12,
+          childAspectRatio: 0.72,
+        ),
+        itemCount: 4,
+        itemBuilder: (_, _) => const PlazaSkeletonCard(imageHeight: 120),
+      ),
       error: (e, _) => Center(child: Text('Error: $e')),
     );
   }
@@ -358,7 +376,11 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
           itemBuilder: (context, index) => TicketPassCard(ticket: tickets[index]),
         );
       },
-      loading: () => const Center(child: CircularProgressIndicator()),
+      loading: () => ListView.builder(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+        itemCount: 3,
+        itemBuilder: (_, _) => const PlazaEventSkeletonCard(),
+      ),
       error: (e, _) => Center(child: Text('Error: $e')),
     );
   }
@@ -461,7 +483,11 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
           itemBuilder: (context, index) => AcademicMaterialCard(material: materials[index]),
         );
       },
-      loading: () => const Center(child: CircularProgressIndicator()),
+      loading: () => ListView.builder(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+        itemCount: 4,
+        itemBuilder: (_, _) => const PlazaAcademicSkeletonRow(),
+      ),
       error: (e, _) => Center(child: Text('Error: $e')),
     );
   }
@@ -487,7 +513,11 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
           itemBuilder: (context, index) => RoommateCard(request: roomies[index]),
         );
       },
-      loading: () => const Center(child: CircularProgressIndicator()),
+      loading: () => ListView.builder(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+        itemCount: 3,
+        itemBuilder: (_, _) => const PlazaSkeletonCard(imageHeight: 140),
+      ),
       error: (e, _) => Center(child: Text('Error: $e')),
     );
   }
@@ -499,49 +529,16 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
     required String buttonLabel,
     required VoidCallback onTap,
   }) {
-    final plaza = context.plaza;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(22),
-              decoration: BoxDecoration(
-                color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.black.withValues(alpha: 0.03),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(icon, size: 52, color: plaza.textSecondary),
-            ),
-            const SizedBox(height: 18),
-            Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
-            const SizedBox(height: 8),
-            Text(
-              subtitle,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: plaza.textSecondary, fontSize: 13, height: 1.4),
-            ),
-            const SizedBox(height: 22),
-            ElevatedButton.icon(
-              onPressed: () {
-                HapticFeedback.lightImpact();
-                onTap();
-              },
-              icon: const Icon(Icons.arrow_forward_rounded, size: 18),
-              label: Text(buttonLabel, style: const TextStyle(fontWeight: FontWeight.bold)),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: plaza.accent,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-              ),
-            ),
-          ],
-        ),
-      ),
+    return PlazaEmptyState(
+      icon: icon,
+      title: title,
+      subtitle: subtitle,
+      actionLabel: buttonLabel,
+      actionIcon: Icons.arrow_forward_rounded,
+      onAction: () {
+        HapticFeedback.lightImpact();
+        onTap();
+      },
     );
   }
 }
@@ -560,7 +557,6 @@ class _SavedCardTile extends ConsumerWidget {
     final plaza = context.plaza;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final detailAsync = ref.watch(favoriteDetailProvider(fav));
-    final currencyFormatter = NumberFormat.currency(symbol: '₦', decimalDigits: 0);
 
     return detailAsync.when(
       data: (data) {
@@ -615,11 +611,11 @@ class _SavedCardTile extends ConsumerWidget {
               ),
             );
           },
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(20),
           child: Container(
             decoration: BoxDecoration(
               color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(20),
               border: Border.all(color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06)),
             ),
             clipBehavior: Clip.antiAlias,
@@ -630,28 +626,15 @@ class _SavedCardTile extends ConsumerWidget {
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
-                      if (photo != null)
-                        CachedNetworkImage(
-                          imageUrl: CloudinaryUrl.thumbnail(photo),
-                          memCacheWidth: 400,
-                          fit: BoxFit.cover,
-                          placeholder: (context, url) => Container(
-                            color: Colors.grey.shade200,
-                            child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
-                          ),
-                          errorWidget: (context, url, error) => Container(
-                            color: Colors.grey.shade300,
-                            child: const Center(child: Icon(Icons.broken_image_rounded, color: Colors.grey)),
-                          ),
-                        )
-                      else
-                        Container(
-                          color: plaza.accent.withValues(alpha: 0.08),
-                          child: Icon(
-                            type == 'housing' ? Icons.apartment_rounded : Icons.shopping_bag_outlined,
-                            color: plaza.accent,
-                          ),
-                        ),
+                      PlazaImage(
+                        imageUrl: photo,
+                        width: double.infinity,
+                        height: double.infinity,
+                        category: type == 'housing'
+                            ? PlazaImageCategory.housing
+                            : PlazaImageCategory.marketplace,
+                        fallbackLabel: title,
+                      ),
                       Positioned(
                         top: 6,
                         right: 6,
@@ -694,7 +677,7 @@ class _SavedCardTile extends ConsumerWidget {
                     children: [
                       Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
                       const SizedBox(height: 2),
-                      Text(currencyFormatter.format(price), style: TextStyle(color: plaza.accent, fontWeight: FontWeight.w900, fontSize: 12)),
+                      Text(PlazaCurrency.format(price), style: TextStyle(color: plaza.accent, fontWeight: FontWeight.w900, fontSize: 12)),
                     ],
                   ),
                 ),

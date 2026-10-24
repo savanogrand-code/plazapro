@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import '../../../core/utils/cloudinary_url_helper.dart';
-import 'package:cached_network_image/cached_network_image.dart';
+import '../../../shared/widgets/plaza_image.dart';
+import '../../../shared/widgets/plaza_avatar.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -224,18 +224,14 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
               background: Stack(
                 fit: StackFit.expand,
                 children: [
-                  CachedNetworkImage(
-  imageUrl: CloudinaryUrl.detail(widget.event.bannerUrl),
-  memCacheWidth: 800, fit: BoxFit.cover,
-  placeholder: (context, url) => Container(
-    color: Colors.grey.shade200,
-    child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
-  ),
-  errorWidget: (context, url, error) => Container(
-    color: Colors.grey.shade300,
-    child: const Center(child: Icon(Icons.broken_image_rounded, color: Colors.grey)),
-  ),
-),
+                  PlazaImage(
+                    imageUrl: widget.event.bannerUrl,
+                    width: double.infinity,
+                    height: double.infinity,
+                    memCacheWidth: 1000,
+                    category: PlazaImageCategory.event,
+                    fallbackLabel: widget.event.title,
+                  ),
                   DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
@@ -332,23 +328,10 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                   ),
                   child: Row(
                     children: [
-                      CircleAvatar(
+                      PlazaAvatar(
+                        avatarUrl: widget.event.organizerAvatar,
+                        name: widget.event.organizerName,
                         radius: 20,
-                        backgroundColor: plaza.accent.withValues(alpha: 0.15),
-                        backgroundImage: widget.event.organizerAvatar != null
-                            ? CachedNetworkImageProvider(CloudinaryUrl.avatar(widget.event.organizerAvatar!))
-                            : null,
-                        child: widget.event.organizerAvatar == null
-                            ? Text(
-                                widget.event.organizerName.isNotEmpty
-                                    ? widget.event.organizerName.substring(0, 1)
-                                    : 'O',
-                                style: TextStyle(
-                                  color: plaza.accent,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              )
-                            : null,
                       ),
                       const SizedBox(width: 12),
                       Expanded(

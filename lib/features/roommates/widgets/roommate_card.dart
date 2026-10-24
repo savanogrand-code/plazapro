@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
 import 'package:plaza/core/theme/app_theme.dart';
-import '../../../core/utils/cloudinary_url_helper.dart';
-import 'package:cached_network_image/cached_network_image.dart';
+import '../../../core/utils/currency_helper.dart';
+import '../../../shared/widgets/plaza_image.dart';
+import '../../../shared/widgets/plaza_avatar.dart';
 import '../models/roommate_model.dart';
 import '../utils/compatibility_calc.dart';
 import '../providers/roommate_provider.dart';
@@ -21,7 +21,6 @@ class RoommateCard extends ConsumerWidget {
     final theme = Theme.of(context);
     final plaza = context.plaza;
     final isDark = theme.brightness == Brightness.dark;
-    final currencyFormatter = NumberFormat.currency(symbol: '₦', decimalDigits: 0);
 
     final userHabits = ref.watch(currentUserHabitsProvider);
     final matchResult = CompatibilityCalculator.calculate(userHabits, request.habits);
@@ -61,24 +60,11 @@ class RoommateCard extends ConsumerWidget {
               // Top Row: Avatar, Student Name, Compatibility Badge
               Row(
                 children: [
-                  CircleAvatar(
+                  PlazaAvatar(
+                    avatarUrl: request.userAvatar,
+                    name: request.userName,
                     radius: 24,
-                    backgroundColor: plaza.accent.withValues(alpha: 0.15),
-                    backgroundImage: request.userAvatar != null
-                        ? CachedNetworkImageProvider(CloudinaryUrl.avatar(request.userAvatar!))
-                        : null,
-                    child: request.userAvatar == null
-                        ? Text(
-                            request.userName.isNotEmpty
-                                ? request.userName.substring(0, 1).toUpperCase()
-                                : 'S',
-                            style: TextStyle(
-                              color: plaza.accent,
-                              fontWeight: FontWeight.w900,
-                              fontSize: 18,
-                            ),
-                          )
-                        : null,
+                    isVerified: request.isVerified,
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -220,8 +206,8 @@ class RoommateCard extends ConsumerWidget {
                     ),
                     Text(
                       request.hasRoom
-                          ? 'Split: ${currencyFormatter.format(request.rentSplit)}/yr'
-                          : 'Budget: ≤ ${currencyFormatter.format(request.budgetMax)}',
+                          ? 'Split: ${PlazaCurrency.format(request.rentSplit, period: 'yr')}'
+                          : 'Budget: ≤ ${PlazaCurrency.format(request.budgetMax)}',
                       style: TextStyle(
                         fontWeight: FontWeight.w900,
                         fontSize: 13,
@@ -275,15 +261,14 @@ class RoommateCard extends ConsumerWidget {
                   child: ListView.builder(
                     scrollDirection: Axis.horizontal,
                     itemCount: request.photos.length,
-                    itemBuilder: (context, idx) => Container(
-                      width: 100,
-                      margin: const EdgeInsets.only(right: 8),
-                      decoration: BoxDecoration(
+                    itemBuilder: (context, idx) => Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: PlazaImage(
+                        imageUrl: request.photos[idx],
+                        width: 100,
+                        height: 72,
                         borderRadius: BorderRadius.circular(10),
-                        image: DecorationImage(
-                          image: CachedNetworkImageProvider(CloudinaryUrl.thumbnail(request.photos[idx])),
-                          fit: BoxFit.cover,
-                        ),
+                        category: PlazaImageCategory.housing,
                       ),
                     ),
                   ),

@@ -12,6 +12,7 @@ class WebResponsiveWrapper extends StatelessWidget {
   const WebResponsiveWrapper({super.key, required this.child});
 
   static const double _maxAppWidth = 430.0;
+  static const double _maxDesktopWidth = 1140.0;
 
   @override
   Widget build(BuildContext context) {
@@ -26,6 +27,12 @@ class WebResponsiveWrapper extends StatelessWidget {
         }
 
         final isDark = Theme.of(context).brightness == Brightness.dark;
+        final isDesktop = constraints.maxWidth > 900;
+        final appWidth = isDesktop
+            ? (constraints.maxWidth > _maxDesktopWidth
+                ? _maxDesktopWidth
+                : constraints.maxWidth)
+            : _maxAppWidth;
 
         return Container(
           width: double.infinity,
@@ -35,13 +42,13 @@ class WebResponsiveWrapper extends StatelessWidget {
           ),
           child: Stack(
             children: [
-              // Subtle branded side panels
-              _buildSideBranding(context, constraints, isDark),
+              // Subtle branded side panels (shown when margins are wide enough)
+              _buildSideBranding(context, constraints, appWidth, isDark),
 
               // Centered app frame
               Center(
                 child: Container(
-                  width: _maxAppWidth,
+                  width: appWidth,
                   height: double.infinity,
                   decoration: BoxDecoration(
                     color: isDark ? const Color(0xFF0C0B0A) : const Color(0xFFF7F5F0),
@@ -64,9 +71,14 @@ class WebResponsiveWrapper extends StatelessWidget {
     );
   }
 
-  Widget _buildSideBranding(BuildContext context, BoxConstraints constraints, bool isDark) {
-    final sideWidth = (constraints.maxWidth - _maxAppWidth) / 2;
-    if (sideWidth < 120) return const SizedBox.shrink();
+  Widget _buildSideBranding(
+    BuildContext context,
+    BoxConstraints constraints,
+    double appWidth,
+    bool isDark,
+  ) {
+    final sideWidth = (constraints.maxWidth - appWidth) / 2;
+    if (sideWidth < 140) return const SizedBox.shrink();
 
     return Positioned.fill(
       child: Row(
@@ -77,7 +89,7 @@ class WebResponsiveWrapper extends StatelessWidget {
             child: _buildLeftBrandPanel(isDark),
           ),
           // Center gap (reserved for centered app frame)
-          SizedBox(width: _maxAppWidth),
+          SizedBox(width: appWidth),
           // Right side: Campus Ecosystem Features (No logo duplication)
           SizedBox(
             width: sideWidth,

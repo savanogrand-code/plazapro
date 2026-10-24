@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import '../../core/utils/cloudinary_url_helper.dart';
-import 'package:cached_network_image/cached_network_image.dart';
+import '../../shared/widgets/plaza_image.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -11,12 +10,13 @@ import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
 import 'package:plaza/core/theme/app_colors.dart';
 import 'package:plaza/core/utils/location_service.dart';
+import '../../core/utils/currency_helper.dart';
 import '../../core/providers/campus_provider.dart';
 import 'package:plaza/features/favorites/providers/favorites_provider.dart';
 import 'package:plaza/shared/widgets/plaza_empty_state.dart';
+import 'package:plaza/shared/widgets/plaza_skeleton.dart';
 import 'package:plaza/shared/widgets/plaza_error_view.dart';
 import 'package:plaza/shared/widgets/plaza_badge.dart';
-import 'package:animate_do/animate_do.dart';
 import 'package:plaza/features/favorites/widgets/save_to_collection_sheet.dart';
 import 'package:plaza/features/auth/providers/auth_provider.dart';
 import 'providers/housing_provider.dart';
@@ -325,15 +325,39 @@ class _HousingScreenState extends ConsumerState<HousingScreen> {
               child: listingsState.when(
                 data: (listings) {
                   if (listings.isEmpty) {
+                    final isFiltered = filters.searchQuery.isNotEmpty ||
+                        filters.category != 'All' ||
+                        filters.verifiedOnly ||
+                        filters.noSuddenIncrement;
                     return ListView(
                       physics: const AlwaysScrollableScrollPhysics(),
                       children: [
                         SizedBox(
-                          height: MediaQuery.of(context).size.height * 0.6,
-                          child: const PlazaEmptyState(
-                            title: 'No listings found',
-                            subtitle: 'Try adjusting your filters',
-                            icon: Icons.search_off_rounded,
+                          height: MediaQuery.of(context).size.height * 0.58,
+                          child: PlazaEmptyState(
+                            title: isFiltered ? 'No lodges match your filters' : 'No verified hostels listed yet',
+                            subtitle: isFiltered
+                                ? 'Try clearing your category, search, or verification filters to see more student hostels.'
+                                : 'Zero agent fees, verified campus accommodations. Be the first to list a student apartment!',
+                            icon: isFiltered ? Icons.filter_alt_off_rounded : Icons.apartment_rounded,
+                            actionLabel: isFiltered ? 'Reset Filters' : 'List a Hostel / Lodge',
+                            actionIcon: isFiltered ? Icons.refresh_rounded : Icons.add_rounded,
+                            onAction: () {
+                              HapticFeedback.lightImpact();
+                              if (isFiltered) {
+                                _searchController.clear();
+                                filtersNotifier.state = HousingFilters();
+                              } else {
+                                context.push('/create-listing');
+                              }
+                            },
+                            secondaryActionLabel: isFiltered ? 'List a Hostel Instead' : null,
+                            onSecondaryAction: isFiltered
+                                ? () {
+                                    HapticFeedback.lightImpact();
+                                    context.push('/create-listing');
+                                  }
+                                : null,
                           ),
                         ),
                       ],
@@ -368,7 +392,12 @@ class _HousingScreenState extends ConsumerState<HousingScreen> {
                     },
                   );
                 },
-                loading: () => const Center(child: CircularProgressIndicator()),
+                loading: () => ListView.builder(
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 100),
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: 3,
+                  itemBuilder: (_, _) => const PlazaHousingSkeletonCard(),
+                ),
                 error: (err, _) => PlazaErrorView(message: err.toString()),
               ),
             ),
@@ -473,10 +502,6 @@ class _AirbnbListingCardState extends ConsumerState<_AirbnbListingCard> {
   Widget build(BuildContext context) {
     final plaza = context.plaza;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final currencyFormatter = NumberFormat.currency(
-      symbol: '₦',
-      decimalDigits: 0,
-    );
 
     return InkWell(
       onTap: () =>
@@ -518,47 +543,21 @@ class _AirbnbListingCardState extends ConsumerState<_AirbnbListingCard> {
                               setState(() => _activePhotoIndex = idx),
                           itemCount: widget.listing.photos.length,
                           itemBuilder: (context, index) {
-                            return CachedNetworkImage(
-                              imageUrl: CloudinaryUrl.thumbnail(
-                                widget.listing.photos[index],
-                              ),
-                              memCacheWidth: 400,
-                              fit: BoxFit.cover,
-                              placeholder: (context, url) => Pulse(
-                                infinite: true,
-                                child: Container(
-                                  color:
-                                      Theme.of(context).brightness ==
-                                          Brightness.dark
-                                      ? Colors.grey.shade900
-                                      : Colors.grey.shade200,
-                                ),
-                              ),
-                              errorWidget: (context, url, error) => Container(
-                                color:
-                                    Theme.of(context).brightness ==
-                                        Brightness.dark
-                                    ? Colors.grey.shade900
-                                    : Colors.grey.shade300,
-                                child: const Center(
-                                  child: Icon(
-                                    Icons.broken_image_rounded,
-                                    color: Colors.grey,
-                                  ),
-                                ),
-                              ),
+                            return PlazaImage(
+                              imageUrl: widget.listing.photos[index],
+                              width: double.infinity,
+                              height: 200,
+                              category: PlazaImageCategory.housing,
+                              fallbackLabel: widget.listing.title,
                             );
                           },
                         )
-                      : Container(
-                          color: plaza.accent.withValues(alpha: 0.1),
-                          child: Center(
-                            child: Icon(
-                              Icons.apartment_rounded,
-                              size: 48,
-                              color: plaza.accent,
-                            ),
-                          ),
+                      : PlazaImage(
+                          imageUrl: null,
+                          width: double.infinity,
+                          height: 200,
+                          category: PlazaImageCategory.housing,
+                          fallbackLabel: widget.listing.title,
                         ),
                 ),
 
@@ -692,7 +691,10 @@ class _AirbnbListingCardState extends ConsumerState<_AirbnbListingCard> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              '${currencyFormatter.format(widget.listing.rentAmount)} / yr',
+                              PlazaCurrency.format(
+                                widget.listing.rentAmount,
+                                period: widget.listing.rentPeriod,
+                              ),
                               style: TextStyle(
                                 color: isDark ? Colors.white : const Color(0xFF1A1A1A),
                                 fontWeight: FontWeight.w900,

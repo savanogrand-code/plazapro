@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:google_fonts/google_fonts.dart';
-import 'package:cached_network_image/cached_network_image.dart';
+import 'package:plaza/shared/widgets/plaza_avatar.dart';
 import 'package:plaza/core/theme/app_colors.dart';
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
@@ -103,24 +103,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
               child: Row(
                 children: [
-                  CircleAvatar(
+                  PlazaAvatar(
+                    avatarUrl: profile?.avatarUrl,
+                    name: profile?.fullName,
                     radius: 26,
-                    backgroundColor: plaza.accent.withValues(alpha: 0.15),
-                    backgroundImage: profile?.avatarUrl != null
-                        ? CachedNetworkImageProvider(profile!.avatarUrl!)
-                        : null,
-                    child: profile?.avatarUrl == null
-                        ? Text(
-                            (profile?.fullName ?? 'U').isNotEmpty
-                                ? (profile?.fullName ?? 'U').substring(0, 1).toUpperCase()
-                                : 'U',
-                            style: TextStyle(
-                              color: plaza.accent,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 18,
-                            ),
-                          )
-                        : null,
+                    isVerified: profile?.isVerified ?? false,
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -137,14 +124,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          profile?.role == 'landlord'
-                              ? 'Verified Landlord'
-                              : profile?.role == 'guest'
-                                  ? 'Campus Guest'
-                                  : 'Verified Student',
+                          isVerified
+                              ? (profile?.role == 'landlord' ? 'Verified Landlord' : 'Verified Student')
+                              : (profile?.role == 'landlord' ? 'Landlord (Unverified)' : 'Student (Unverified)'),
                           style: TextStyle(
                             fontSize: 12,
-                            color: plaza.textSecondary,
+                            color: isVerified ? const Color(0xFF10B981) : plaza.textSecondary,
+                            fontWeight: isVerified ? FontWeight.w600 : FontWeight.normal,
                           ),
                         ),
                       ],
@@ -184,8 +170,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 title: 'Verification',
                 icon: Icons.verified_user_outlined,
                 plaza: plaza,
-                trailingText: isVerified ? 'Verified' : 'Unverified',
-                trailingTextColor: isVerified ? AppColors.success : plaza.accent,
+                trailingText: isVerified
+                    ? 'Verified'
+                    : (profile?.verificationStatus == 'pending' ? 'In Review' : 'Get Verified'),
+                trailingTextColor: isVerified
+                    ? AppColors.success
+                    : (profile?.verificationStatus == 'pending' ? Colors.amber.shade800 : plaza.accent),
                 onTap: () => context.push('/verification'),
               ),
               if (profile != null && profile.isAdmin) ...[

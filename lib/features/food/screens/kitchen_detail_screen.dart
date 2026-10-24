@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'package:plaza/core/theme/app_theme.dart';
+import 'package:plaza/core/utils/currency_helper.dart';
+import 'package:plaza/shared/widgets/plaza_empty_state.dart';
+import 'package:plaza/shared/widgets/plaza_image.dart';
 import 'package:plaza/shared/widgets/universal_share_sheet.dart';
 import '../../../core/constants/app_constants.dart';
 import '../models/food_model.dart';
@@ -96,9 +98,10 @@ class KitchenDetailScreen extends ConsumerWidget {
               background: Stack(
                 fit: StackFit.expand,
                 children: [
-                  CachedNetworkImage(
+                  PlazaImage(
                     imageUrl: chef.avatarUrl,
                     fit: BoxFit.cover,
+                    category: PlazaImageCategory.food,
                   ),
                   Container(
                     decoration: BoxDecoration(
@@ -161,7 +164,7 @@ class KitchenDetailScreen extends ConsumerWidget {
                             const Icon(Icons.delivery_dining_rounded, color: Colors.white70, size: 16),
                             const SizedBox(width: 4),
                             Text(
-                              '${chef.deliveryTime} (₦${chef.deliveryFee})',
+                              '${chef.deliveryTime} (${PlazaCurrency.format(chef.deliveryFee)})',
                               style: const TextStyle(color: Colors.white70, fontSize: 12),
                             ),
                           ],
@@ -182,7 +185,7 @@ class KitchenDetailScreen extends ConsumerWidget {
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(20),
                   border: Border.all(color: isDark ? Colors.white10 : Colors.black12),
                 ),
                 child: Text(
@@ -210,8 +213,12 @@ class KitchenDetailScreen extends ConsumerWidget {
               if (items.isEmpty) {
                 return const SliverToBoxAdapter(
                   child: Padding(
-                    padding: EdgeInsets.all(40),
-                    child: Center(child: Text('No dishes available currently')),
+                    padding: EdgeInsets.symmetric(horizontal: 20, vertical: 32),
+                    child: PlazaEmptyState(
+                      icon: Icons.restaurant_menu_rounded,
+                      title: 'No Dishes Available',
+                      subtitle: 'This campus kitchen currently has no active dishes listed.',
+                    ),
                   ),
                 );
               }
@@ -296,7 +303,7 @@ class KitchenDetailScreen extends ConsumerWidget {
                         ],
                       ),
                       Text(
-                        '₦$cartSubtotal',
+                        PlazaCurrency.format(cartSubtotal),
                         style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
                       ),
                     ],

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../core/utils/cloudinary_url_helper.dart';
-import 'package:cached_network_image/cached_network_image.dart';
+import '../../../shared/widgets/plaza_image.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -126,27 +125,13 @@ class MyListingsScreen extends ConsumerWidget {
                 ),
                 child: Row(
                   children: [
-                    ClipRRect(
+                    PlazaImage(
+                      imageUrl: listing.photos.isNotEmpty ? listing.photos.first : null,
+                      width: 76,
+                      height: 76,
                       borderRadius: BorderRadius.circular(12),
-                      child: Container(
-                        width: 76,
-                        height: 76,
-                        color: isDark ? Colors.grey.shade900 : Colors.grey.shade200,
-                        child: listing.photos.isNotEmpty
-                            ? CachedNetworkImage(
-  imageUrl: CloudinaryUrl.thumbnail(listing.photos.first),
-  memCacheWidth: 400, fit: BoxFit.cover,
-  placeholder: (context, url) => Container(
-    color: Colors.grey.shade200,
-    child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
-  ),
-  errorWidget: (context, url, error) => Container(
-    color: Colors.grey.shade300,
-    child: const Center(child: Icon(Icons.broken_image_rounded, color: Colors.grey)),
-  ),
-)
-                            : const Icon(Icons.house_rounded, color: Colors.grey),
-                      ),
+                      category: PlazaImageCategory.housing,
+                      fallbackLabel: listing.title,
                     ),
                     const SizedBox(width: 14),
                     Expanded(
@@ -338,27 +323,13 @@ class MyListingsScreen extends ConsumerWidget {
                 ),
                 child: Row(
                   children: [
-                    ClipRRect(
+                    PlazaImage(
+                      imageUrl: listing.photos.isNotEmpty ? listing.photos.first : null,
+                      width: 76,
+                      height: 76,
                       borderRadius: BorderRadius.circular(12),
-                      child: Container(
-                        width: 76,
-                        height: 76,
-                        color: isDark ? Colors.grey.shade900 : Colors.grey.shade200,
-                        child: listing.photos.isNotEmpty
-                            ? CachedNetworkImage(
-  imageUrl: CloudinaryUrl.thumbnail(listing.photos.first),
-  memCacheWidth: 400, fit: BoxFit.cover,
-  placeholder: (context, url) => Container(
-    color: Colors.grey.shade200,
-    child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
-  ),
-  errorWidget: (context, url, error) => Container(
-    color: Colors.grey.shade300,
-    child: const Center(child: Icon(Icons.broken_image_rounded, color: Colors.grey)),
-  ),
-)
-                            : const Icon(Icons.shopping_bag_rounded, color: Colors.grey),
-                      ),
+                      category: PlazaImageCategory.marketplace,
+                      fallbackLabel: listing.title,
                     ),
                     const SizedBox(width: 14),
                     Expanded(

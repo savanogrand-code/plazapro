@@ -11,8 +11,8 @@ import 'package:plaza/features/chat/providers/chat_provider.dart';
 import 'package:plaza/shared/widgets/universal_share_sheet.dart';
 import 'package:plaza/shared/widgets/guest_prompt_sheet.dart';
 import '../../../core/constants/app_constants.dart';
-import '../../../core/utils/cloudinary_url_helper.dart';
-import 'package:cached_network_image/cached_network_image.dart';
+import '../../../shared/widgets/plaza_image.dart';
+import '../../../shared/widgets/plaza_avatar.dart';
 import '../models/roommate_model.dart';
 import '../utils/compatibility_calc.dart';
 import '../providers/roommate_provider.dart';
@@ -106,24 +106,11 @@ class RoommateDetailScreen extends ConsumerWidget {
             ),
             child: Column(
               children: [
-                CircleAvatar(
+                PlazaAvatar(
+                  avatarUrl: request.userAvatar,
+                  name: request.userName,
                   radius: 44,
-                  backgroundColor: plaza.accent.withValues(alpha: 0.15),
-                  backgroundImage: request.userAvatar != null
-                      ? CachedNetworkImageProvider(CloudinaryUrl.avatar(request.userAvatar!))
-                      : null,
-                  child: request.userAvatar == null
-                      ? Text(
-                          request.userName.isNotEmpty
-                              ? request.userName.substring(0, 1).toUpperCase()
-                              : 'S',
-                          style: TextStyle(
-                            color: plaza.accent,
-                            fontWeight: FontWeight.w900,
-                            fontSize: 32,
-                          ),
-                        )
-                      : null,
+                  isVerified: request.isVerified,
                 ),
                 const SizedBox(height: 12),
                 Row(
@@ -441,15 +428,14 @@ class RoommateDetailScreen extends ConsumerWidget {
               child: ListView.builder(
                 scrollDirection: Axis.horizontal,
                 itemCount: request.photos.length,
-                itemBuilder: (ctx, idx) => Container(
-                  width: 200,
-                  margin: const EdgeInsets.only(right: 12),
-                  decoration: BoxDecoration(
+                itemBuilder: (ctx, idx) => Padding(
+                  padding: const EdgeInsets.only(right: 12),
+                  child: PlazaImage(
+                    imageUrl: request.photos[idx],
+                    width: 200,
+                    height: 140,
                     borderRadius: BorderRadius.circular(16),
-                    image: DecorationImage(
-                      image: CachedNetworkImageProvider(CloudinaryUrl.thumbnail(request.photos[idx])),
-                      fit: BoxFit.cover,
-                    ),
+                    category: PlazaImageCategory.housing,
                   ),
                 ),
               ),

@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:go_router/go_router.dart';
-import 'package:cached_network_image/cached_network_image.dart';
-import 'package:plaza/core/utils/cloudinary_url_helper.dart';
 import 'package:plaza/core/theme/app_theme.dart';
+import 'package:plaza/shared/widgets/plaza_image.dart';
 import 'package:plaza/features/chat/widgets/audio_bubble.dart';
 import 'package:plaza/features/chat/models/chat_model.dart';
 
@@ -205,41 +204,15 @@ class ChatBubble extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (inqPhoto != null && inqPhoto.isNotEmpty && inqPhoto != 'null')
-                CachedNetworkImage(
-                  imageUrl: CloudinaryUrl.thumbnail(inqPhoto),
-                  memCacheWidth: 400,
-                  height: 125,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
-                  placeholder: (context, url) => Container(
-                    height: 125,
-                    color: isDark ? Colors.grey.shade900 : Colors.grey.shade200,
-                    child: const Center(
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
-                  ),
-                  errorWidget: (context, url, error) => Container(
-                    height: 125,
-                    color: isDark ? Colors.grey.shade900 : Colors.grey.shade300,
-                    child: const Center(
-                      child: Icon(Icons.broken_image_rounded, color: Colors.grey),
-                    ),
-                  ),
-                )
-              else
-                Container(
-                  height: 100,
-                  width: double.infinity,
-                  color: plaza.accent.withValues(alpha: 0.1),
-                  child: Icon(
-                    inqType == 'housing'
-                        ? Icons.apartment_rounded
-                        : Icons.shopping_bag_rounded,
-                    size: 38,
-                    color: plaza.accent,
-                  ),
-                ),
+              PlazaImage(
+                imageUrl: inqPhoto,
+                height: 125,
+                width: double.infinity,
+                category: inqType == 'housing'
+                    ? PlazaImageCategory.housing
+                    : PlazaImageCategory.marketplace,
+                fallbackLabel: inqTitle,
+              ),
               Padding(
                 padding: const EdgeInsets.all(12),
                 child: Column(

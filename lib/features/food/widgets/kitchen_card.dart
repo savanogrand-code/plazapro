@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 
 import 'package:plaza/core/theme/app_theme.dart';
+import '../../../shared/widgets/plaza_image.dart';
 import '../models/food_model.dart';
 
 class KitchenCard extends StatelessWidget {
@@ -23,7 +23,7 @@ class KitchenCard extends StatelessWidget {
       width: 170,
       decoration: BoxDecoration(
         color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.white,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06),
         ),
@@ -46,16 +46,12 @@ class KitchenCard extends StatelessWidget {
             // Chef Image with Rating Badge
             Stack(
               children: [
-                CachedNetworkImage(
+                PlazaImage(
                   imageUrl: chef.avatarUrl,
                   height: 90,
                   width: double.infinity,
-                  fit: BoxFit.cover,
-                  placeholder: (context, url) => Container(color: plaza.surfaceColor),
-                  errorWidget: (context, url, error) => Container(
-                    color: plaza.surfaceColor,
-                    child: const Icon(Icons.restaurant_rounded, size: 30, color: Colors.grey),
-                  ),
+                  category: PlazaImageCategory.food,
+                  fallbackLabel: chef.name,
                 ),
                 Positioned(
                   top: 6,

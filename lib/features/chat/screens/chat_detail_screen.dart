@@ -11,6 +11,7 @@ import 'package:record/record.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/providers/campus_provider.dart';
+import 'package:plaza/core/config/campus_config.dart';
 import 'package:plaza/features/auth/providers/auth_provider.dart';
 import 'package:plaza/shared/widgets/report_bottom_sheet.dart';
 import 'package:go_router/go_router.dart';
@@ -446,6 +447,7 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
     final plaza = context.plaza;
     final isDark = theme.brightness == Brightness.dark;
     final activeCampus = ref.watch(activeCampusProvider);
+    final spots = CampusConfig.getMeetupSpotsForCampus(activeCampus);
     final currencyFormatter = NumberFormat.currency(
       symbol: '₦',
       decimalDigits: 0,
@@ -695,27 +697,59 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
           Container(
             width: double.infinity,
             margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
-              color: Colors.amber.shade100,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.amber.shade300),
+              color: isDark ? const Color(0xFF231808) : const Color(0xFFFFFBEB),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: isDark ? Colors.amber.shade900.withValues(alpha: 0.5) : const Color(0xFFFDE68A),
+              ),
             ),
             child: Row(
               children: [
-                Icon(
-                  Icons.shield_rounded,
-                  color: Colors.orange.shade900,
-                  size: 20,
+                Container(
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: isDark ? Colors.amber.shade900.withValues(alpha: 0.5) : Colors.amber.shade200,
+                  ),
+                  child: Icon(
+                    Icons.shield_rounded,
+                    color: isDark ? Colors.amber.shade200 : Colors.orange.shade900,
+                    size: 16,
+                  ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    '${activeCampus.shortName} Safe Trading: Transact at verified campus landmarks & inspect item before payment.',
+                    '${activeCampus.shortName} Safe Trading: Meet at verified landmarks and inspect item before payment.',
                     style: TextStyle(
-                      color: Colors.orange.shade900,
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
+                      color: isDark ? Colors.amber.shade200 : Colors.orange.shade900,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                InkWell(
+                  onTap: () {
+                    HapticFeedback.lightImpact();
+                    _showMeetupDialog();
+                  },
+                  borderRadius: BorderRadius.circular(8),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: (isDark ? Colors.amber.shade900 : Colors.amber.shade300).withValues(alpha: 0.5),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      'Landmarks',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.bold,
+                        color: isDark ? Colors.amber.shade100 : Colors.orange.shade900,
+                      ),
                     ),
                   ),
                 ),
@@ -787,25 +821,36 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 16),
               children: [
-                if (!isSeller) ...[
-                  _buildChip('Is this available?', isDark),
-                  _buildChip('Can I inspect today?', isDark),
-                  _buildChip(
-                    'Make an Offer',
+                ...spots.take(2).map(
+                  (spot) => _buildChip(
+                    'Meet at $spot',
                     isDark,
                     isSpecial: true,
-                    onTap: _showOfferDialog,
+                    icon: Icons.place_rounded,
+                    onTap: () => _sendMessage('[MEETUP:$spot]'),
                   ),
-                ] else ...[
-                  _buildChip('Yes, still available!', isDark),
-                  _buildChip('When would you like to inspect/meet?', isDark),
-                ],
+                ),
                 _buildChip(
-                  'Propose Meetup',
+                  'Choose Landmark',
                   isDark,
                   isSpecial: true,
+                  icon: Icons.shield_outlined,
                   onTap: _showMeetupDialog,
                 ),
+                if (!isSeller) ...[
+                  _buildChip(
+                    'Make Offer',
+                    isDark,
+                    isSpecial: true,
+                    icon: Icons.local_offer_outlined,
+                    onTap: _showOfferDialog,
+                  ),
+                  _buildChip('Is this available?', isDark),
+                  _buildChip('Can I inspect today?', isDark, icon: Icons.schedule_rounded),
+                ] else ...[
+                  _buildChip('Yes, still available!', isDark),
+                  _buildChip('When would you like to inspect/meet?', isDark, icon: Icons.schedule_rounded),
+                ],
               ],
             ),
           ),
@@ -843,6 +888,7 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
     String text,
     bool isDark, {
     bool isSpecial = false,
+    IconData? icon,
     VoidCallback? onTap,
   }) {
     return Padding(
@@ -860,24 +906,39 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           decoration: BoxDecoration(
             color: isSpecial
-                ? context.plaza.accent.withValues(alpha: 0.15)
+                ? context.plaza.accent.withValues(alpha: isDark ? 0.2 : 0.12)
                 : (isDark
                       ? Colors.white.withValues(alpha: 0.08)
-                      : Colors.black.withValues(alpha: 0.04)),
+                      : Colors.white),
             borderRadius: BorderRadius.circular(16),
-            border: isSpecial
-                ? Border.all(color: context.plaza.accent.withValues(alpha: 0.3))
-                : null,
-          ),
-          child: Text(
-            text,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.bold,
+            border: Border.all(
               color: isSpecial
-                  ? context.plaza.accent
-                  : (isDark ? Colors.white70 : Colors.black87),
+                  ? context.plaza.accent.withValues(alpha: 0.4)
+                  : (isDark ? Colors.white12 : Colors.black.withValues(alpha: 0.08)),
             ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[
+                Icon(
+                  icon,
+                  size: 13,
+                  color: isSpecial ? context.plaza.accent : (isDark ? Colors.white70 : Colors.black87),
+                ),
+                const SizedBox(width: 4),
+              ],
+              Text(
+                text,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  color: isSpecial
+                      ? context.plaza.accent
+                      : (isDark ? Colors.white70 : Colors.black87),
+                ),
+              ),
+            ],
           ),
         ),
       ),

@@ -1,11 +1,9 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
-import '../../core/utils/cloudinary_url_helper.dart';
-import 'package:cached_network_image/cached_network_image.dart';
+import '../../shared/widgets/plaza_image.dart';
+import '../../shared/widgets/plaza_avatar.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
 import 'package:google_fonts/google_fonts.dart';
 import 'package:plaza/core/theme/app_theme.dart';
@@ -23,11 +21,12 @@ import '../favorites/providers/favorites_provider.dart';
 import '../notifications/providers/notification_provider.dart';
 import '../../core/providers/campus_provider.dart';
 import '../../shared/widgets/campus_switcher_sheet.dart';
-import 'package:animate_do/animate_do.dart';
 import 'widgets/campus_announcement_banner.dart';
 import '../../shared/widgets/plaza_error_view.dart';
 import '../../shared/widgets/plaza_section_header.dart';
 import '../../shared/widgets/plaza_skeleton.dart';
+import '../../shared/widgets/guest_prompt_sheet.dart';
+import '../../core/utils/currency_helper.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -37,83 +36,6 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
-  bool _isNavigatingToExplore = false;
-  double _pullUpProgress = 0.0;
-  DateTime? _lastTriggerTime;
-
-  bool _handleScrollNotification(ScrollNotification notification) {
-    if (_isNavigatingToExplore || !mounted) return false;
-
-    final metrics = notification.metrics;
-    final isAtBottom = metrics.extentAfter <= 1.0;
-
-    if (isAtBottom) {
-      if (notification is OverscrollNotification && notification.overscroll > 0) {
-        final delta = notification.overscroll;
-        final newProgress = (_pullUpProgress + (delta / 80.0)).clamp(0.0, 1.0);
-        if (newProgress != _pullUpProgress) {
-          setState(() {
-            _pullUpProgress = newProgress;
-          });
-        }
-        if (_pullUpProgress >= 1.0) {
-          _triggerExploreTransition();
-        }
-      } else if (notification is ScrollUpdateNotification &&
-          notification.scrollDelta != null &&
-          notification.scrollDelta! > 0) {
-        final delta = notification.scrollDelta!;
-        final newProgress = (_pullUpProgress + (delta / 60.0)).clamp(0.0, 1.0);
-        if (newProgress != _pullUpProgress) {
-          setState(() {
-            _pullUpProgress = newProgress;
-          });
-        }
-        if (_pullUpProgress >= 1.0) {
-          _triggerExploreTransition();
-        }
-      } else if (notification is ScrollEndNotification) {
-        if (_pullUpProgress >= 0.6) {
-          _triggerExploreTransition();
-        } else if (_pullUpProgress > 0) {
-          setState(() {
-            _pullUpProgress = 0.0;
-          });
-        }
-      }
-    } else {
-      if (_pullUpProgress > 0) {
-        setState(() {
-          _pullUpProgress = 0.0;
-        });
-      }
-    }
-    return false;
-  }
-
-  void _triggerExploreTransition() {
-    if (_isNavigatingToExplore || !mounted) return;
-    final now = DateTime.now();
-    if (_lastTriggerTime != null &&
-        now.difference(_lastTriggerTime!) < const Duration(seconds: 2)) {
-      return;
-    }
-    _lastTriggerTime = now;
-    _isNavigatingToExplore = true;
-    HapticFeedback.mediumImpact();
-
-    context.go('/explore');
-
-    Future.delayed(const Duration(milliseconds: 1200), () {
-      if (mounted) {
-        setState(() {
-          _isNavigatingToExplore = false;
-          _pullUpProgress = 0.0;
-        });
-      }
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -126,19 +48,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     return Scaffold(
       backgroundColor: plaza.bg,
-      body: NotificationListener<ScrollNotification>(
-        onNotification: _handleScrollNotification,
-        child: RefreshIndicator(
-          color: plaza.accent,
-          onRefresh: () async {
-            ref.read(featuredHousingProvider.notifier).refresh();
-            ref.read(trendingMarketplaceProvider.notifier).refresh();
-          },
-          child: CustomScrollView(
-            physics: const AlwaysScrollableScrollPhysics(
-              parent: BouncingScrollPhysics(),
-            ),
-            slivers: [
+      body: RefreshIndicator(
+        color: plaza.accent,
+        onRefresh: () async {
+          ref.read(featuredHousingProvider.notifier).refresh();
+          ref.read(trendingMarketplaceProvider.notifier).refresh();
+        },
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(
+            parent: BouncingScrollPhysics(),
+          ),
+          slivers: [
             // ── 1. Compact Personalized App Bar ──
             SliverAppBar(
               floating: true,
@@ -255,39 +175,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   },
                   child: Container(
                     margin: const EdgeInsets.only(right: AppSpacing.lg),
-                    padding: const EdgeInsets.all(2),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: plaza.accent.withValues(alpha: 0.4),
-                        width: 1.5,
-                      ),
-                    ),
-                    child: CircleAvatar(
+                    child: PlazaAvatar(
+                      avatarUrl: profile?.avatarUrl,
+                      name: profile?.fullName,
                       radius: 17,
-                      backgroundColor: isDark
-                          ? Colors.grey.shade800
-                          : const Color(0xFFF3E9DF),
-                      backgroundImage: (profile?.avatarUrl != null &&
-                              profile!.avatarUrl!.isNotEmpty)
-                          ? CachedNetworkImageProvider(
-                              CloudinaryUrl.thumbnail(profile.avatarUrl!),
-                            )
-                          : null,
-                      child: (profile?.avatarUrl == null ||
-                              profile!.avatarUrl!.isEmpty)
-                          ? Text(
-                              (profile?.fullName != null &&
-                                      profile!.fullName!.isNotEmpty)
-                                  ? profile.fullName![0].toUpperCase()
-                                  : 'P',
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.bold,
-                                color: plaza.accent,
-                              ),
-                            )
-                          : null,
+                      isVerified: profile?.isVerified ?? false,
                     ),
                   ),
                 ),
@@ -450,14 +342,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
             _buildMarketplaceSliverGrid(marketAsync, isDark, plaza),
 
-            // ── 7. Pull up to Explore Hub ──
-            _buildExplorePullUpFooter(isDark, plaza),
+            // ── 7. Campus Super-Hub Quick Links ──
+            _buildCampusQuickLinksSection(context, isDark, plaza),
           ],
         ),
       ),
-    ),
-  );
-}
+    );
+  }
 
   Widget _buildVerificationPromptBanner(
     BuildContext context,
@@ -751,145 +642,163 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  Widget _buildExplorePullUpFooter(bool isDark, PlazaThemeExtension plaza) {
-    final isTriggered = _pullUpProgress >= 0.6 || _isNavigatingToExplore;
+  Widget _buildCampusQuickLinksSection(
+    BuildContext context,
+    bool isDark,
+    PlazaThemeExtension plaza,
+  ) {
+    final links = [
+      {
+        'title': 'Roommates',
+        'subtitle': 'Find verified flatmates',
+        'icon': Icons.people_alt_rounded,
+        'route': '/roommates',
+        'color': const Color(0xFF6A1B9A),
+      },
+      {
+        'title': 'Past Questions',
+        'subtitle': 'Study packs & slides',
+        'icon': Icons.menu_book_rounded,
+        'route': '/academics',
+        'color': const Color(0xFF1565C0),
+      },
+      {
+        'title': 'Events',
+        'subtitle': 'Shows & dinners',
+        'icon': Icons.confirmation_number_rounded,
+        'route': '/events',
+        'color': const Color(0xFFD81B60),
+      },
+      {
+        'title': 'Campus Map',
+        'subtitle': 'Explore landmarks',
+        'icon': Icons.map_rounded,
+        'route': '/map',
+        'color': const Color(0xFF107C41),
+      },
+    ];
 
     return SliverToBoxAdapter(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 24, AppSpacing.lg, 120),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeOutCubic,
+        padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 20, AppSpacing.lg, 120),
+        child: Container(
+          padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            color: isTriggered
-                ? plaza.accent.withValues(alpha: isDark ? 0.22 : 0.12)
-                : (isDark ? const Color(0xFF16181D) : Colors.white),
+            color: isDark ? const Color(0xFF161514) : Colors.white,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: isTriggered
-                  ? plaza.accent
-                  : (isDark
-                      ? Colors.white.withValues(alpha: 0.08)
-                      : Colors.black.withValues(alpha: 0.06)),
-              width: isTriggered ? 1.5 : 1.0,
+              color: isDark ? Colors.white10 : const Color(0xFFE9E1D5),
             ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.05),
+                color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.04),
                 blurRadius: 12,
                 offset: const Offset(0, 4),
               ),
             ],
           ),
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: _triggerExploreTransition,
-              borderRadius: BorderRadius.circular(20),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 18),
-                child: Row(
-                  children: [
-                    Stack(
-                      alignment: Alignment.center,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    children: [
+                      Icon(Icons.hub_rounded, color: plaza.accent, size: 20),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Campus Super-Hub',
+                        style: GoogleFonts.instrumentSerif(
+                          fontSize: 22,
+                          fontWeight: FontWeight.normal,
+                          color: isDark ? Colors.white : const Color(0xFF1C1917),
+                        ),
+                      ),
+                    ],
+                  ),
+                  InkWell(
+                    onTap: () => context.push('/explore'),
+                    child: Row(
                       children: [
-                        SizedBox(
-                          width: 44,
-                          height: 44,
-                          child: CircularProgressIndicator(
-                            value: isTriggered ? 1.0 : _pullUpProgress,
-                            strokeWidth: 2.5,
-                            backgroundColor:
-                                isDark ? Colors.white12 : Colors.black12,
-                            valueColor: AlwaysStoppedAnimation<Color>(
-                              isTriggered
-                                  ? plaza.accent
-                                  : plaza.accent.withValues(alpha: 0.7),
-                            ),
+                        Text(
+                          'Explore all',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: plaza.accent,
                           ),
                         ),
-                        AnimatedRotation(
-                          turns: _pullUpProgress * 0.5,
-                          duration: const Duration(milliseconds: 150),
-                          child: Icon(
-                            Icons.explore_rounded,
-                            size: 22,
-                            color: isTriggered
-                                ? plaza.accent
-                                : (isDark ? Colors.white70 : Colors.black87),
-                          ),
-                        ),
+                        const SizedBox(width: 2),
+                        Icon(Icons.chevron_right_rounded, size: 16, color: plaza.accent),
                       ],
                     ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              GridView.count(
+                crossAxisCount: 2,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                crossAxisSpacing: 10,
+                mainAxisSpacing: 10,
+                childAspectRatio: 2.2,
+                children: links.map((link) {
+                  final color = link['color'] as Color;
+                  return InkWell(
+                    onTap: () {
+                      HapticFeedback.lightImpact();
+                      context.push(link['route'] as String);
+                    },
+                    borderRadius: BorderRadius.circular(14),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: isDark ? Colors.white.withValues(alpha: 0.04) : plaza.bg,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: isDark ? Colors.white10 : plaza.borderColor,
+                        ),
+                      ),
+                      child: Row(
                         children: [
-                          Row(
-                            children: [
-                              Text(
-                                isTriggered
-                                    ? 'Switching to Explore...'
-                                    : (_pullUpProgress > 0.2
-                                        ? 'Release to Open Explore'
-                                        : 'Pull up for Explore Hub'),
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.bold,
-                                  color: isTriggered
-                                      ? plaza.accent
-                                      : (isDark ? Colors.white : Colors.black87),
+                          Container(
+                            padding: const EdgeInsets.all(7),
+                            decoration: BoxDecoration(
+                              color: color.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Icon(link['icon'] as IconData, color: color, size: 18),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  link['title'] as String,
+                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
-                              ),
-                              if (isTriggered) ...[
-                                const SizedBox(width: 6),
-                                SizedBox(
-                                  width: 12,
-                                  height: 12,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: plaza.accent,
-                                  ),
+                                Text(
+                                  link['subtitle'] as String,
+                                  style: TextStyle(color: plaza.textSecondary, fontSize: 10),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ],
-                            ],
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            'Browse past questions, roommates, events & services',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: plaza.textSecondary,
                             ),
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: isTriggered
-                            ? plaza.accent
-                            : (isDark
-                                ? Colors.white10
-                                : Colors.black.withValues(alpha: 0.05)),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        Icons.arrow_forward_rounded,
-                        size: 16,
-                        color: isTriggered
-                            ? Colors.white
-                            : (isDark ? Colors.white70 : Colors.black87),
-                      ),
-                    ),
-                  ],
-                ),
+                  );
+                }).toList(),
               ),
-            ),
+            ],
           ),
         ),
       ),
@@ -1022,10 +931,6 @@ class _FeaturedHousingCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final plaza = context.plaza;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final currencyFormatter = NumberFormat.currency(
-      symbol: '₦',
-      decimalDigits: 0,
-    );
 
     return InkWell(
       onTap: () => context.push('/listing/${listing.id}', extra: listing),
@@ -1056,44 +961,13 @@ class _FeaturedHousingCard extends ConsumerWidget {
           children: [
             Stack(
               children: [
-                if (listing.photos.isNotEmpty)
-                  CachedNetworkImage(
-                    imageUrl: CloudinaryUrl.thumbnail(listing.photos.first),
-                    memCacheWidth: 500,
-                    width: double.infinity,
-                    fit: BoxFit.cover,
-                    height: 145,
-                    placeholder: (context, url) => Pulse(
-                      infinite: true,
-                      child: Container(
-                        color: Theme.of(context).brightness == Brightness.dark
-                            ? Colors.grey.shade900
-                            : Colors.grey.shade200,
-                      ),
-                    ),
-                    errorWidget: (context, url, error) => Container(
-                      color: Theme.of(context).brightness == Brightness.dark
-                          ? Colors.grey.shade900
-                          : Colors.grey.shade300,
-                      child: const Center(
-                        child: Icon(
-                          Icons.broken_image_rounded,
-                          color: Colors.grey,
-                        ),
-                      ),
-                    ),
-                  )
-                else
-                  Container(
-                    height: 145,
-                    width: double.infinity,
-                    color: plaza.accent.withValues(alpha: 0.1),
-                    child: Icon(
-                      Icons.apartment_rounded,
-                      color: plaza.accent,
-                      size: 36,
-                    ),
-                  ),
+                PlazaImage(
+                  imageUrl: listing.photos.isNotEmpty ? listing.photos.first : null,
+                  width: double.infinity,
+                  height: 145,
+                  category: PlazaImageCategory.housing,
+                  fallbackLabel: listing.title,
+                ),
 
                 // Top-left: Green Verified Pill Badge
                 if (listing.isVerified)
@@ -1179,7 +1053,7 @@ class _FeaturedHousingCard extends ConsumerWidget {
                           text: TextSpan(
                             children: [
                               TextSpan(
-                                text: currencyFormatter.format(listing.rentAmount),
+                                text: PlazaCurrency.format(listing.rentAmount),
                                 style: TextStyle(
                                   color: isDark
                                       ? Colors.white
@@ -1239,6 +1113,15 @@ class _FeaturedHousingCard extends ConsumerWidget {
                   // Direct Amber Chat CTA Button
                   InkWell(
                     onTap: () async {
+                      final currentUser = ref.read(authUserProvider).value;
+                      if (currentUser == null) {
+                        GuestPromptSheet.show(
+                          context,
+                          actionTitle: 'Sign in to Contact Host',
+                          message: 'Create a free account or sign in to message verified student lodge hosts.',
+                        );
+                        return;
+                      }
                       HapticFeedback.mediumImpact();
                       final photoUrl = listing.photos.isNotEmpty
                           ? listing.photos.first
@@ -1315,18 +1198,14 @@ class _MarketplaceMiniCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final plaza = context.plaza;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final currencyFormatter = NumberFormat.currency(
-      symbol: '₦',
-      decimalDigits: 0,
-    );
 
     return InkWell(
       onTap: () => context.push('/marketplace/${listing.id}', extra: listing),
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(20),
       child: Container(
         decoration: BoxDecoration(
           color: isDark ? const Color(0xFF16181D) : Colors.white,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: isDark
                 ? Colors.white.withValues(alpha: 0.08)
@@ -1347,39 +1226,13 @@ class _MarketplaceMiniCard extends ConsumerWidget {
             Expanded(
               child: Stack(
                 children: [
-                  if (listing.photos.isNotEmpty)
-                    CachedNetworkImage(
-                      imageUrl: CloudinaryUrl.thumbnail(listing.photos.first),
-                      memCacheWidth: 400,
-                      width: double.infinity,
-                      height: double.infinity,
-                      fit: BoxFit.cover,
-                      placeholder: (context, url) => Container(
-                        color: Colors.grey.shade200,
-                        child: const Center(
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        ),
-                      ),
-                      errorWidget: (context, url, error) => Container(
-                        color: Colors.grey.shade300,
-                        child: const Center(
-                          child: Icon(
-                            Icons.broken_image_rounded,
-                            color: Colors.grey,
-                          ),
-                        ),
-                      ),
-                    )
-                  else
-                    Container(
-                      color: plaza.accent.withValues(alpha: 0.08),
-                      child: Center(
-                        child: Icon(
-                          Icons.shopping_bag_outlined,
-                          color: plaza.accent,
-                        ),
-                      ),
-                    ),
+                  PlazaImage(
+                    imageUrl: listing.photos.isNotEmpty ? listing.photos.first : null,
+                    width: double.infinity,
+                    height: double.infinity,
+                    category: PlazaImageCategory.marketplace,
+                    fallbackLabel: listing.title,
+                  ),
                   Positioned(
                     top: 6,
                     right: 6,
@@ -1433,7 +1286,7 @@ class _MarketplaceMiniCard extends ConsumerWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          currencyFormatter.format(listing.price),
+                          PlazaCurrency.format(listing.price),
                           style: TextStyle(
                             color: plaza.accent,
                             fontWeight: FontWeight.w900,
@@ -1445,6 +1298,15 @@ class _MarketplaceMiniCard extends ConsumerWidget {
                   ),
                   InkWell(
                     onTap: () async {
+                      final currentUser = ref.read(authUserProvider).value;
+                      if (currentUser == null) {
+                        GuestPromptSheet.show(
+                          context,
+                          actionTitle: 'Sign in to Message Seller',
+                          message: 'Create a free account or sign in to chat directly with verified student sellers.',
+                        );
+                        return;
+                      }
                       HapticFeedback.lightImpact();
                       final photoUrl = listing.photos.isNotEmpty
                           ? listing.photos.first

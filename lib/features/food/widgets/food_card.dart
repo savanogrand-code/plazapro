@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 
 import 'package:plaza/core/theme/app_theme.dart';
+import '../../../core/utils/currency_helper.dart';
+import '../../../shared/widgets/plaza_image.dart';
 import '../models/food_model.dart';
 
 class FoodCard extends StatelessWidget {
@@ -25,7 +26,7 @@ class FoodCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.white,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.06),
         ),
@@ -48,22 +49,13 @@ class FoodCard extends StatelessWidget {
             // Image with Prep Time & Category Tag
             Stack(
               children: [
-                Hero(
-                  tag: 'food-img-${item.id}',
-                  child: CachedNetworkImage(
-                    imageUrl: item.photoUrl,
-                    height: 120,
-                    width: double.infinity,
-                    fit: BoxFit.cover,
-                    placeholder: (context, url) => Container(
-                      color: plaza.surfaceColor,
-                      child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
-                    ),
-                    errorWidget: (context, url, error) => Container(
-                      color: plaza.surfaceColor,
-                      child: const Icon(Icons.fastfood_rounded, size: 40, color: Colors.grey),
-                    ),
-                  ),
+                PlazaImage(
+                  imageUrl: item.photoUrl,
+                  height: 120,
+                  width: double.infinity,
+                  category: PlazaImageCategory.food,
+                  fallbackLabel: item.name,
+                  heroTag: 'food-img-${item.id}',
                 ),
                 Positioned(
                   top: 8,
@@ -139,7 +131,7 @@ class FoodCard extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        '₦${item.price}',
+                        PlazaCurrency.format(item.price),
                         style: TextStyle(
                           color: plaza.accent,
                           fontWeight: FontWeight.w900,

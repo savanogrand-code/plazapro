@@ -142,17 +142,17 @@ class _RoleSelectionScreenState extends ConsumerState<RoleSelectionScreen> {
               ),
               const SizedBox(height: 20),
 
-              // Immutability Notice
+              // Role Guidance Notice
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   color: isDark
-                      ? const Color(0xFF78350F).withValues(alpha: 0.2)
+                      ? const Color(0xFF78350F).withValues(alpha: 0.15)
                       : const Color(0xFFFFFBEB),
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
                     color: isDark
-                        ? const Color(0xFFD97706).withValues(alpha: 0.3)
+                        ? const Color(0xFFD97706).withValues(alpha: 0.25)
                         : const Color(0xFFFDE68A),
                   ),
                 ),
@@ -160,14 +160,14 @@ class _RoleSelectionScreenState extends ConsumerState<RoleSelectionScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Icon(
-                      Icons.info_outline_rounded,
+                      Icons.verified_user_outlined,
                       color: Color(0xFFB45309),
                       size: 20,
                     ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'Role selection is permanent and tied to your identity verification. Choose carefully.',
+                        'Select your primary campus role to get started. You can update your permissions or apply for host privileges anytime in Settings.',
                         style: TextStyle(
                           fontSize: 12.5,
                           color: isDark

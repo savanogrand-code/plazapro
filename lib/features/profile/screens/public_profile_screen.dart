@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../../../core/utils/cloudinary_url_helper.dart';
-import 'package:cached_network_image/cached_network_image.dart';
+import '../../../shared/widgets/plaza_image.dart';
+import '../../../shared/widgets/plaza_avatar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -156,24 +156,11 @@ class PublicProfileScreen extends ConsumerWidget {
                     children: [
                       Row(
                         children: [
-                          CircleAvatar(
+                          PlazaAvatar(
+                            avatarUrl: profile.avatarUrl,
+                            name: profile.fullName,
                             radius: 36,
-                            backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.15),
-                            backgroundImage: profile.avatarUrl != null
-                                ? CachedNetworkImageProvider(CloudinaryUrl.avatar(profile.avatarUrl!))
-                                : null,
-                            child: profile.avatarUrl == null
-                                ? Text(
-                                    (profile.fullName ?? 'U').isNotEmpty
-                                        ? (profile.fullName ?? 'U').substring(0, 1).toUpperCase()
-                                        : 'U',
-                                    style: TextStyle(
-                                      color: theme.colorScheme.primary,
-                                      fontWeight: FontWeight.w900,
-                                      fontSize: 28,
-                                    ),
-                                  )
-                                : null,
+                            isVerified: profile.isVerified,
                           ),
                           const SizedBox(width: 16),
                           Expanded(
@@ -182,19 +169,41 @@ class PublicProfileScreen extends ConsumerWidget {
                               children: [
                                 Row(
                                   children: [
-                                    Flexible(
+                                    Expanded(
                                       child: Text(
                                         profile.fullName ?? 'Verified Member',
                                         style: const TextStyle(
                                             fontWeight: FontWeight.w900, fontSize: 18),
-                                        maxLines: 1,
+                                        maxLines: 2,
                                         overflow: TextOverflow.ellipsis,
                                       ),
                                     ),
                                     if (isVerified) ...[
-                                      const SizedBox(width: 4),
-                                      const Icon(Icons.verified_rounded,
-                                          color: Colors.blue, size: 18),
+                                      const SizedBox(width: 6),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFF10B981).withValues(alpha: 0.12),
+                                          borderRadius: BorderRadius.circular(12),
+                                          border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.3)),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: const [
+                                            Icon(Icons.verified_rounded, color: Color(0xFF10B981), size: 14),
+                                            SizedBox(width: 3),
+                                            Text(
+                                              'VERIFIED',
+                                              style: TextStyle(
+                                                color: Color(0xFF10B981),
+                                                fontSize: 9,
+                                                fontWeight: FontWeight.w900,
+                                                letterSpacing: 0.4,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
                                     ],
                                   ],
                                 ),
@@ -260,7 +269,9 @@ class PublicProfileScreen extends ConsumerWidget {
                                         ? 'Landlord / Property Host'
                                         : profile.role == 'guest'
                                             ? 'Verified Campus Guest'
-                                            : 'Student Member',
+                                            : (profile.department != null && profile.department!.isNotEmpty)
+                                                ? '${profile.department!}${profile.level != null && profile.level!.isNotEmpty ? " (${profile.level})" : ""}'
+                                                : 'Student Member',
                                     style: TextStyle(
                                       color: isLandlord
                                           ? Colors.green
@@ -418,27 +429,13 @@ class PublicProfileScreen extends ConsumerWidget {
                 ),
                 child: Row(
                   children: [
-                    ClipRRect(
+                    PlazaImage(
+                      imageUrl: listing.photos.isNotEmpty ? listing.photos.first : null,
+                      width: 72,
+                      height: 72,
                       borderRadius: BorderRadius.circular(14),
-                      child: Container(
-                        width: 72,
-                        height: 72,
-                        color: isDark ? Colors.grey.shade900 : Colors.grey.shade200,
-                        child: listing.photos.isNotEmpty
-                            ? CachedNetworkImage(
-  imageUrl: CloudinaryUrl.thumbnail(listing.photos.first),
-  memCacheWidth: 400, fit: BoxFit.cover,
-  placeholder: (context, url) => Container(
-    color: Colors.grey.shade200,
-    child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
-  ),
-  errorWidget: (context, url, error) => Container(
-    color: Colors.grey.shade300,
-    child: const Center(child: Icon(Icons.broken_image_rounded, color: Colors.grey)),
-  ),
-)
-                            : const Icon(Icons.house_rounded, color: Colors.grey),
-                      ),
+                      category: PlazaImageCategory.housing,
+                      fallbackLabel: listing.title,
                     ),
                     const SizedBox(width: 14),
                     Expanded(
@@ -515,27 +512,13 @@ class PublicProfileScreen extends ConsumerWidget {
                 ),
                 child: Row(
                   children: [
-                    ClipRRect(
+                    PlazaImage(
+                      imageUrl: listing.photos.isNotEmpty ? listing.photos.first : null,
+                      width: 72,
+                      height: 72,
                       borderRadius: BorderRadius.circular(14),
-                      child: Container(
-                        width: 72,
-                        height: 72,
-                        color: isDark ? Colors.grey.shade900 : Colors.grey.shade200,
-                        child: listing.photos.isNotEmpty
-                            ? CachedNetworkImage(
-  imageUrl: CloudinaryUrl.thumbnail(listing.photos.first),
-  memCacheWidth: 400, fit: BoxFit.cover,
-  placeholder: (context, url) => Container(
-    color: Colors.grey.shade200,
-    child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
-  ),
-  errorWidget: (context, url, error) => Container(
-    color: Colors.grey.shade300,
-    child: const Center(child: Icon(Icons.broken_image_rounded, color: Colors.grey)),
-  ),
-)
-                            : const Icon(Icons.shopping_bag_rounded, color: Colors.grey),
-                      ),
+                      category: PlazaImageCategory.marketplace,
+                      fallbackLabel: listing.title,
                     ),
                     const SizedBox(width: 14),
                     Expanded(

@@ -107,7 +107,7 @@ class CreateBottomSheet extends ConsumerWidget {
               physics: const NeverScrollableScrollPhysics(),
               crossAxisSpacing: 12,
               mainAxisSpacing: 12,
-              childAspectRatio: 1.15,
+              childAspectRatio: 1.02,
               children: [
                 // 1. List Housing
                 _buildGridCard(

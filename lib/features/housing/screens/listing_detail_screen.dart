@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/utils/cloudinary_url_helper.dart';
+import '../../../shared/widgets/plaza_image.dart';
+import '../../../shared/widgets/plaza_avatar.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -24,6 +26,7 @@ import 'package:plaza/features/chat/providers/deal_provider.dart';
 import 'package:plaza/shared/widgets/universal_share_sheet.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/utils/currency_helper.dart';
 import '../models/housing_listing.dart';
 import 'edit_housing_screen.dart';
 import 'package:plaza/features/monetization/widgets/boost_listing_bottom_sheet.dart';
@@ -169,7 +172,6 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
     final theme = Theme.of(context);
     final plaza = context.plaza;
     final isDark = theme.brightness == Brightness.dark;
-    final currencyFormatter = NumberFormat.currency(symbol: '₦', decimalDigits: 0);
 
     return Scaffold(
       backgroundColor: plaza.bg,
@@ -257,18 +259,14 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                           onPageChanged: (idx) => setState(() => _currentPhotoIndex = idx),
                           itemCount: widget.listing.photos.length,
                           itemBuilder: (context, index) {
-                            return CachedNetworkImage(
-  imageUrl: CloudinaryUrl.detail(widget.listing.photos[index]),
-  memCacheWidth: 800, fit: BoxFit.cover,
-  placeholder: (context, url) => Container(
-    color: Colors.grey.shade200,
-    child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
-  ),
-  errorWidget: (context, url, error) => Container(
-    color: Colors.grey.shade300,
-    child: const Center(child: Icon(Icons.broken_image_rounded, color: Colors.grey)),
-  ),
-);
+                            return PlazaImage(
+                              imageUrl: widget.listing.photos[index],
+                              width: double.infinity,
+                              height: double.infinity,
+                              memCacheWidth: 1000,
+                              category: PlazaImageCategory.housing,
+                              fallbackLabel: widget.listing.title,
+                            );
                           },
                         ),
                         // Photo counter
@@ -453,11 +451,11 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                                   padding: const EdgeInsets.symmetric(vertical: 6.0),
                                   child: Row(
                                     children: [
-                                      CircleAvatar(
+                                      PlazaAvatar(
+                                        avatarUrl: profile?.avatarUrl,
+                                        name: profile?.fullName,
                                         radius: 26,
-                                        backgroundColor: plaza.accent.withValues(alpha: 0.12),
-                                        backgroundImage: profile?.avatarUrl != null ? CachedNetworkImageProvider(CloudinaryUrl.avatar(profile!.avatarUrl!)) : null,
-                                        child: profile?.avatarUrl == null ? Icon(Icons.person, color: plaza.accent, size: 26) : null,
+                                        isVerified: profile?.isVerified ?? false,
                                       ),
                                       const SizedBox(width: 14),
                                       Expanded(
@@ -528,10 +526,14 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                           GestureDetector(
                             onTap: () {
                               HapticFeedback.mediumImpact();
-                              VideoTourPlayer.show(context, widget.listing.videoUrl!);
+                              VideoTourPlayer.show(
+                                context,
+                                widget.listing.videoUrl!,
+                                title: widget.listing.title,
+                              );
                             },
                             child: Container(
-                              height: 150,
+                              height: 160,
                               width: double.infinity,
                               decoration: BoxDecoration(
                                 color: Colors.blue.withValues(alpha: 0.1),
@@ -539,21 +541,41 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                                 border: Border.all(color: Colors.blue.withValues(alpha: 0.3)),
                                 image: widget.listing.photos.isNotEmpty
                                     ? DecorationImage(
-                                        image: CachedNetworkImageProvider(CloudinaryUrl.avatar(widget.listing.photos.first)),
+                                        image: CachedNetworkImageProvider(
+                                          CloudinaryUrl.card(widget.listing.photos.first),
+                                        ),
                                         fit: BoxFit.cover,
-                                        colorFilter: ColorFilter.mode(Colors.black.withValues(alpha: 0.4), BlendMode.darken),
+                                        colorFilter: ColorFilter.mode(
+                                          Colors.black.withValues(alpha: 0.45),
+                                          BlendMode.darken,
+                                        ),
                                       )
                                     : null,
                               ),
-                              child: const Center(
+                              child: Center(
                                 child: Column(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
-                                    Icon(Icons.play_circle_fill_rounded, color: Colors.white, size: 50),
-                                    SizedBox(height: 6),
-                                    Text(
-                                      'Tap to Play Video Tour',
-                                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14),
+                                    Container(
+                                      padding: const EdgeInsets.all(12),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white.withValues(alpha: 0.25),
+                                        shape: BoxShape.circle,
+                                        border: Border.all(color: Colors.white38),
+                                      ),
+                                      child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 36),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    const Text(
+                                      'Watch Guided Video Tour',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 14,
+                                        shadows: [
+                                          Shadow(color: Colors.black54, blurRadius: 4),
+                                        ],
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -577,6 +599,155 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                           const Divider(height: 1),
                           const SizedBox(height: AppSpacing.xl),
                         ],
+
+                        // ── Rent & Move-in Breakdown Card ──
+                        const Text(
+                          'Rent & Move-in Breakdown',
+                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+                        ),
+                        const SizedBox(height: 12),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(18),
+                          decoration: BoxDecoration(
+                            color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: const Color(0xFF10B981).withValues(alpha: 0.3),
+                              width: 1.5,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(0xFF10B981).withValues(alpha: 0.06),
+                                blurRadius: 16,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Container(
+                                        padding: const EdgeInsets.all(6),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFF10B981).withValues(alpha: 0.15),
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: const Icon(
+                                          Icons.verified_user_rounded,
+                                          size: 16,
+                                          color: Color(0xFF10B981),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      const Text(
+                                        '0% Agent Fee Guarantee',
+                                        style: TextStyle(
+                                          color: Color(0xFF10B981),
+                                          fontWeight: FontWeight.w900,
+                                          fontSize: 14,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFF10B981).withValues(alpha: 0.15),
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: const Text(
+                                      'SAVED ₦30k+',
+                                      style: TextStyle(
+                                        color: Color(0xFF10B981),
+                                        fontWeight: FontWeight.w900,
+                                        fontSize: 11,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 16),
+                              const Divider(height: 1),
+                              const SizedBox(height: 14),
+
+                              _buildRentBreakdownRow(
+                                label: 'Base Accommodation Rent',
+                                value: PlazaCurrency.format(
+                                  widget.listing.rentAmount,
+                                  period: widget.listing.rentPeriod,
+                                ),
+                                isBold: true,
+                                context: context,
+                              ),
+                              const SizedBox(height: 10),
+                              _buildRentBreakdownRow(
+                                label: 'Agent Commission / Inspection',
+                                value: '₦0 (FREE)',
+                                valueColor: const Color(0xFF10B981),
+                                isBold: true,
+                                badgeText: 'DIRECT CARETAKER',
+                                context: context,
+                              ),
+                              const SizedBox(height: 10),
+                              _buildRentBreakdownRow(
+                                label: 'Tenancy Agreement Form',
+                                value: 'Included',
+                                context: context,
+                              ),
+                              const SizedBox(height: 10),
+                              _buildRentBreakdownRow(
+                                label: 'Caution Deposit',
+                                value: 'Refundable',
+                                context: context,
+                              ),
+                              const SizedBox(height: 14),
+                              const Divider(height: 1),
+                              const SizedBox(height: 14),
+
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  const Text(
+                                    'Total Rent Payable',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w900,
+                                      fontSize: 15,
+                                    ),
+                                  ),
+                                  Text(
+                                    PlazaCurrency.format(
+                                      widget.listing.rentAmount,
+                                      period: widget.listing.rentPeriod,
+                                    ),
+                                    style: TextStyle(
+                                      color: plaza.accent,
+                                      fontWeight: FontWeight.w900,
+                                      fontSize: 18,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                'Plaza eliminates exploitative middleman cuts for FULAFIA students. Inspect in-person or connect directly with the verified host.',
+                                style: TextStyle(
+                                  color: plaza.textSecondary,
+                                  fontSize: 11,
+                                  height: 1.4,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.xl),
+                        const Divider(height: 1),
+                        const SizedBox(height: AppSpacing.xl),
 
                         // Amenities
                         if (widget.listing.amenities.isNotEmpty) ...[
@@ -738,8 +909,14 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                               crossAxisAlignment: CrossAxisAlignment.baseline,
                               textBaseline: TextBaseline.alphabetic,
                               children: [
-                                Text(currencyFormatter.format(widget.listing.rentAmount), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 20)),
-                                Text(' / yr', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: plaza.textSecondary)),
+                                Text(
+                                  PlazaCurrency.format(widget.listing.rentAmount),
+                                  style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 20),
+                                ),
+                                Text(
+                                  ' / ${widget.listing.rentPeriod.toLowerCase().contains("session") ? "session" : widget.listing.rentPeriod.toLowerCase().contains("sem") ? "sem" : widget.listing.rentPeriod.toLowerCase().contains("mo") ? "mo" : "yr"}',
+                                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: plaza.textSecondary),
+                                ),
                               ],
                             ),
                             const Text('No agency fee required', style: TextStyle(fontSize: 10, color: Colors.green, fontWeight: FontWeight.bold)),
@@ -899,6 +1076,57 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildRentBreakdownRow({
+    required String label,
+    required String value,
+    required BuildContext context,
+    bool isBold = false,
+    Color? valueColor,
+    String? badgeText,
+  }) {
+    final plaza = context.plaza;
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 13,
+              color: isBold ? null : plaza.textSecondary,
+              fontWeight: isBold ? FontWeight.w700 : FontWeight.w500,
+            ),
+          ),
+        ),
+        if (badgeText != null) ...[
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            margin: const EdgeInsets.only(right: 6),
+            decoration: BoxDecoration(
+              color: const Color(0xFF10B981).withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Text(
+              badgeText,
+              style: const TextStyle(
+                fontSize: 9,
+                fontWeight: FontWeight.w800,
+                color: Color(0xFF10B981),
+              ),
+            ),
+          ),
+        ],
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: isBold ? FontWeight.w800 : FontWeight.w600,
+            color: valueColor ?? (isBold ? null : plaza.textSecondary),
+          ),
+        ),
+      ],
     );
   }
 }

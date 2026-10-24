@@ -12,7 +12,11 @@ class VideoTourPlayer extends StatefulWidget {
     this.autoPlay = true,
   });
 
-  static void show(BuildContext context, String videoUrl) {
+  static void show(
+    BuildContext context,
+    String videoUrl, {
+    String? title,
+  }) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -30,19 +34,25 @@ class VideoTourPlayer extends StatefulWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Row(
-                    children: [
-                      Icon(Icons.videocam_rounded, color: Colors.white, size: 20),
-                      SizedBox(width: 8),
-                      Text(
-                        'Virtual Video Tour',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 18,
+                  Expanded(
+                    child: Row(
+                      children: [
+                        const Icon(Icons.videocam_rounded, color: Colors.white, size: 20),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            title ?? 'Virtual Video Tour',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                            ),
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                   IconButton(
                     icon: const Icon(Icons.close_rounded, color: Colors.white),
@@ -131,15 +141,33 @@ class _VideoTourPlayerState extends State<VideoTourPlayer> {
   @override
   Widget build(BuildContext context) {
     if (_hasError) {
-      return const Center(
+      return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.error_outline_rounded, color: Colors.redAccent, size: 48),
-            SizedBox(height: 12),
-            Text(
-              'Failed to stream video tour.',
-              style: TextStyle(color: Colors.white70, fontSize: 14),
+            const Icon(Icons.videocam_off_rounded, color: Colors.white60, size: 48),
+            const SizedBox(height: 12),
+            const Text(
+              'Unable to stream video tour',
+              style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15),
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'Check your internet connection and try again.',
+              style: TextStyle(color: Colors.white60, fontSize: 12),
+            ),
+            const SizedBox(height: 16),
+            ElevatedButton.icon(
+              onPressed: () {
+                setState(() => _hasError = false);
+                _initializePlayer();
+              },
+              icon: const Icon(Icons.refresh_rounded, size: 18),
+              label: const Text('Retry Video'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.white24,
+                foregroundColor: Colors.white,
+              ),
             ),
           ],
         ),

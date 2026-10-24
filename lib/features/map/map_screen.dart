@@ -7,7 +7,6 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 
 import 'package:plaza/core/theme/app_spacing.dart';
 import 'package:plaza/core/theme/app_colors.dart';
@@ -15,18 +14,23 @@ import 'package:plaza/core/constants/app_constants.dart';
 import 'package:plaza/core/providers/campus_provider.dart';
 import 'package:plaza/core/models/campus_model.dart';
 import 'package:plaza/core/config/campus_config.dart';
-import '../../core/utils/cloudinary_url_helper.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../../shared/widgets/plaza_image.dart';
 import '../housing/providers/housing_provider.dart';
 import '../housing/models/housing_listing.dart';
 import '../marketplace/providers/marketplace_provider.dart';
 import '../marketplace/models/marketplace_listing.dart';
 
-String get _mapboxStyle {
+String _getTileUrl(bool isDark) {
   final token = AppConstants.mapboxToken;
   if (token.isEmpty) {
-    return 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+    return isDark
+        ? 'https://cartodb-basemaps-a.global.ssl.fastly.net/dark_all/{z}/{x}/{y}.png'
+        : 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
   }
-  return 'https://api.mapbox.com/styles/v1/mapbox/outdoors-v12/tiles/{z}/{x}/{y}@2x?access_token=$token';
+  final styleId = isDark ? 'dark-v11' : 'outdoors-v12';
+  return 'https://api.mapbox.com/styles/v1/mapbox/$styleId/tiles/{z}/{x}/{y}@2x?access_token=$token';
 }
 
 enum MapFilter { all, housing, marketplace, landmarks }
@@ -61,6 +65,8 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
   String? _selectedType;
   bool _markersVisible = false;
   String? _lastCampusId;
+  LatLng? _userLocation;
+  bool _isLocatingUser = false;
 
   @override
   void initState() {
@@ -140,6 +146,41 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
     controller.forward();
   }
 
+  Future<void> _locateUser() async {
+    HapticFeedback.lightImpact();
+    setState(() => _isLocatingUser = true);
+    try {
+      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!serviceEnabled) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Please enable GPS location services.')),
+          );
+        }
+        return;
+      }
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+        if (permission == LocationPermission.denied) return;
+      }
+      if (permission == LocationPermission.deniedForever) return;
+
+      final pos = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(accuracy: LocationAccuracy.high),
+      );
+      final latLng = LatLng(pos.latitude, pos.longitude);
+      if (mounted) {
+        setState(() => _userLocation = latLng);
+        _animatedMapMove(latLng, 16.0);
+      }
+    } catch (e) {
+      debugPrint('Error locating user: $e');
+    } finally {
+      if (mounted) setState(() => _isLocatingUser = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -192,13 +233,44 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
             ),
             children: [
               TileLayer(
-                urlTemplate: _mapboxStyle,
+                urlTemplate: _getTileUrl(isDark),
                 userAgentPackageName: 'com.plaza.app',
                 maxZoom: 19,
                 tileSize: 512,
                 zoomOffset: -1,
                 retinaMode: true,
               ),
+
+              // ── User Location Pulse Marker ──
+              if (_userLocation != null)
+                MarkerLayer(
+                  markers: [
+                    Marker(
+                      point: _userLocation!,
+                      width: 32,
+                      height: 32,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.blue.withValues(alpha: 0.25),
+                        ),
+                        padding: const EdgeInsets.all(4),
+                        child: Container(
+                          decoration: const BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Colors.blue,
+                            boxShadow: [
+                              BoxShadow(color: Colors.blue, blurRadius: 8, spreadRadius: 1),
+                            ],
+                          ),
+                          child: const Center(
+                            child: Icon(Icons.navigation_rounded, color: Colors.white, size: 14),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
 
               // ── Housing Markers ──
               if ((_activeFilter == MapFilter.all || _activeFilter == MapFilter.housing) && _markersVisible)
@@ -281,11 +353,22 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
             ),
           ),
           
+          // ── My GPS Location Button ──
+          Positioned(
+            top: MediaQuery.of(context).padding.top + 8,
+            right: 68,
+            child: _buildGlassButton(
+              _isLocatingUser ? Icons.hourglass_top_rounded : Icons.my_location_rounded,
+              iconColor: _userLocation != null ? const Color(0xFF2563EB) : null,
+              onTap: _locateUser,
+            ),
+          ),
+
           // ── Recenter on Campus Button ──
           Positioned(
             top: MediaQuery.of(context).padding.top + 8,
             right: 16,
-            child: _buildGlassButton(Icons.location_searching_rounded, onTap: () {
+            child: _buildGlassButton(Icons.center_focus_strong_rounded, onTap: () {
               HapticFeedback.lightImpact();
               _animatedMapMove(campusCenter, 14.5);
               _clearSelection();
@@ -505,7 +588,7 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
     );
   }
 
-  Widget _buildGlassButton(IconData icon, {required VoidCallback onTap}) {
+  Widget _buildGlassButton(IconData icon, {required VoidCallback onTap, Color? iconColor}) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return GestureDetector(
       onTap: onTap,
@@ -521,7 +604,7 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
               border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
               boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.1), blurRadius: 8)],
             ),
-            child: Icon(icon, size: 20, color: isDark ? Colors.white : Colors.black87),
+            child: Icon(icon, size: 20, color: iconColor ?? (isDark ? Colors.white : Colors.black87)),
           ),
         ),
       ),
@@ -648,14 +731,12 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
         ),
         child: Row(
           children: [
-            Container(
-              width: 56, height: 56,
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(14),
-                image: imageUrl != null ? DecorationImage(image: CachedNetworkImageProvider(CloudinaryUrl.thumbnail(imageUrl)), fit: BoxFit.cover) : null,
-              ),
-              child: imageUrl == null ? Icon(icon, color: color) : null,
+            PlazaImage(
+              imageUrl: imageUrl,
+              width: 56,
+              height: 56,
+              borderRadius: BorderRadius.circular(14),
+              fallbackIcon: icon,
             ),
             const SizedBox(width: AppSpacing.md),
             Expanded(
@@ -778,21 +859,45 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
               ),
             ),
             const SizedBox(height: AppSpacing.xl),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF0D9488),
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            Row(
+              children: [
+                Expanded(
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF0D9488),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    ),
+                    icon: const Icon(Icons.directions_rounded),
+                    label: const Text('Get Directions', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                    onPressed: () async {
+                      HapticFeedback.lightImpact();
+                      final url = Uri.parse(
+                        'https://www.google.com/maps/dir/?api=1&destination=${spot.position.latitude},${spot.position.longitude}',
+                      );
+                      if (await canLaunchUrl(url)) {
+                        await launchUrl(url, mode: LaunchMode.externalApplication);
+                      }
+                    },
+                  ),
                 ),
-                icon: const Icon(Icons.navigation_rounded),
-                label: const Text('Center On Map', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-                onPressed: () {
-                  _animatedMapMove(spot.position, 17.0);
-                },
-              ),
+                const SizedBox(width: 10),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: isDark ? Colors.white12 : Colors.black12,
+                    foregroundColor: isDark ? Colors.white : Colors.black87,
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  ),
+                  onPressed: () {
+                    HapticFeedback.lightImpact();
+                    _animatedMapMove(spot.position, 17.0);
+                  },
+                  child: const Icon(Icons.center_focus_strong_rounded),
+                ),
+              ],
             ),
             const SizedBox(height: AppSpacing.xxxl),
           ],
@@ -845,13 +950,14 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
                 scrollDirection: Axis.horizontal,
                 physics: const BouncingScrollPhysics(),
                 itemCount: photos.length,
-                itemBuilder: (ctx, idx) => Container(
-                  width: 280,
-                  margin: const EdgeInsets.only(right: 12),
-                  decoration: BoxDecoration(
+                itemBuilder: (ctx, idx) => Padding(
+                  padding: const EdgeInsets.only(right: 12),
+                  child: PlazaImage(
+                    imageUrl: photos[idx],
+                    width: 280,
+                    height: double.infinity,
                     borderRadius: BorderRadius.circular(20),
-                    boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.1), blurRadius: 10, offset: const Offset(0, 5))],
-                    image: DecorationImage(image: CachedNetworkImageProvider(CloudinaryUrl.thumbnail(photos[idx])), fit: BoxFit.cover),
+                    category: PlazaImageCategory.housing,
                   ),
                 ),
               ),

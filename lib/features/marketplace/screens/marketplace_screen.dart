@@ -51,32 +51,42 @@ class MarketplaceScreen extends ConsumerWidget {
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
-          onPressed: () => context.pop(),
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go('/home');
+            }
+          },
         ),
         title: const Text(
           'Campus Marketplace',
           style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18),
         ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.add_rounded, size: 24),
-            tooltip: 'Sell an Item',
-            onPressed: () => _onSellPressed(context, ref),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
+            child: ElevatedButton.icon(
+              onPressed: () => _onSellPressed(context, ref),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: plaza.accent,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                elevation: 0,
+              ),
+              icon: const Icon(Icons.add_rounded, size: 18),
+              label: const Text(
+                'Sell Item',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+              ),
+            ),
           ),
-          const SizedBox(width: 4),
         ],
       ),
       body: const MarketplaceFeed(),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _onSellPressed(context, ref),
-        backgroundColor: plaza.accent,
-        foregroundColor: Colors.white,
-        icon: const Icon(Icons.sell_rounded),
-        label: const Text(
-          'Sell an item',
-          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-        ),
-      ),
     );
   }
 }

@@ -1,20 +1,19 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import '../../../core/utils/cloudinary_url_helper.dart';
-import 'package:cached_network_image/cached_network_image.dart';
+import '../../../shared/widgets/plaza_image.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
 import 'package:plaza/core/theme/app_colors.dart';
 import 'package:plaza/features/favorites/providers/favorites_provider.dart';
+import '../../../core/utils/currency_helper.dart';
 import 'package:plaza/shared/widgets/plaza_empty_state.dart';
 import 'package:plaza/shared/widgets/plaza_error_view.dart';
+import 'package:plaza/shared/widgets/plaza_skeleton.dart';
 import 'package:plaza/shared/widgets/plaza_badge.dart';
-import 'package:animate_do/animate_do.dart';
 import 'package:plaza/features/favorites/widgets/save_to_collection_sheet.dart';
 import '../providers/marketplace_provider.dart';
 import '../models/marketplace_listing.dart';
@@ -27,14 +26,14 @@ class MarketplaceFeed extends ConsumerStatefulWidget {
 }
 
 class _MarketplaceFeedState extends ConsumerState<MarketplaceFeed> {
-  String _searchQuery = '';
-  String _selectedCategory = 'All';
-  Timer? _debounce;
+  final _searchController = TextEditingController();
   final _scrollController = ScrollController();
+  Timer? _debounce;
 
   @override
   void initState() {
     super.initState();
+    _searchController.text = ref.read(marketplaceSearchQueryProvider);
     _scrollController.addListener(_onScroll);
   }
 
@@ -48,6 +47,7 @@ class _MarketplaceFeedState extends ConsumerState<MarketplaceFeed> {
   @override
   void dispose() {
     _debounce?.cancel();
+    _searchController.dispose();
     _scrollController.dispose();
     super.dispose();
   }
@@ -66,13 +66,9 @@ class _MarketplaceFeedState extends ConsumerState<MarketplaceFeed> {
     final theme = Theme.of(context);
     final plaza = context.plaza;
     final isDark = theme.brightness == Brightness.dark;
-    final listingsState = ref.watch(
-      marketplaceListingsProvider((
-        query: _searchQuery,
-        category: _selectedCategory,
-      )),
-    );
-    // Paginated state for infinite scroll
+
+    final selectedCategory = ref.watch(marketplaceSelectedCategoryProvider);
+    final searchQuery = ref.watch(marketplaceSearchQueryProvider);
     final paginatedState = ref.watch(paginatedMarketplaceProvider);
 
     return Column(
@@ -116,15 +112,13 @@ class _MarketplaceFeedState extends ConsumerState<MarketplaceFeed> {
                       const SizedBox(width: AppSpacing.md),
                       Expanded(
                         child: TextField(
+                          controller: _searchController,
                           onChanged: (val) {
                             _debounce?.cancel();
                             _debounce = Timer(
                               const Duration(milliseconds: 300),
                               () {
-                                setState(
-                                  () => _searchQuery = val.trim().toLowerCase(),
-                                );
-                                ref.read(marketplaceSearchQueryProvider.notifier).state = _searchQuery;
+                                ref.read(marketplaceSearchQueryProvider.notifier).state = val.trim().toLowerCase();
                               },
                             );
                           },
@@ -141,10 +135,10 @@ class _MarketplaceFeedState extends ConsumerState<MarketplaceFeed> {
                           ),
                         ),
                       ),
-                      if (_searchQuery.isNotEmpty)
+                      if (searchQuery.isNotEmpty)
                         GestureDetector(
                           onTap: () {
-                            setState(() => _searchQuery = '');
+                            _searchController.clear();
                             ref.read(marketplaceSearchQueryProvider.notifier).state = '';
                           },
                           child: Icon(
@@ -169,12 +163,11 @@ class _MarketplaceFeedState extends ConsumerState<MarketplaceFeed> {
                   itemCount: _categories.length,
                   itemBuilder: (context, index) {
                     final cat = _categories[index];
-                    final isSelected = _selectedCategory == cat['id'];
+                    final isSelected = selectedCategory == cat['id'];
                     return GestureDetector(
                       onTap: () {
                         HapticFeedback.selectionClick();
-                        setState(() => _selectedCategory = cat['id'] as String);
-                        ref.read(marketplaceSelectedCategoryProvider.notifier).state = _selectedCategory;
+                        ref.read(marketplaceSelectedCategoryProvider.notifier).state = cat['id'] as String;
                       },
                       child: Container(
                         margin: const EdgeInsets.only(right: AppSpacing.xxl),
@@ -238,18 +231,66 @@ class _MarketplaceFeedState extends ConsumerState<MarketplaceFeed> {
             onRefresh: () async {
               await ref.read(paginatedMarketplaceProvider.notifier).refresh();
             },
-            child: listingsState.when(
-              data: (filtered) {
-                if (filtered.isEmpty) {
+            child: Builder(
+              builder: (context) {
+                final screenWidth = MediaQuery.of(context).size.width;
+                final crossAxisCount = screenWidth > 900 ? 4 : (screenWidth > 600 ? 3 : 2);
+                final childAspectRatio = screenWidth > 900 ? 0.72 : (screenWidth > 600 ? 0.68 : 0.60);
+
+                if (paginatedState.isLoadingInitial) {
+                  return GridView.builder(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: crossAxisCount,
+                      crossAxisSpacing: 14,
+                      mainAxisSpacing: 14,
+                      childAspectRatio: childAspectRatio,
+                    ),
+                    itemCount: 6,
+                    itemBuilder: (context, index) => const PlazaSkeletonCard(imageHeight: 140),
+                  );
+                }
+
+                if (paginatedState.error != null && paginatedState.listings.isEmpty) {
+                  return PlazaErrorView(
+                    message: paginatedState.error!,
+                    onRetry: () => ref.read(paginatedMarketplaceProvider.notifier).refresh(),
+                  );
+                }
+
+                final items = paginatedState.listings;
+                if (items.isEmpty) {
+                  final isFiltered = searchQuery.isNotEmpty || selectedCategory != 'All';
                   return ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
                     children: [
                       SizedBox(
-                        height: MediaQuery.of(context).size.height * 0.6,
-                        child: const PlazaEmptyState(
-                          title: 'No listings found',
-                          subtitle: 'Try adjusting your filters',
-                          icon: Icons.search_off_rounded,
+                        height: MediaQuery.of(context).size.height * 0.55,
+                        child: PlazaEmptyState(
+                          title: isFiltered ? 'No listings found' : 'No items listed yet',
+                          subtitle: isFiltered
+                              ? 'No items matched "$searchQuery" in $selectedCategory. Try searching for something else or be the first to sell!'
+                              : 'Turn your unused gadgets, textbooks, fans, or appliances into cash on campus.',
+                          icon: isFiltered ? Icons.search_off_rounded : Icons.storefront_rounded,
+                          actionLabel: isFiltered ? 'Reset Filters' : 'Post the First Item',
+                          actionIcon: isFiltered ? Icons.refresh_rounded : Icons.add_rounded,
+                          onAction: () {
+                            HapticFeedback.lightImpact();
+                            if (isFiltered) {
+                              _searchController.clear();
+                              ref.read(marketplaceSearchQueryProvider.notifier).state = '';
+                              ref.read(marketplaceSelectedCategoryProvider.notifier).state = 'All';
+                            } else {
+                              context.push('/create-marketplace-listing');
+                            }
+                          },
+                          secondaryActionLabel: isFiltered ? 'Sell an Item Instead' : null,
+                          onSecondaryAction: isFiltered
+                              ? () {
+                                  HapticFeedback.lightImpact();
+                                  context.push('/create-marketplace-listing');
+                                }
+                              : null,
                         ),
                       ),
                     ],
@@ -261,16 +302,16 @@ class _MarketplaceFeedState extends ConsumerState<MarketplaceFeed> {
                   physics: const AlwaysScrollableScrollPhysics(
                     parent: BouncingScrollPhysics(),
                   ),
-                  padding: EdgeInsets.fromLTRB(16, 16, 16, paginatedState.isLoadingMore ? 16 : 100),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: crossAxisCount,
                     crossAxisSpacing: 14,
                     mainAxisSpacing: 14,
-                    childAspectRatio: 0.60,
+                    childAspectRatio: childAspectRatio,
                   ),
-                  itemCount: filtered.length + (paginatedState.isLoadingMore ? 1 : 0),
+                  itemCount: items.length + (paginatedState.isLoadingMore ? 1 : 0),
                   itemBuilder: (context, index) {
-                    if (index == filtered.length) {
+                    if (index == items.length) {
                       return const Center(
                         child: Padding(
                           padding: EdgeInsets.symmetric(vertical: 24),
@@ -282,12 +323,10 @@ class _MarketplaceFeedState extends ConsumerState<MarketplaceFeed> {
                         ),
                       );
                     }
-                    return _ModernMarketplaceCard(listing: filtered[index]);
+                    return _ModernMarketplaceCard(listing: items[index]);
                   },
                 );
               },
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (err, _) => PlazaErrorView(message: err.toString()),
             ),
           ),
         ),
@@ -355,10 +394,6 @@ class _ModernMarketplaceCardState extends ConsumerState<_ModernMarketplaceCard>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final currencyFormatter = NumberFormat.currency(
-      symbol: '₦',
-      decimalDigits: 0,
-    );
     final listing = widget.listing;
 
     Color conditionColor;
@@ -392,7 +427,7 @@ class _ModernMarketplaceCardState extends ConsumerState<_ModernMarketplaceCard>
       child: Container(
         decoration: BoxDecoration(
           color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.white,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: isDark
                 ? Colors.white.withValues(alpha: 0.08)
@@ -417,46 +452,13 @@ class _ModernMarketplaceCardState extends ConsumerState<_ModernMarketplaceCard>
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  listing.photos.isNotEmpty
-                      ? CachedNetworkImage(
-                          imageUrl: CloudinaryUrl.thumbnail(
-                            listing.photos.first,
-                          ),
-                          memCacheWidth: 400,
-                          fit: BoxFit.cover,
-                          placeholder: (context, url) => Pulse(
-                            infinite: true,
-                            child: Container(
-                              color:
-                                  Theme.of(context).brightness ==
-                                      Brightness.dark
-                                  ? Colors.grey.shade900
-                                  : Colors.grey.shade200,
-                            ),
-                          ),
-                          errorWidget: (context, url, error) => Container(
-                            color:
-                                Theme.of(context).brightness == Brightness.dark
-                                ? Colors.grey.shade900
-                                : Colors.grey.shade300,
-                            child: const Center(
-                              child: Icon(
-                                Icons.broken_image_rounded,
-                                color: Colors.grey,
-                              ),
-                            ),
-                          ),
-                        )
-                      : Container(
-                          color: isDark
-                              ? Colors.grey.shade900
-                              : Colors.grey.shade200,
-                          child: Icon(
-                            Icons.shopping_bag_rounded,
-                            size: 40,
-                            color: Colors.grey.shade500,
-                          ),
-                        ),
+                  PlazaImage(
+                    imageUrl: listing.photos.isNotEmpty ? listing.photos.first : null,
+                    width: double.infinity,
+                    height: double.infinity,
+                    category: PlazaImageCategory.marketplace,
+                    fallbackLabel: listing.title,
+                  ),
 
                   // Condition tag (top-left)
                   Positioned(
@@ -594,7 +596,7 @@ class _ModernMarketplaceCardState extends ConsumerState<_ModernMarketplaceCard>
 
                   // Price
                   Text(
-                    currencyFormatter.format(listing.price),
+                    PlazaCurrency.format(listing.price),
                     style: TextStyle(
                       fontWeight: FontWeight.w900,
                       fontSize: 15,

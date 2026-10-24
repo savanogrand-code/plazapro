@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../core/utils/cloudinary_url_helper.dart';
-import 'package:cached_network_image/cached_network_image.dart';
+import 'plaza_image.dart';
 import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
@@ -147,32 +146,14 @@ class UniversalShareSheet extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    if (imageUrl != null && imageUrl!.isNotEmpty)
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
-                        child: CachedNetworkImage(
-  imageUrl: CloudinaryUrl.thumbnail(imageUrl!),
-  memCacheWidth: 400, fit: BoxFit.cover, width: 52, height: 52,
-  placeholder: (context, url) => Container(
-    color: Colors.grey.shade200,
-    child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
-  ),
-  errorWidget: (context, url, error) => Container(
-    color: Colors.grey.shade300,
-    child: const Center(child: Icon(Icons.broken_image_rounded, color: Colors.grey)),
-  ),
-),
-                      )
-                    else
-                      Container(
-                        width: 52,
-                        height: 52,
-                        decoration: BoxDecoration(
-                          color: catColor.withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Icon(Icons.campaign_rounded, color: catColor, size: 26),
-                      ),
+                    PlazaImage(
+                      imageUrl: imageUrl,
+                      width: 52,
+                      height: 52,
+                      borderRadius: BorderRadius.circular(12),
+                      category: PlazaImageCategory.generic,
+                      fallbackIcon: Icons.campaign_rounded,
+                    ),
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(

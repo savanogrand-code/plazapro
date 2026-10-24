@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
 import 'package:plaza/core/theme/app_colors.dart';
+import 'package:plaza/core/utils/currency_helper.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../models/food_model.dart';
 import '../providers/food_provider.dart';
@@ -73,7 +74,7 @@ class _FoodCartScreenState extends ConsumerState<FoodCartScreen> {
     }
 
     final text = Uri.encodeComponent(
-      '$orderMessage\n*Delivery Fee:* ₦$_lodgeDeliveryFee\n*TOTAL AMOUNT:* ₦${subtotal + _lodgeDeliveryFee}\n\nPlease confirm order preparation and delivery ETA!',
+      '$orderMessage\n*Delivery Fee:* ${PlazaCurrency.format(_lodgeDeliveryFee)}\n*TOTAL AMOUNT:* ${PlazaCurrency.format(subtotal + _lodgeDeliveryFee)}\n\nPlease confirm order preparation and delivery ETA!',
     );
 
     final uri = Uri.parse('https://wa.me/$targetPhone?text=$text');
@@ -213,7 +214,7 @@ class _FoodCartScreenState extends ConsumerState<FoodCartScreen> {
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.white,
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(20),
                 border: Border.all(color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06)),
               ),
               child: Row(
@@ -247,7 +248,7 @@ class _FoodCartScreenState extends ConsumerState<FoodCartScreen> {
                         ],
                         const SizedBox(height: 6),
                         Text(
-                          '₦${cartItem.totalPerItem}',
+                          PlazaCurrency.format(cartItem.totalPerItem),
                           style: TextStyle(color: plaza.accent, fontWeight: FontWeight.w900, fontSize: 14),
                         ),
                       ],
@@ -320,7 +321,7 @@ class _FoodCartScreenState extends ConsumerState<FoodCartScreen> {
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(20),
               border: Border.all(color: isDark ? Colors.white10 : Colors.black12),
             ),
             child: Column(
@@ -329,7 +330,7 @@ class _FoodCartScreenState extends ConsumerState<FoodCartScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text('Food Subtotal', style: TextStyle(color: plaza.textSecondary, fontSize: 13)),
-                    Text('₦$subtotal', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                    Text(PlazaCurrency.format(subtotal), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
                   ],
                 ),
                 const SizedBox(height: 8),
@@ -337,7 +338,7 @@ class _FoodCartScreenState extends ConsumerState<FoodCartScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text('Lodge Delivery Fee', style: TextStyle(color: plaza.textSecondary, fontSize: 13)),
-                    const Text('₦300', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                    Text(PlazaCurrency.format(_lodgeDeliveryFee), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
                   ],
                 ),
                 const Divider(height: 20),
@@ -346,7 +347,7 @@ class _FoodCartScreenState extends ConsumerState<FoodCartScreen> {
                   children: [
                     const Text('Total to Pay', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
                     Text(
-                      '₦${subtotal + _lodgeDeliveryFee}',
+                      PlazaCurrency.format(subtotal + _lodgeDeliveryFee),
                       style: TextStyle(color: plaza.accent, fontWeight: FontWeight.w900, fontSize: 18),
                     ),
                   ],
@@ -361,7 +362,7 @@ class _FoodCartScreenState extends ConsumerState<FoodCartScreen> {
             onPressed: () => _placeOrderViaWhatsApp(cartItems, subtotal),
             icon: const Icon(Icons.chat_bubble_rounded, size: 20),
             label: Text(
-              'Send Order via WhatsApp • ₦${subtotal + _lodgeDeliveryFee}',
+              'Send Order via WhatsApp • ${PlazaCurrency.format(subtotal + _lodgeDeliveryFee)}',
               style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
             ),
             style: ElevatedButton.styleFrom(

@@ -6,6 +6,8 @@ import 'package:intl/intl.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../shared/widgets/plaza_empty_state.dart';
+import '../../../shared/widgets/plaza_skeleton.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../models/notification_item.dart';
 import '../providers/notification_provider.dart';
@@ -73,62 +75,58 @@ class NotificationsScreen extends ConsumerWidget {
 
           // Notifications List
           Expanded(
-            child: notificationsAsync.when(
-              data: (notifications) {
-                final filtered = notifications.where((n) {
-                  if (filter == 'all') return true;
-                  if (filter == 'system') {
-                    return n.type == 'system' || n.type == 'verification' || n.type == 'listing_bump';
-                  }
-                  return n.type == filter;
-                }).toList();
-
-                if (filtered.isEmpty) {
-                  return Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(24),
-                          decoration: BoxDecoration(
-                            color: plaza.surfaceAltColor,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(Icons.notifications_none_rounded, size: 48, color: plaza.textSecondary),
-                        ),
-                        const SizedBox(height: 16),
-                        const Text(
-                          'No notifications yet',
-                          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'You\'ll receive updates on chat messages, offers & announcements here.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: plaza.textSecondary, fontSize: 13),
-                        ),
-                      ],
-                    ),
-                  );
-                }
-
-                return ListView.separated(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  itemCount: filtered.length,
-                  separatorBuilder: (context, index) => Divider(
-                    height: 1,
-                    color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.05),
-                    indent: 68,
-                  ),
-                  itemBuilder: (context, index) {
-                    final item = filtered[index];
-                    return _NotificationTile(item: item);
-                  },
-                );
+            child: RefreshIndicator(
+              onRefresh: () async {
+                ref.invalidate(userNotificationsStreamProvider);
               },
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (err, _) => Center(
-                child: Text('Error loading notifications: $err', style: const TextStyle(color: Colors.red)),
+              child: notificationsAsync.when(
+                data: (notifications) {
+                  final filtered = notifications.where((n) {
+                    if (filter == 'all') return true;
+                    if (filter == 'system') {
+                      return n.type == 'system' || n.type == 'verification' || n.type == 'listing_bump';
+                    }
+                    return n.type == filter;
+                  }).toList();
+
+                  if (filtered.isEmpty) {
+                    return const SingleChildScrollView(
+                      physics: AlwaysScrollableScrollPhysics(),
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 24, vertical: 80),
+                        child: PlazaEmptyState(
+                          icon: Icons.notifications_none_rounded,
+                          title: 'No Notifications Yet',
+                          subtitle: 'You\'ll receive real-time campus trade alerts, chat messages, and offer updates here.',
+                        ),
+                      ),
+                    );
+                  }
+
+                  return ListView.separated(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    itemCount: filtered.length,
+                    separatorBuilder: (context, index) => Divider(
+                      height: 1,
+                      color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.05),
+                      indent: 68,
+                    ),
+                    itemBuilder: (context, index) {
+                      final item = filtered[index];
+                      return _NotificationTile(item: item);
+                    },
+                  );
+                },
+                loading: () => ListView.builder(
+                  physics: const NeverScrollableScrollPhysics(),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  itemCount: 6,
+                  itemBuilder: (_, _) => const PlazaNotificationSkeletonRow(),
+                ),
+                error: (err, _) => Center(
+                  child: Text('Error loading notifications: $err', style: const TextStyle(color: Colors.red)),
+                ),
               ),
             ),
           ),

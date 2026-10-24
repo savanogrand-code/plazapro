@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
 import 'package:plaza/core/theme/app_theme.dart';
-import '../../../core/utils/cloudinary_url_helper.dart';
-import 'package:cached_network_image/cached_network_image.dart';
+import '../../../core/utils/currency_helper.dart';
+import '../../../shared/widgets/plaza_image.dart';
+import '../../../shared/widgets/plaza_avatar.dart';
 import '../models/service_model.dart';
 
 class ServiceCard extends StatelessWidget {
@@ -18,7 +18,6 @@ class ServiceCard extends StatelessWidget {
     final theme = Theme.of(context);
     final plaza = context.plaza;
     final isDark = theme.brightness == Brightness.dark;
-    final currencyFormatter = NumberFormat.currency(symbol: '₦', decimalDigits: 0);
 
     final bannerPhoto = service.portfolioPhotos.isNotEmpty
         ? service.portfolioPhotos.first
@@ -52,16 +51,12 @@ class ServiceCard extends StatelessWidget {
             // ── Portfolio Cover Banner ──
             Stack(
               children: [
-                Container(
+                PlazaImage(
+                  imageUrl: bannerPhoto,
                   height: 140,
                   width: double.infinity,
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade900,
-                    image: DecorationImage(
-                      image: CachedNetworkImageProvider(CloudinaryUrl.thumbnail(bannerPhoto)),
-                      fit: BoxFit.cover,
-                    ),
-                  ),
+                  category: PlazaImageCategory.service,
+                  fallbackLabel: service.title,
                 ),
                 // Gradient overlay
                 Positioned.fill(
@@ -164,22 +159,11 @@ class ServiceCard extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      CircleAvatar(
+                      PlazaAvatar(
+                        avatarUrl: service.providerAvatar,
+                        name: service.providerName,
                         radius: 14,
-                        backgroundColor: plaza.accent.withValues(alpha: 0.15),
-                        backgroundImage: service.providerAvatar != null
-                            ? CachedNetworkImageProvider(CloudinaryUrl.avatar(service.providerAvatar!))
-                            : null,
-                        child: service.providerAvatar == null
-                            ? Text(
-                                service.providerName.substring(0, 1).toUpperCase(),
-                                style: TextStyle(
-                                  color: plaza.accent,
-                                  fontWeight: FontWeight.w900,
-                                  fontSize: 12,
-                                ),
-                              )
-                            : null,
+                        isVerified: service.isProviderVerified,
                       ),
                       const SizedBox(width: 8),
                       Expanded(
@@ -235,7 +219,7 @@ class ServiceCard extends StatelessWidget {
                             style: TextStyle(fontSize: 10, color: plaza.textSecondary),
                           ),
                           Text(
-                            currencyFormatter.format(service.startingPrice),
+                            PlazaCurrency.format(service.startingPrice),
                             style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w900,

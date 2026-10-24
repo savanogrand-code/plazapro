@@ -107,11 +107,14 @@ class AppShell extends ConsumerWidget {
             ? MediaQuery.of(context).padding.bottom
             : 16,
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(24),
-        child: _buildBlur(
-          child: Container(
-            height: 70,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 580),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(24),
+            child: _buildBlur(
+              child: Container(
+                height: 70,
             padding: const EdgeInsets.symmetric(horizontal: 8),
             decoration: BoxDecoration(
               color: (isDark ? Colors.black : Colors.white).withValues(
@@ -163,16 +166,24 @@ class AppShell extends ConsumerWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Container(
-                        width: 40,
-                        height: 40,
+                        width: 42,
+                        height: 42,
                         decoration: BoxDecoration(
-                          color: plaza.accent,
+                          gradient: LinearGradient(
+                            colors: [plaza.accent, const Color(0xFFD9822B)],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
                           shape: BoxShape.circle,
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.35),
+                            width: 1.5,
+                          ),
                           boxShadow: [
                             BoxShadow(
-                              color: plaza.accent.withValues(alpha: 0.4),
-                              blurRadius: 8,
-                              offset: const Offset(0, 2),
+                              color: plaza.accent.withValues(alpha: 0.45),
+                              blurRadius: 10,
+                              offset: const Offset(0, 3),
                             ),
                           ],
                         ),
@@ -186,8 +197,8 @@ class AppShell extends ConsumerWidget {
                       Text(
                         'Post',
                         style: TextStyle(
-                          color: isDark ? Colors.white60 : Colors.black54,
-                          fontWeight: FontWeight.w500,
+                          color: isDark ? Colors.white70 : Colors.black87,
+                          fontWeight: FontWeight.w600,
                           fontSize: 11,
                         ),
                       ),
@@ -225,8 +236,10 @@ class AppShell extends ConsumerWidget {
           ),
         ),
       ),
-    );
-  }
+    ),
+  ),
+);
+}
 
   Widget _buildBlur({required Widget child}) {
     if (kIsWeb) return child;
@@ -252,7 +265,7 @@ class AppShell extends ConsumerWidget {
     Widget iconWidget = Icon(
       isSelected ? activeIcon : icon,
       color: isSelected ? activeColor : inactiveColor,
-      size: 24,
+      size: isSelected ? 25 : 23,
     );
 
     if (badgeCount > 0) {
@@ -274,24 +287,30 @@ class AppShell extends ConsumerWidget {
         );
       },
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
           color: isSelected
-              ? (activeColor.withValues(alpha: 0.12))
+              ? (activeColor.withValues(alpha: isDark ? 0.16 : 0.10))
               : Colors.transparent,
           borderRadius: BorderRadius.circular(20),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            iconWidget,
+            AnimatedScale(
+              scale: isSelected ? 1.08 : 1.0,
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOutBack,
+              child: iconWidget,
+            ),
             const SizedBox(height: 3),
             Text(
               label,
               style: TextStyle(
                 color: isSelected ? activeColor : inactiveColor,
-                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
                 fontSize: 11,
               ),
             ),

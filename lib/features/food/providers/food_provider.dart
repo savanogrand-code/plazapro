@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:plaza/core/utils/currency_helper.dart';
 import '../models/food_model.dart';
 import '../repositories/food_repository.dart';
 
@@ -108,9 +109,9 @@ class FoodCartNotifier extends StateNotifier<List<FoodCartItem>> {
 
     for (var i = 0; i < state.length; i++) {
       final c = state[i];
-      buffer.writeln('${i + 1}. *${c.quantity}x ${c.item.name}* - ₦${c.item.price * c.quantity}');
+      buffer.writeln('${i + 1}. *${c.quantity}x ${c.item.name}* - ${PlazaCurrency.format(c.item.price * c.quantity)}');
       if (c.selectedExtras.isNotEmpty) {
-        final extrasStr = c.selectedExtras.map((e) => '+ ${e.name} (₦${e.price})').join(', ');
+        final extrasStr = c.selectedExtras.map((e) => '+ ${e.name} (${PlazaCurrency.format(e.price)})').join(', ');
         buffer.writeln('   _Extras: $extrasStr');
       }
       if (c.specialInstructions.isNotEmpty) {
@@ -122,9 +123,9 @@ class FoodCartNotifier extends StateNotifier<List<FoodCartItem>> {
     final total = subtotal + deliveryFee;
 
     buffer.writeln('━━━━━━━━━━━━━━━━━━━━');
-    buffer.writeln('🍲 *Subtotal:* ₦$subtotal');
-    buffer.writeln('🛵 *Lodge Delivery:* ₦$deliveryFee');
-    buffer.writeln('💰 *TOTAL AMOUNT:* ₦$total');
+    buffer.writeln('🍲 *Subtotal:* ${PlazaCurrency.format(subtotal)}');
+    buffer.writeln('🛵 *Lodge Delivery:* ${PlazaCurrency.format(deliveryFee)}');
+    buffer.writeln('💰 *TOTAL AMOUNT:* ${PlazaCurrency.format(total)}');
     buffer.writeln('━━━━━━━━━━━━━━━━━━━━');
     buffer.writeln('Please confirm order preparation and send account details for payment. Thank you! 🙏');
 

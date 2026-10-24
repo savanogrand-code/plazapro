@@ -71,7 +71,8 @@ class _VerificationScreenState extends ConsumerState<VerificationScreen> {
                   Navigator.pop(context);
                   final file = await _picker.pickImage(
                     source: ImageSource.camera,
-                    imageQuality: 85,
+                    imageQuality: 80,
+                    maxWidth: 1280,
                     preferredCameraDevice: preferCamera ? CameraDevice.front : CameraDevice.rear,
                   );
                   if (file != null) onPicked(file);
@@ -91,7 +92,11 @@ class _VerificationScreenState extends ConsumerState<VerificationScreen> {
                 subtitle: const Text('Upload existing document snapshot', style: TextStyle(fontSize: 12)),
                 onTap: () async {
                   Navigator.pop(context);
-                  final file = await _picker.pickImage(source: ImageSource.gallery, imageQuality: 85);
+                  final file = await _picker.pickImage(
+                    source: ImageSource.gallery,
+                    imageQuality: 80,
+                    maxWidth: 1280,
+                  );
                   if (file != null) onPicked(file);
                 },
               ),

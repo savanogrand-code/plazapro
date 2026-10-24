@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
-import '../../core/utils/cloudinary_url_helper.dart';
-import 'package:cached_network_image/cached_network_image.dart';
+import '../../shared/widgets/plaza_image.dart';
+import '../../shared/widgets/plaza_empty_state.dart';
+import '../../shared/widgets/plaza_skeleton.dart';
+import '../../core/utils/currency_helper.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -215,6 +217,43 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     );
   }
 
+  Widget _buildQuickCategoryChip(String label, String value, String current, bool isDark) {
+    final isSelected = current == value;
+    return GestureDetector(
+      onTap: () {
+        HapticFeedback.selectionClick();
+        ref.read(searchCategoryFilterProvider.notifier).state = value;
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? (isDark ? Colors.white : Colors.black)
+              : (isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.04)),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: isSelected
+                ? Colors.transparent
+                : (isDark ? Colors.white12 : Colors.black.withValues(alpha: 0.08)),
+          ),
+        ),
+        child: Center(
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+              color: isSelected
+                  ? (isDark ? Colors.black : Colors.white)
+                  : (isDark ? Colors.white70 : Colors.black87),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -287,6 +326,23 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             onPressed: () => _showFilterSheet(context),
           ),
         ],
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(42),
+          child: Container(
+            height: 42,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                _buildQuickCategoryChip('All Categories', 'All', typeFilter, isDark),
+                const SizedBox(width: 8),
+                _buildQuickCategoryChip('Hostels', 'housing', typeFilter, isDark),
+                const SizedBox(width: 8),
+                _buildQuickCategoryChip('Marketplace', 'marketplace', typeFilter, isDark),
+              ],
+            ),
+          ),
+        ),
       ),
       body: query.isEmpty
           ? _buildDiscoveryState(context, isDark)
@@ -445,7 +501,15 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     bool isDark,
   ) {
     if (housingAsync.isLoading || marketplaceAsync.isLoading) {
-      return const Center(child: CircularProgressIndicator());
+      return ListView(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 100),
+        children: const [
+          PlazaHousingSkeletonCard(),
+          SizedBox(height: 12),
+          PlazaSkeletonCard(),
+        ],
+      );
     }
 
     final housingListings = housingAsync.valueOrNull ?? [];
@@ -474,21 +538,20 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           }).toList();
 
     if (filteredHousing.isEmpty && filteredMarketplace.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.search_off_rounded, size: 72, color: Colors.grey.shade400),
-            const SizedBox(height: 16),
-            Text('No results for "$query"', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
-            const SizedBox(height: 6),
-            const Text('Try adjusting your search terms or filter settings.', style: TextStyle(color: Colors.grey, fontSize: 13)),
-          ],
-        ),
+      return PlazaEmptyState(
+        icon: Icons.search_off_rounded,
+        title: 'No Results for "$query"',
+        subtitle: 'No campus listings match your current keywords or filter criteria. Try adjusting your search or clearing filters.',
+        actionLabel: 'Clear Search',
+        onAction: () {
+          _searchController.clear();
+          ref.read(searchQueryProvider.notifier).state = '';
+          ref.read(searchCategoryFilterProvider.notifier).state = 'All';
+          ref.read(searchMaxPriceProvider.notifier).state = 1000000.0;
+          ref.read(searchVerifiedOnlyProvider.notifier).state = false;
+        },
       );
     }
-
-    final currencyFormatter = NumberFormat.currency(symbol: '₦', decimalDigits: 0);
 
     return ListView(
       physics: const BouncingScrollPhysics(),
@@ -517,27 +580,13 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 ),
                 child: Row(
                   children: [
-                    ClipRRect(
+                    PlazaImage(
+                      imageUrl: h.photos.isNotEmpty ? h.photos.first : null,
+                      width: 72,
+                      height: 72,
                       borderRadius: BorderRadius.circular(14),
-                      child: Container(
-                        width: 72,
-                        height: 72,
-                        color: isDark ? Colors.grey.shade900 : Colors.grey.shade200,
-                        child: h.photos.isNotEmpty
-                            ? CachedNetworkImage(
-  imageUrl: CloudinaryUrl.thumbnail(h.photos.first),
-  memCacheWidth: 400, fit: BoxFit.cover,
-  placeholder: (context, url) => Container(
-    color: Colors.grey.shade200,
-    child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
-  ),
-  errorWidget: (context, url, error) => Container(
-    color: Colors.grey.shade300,
-    child: const Center(child: Icon(Icons.broken_image_rounded, color: Colors.grey)),
-  ),
-)
-                            : const Icon(Icons.house_rounded, color: Colors.grey),
-                      ),
+                      category: PlazaImageCategory.housing,
+                      fallbackLabel: h.title,
                     ),
                     const SizedBox(width: 14),
                     Expanded(
@@ -558,7 +607,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            '${currencyFormatter.format(h.rentAmount)} / ${h.rentPeriod == 'yearly' ? 'yr' : 'mo'}',
+                            PlazaCurrency.format(h.rentAmount, period: h.rentPeriod),
                             style: const TextStyle(color: Colors.blue, fontWeight: FontWeight.w900, fontSize: 14),
                           ),
                         ],
@@ -596,27 +645,13 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 ),
                 child: Row(
                   children: [
-                    ClipRRect(
+                    PlazaImage(
+                      imageUrl: m.photos.isNotEmpty ? m.photos.first : null,
+                      width: 72,
+                      height: 72,
                       borderRadius: BorderRadius.circular(14),
-                      child: Container(
-                        width: 72,
-                        height: 72,
-                        color: isDark ? Colors.grey.shade900 : Colors.grey.shade200,
-                        child: m.photos.isNotEmpty
-                            ? CachedNetworkImage(
-  imageUrl: CloudinaryUrl.thumbnail(m.photos.first),
-  memCacheWidth: 400, fit: BoxFit.cover,
-  placeholder: (context, url) => Container(
-    color: Colors.grey.shade200,
-    child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
-  ),
-  errorWidget: (context, url, error) => Container(
-    color: Colors.grey.shade300,
-    child: const Center(child: Icon(Icons.broken_image_rounded, color: Colors.grey)),
-  ),
-)
-                            : const Icon(Icons.shopping_bag_rounded, color: Colors.grey),
-                      ),
+                      category: PlazaImageCategory.marketplace,
+                      fallbackLabel: m.title,
                     ),
                     const SizedBox(width: 14),
                     Expanded(
@@ -636,7 +671,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            currencyFormatter.format(m.price),
+                            PlazaCurrency.format(m.price),
                             style: const TextStyle(color: Colors.orange, fontWeight: FontWeight.w900, fontSize: 14),
                           ),
                         ],

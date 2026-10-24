@@ -2,12 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/utils/cloudinary_url_helper.dart';
+import '../../../shared/widgets/plaza_image.dart';
 import '../../../shared/widgets/paystack_checkout_sheet.dart';
 import '../../../shared/widgets/plaza_button.dart';
 import '../../housing/providers/housing_provider.dart';
@@ -200,34 +199,15 @@ class _BoostListingBottomSheetState extends ConsumerState<BoostListingBottomShee
                 ),
                 child: Row(
                   children: [
-                    if (widget.photoUrl != null && widget.photoUrl!.isNotEmpty)
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(10),
-                        child: CachedNetworkImage(
-                          imageUrl: CloudinaryUrl.thumbnail(widget.photoUrl!),
-                          width: 52,
-                          height: 52,
-                          fit: BoxFit.cover,
-                          placeholder: (context, url) => Container(color: Colors.grey.shade300),
-                          errorWidget: (context, url, err) => Container(
-                            color: Colors.grey.shade300,
-                            child: const Icon(Icons.inventory_2_rounded, color: Colors.grey, size: 24),
-                          ),
-                        ),
-                      )
-                    else
-                      Container(
-                        width: 52,
-                        height: 52,
-                        decoration: BoxDecoration(
-                          color: plaza.accent.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Icon(
-                          widget.listingType == 'housing' ? Icons.house_rounded : Icons.shopping_bag_rounded,
-                          color: plaza.accent,
-                        ),
-                      ),
+                    PlazaImage(
+                      imageUrl: widget.photoUrl,
+                      width: 52,
+                      height: 52,
+                      borderRadius: BorderRadius.circular(10),
+                      category: widget.listingType == 'housing'
+                          ? PlazaImageCategory.housing
+                          : PlazaImageCategory.marketplace,
+                    ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(

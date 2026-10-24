@@ -3,13 +3,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:intl/intl.dart';
 
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
 import 'package:plaza/core/providers/campus_provider.dart';
-import 'package:plaza/core/utils/cloudinary_url_helper.dart';
+import 'package:plaza/shared/widgets/plaza_image.dart';
+import 'package:plaza/shared/widgets/plaza_skeleton.dart';
 import 'package:plaza/shared/widgets/campus_switcher_sheet.dart';
 import '../../../features/housing/providers/housing_provider.dart';
 import '../../../features/housing/models/housing_listing.dart';
@@ -18,6 +18,7 @@ import '../../../features/marketplace/models/marketplace_listing.dart';
 import '../../../features/academics/providers/academic_provider.dart';
 import '../../../features/academics/models/academic_material.dart';
 import '../../../features/events/providers/event_provider.dart';
+import '../../../core/utils/currency_helper.dart';
 
 class ExploreScreen extends ConsumerWidget {
   const ExploreScreen({super.key});
@@ -100,9 +101,17 @@ class ExploreScreen extends ConsumerWidget {
           const SizedBox(width: 8),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
-        child: Column(
+      body: RefreshIndicator(
+        onRefresh: () async {
+          ref.invalidate(listingsProvider);
+          ref.invalidate(marketplaceListingsProvider((query: '', category: 'All')));
+          ref.invalidate(academicMaterialsFeedProvider);
+          ref.invalidate(eventsFeedProvider);
+        },
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+          child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // 1. Search Bar Trigger
@@ -232,14 +241,56 @@ class ExploreScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 12),
             housingListingsAsync.when(
-              loading: () => const Center(child: Padding(padding: EdgeInsets.all(20), child: CircularProgressIndicator())),
+              loading: () => SizedBox(
+                height: 220,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: 3,
+                  separatorBuilder: (_, _) => const SizedBox(width: 12),
+                  itemBuilder: (_, _) => Container(
+                    width: 170,
+                    decoration: BoxDecoration(
+                      color: plaza.surfaceColor,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: plaza.borderColor),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: const [
+                        PlazaSkeleton(width: 170, height: 110, radius: 0),
+                        Padding(
+                          padding: EdgeInsets.all(10),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              PlazaSkeleton(width: 120, height: 14),
+                              SizedBox(height: 6),
+                              PlazaSkeleton(width: 80, height: 12),
+                              SizedBox(height: 6),
+                              PlazaSkeleton(width: 100, height: 10),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
               error: (err, stack) => const SizedBox.shrink(),
               data: (listings) {
                 final campusListings = listings
                     .where((l) => l.campusId == activeCampus.id || l.campusId.isEmpty)
                     .toList();
                 if (campusListings.isEmpty) {
-                  return _buildEmptySection('No hostels listed for ${activeCampus.shortName} yet.');
+                  return _buildRichEmptySection(
+                    context: context,
+                    title: 'No hostels listed for ${activeCampus.shortName} yet',
+                    subtitle: 'Be the first student or landlord to list a lodge or self-contain apartment.',
+                    icon: Icons.hotel_rounded,
+                    ctaLabel: 'List a Hostel',
+                    onTap: () => context.push('/create-listing'),
+                  );
                 }
                 return SizedBox(
                   height: 220,
@@ -266,14 +317,54 @@ class ExploreScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 12),
             marketplaceListingsAsync.when(
-              loading: () => const Center(child: Padding(padding: EdgeInsets.all(20), child: CircularProgressIndicator())),
+              loading: () => SizedBox(
+                height: 200,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: 3,
+                  separatorBuilder: (_, _) => const SizedBox(width: 12),
+                  itemBuilder: (_, _) => Container(
+                    width: 140,
+                    decoration: BoxDecoration(
+                      color: plaza.surfaceColor,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: plaza.borderColor),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: const [
+                        PlazaSkeleton(width: 140, height: 100, radius: 0),
+                        Padding(
+                          padding: EdgeInsets.all(8),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              PlazaSkeleton(width: 90, height: 12),
+                              SizedBox(height: 6),
+                              PlazaSkeleton(width: 60, height: 12),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
               error: (err, stack) => const SizedBox.shrink(),
               data: (products) {
                 final campusProducts = products
                     .where((p) => p.campusId == activeCampus.id || p.campusId.isEmpty)
                     .toList();
                 if (campusProducts.isEmpty) {
-                  return _buildEmptySection('No marketplace items posted for ${activeCampus.shortName} yet.');
+                  return _buildRichEmptySection(
+                    context: context,
+                    title: 'No campus items posted for ${activeCampus.shortName} yet',
+                    subtitle: 'Sell unused textbooks, electronics, gadgets, or appliances directly to peers.',
+                    icon: Icons.storefront_rounded,
+                    ctaLabel: 'Post an Item',
+                    onTap: () => context.push('/create-marketplace-listing'),
+                  );
                 }
                 return SizedBox(
                   height: 200,
@@ -300,11 +391,23 @@ class ExploreScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 12),
             studyMaterialsAsync.when(
-              loading: () => const Center(child: Padding(padding: EdgeInsets.all(20), child: CircularProgressIndicator())),
+              loading: () => Column(
+                children: const [
+                  PlazaAcademicSkeletonRow(),
+                  PlazaAcademicSkeletonRow(),
+                ],
+              ),
               error: (err, stack) => const SizedBox.shrink(),
               data: (materials) {
                 if (materials.isEmpty) {
-                  return _buildEmptySection('No study materials uploaded for ${activeCampus.shortName} yet.');
+                  return _buildRichEmptySection(
+                    context: context,
+                    title: 'No study materials uploaded for ${activeCampus.shortName} yet',
+                    subtitle: 'Share lecture slides, departmental handouts, or past exam solutions.',
+                    icon: Icons.school_rounded,
+                    ctaLabel: 'Upload Handout / Past Questions',
+                    onTap: () => context.push('/upload-material'),
+                  );
                 }
                 return Column(
                   children: materials.take(4).map((mat) => _buildAcademicRow(context, mat)).toList(),
@@ -395,8 +498,9 @@ class ExploreScreen extends ConsumerWidget {
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 
   Widget _buildCategoryTile(
     BuildContext context, {
@@ -508,16 +612,67 @@ class ExploreScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildEmptySection(String message) {
+  Widget _buildRichEmptySection({
+    required BuildContext context,
+    required String title,
+    required String subtitle,
+    required IconData icon,
+    required String ctaLabel,
+    required VoidCallback onTap,
+  }) {
+    final plaza = context.plaza;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
       decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.02),
-        borderRadius: BorderRadius.circular(12),
+        color: plaza.surfaceColor,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: plaza.borderColor),
       ),
-      child: Center(
-        child: Text(message, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: plaza.accent.withValues(alpha: isDark ? 0.12 : 0.08),
+              border: Border.all(
+                color: plaza.accent.withValues(alpha: isDark ? 0.22 : 0.16),
+              ),
+            ),
+            child: Icon(icon, color: plaza.accent, size: 28),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            title,
+            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            subtitle,
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 12, color: plaza.textSecondary),
+          ),
+          const SizedBox(height: 16),
+          ElevatedButton.icon(
+            onPressed: () {
+              HapticFeedback.lightImpact();
+              onTap();
+            },
+            icon: const Icon(Icons.add_rounded, size: 16),
+            label: Text(ctaLabel, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: plaza.accent,
+              foregroundColor: Colors.white,
+              elevation: 0,
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -543,12 +698,13 @@ class ExploreScreen extends ConsumerWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  imageUrl.isNotEmpty
-                      ? CachedNetworkImage(
-                          imageUrl: CloudinaryUrl.thumbnail(imageUrl),
-                          fit: BoxFit.cover,
-                        )
-                      : Container(color: Colors.grey.shade300, child: const Icon(Icons.home, color: Colors.grey)),
+                  PlazaImage(
+                    imageUrl: imageUrl.isNotEmpty ? imageUrl : null,
+                    width: double.infinity,
+                    height: double.infinity,
+                    category: PlazaImageCategory.housing,
+                    fallbackLabel: item.title,
+                  ),
                   if (item.isVerified)
                     Positioned(
                       top: 8,
@@ -578,7 +734,7 @@ class ExploreScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    '₦${NumberFormat.compact().format(item.rentAmount)}/yr',
+                    PlazaCurrency.compact(item.rentAmount, period: 'yr'),
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w800,
@@ -618,13 +774,13 @@ class ExploreScreen extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              child: imageUrl.isNotEmpty
-                  ? CachedNetworkImage(
-                      imageUrl: CloudinaryUrl.thumbnail(imageUrl),
-                      fit: BoxFit.cover,
-                      width: double.infinity,
-                    )
-                  : Container(color: Colors.grey.shade200, child: const Icon(Icons.shopping_bag, color: Colors.grey)),
+              child: PlazaImage(
+                imageUrl: imageUrl.isNotEmpty ? imageUrl : null,
+                width: double.infinity,
+                height: double.infinity,
+                category: PlazaImageCategory.marketplace,
+                fallbackLabel: item.title,
+              ),
             ),
             Padding(
               padding: const EdgeInsets.all(8),
@@ -638,7 +794,7 @@ class ExploreScreen extends ConsumerWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                   Text(
-                    '₦${NumberFormat.compact().format(item.price)}',
+                    PlazaCurrency.compact(item.price),
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w800,

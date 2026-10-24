@@ -5,8 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
-import '../../core/utils/cloudinary_url_helper.dart';
-import 'package:cached_network_image/cached_network_image.dart';
+import '../../shared/widgets/plaza_avatar.dart';
 
 import 'package:google_fonts/google_fonts.dart';
 import 'package:plaza/core/theme/app_theme.dart';
@@ -412,7 +411,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
                 return ListView.separated(
                   physics: const BouncingScrollPhysics(),
-                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                  padding: const EdgeInsets.fromLTRB(0, AppSpacing.sm, 0, 100),
                   itemCount: filtered.length,
                   separatorBuilder: (context, index) => Padding(
                     padding: const EdgeInsets.only(left: 88.0, right: 20.0),
@@ -641,22 +640,11 @@ class _ModernConversationTile extends ConsumerWidget {
               // ── Avatar & Listing type micro-badge ──
               Stack(
                 children: [
-                  CircleAvatar(
+                  PlazaAvatar(
+                    avatarUrl: otherUserProfile != null ? otherUserProfile['avatar_url'] as String? : null,
+                    name: otherName,
                     radius: 26,
-                    backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.15),
-                    backgroundImage: (otherUserProfile != null && otherUserProfile['avatar_url'] != null)
-                        ? CachedNetworkImageProvider(CloudinaryUrl.avatar(otherUserProfile['avatar_url'] as String))
-                        : null,
-                    child: (otherUserProfile == null || otherUserProfile['avatar_url'] == null)
-                        ? Text(
-                            otherName.isNotEmpty ? otherName.substring(0, 1).toUpperCase() : 'U',
-                            style: TextStyle(
-                              color: theme.colorScheme.primary,
-                              fontWeight: FontWeight.w900,
-                              fontSize: 20,
-                            ),
-                          )
-                        : null,
+                    isVerified: (otherUserProfile != null && otherUserProfile['is_verified'] == true),
                   ),
                   Positioned(
                     right: 0,

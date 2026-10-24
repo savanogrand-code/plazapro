@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
 import 'package:plaza/core/theme/app_colors.dart';
 import '../../core/utils/cloudinary_url_helper.dart';
+import '../../shared/widgets/plaza_image.dart';
+import '../../shared/widgets/plaza_avatar.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -22,6 +24,9 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:plaza/core/providers/campus_provider.dart';
 import 'package:plaza/shared/widgets/campus_switcher_sheet.dart';
 import '../chat/providers/chat_provider.dart';
+import '../create/widgets/create_bottom_sheet.dart';
+import '../../core/utils/currency_helper.dart';
+import '../../shared/widgets/plaza_empty_state.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
@@ -91,54 +96,33 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                       // ── Top Row: Avatar & Name/Verification ──
                       Row(
                         children: [
-                          CircleAvatar(
+                          PlazaAvatar(
+                            avatarUrl: profile.avatarUrl,
+                            name: profile.fullName,
                             radius: 44,
-                            backgroundColor: plaza.accent.withValues(alpha: 0.15),
-                            backgroundImage: profile.avatarUrl != null
-                                ? CachedNetworkImageProvider(CloudinaryUrl.avatar(profile.avatarUrl!))
-                                : null,
-                            child: profile.avatarUrl == null
-                                ? Text(
-                                    (profile.fullName ?? 'U').isNotEmpty
-                                        ? (profile.fullName ?? 'U').substring(0, 1).toUpperCase()
-                                        : 'U',
-                                    style: TextStyle(
-                                      color: plaza.accent,
-                                      fontWeight: FontWeight.w900,
-                                      fontSize: 28,
-                                    ),
-                                  )
-                                : null,
+                            isVerified: profile.isVerified,
                           ),
                           const SizedBox(width: 20),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Row(
-                                  children: [
-                                    Flexible(
-                                      child: Text(
-                                        profile.fullName ?? 'David Adamu',
-                                        style: GoogleFonts.instrumentSerif(
-                                          fontSize: 32,
-                                          fontWeight: FontWeight.normal,
-                                          color: isDark ? Colors.white : const Color(0xFF1C1917),
-                                        ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Icon(
-                                      Icons.check_circle_rounded,
-                                      color: isVerified ? plaza.accent : plaza.accent.withValues(alpha: 0.5),
-                                      size: 20,
-                                    ),
-                                  ],
+                                Text(
+                                  profile.fullName ?? 'David Adamu',
+                                  style: GoogleFonts.instrumentSerif(
+                                    fontSize: (profile.fullName?.length ?? 0) > 18 ? 24 : 28,
+                                    height: 1.15,
+                                    fontWeight: FontWeight.normal,
+                                    color: isDark ? Colors.white : const Color(0xFF1C1917),
+                                  ),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
-                                const SizedBox(height: 4),
-                                Row(
+                                const SizedBox(height: 6),
+                                Wrap(
+                                  spacing: 6,
+                                  runSpacing: 4,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
                                   children: [
                                     GestureDetector(
                                       onTap: () {
@@ -151,7 +135,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                                           Text(
                                             activeCampus.shortName,
                                             style: TextStyle(
-                                              fontSize: 13,
+                                              fontSize: 12,
                                               fontWeight: FontWeight.w700,
                                               color: plaza.accent,
                                             ),
@@ -159,28 +143,27 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                                           const SizedBox(width: 2),
                                           Icon(
                                             Icons.keyboard_arrow_down_rounded,
-                                            size: 16,
+                                            size: 15,
                                             color: plaza.accent,
                                           ),
                                         ],
                                       ),
                                     ),
-                                    Padding(
-                                      padding: const EdgeInsets.symmetric(horizontal: 6),
-                                      child: Text('•', style: TextStyle(color: plaza.accent, fontSize: 14)),
-                                    ),
-                                    Text(
-                                      profile.role == 'landlord'
-                                          ? 'Verified Host'
-                                          : (isVerified ? 'Verified student' : 'Student'),
-                                      style: TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w500,
-                                        color: plaza.textSecondary,
+                                    if (profile.department != null && profile.department!.isNotEmpty) ...[
+                                      Text('•', style: TextStyle(color: plaza.textSecondary, fontSize: 13)),
+                                      Text(
+                                        '${profile.department!}${profile.level != null && profile.level!.isNotEmpty ? ' (${profile.level})' : ''}',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w600,
+                                          color: plaza.textSecondary,
+                                        ),
                                       ),
-                                    ),
+                                    ],
                                   ],
                                 ),
+                                const SizedBox(height: 8),
+                                _buildVerificationPill(context, profile, isDark, plaza),
                               ],
                             ),
                           ),
@@ -226,6 +209,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                         ),
                       ),
                       const SizedBox(height: 16),
+
+                      // ── Verification Prompt Banner (if not verified) ──
+                      if (!isVerified) ...[
+                        _buildVerificationBanner(context, profile, isDark, plaza),
+                        const SizedBox(height: 16),
+                      ],
 
                       // ── "Your Plaza activity" Card ──
                       Container(
@@ -281,33 +270,45 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                               children: [
                                 // Recent listing tile
                                 Expanded(
-                                  child: _buildActivityItem(
-                                    context: context,
-                                    label: 'Recent listing',
-                                    title: recentMarketplace?.title ?? recentHousing?.title ?? 'Single Room in North Gate',
-                                    badgeText: 'Active',
-                                    badgeColor: const Color(0xFF107C41),
-                                    priceText: recentMarketplace != null
-                                        ? '₦${NumberFormat("#,##0").format(recentMarketplace.price)}'
-                                        : (recentHousing != null
-                                            ? '₦${NumberFormat("#,##0").format(recentHousing.rentAmount)} / ${recentHousing.rentPeriod}'
-                                            : '₦120,000 / session'),
-                                    photoUrl: (recentMarketplace?.photos.isNotEmpty ?? false)
-                                        ? recentMarketplace!.photos.first
-                                        : ((recentHousing?.photos.isNotEmpty ?? false)
-                                            ? recentHousing!.photos.first
-                                            : null),
-                                    fallbackAsset: 'assets/images/1.jpg',
-                                    isDark: isDark,
-                                    plaza: plaza,
-                                    onTap: () {
-                                      if (recentMarketplace != null) {
-                                        context.push('/marketplace/${recentMarketplace.id}');
-                                      } else if (recentHousing != null) {
-                                        context.push('/listing/${recentHousing.id}');
-                                      }
-                                    },
-                                  ),
+                                  child: (recentMarketplace != null || recentHousing != null)
+                                      ? _buildActivityItem(
+                                          context: context,
+                                          label: 'Recent listing',
+                                          title: recentMarketplace?.title ?? recentHousing?.title ?? 'Active Listing',
+                                          badgeText: 'Active',
+                                          badgeColor: const Color(0xFF107C41),
+                                          priceText: recentMarketplace != null
+                                              ? PlazaCurrency.format(recentMarketplace.price)
+                                              : PlazaCurrency.format(recentHousing!.rentAmount, period: recentHousing.rentPeriod),
+                                          photoUrl: (recentMarketplace?.photos.isNotEmpty ?? false)
+                                              ? recentMarketplace!.photos.first
+                                              : ((recentHousing?.photos.isNotEmpty ?? false)
+                                                  ? recentHousing!.photos.first
+                                                  : null),
+                                          fallbackAsset: 'assets/images/1.jpg',
+                                          isDark: isDark,
+                                          plaza: plaza,
+                                          onTap: () {
+                                            if (recentMarketplace != null) {
+                                              context.push('/marketplace/${recentMarketplace.id}');
+                                            } else if (recentHousing != null) {
+                                              context.push('/listing/${recentHousing.id}');
+                                            }
+                                          },
+                                        )
+                                      : _buildActivityItem(
+                                          context: context,
+                                          label: 'Your listings',
+                                          title: 'No listings created yet',
+                                          badgeText: 'Create',
+                                          badgeColor: plaza.accent,
+                                          priceText: 'Tap to publish',
+                                          photoUrl: null,
+                                          fallbackAsset: 'assets/images/placeholder.jpg',
+                                          isDark: isDark,
+                                          plaza: plaza,
+                                          onTap: () => CreateBottomSheet.show(context),
+                                        ),
                                 ),
                                 Container(
                                   height: 80,
@@ -315,21 +316,93 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                                   margin: const EdgeInsets.symmetric(horizontal: 10),
                                   color: isDark ? Colors.white12 : const Color(0xFFE9E1D5),
                                 ),
-                                // Saved hostel tile
+                                // Saved hostel / item tile
                                 Expanded(
-                                  child: _buildActivityItem(
-                                    context: context,
-                                    label: 'Saved hostel',
-                                    title: favorites.isNotEmpty ? 'Green View Hostel' : 'Green View Hostel',
-                                    badgeText: 'Saved',
-                                    badgeColor: plaza.accent,
-                                    priceText: '₦95,000 / session',
-                                    photoUrl: null,
-                                    fallbackAsset: 'assets/images/placeholder.jpg',
-                                    isDark: isDark,
-                                    plaza: plaza,
-                                    onTap: () => context.push('/saved'),
-                                  ),
+                                  child: favorites.isNotEmpty
+                                      ? Consumer(
+                                          builder: (context, ref, _) {
+                                            final firstFav = favorites.first;
+                                            final detailAsync = ref.watch(favoriteDetailProvider(firstFav));
+                                            return detailAsync.when(
+                                              data: (data) {
+                                                if (data.isEmpty) {
+                                                  return _buildActivityItem(
+                                                    context: context,
+                                                    label: 'Saved vault',
+                                                    title: '${favorites.length} saved items',
+                                                    badgeText: 'Vault',
+                                                    badgeColor: plaza.accent,
+                                                    priceText: 'Tap to view all',
+                                                    photoUrl: null,
+                                                    fallbackAsset: 'assets/images/placeholder.jpg',
+                                                    isDark: isDark,
+                                                    plaza: plaza,
+                                                    onTap: () => context.push('/saved'),
+                                                  );
+                                                }
+                                                final title = data['title'] as String? ?? 'Saved Item';
+                                                final price = data['price'] as int? ?? 0;
+                                                final isHousing = data['type'] == 'housing';
+                                                final priceStr = isHousing
+                                                    ? PlazaCurrency.format(price, period: data["unit"] ?? "yr")
+                                                    : PlazaCurrency.format(price);
+
+                                                return _buildActivityItem(
+                                                  context: context,
+                                                  label: isHousing ? 'Saved hostel' : 'Saved item',
+                                                  title: title,
+                                                  badgeText: 'Saved',
+                                                  badgeColor: plaza.accent,
+                                                  priceText: priceStr,
+                                                  photoUrl: data['photo'] as String?,
+                                                  fallbackAsset: 'assets/images/placeholder.jpg',
+                                                  isDark: isDark,
+                                                  plaza: plaza,
+                                                  onTap: () => context.push('/saved'),
+                                                );
+                                              },
+                                              loading: () => _buildActivityItem(
+                                                context: context,
+                                                label: 'Saved vault',
+                                                title: 'Loading saved item...',
+                                                badgeText: 'Saved',
+                                                badgeColor: plaza.accent,
+                                                priceText: '...',
+                                                photoUrl: null,
+                                                fallbackAsset: 'assets/images/placeholder.jpg',
+                                                isDark: isDark,
+                                                plaza: plaza,
+                                                onTap: () => context.push('/saved'),
+                                              ),
+                                              error: (err, stack) => _buildActivityItem(
+                                                context: context,
+                                                label: 'Saved vault',
+                                                title: '${favorites.length} saved items',
+                                                badgeText: 'Saved',
+                                                badgeColor: plaza.accent,
+                                                priceText: 'Tap to view',
+                                                photoUrl: null,
+                                                fallbackAsset: 'assets/images/placeholder.jpg',
+                                                isDark: isDark,
+                                                plaza: plaza,
+                                                onTap: () => context.push('/saved'),
+                                              ),
+                                            );
+                                          },
+                                        )
+                                      : _buildActivityItem(
+                                          context: context,
+                                          label: 'Saved hostel',
+                                          title: 'No saved items yet',
+                                          badgeText: 'Explore',
+                                          badgeColor: plaza.accent,
+                                          priceText: 'Bookmark lodges & items',
+                                          photoUrl: null,
+                                          fallbackAsset: 'assets/images/placeholder.jpg',
+                                          isDark: isDark,
+                                          plaza: plaza,
+                                          onTap: () => context.push('/housing'),
+                                        ),
                                 ),
                               ],
                             ),
@@ -360,7 +433,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                         title: 'Verification',
                         isDark: isDark,
                         plaza: plaza,
-                        onTap: () => context.push('/verify'),
+                        onTap: () => context.push('/verification'),
                       ),
                       const SizedBox(height: 10),
                       _buildProfileMenuTile(
@@ -376,7 +449,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                         title: 'Help & support',
                         isDark: isDark,
                         plaza: plaza,
-                        onTap: () => context.push('/help-support'),
+                        onTap: () => context.push('/chats'),
                       ),
                       const SizedBox(height: 20),
                     ],
@@ -390,9 +463,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
               delegate: _SliverTabBarDelegate(
                 TabBar(
                   controller: _tabController,
-                  indicatorColor: profile.role == 'landlord' ? AppColors.success : plaza.accent,
+                  indicatorColor: plaza.accent,
                   indicatorWeight: 3,
-                  labelColor: profile.role == 'landlord' ? AppColors.success : plaza.accent,
+                  labelColor: plaza.accent,
                   unselectedLabelColor: isDark ? Colors.white54 : Colors.black54,
                   tabs: [
                     Tab(
@@ -440,7 +513,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
     bool isDark,
   ) {
     final plaza = context.plaza;
-    final currencyFormatter = NumberFormat.currency(symbol: '₦', decimalDigits: 0);
 
     final housingList = housingAsync.value ?? [];
     final marketList = marketAsync.value ?? [];
@@ -451,35 +523,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
     }
 
     if (totalItems == 0) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.xxxl),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Icons.storefront_outlined, size: 56, color: plaza.textSecondary),
-              const SizedBox(height: 14),
-              const Text('No items in your store yet', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-              const SizedBox(height: 6),
-              Text(
-                'List your hostels, electronics, textbooks, and room gear to start trading on campus.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: plaza.textSecondary, fontSize: 13),
-              ),
-              const SizedBox(height: 18),
-              ElevatedButton.icon(
-                onPressed: () => context.push('/create-marketplace-listing'),
-                icon: const Icon(Icons.add_rounded),
-                label: const Text('Post First Item'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: plaza.accent,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                ),
-              ),
-            ],
-          ),
-        ),
+      return PlazaEmptyState(
+        icon: Icons.storefront_outlined,
+        title: 'No Items in Your Store Yet',
+        subtitle: 'List your hostels, electronics, textbooks, and room gear to start trading with verified students on campus.',
+        actionLabel: 'Post First Item',
+        onAction: () => context.push('/create-marketplace-listing'),
       );
     }
 
@@ -516,23 +565,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                   Expanded(
                     child: Stack(
                       children: [
-                        photo != null
-                            ? CachedNetworkImage(
-  imageUrl: CloudinaryUrl.thumbnail(photo),
-  memCacheWidth: 400, fit: BoxFit.cover, width: double.infinity, height: double.infinity,
-  placeholder: (context, url) => Container(
-    color: Colors.grey.shade200,
-    child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
-  ),
-  errorWidget: (context, url, error) => Container(
-    color: Colors.grey.shade300,
-    child: const Center(child: Icon(Icons.broken_image_rounded, color: Colors.grey)),
-  ),
-)
-                            : Container(
-                                color: plaza.accent.withValues(alpha: 0.08),
-                                child: Center(child: Icon(Icons.shopping_bag_outlined, color: plaza.accent, size: 36)),
-                              ),
+                        PlazaImage(
+                          imageUrl: photo,
+                          width: double.infinity,
+                          height: double.infinity,
+                          category: PlazaImageCategory.marketplace,
+                          fallbackLabel: item.title,
+                        ),
                         if (isSold)
                           Positioned(
                             top: 8,
@@ -559,7 +598,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                       children: [
                         Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                         const SizedBox(height: 2),
-                        Text(currencyFormatter.format(item.price), style: TextStyle(color: isSold ? Colors.grey : plaza.accent, fontWeight: FontWeight.w900, fontSize: 13)),
+                        Text(PlazaCurrency.format(item.price), style: TextStyle(color: isSold ? Colors.grey : plaza.accent, fontWeight: FontWeight.w900, fontSize: 13)),
                       ],
                     ),
                   ),
@@ -590,23 +629,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                   Expanded(
                     child: Stack(
                       children: [
-                        photo != null
-                            ? CachedNetworkImage(
-  imageUrl: CloudinaryUrl.thumbnail(photo),
-  memCacheWidth: 400, fit: BoxFit.cover, width: double.infinity, height: double.infinity,
-  placeholder: (context, url) => Container(
-    color: Colors.grey.shade200,
-    child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
-  ),
-  errorWidget: (context, url, error) => Container(
-    color: Colors.grey.shade300,
-    child: const Center(child: Icon(Icons.broken_image_rounded, color: Colors.grey)),
-  ),
-)
-                            : Container(
-                                color: Colors.green.withValues(alpha: 0.08),
-                                child: const Center(child: Icon(Icons.apartment_rounded, color: AppColors.success, size: 36)),
-                              ),
+                        PlazaImage(
+                          imageUrl: photo,
+                          width: double.infinity,
+                          height: double.infinity,
+                          category: PlazaImageCategory.housing,
+                          fallbackLabel: lodge.title,
+                        ),
                         if (isRented)
                           Positioned(
                             top: 8,
@@ -633,7 +662,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                       children: [
                         Text(lodge.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                         const SizedBox(height: 2),
-                        Text('₦${lodge.rentAmount}/${lodge.rentPeriod}', style: TextStyle(color: isRented ? Colors.grey : AppColors.success, fontWeight: FontWeight.w900, fontSize: 13)),
+                        Text(
+                          PlazaCurrency.format(lodge.rentAmount, period: lodge.rentPeriod),
+                          style: TextStyle(color: isRented ? Colors.grey : AppColors.success, fontWeight: FontWeight.w900, fontSize: 13),
+                        ),
                       ],
                     ),
                   ),
@@ -781,7 +813,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
         }
 
         return ListView(
-          padding: const EdgeInsets.all(AppSpacing.lg),
+          padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, 100),
           children: [
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -853,7 +885,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                   overflow: TextOverflow.ellipsis,
                 ),
                 subtitle: Text(
-                  '₦${NumberFormat("#,##0").format(price)}${isHousing ? " / yr" : ""}',
+                  isHousing
+                      ? PlazaCurrency.format(price, period: 'yr')
+                      : PlazaCurrency.format(price),
                   style: TextStyle(color: plaza.accent, fontWeight: FontWeight.w800, fontSize: 12),
                 ),
                 trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14),
@@ -947,31 +981,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                child: SizedBox(
+                PlazaImage(
+                  imageUrl: photoUrl,
                   width: 54,
                   height: 54,
-                  child: photoUrl != null
-                      ? CachedNetworkImage(
-                          imageUrl: CloudinaryUrl.thumbnail(photoUrl),
-                          fit: BoxFit.cover,
-                          errorWidget: (context, url, error) => Image.asset(
-                            fallbackAsset,
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) => Container(color: plaza.accent.withValues(alpha: 0.1)),
-                          ),
-                        )
-                      : Image.asset(
-                          fallbackAsset,
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) => Container(
-                            color: plaza.accent.withValues(alpha: 0.1),
-                            child: Icon(Icons.apartment_rounded, color: plaza.accent, size: 24),
-                          ),
-                        ),
+                  borderRadius: BorderRadius.circular(10),
+                  category: PlazaImageCategory.generic,
                 ),
-              ),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
@@ -1066,6 +1082,178 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildVerificationPill(BuildContext context, dynamic profile, bool isDark, PlazaThemeExtension plaza) {
+    if (profile.isVerified == true) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(
+          color: const Color(0xFF10B981).withValues(alpha: isDark ? 0.2 : 0.12),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.4)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.verified_rounded, color: Color(0xFF10B981), size: 14),
+            const SizedBox(width: 5),
+            Text(
+              profile.role == 'landlord' ? 'VERIFIED HOST' : 'VERIFIED STUDENT',
+              style: const TextStyle(
+                color: Color(0xFF10B981),
+                fontSize: 10,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 0.5,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (profile.verificationStatus == 'pending') {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(
+          color: Colors.amber.withValues(alpha: isDark ? 0.2 : 0.12),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: Colors.amber.withValues(alpha: 0.4)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: const [
+            Icon(Icons.hourglass_top_rounded, color: Colors.amber, size: 14),
+            SizedBox(width: 5),
+            Text(
+              'ID UNDER REVIEW',
+              style: TextStyle(
+                color: Colors.amber,
+                fontSize: 10,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 0.5,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return InkWell(
+      onTap: () {
+        HapticFeedback.lightImpact();
+        context.push('/verification');
+      },
+      borderRadius: BorderRadius.circular(20),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(
+          color: plaza.accent.withValues(alpha: isDark ? 0.2 : 0.12),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: plaza.accent.withValues(alpha: 0.4)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.shield_outlined, color: plaza.accent, size: 13),
+            const SizedBox(width: 5),
+            Text(
+              'UNVERIFIED • GET BADGE',
+              style: TextStyle(
+                color: plaza.accent,
+                fontSize: 10,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 0.4,
+              ),
+            ),
+            const SizedBox(width: 3),
+            Icon(Icons.arrow_forward_ios_rounded, color: plaza.accent, size: 9),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildVerificationBanner(BuildContext context, dynamic profile, bool isDark, PlazaThemeExtension plaza) {
+    final isPending = profile.verificationStatus == 'pending';
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: isPending
+            ? (isDark ? Colors.amber.shade900.withValues(alpha: 0.15) : const Color(0xFFFFFBEB))
+            : (isDark ? plaza.accent.withValues(alpha: 0.12) : const Color(0xFFFBF8F3)),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: isPending
+              ? Colors.amber.withValues(alpha: 0.3)
+              : plaza.accent.withValues(alpha: 0.35),
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: (isPending ? Colors.amber : plaza.accent).withValues(alpha: 0.15),
+            ),
+            child: Icon(
+              isPending ? Icons.pending_actions_rounded : Icons.verified_user_rounded,
+              color: isPending ? Colors.amber.shade800 : plaza.accent,
+              size: 22,
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  isPending ? 'Verification Under Review' : 'Verify Student ID for Safe Trading',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 14,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  isPending
+                      ? 'Our campus moderation team is reviewing your documents. Badges and perks will appear once approved.'
+                      : 'Upload your student ID to unlock verified seller privileges, zero-fee hostel tours, and high-trust chat badges.',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: plaza.textSecondary,
+                    height: 1.4,
+                  ),
+                ),
+                if (!isPending) ...[
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    height: 36,
+                    child: ElevatedButton.icon(
+                      onPressed: () {
+                        HapticFeedback.lightImpact();
+                        context.push('/verification');
+                      },
+                      icon: const Icon(Icons.arrow_forward_rounded, size: 15),
+                      label: const Text('Start ID Verification', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: plaza.accent,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

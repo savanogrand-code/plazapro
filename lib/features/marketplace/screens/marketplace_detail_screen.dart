@@ -1,7 +1,7 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
-import '../../../core/utils/cloudinary_url_helper.dart';
-import 'package:cached_network_image/cached_network_image.dart';
+import '../../../shared/widgets/plaza_image.dart';
+import '../../../shared/widgets/plaza_avatar.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -23,6 +23,7 @@ import 'package:plaza/shared/widgets/plaza_badge.dart';
 import 'package:plaza/shared/widgets/guest_prompt_sheet.dart';
 import 'edit_marketplace_screen.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/utils/currency_helper.dart';
 import '../models/marketplace_listing.dart';
 import 'package:plaza/features/monetization/widgets/boost_listing_bottom_sheet.dart';
 
@@ -53,12 +54,12 @@ class _MarketplaceDetailScreenState extends ConsumerState<MarketplaceDetailScree
     UniversalShareSheet.show(
       context,
       title: widget.listing.title,
-      subtitle: '₦${NumberFormat("#,##0").format(widget.listing.price)} • Condition: ${widget.listing.condition.replaceAll('_', ' ').toUpperCase()}',
+      subtitle: '${PlazaCurrency.format(widget.listing.price)} • Condition: ${widget.listing.condition.replaceAll('_', ' ').toUpperCase()}',
       categoryLabel: 'Marketplace Item',
       categoryColor: Colors.amber.shade700,
       imageUrl: widget.listing.photos.isNotEmpty ? widget.listing.photos.first : null,
       deepLink: '${AppConstants.webAppUrl}/marketplace/${widget.listing.id}',
-      shareText: 'Check out "${widget.listing.title}" for ₦${NumberFormat("#,##0").format(widget.listing.price)} on Plaza: ${AppConstants.webAppUrl}/marketplace/${widget.listing.id}',
+      shareText: 'Check out "${widget.listing.title}" for ${PlazaCurrency.format(widget.listing.price)} on Plaza: ${AppConstants.webAppUrl}/marketplace/${widget.listing.id}',
     );
   }
 
@@ -341,7 +342,6 @@ class _MarketplaceDetailScreenState extends ConsumerState<MarketplaceDetailScree
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final plaza = context.plaza;
-    final currencyFormatter = NumberFormat.currency(symbol: '₦', decimalDigits: 0);
     final isSold = widget.listing.status == 'sold';
 
     Color conditionColor;
@@ -384,18 +384,14 @@ class _MarketplaceDetailScreenState extends ConsumerState<MarketplaceDetailScree
                           itemCount: widget.listing.photos.length,
                           onPageChanged: (index) => setState(() => _currentPhotoIndex = index),
                           itemBuilder: (context, index) {
-                            return CachedNetworkImage(
-  imageUrl: CloudinaryUrl.detail(widget.listing.photos[index]),
-  memCacheWidth: 800, fit: BoxFit.cover,
-  placeholder: (context, url) => Container(
-    color: Colors.grey.shade200,
-    child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
-  ),
-  errorWidget: (context, url, error) => Container(
-    color: Colors.grey.shade300,
-    child: const Center(child: Icon(Icons.broken_image_rounded, color: Colors.grey)),
-  ),
-);
+                            return PlazaImage(
+                              imageUrl: widget.listing.photos[index],
+                              width: double.infinity,
+                              height: double.infinity,
+                              memCacheWidth: 1000,
+                              category: PlazaImageCategory.marketplace,
+                              fallbackLabel: widget.listing.title,
+                            );
                           },
                         ),
                         // Page indicator Pill
@@ -608,11 +604,11 @@ class _MarketplaceDetailScreenState extends ConsumerState<MarketplaceDetailScree
                                   padding: const EdgeInsets.symmetric(vertical: 6.0),
                                   child: Row(
                                     children: [
-                                      CircleAvatar(
+                                      PlazaAvatar(
+                                        avatarUrl: profile?.avatarUrl,
+                                        name: profile?.fullName,
                                         radius: 24,
-                                        backgroundColor: plaza.accent.withValues(alpha: 0.12),
-                                        backgroundImage: profile?.avatarUrl != null ? CachedNetworkImageProvider(CloudinaryUrl.avatar(profile!.avatarUrl!)) : null,
-                                        child: profile?.avatarUrl == null ? Icon(Icons.person, color: plaza.accent, size: 24) : null,
+                                        isVerified: profile?.isVerified ?? false,
                                       ),
                                       const SizedBox(width: 12),
                                       Expanded(
@@ -695,7 +691,7 @@ class _MarketplaceDetailScreenState extends ConsumerState<MarketplaceDetailScree
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(currencyFormatter.format(widget.listing.price), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 22)),
+                          Text(PlazaCurrency.format(widget.listing.price), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 22)),
                           Text(isSold ? 'Sold' : 'Available', style: TextStyle(fontSize: 11, color: isSold ? Colors.red : Colors.green, fontWeight: FontWeight.bold)),
                         ],
                       ),

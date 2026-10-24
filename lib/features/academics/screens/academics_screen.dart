@@ -5,6 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:plaza/core/theme/app_theme.dart';
+import 'package:plaza/shared/widgets/plaza_empty_state.dart';
+import 'package:plaza/shared/widgets/plaza_skeleton.dart';
+import 'package:plaza/shared/widgets/plaza_error_view.dart';
 import '../models/academic_material.dart';
 import '../providers/academic_provider.dart';
 import '../widgets/academic_material_card.dart';
@@ -317,35 +320,60 @@ class _AcademicsScreenState extends ConsumerState<AcademicsScreen> {
                       : materials;
 
                   if (displayList.isEmpty) {
-                    return Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(32),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              _showOnlyBookmarks ? Icons.bookmark_border_rounded : Icons.menu_book_rounded,
-                              size: 64,
-                              color: plaza.textSecondary,
+                    final isFiltered = filter.faculty != 'All' ||
+                        filter.level != 'All' ||
+                        filter.materialType != null ||
+                        filter.searchQuery.isNotEmpty;
+
+                    if (_showOnlyBookmarks) {
+                      return ListView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        children: [
+                          SizedBox(
+                            height: MediaQuery.of(context).size.height * 0.52,
+                            child: PlazaEmptyState(
+                              title: 'No bookmarked study materials',
+                              subtitle: 'Tap the bookmark icon on any course handout or past question to save it for offline revision.',
+                              icon: Icons.bookmark_border_rounded,
+                              actionLabel: 'Browse All Materials',
+                              onAction: () {
+                                HapticFeedback.lightImpact();
+                                setState(() => _showOnlyBookmarks = false);
+                              },
                             ),
-                            const SizedBox(height: 16),
-                            Text(
-                              _showOnlyBookmarks
-                                  ? 'No bookmarked study materials yet'
-                                  : 'No study materials found',
-                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              _showOnlyBookmarks
-                                  ? 'Tap the bookmark icon on any past question or handout to save it for offline revision.'
-                                  : 'Try searching for another course code or adjusting your faculty/level filters.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(color: plaza.textSecondary, fontSize: 14),
-                            ),
-                          ],
+                          ),
+                        ],
+                      );
+                    }
+
+                    return ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      children: [
+                        SizedBox(
+                          height: MediaQuery.of(context).size.height * 0.52,
+                          child: PlazaEmptyState(
+                            title: isFiltered ? 'No study materials found' : 'No materials uploaded yet',
+                            subtitle: isFiltered
+                                ? 'Try clearing your search query or faculty filter, or upload this handout yourself!'
+                                : 'Be the first student or course rep to share lecture notes, slides, or past questions.',
+                            icon: isFiltered ? Icons.search_off_rounded : Icons.menu_book_rounded,
+                            actionLabel: 'Upload Study Material',
+                            actionIcon: Icons.cloud_upload_outlined,
+                            onAction: () {
+                              HapticFeedback.lightImpact();
+                              context.push('/upload-material');
+                            },
+                            secondaryActionLabel: isFiltered ? 'Reset Filters' : null,
+                            onSecondaryAction: isFiltered
+                                ? () {
+                                    HapticFeedback.selectionClick();
+                                    _searchController.clear();
+                                    ref.read(academicFilterProvider.notifier).state = const AcademicFilterState();
+                                  }
+                                : null,
+                          ),
                         ),
-                      ),
+                      ],
                     );
                   }
 
@@ -358,9 +386,15 @@ class _AcademicsScreenState extends ConsumerState<AcademicsScreen> {
                     },
                   );
                 },
-                loading: () => const Center(child: CircularProgressIndicator()),
-                error: (err, _) => Center(
-                  child: Text('Error loading academic materials: $err'),
+                loading: () => ListView.builder(
+                  padding: const EdgeInsets.all(16),
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: 5,
+                  itemBuilder: (_, _) => const PlazaAcademicSkeletonRow(),
+                ),
+                error: (err, _) => PlazaErrorView(
+                  message: 'Could not load academic materials: $err',
+                  onRetry: () => ref.refresh(academicMaterialsFeedProvider),
                 ),
               ),
             ),

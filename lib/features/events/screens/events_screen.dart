@@ -6,6 +6,9 @@ import 'package:go_router/go_router.dart';
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/providers/campus_provider.dart';
 import 'package:plaza/shared/widgets/campus_switcher_sheet.dart';
+import 'package:plaza/shared/widgets/plaza_empty_state.dart';
+import 'package:plaza/shared/widgets/plaza_skeleton.dart';
+import 'package:plaza/shared/widgets/plaza_error_view.dart';
 import '../models/event_model.dart';
 import '../providers/event_provider.dart';
 import '../widgets/event_card.dart';
@@ -249,33 +252,37 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
               child: eventsAsync.when(
                 data: (events) {
                   if (events.isEmpty) {
-                    return Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(32),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.event_busy_rounded, size: 64, color: plaza.textSecondary),
-                            const SizedBox(height: 16),
-                            const Text(
-                              'No events found in this category',
-                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              'Host your faculty dinner, tutorial, or party on Plaza!',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(color: plaza.textSecondary, fontSize: 14),
-                            ),
-                            const SizedBox(height: 20),
-                            ElevatedButton.icon(
-                              onPressed: () => context.push('/create-event'),
-                              icon: const Icon(Icons.add_rounded),
-                              label: const Text('Host an Event'),
-                            ),
-                          ],
+                    final isFiltered = selectedCategory != null || selectedDate != 'all' || _searchController.text.isNotEmpty;
+                    return ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      children: [
+                        SizedBox(
+                          height: MediaQuery.of(context).size.height * 0.52,
+                          child: PlazaEmptyState(
+                            title: isFiltered ? 'No matching events found' : 'No upcoming campus events yet',
+                            subtitle: isFiltered
+                                ? 'No events matched your current filters. Try resetting or be the first to host one!'
+                                : 'Be the first to host a faculty dinner, departmental tutorial, summit, or party on Plaza for ${activeCampus.shortName}!',
+                            icon: Icons.confirmation_number_outlined,
+                            actionLabel: 'Host the First Event',
+                            actionIcon: Icons.add_rounded,
+                            onAction: () {
+                              HapticFeedback.lightImpact();
+                              context.push('/create-event');
+                            },
+                            secondaryActionLabel: isFiltered ? 'Clear Filters' : null,
+                            onSecondaryAction: isFiltered
+                                ? () {
+                                    HapticFeedback.selectionClick();
+                                    _searchController.clear();
+                                    ref.read(eventSearchQueryProvider.notifier).state = '';
+                                    ref.read(eventCategoryFilterProvider.notifier).state = null;
+                                    ref.read(eventDateFilterProvider.notifier).state = 'all';
+                                  }
+                                : null,
+                          ),
                         ),
-                      ),
+                      ],
                     );
                   }
 
@@ -288,9 +295,15 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
                     },
                   );
                 },
-                loading: () => const Center(child: CircularProgressIndicator()),
-                error: (err, _) => Center(
-                  child: Text('Error loading events: $err'),
+                loading: () => ListView.builder(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 90),
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: 4,
+                  itemBuilder: (_, _) => const PlazaEventSkeletonCard(),
+                ),
+                error: (err, _) => PlazaErrorView(
+                  message: 'Could not load campus events: $err',
+                  onRetry: () => ref.refresh(eventsFeedProvider),
                 ),
               ),
             ),

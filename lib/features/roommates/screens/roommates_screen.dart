@@ -7,6 +7,8 @@ import 'package:go_router/go_router.dart';
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/providers/campus_provider.dart';
 import 'package:plaza/shared/widgets/campus_switcher_sheet.dart';
+import '../../../shared/widgets/plaza_empty_state.dart';
+import '../../../shared/widgets/plaza_skeleton.dart';
 import '../providers/roommate_provider.dart';
 import '../widgets/roommate_card.dart';
 
@@ -203,6 +205,43 @@ class _RoommatesScreenState extends ConsumerState<RoommatesScreen> {
                     },
                     isDark: isDark,
                   ),
+                  const SizedBox(width: 8),
+                  Container(
+                    height: 20,
+                    width: 1,
+                    color: isDark ? Colors.white12 : Colors.black12,
+                    margin: const EdgeInsets.symmetric(horizontal: 4),
+                  ),
+                  // Gender Quick Chips
+                  _buildTabChip(
+                    label: 'Male Only',
+                    isSelected: filter.gender == 'Male',
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      ref.read(roommateFilterProvider.notifier).state =
+                          filter.copyWith(gender: filter.gender == 'Male' ? 'All' : 'Male');
+                    },
+                    isDark: isDark,
+                  ),
+                  const SizedBox(width: 8),
+                  _buildTabChip(
+                    label: 'Female Only',
+                    isSelected: filter.gender == 'Female',
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      ref.read(roommateFilterProvider.notifier).state =
+                          filter.copyWith(gender: filter.gender == 'Female' ? 'All' : 'Female');
+                    },
+                    isDark: isDark,
+                  ),
+                  const SizedBox(width: 8),
+                  // Budget Quick Chip
+                  _buildTabChip(
+                    label: filter.maxBudget != null ? '≤ ₦${filter.maxBudget! ~/ 1000}k' : 'Budget',
+                    isSelected: filter.maxBudget != null,
+                    onTap: () => _showFilterSheet(context),
+                    isDark: isDark,
+                  ),
                 ],
               ),
             ),
@@ -212,35 +251,31 @@ class _RoommatesScreenState extends ConsumerState<RoommatesScreen> {
             Expanded(
               child: feedAsync.when(
                 data: (requests) {
+                  final hasActiveFilters = filter.hasRoom != null ||
+                      filter.gender != 'All' ||
+                      filter.level != 'All' ||
+                      filter.maxBudget != null ||
+                      filter.searchQuery.isNotEmpty;
+
                   if (requests.isEmpty) {
-                    return Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(32),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.people_outline_rounded, size: 64, color: plaza.textSecondary),
-                            const SizedBox(height: 16),
-                            Text(
-                              'No roommate posts for ${activeCampus.shortName} yet',
-                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17),
-                              textAlign: TextAlign.center,
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              'Be the first student to publish a roommate match or adjust your filter preferences.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(color: plaza.textSecondary, fontSize: 13),
-                            ),
-                            const SizedBox(height: 20),
-                            ElevatedButton.icon(
-                              onPressed: () => context.push('/create-roommate'),
-                              icon: const Icon(Icons.add_rounded),
-                              label: const Text('Post Roomie Request'),
-                            ),
-                          ],
-                        ),
-                      ),
+                    return PlazaEmptyState(
+                      icon: Icons.people_outline_rounded,
+                      title: hasActiveFilters
+                          ? 'No Matching Roommate Requests'
+                          : 'No Roommate Requests Yet',
+                      subtitle: hasActiveFilters
+                          ? 'No students found matching your current filter preferences near ${activeCampus.shortName}. Try clearing filters or posting a request.'
+                          : 'Be the first student to publish a roommate match or split lodge rent near ${activeCampus.name}.',
+                      actionLabel: 'Post Roomie Request',
+                      onAction: () => context.push('/create-roommate'),
+                      secondaryActionLabel: hasActiveFilters ? 'Reset Filters' : null,
+                      onSecondaryAction: hasActiveFilters
+                          ? () {
+                              _searchController.clear();
+                              ref.read(roommateFilterProvider.notifier).state =
+                                  const RoommateFilterState();
+                            }
+                          : null,
                     );
                   }
 
@@ -253,7 +288,12 @@ class _RoommatesScreenState extends ConsumerState<RoommatesScreen> {
                     },
                   );
                 },
-                loading: () => const Center(child: CircularProgressIndicator()),
+                loading: () => ListView.builder(
+                  physics: const NeverScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 90),
+                  itemCount: 4,
+                  itemBuilder: (_, _) => const PlazaRoommateSkeletonCard(),
+                ),
                 error: (err, _) => Center(
                   child: Text('Error loading roommate requests: $err'),
                 ),

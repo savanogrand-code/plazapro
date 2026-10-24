@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -67,6 +69,13 @@ class _PaystackCheckoutSheetState extends ConsumerState<PaystackCheckoutSheet> {
   String? _authorizationUrl;
   String? _reference;
   String? _errorMessage;
+  Timer? _pollingTimer;
+
+  @override
+  void dispose() {
+    _pollingTimer?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -367,6 +376,7 @@ class _PaystackCheckoutSheetState extends ConsumerState<PaystackCheckoutSheet> {
           _authorizationUrl = initResult.authorizationUrl;
         });
 
+        _startAutoPolling();
         await _launchPaymentUrl();
       } else {
         setState(() {
@@ -383,13 +393,34 @@ class _PaystackCheckoutSheetState extends ConsumerState<PaystackCheckoutSheet> {
     }
   }
 
+  void _startAutoPolling() {
+    _pollingTimer?.cancel();
+    _pollingTimer = Timer.periodic(const Duration(seconds: 4), (timer) async {
+      if (!mounted || _reference == null || _isVerifying) return;
+      try {
+        final paystackService = ref.read(paystackServiceProvider);
+        final verifyResult = await paystackService.verifyPayment(_reference!);
+        if (!mounted) return;
+        if (verifyResult.isSuccess && verifyResult.status == 'success') {
+          timer.cancel();
+          HapticFeedback.heavyImpact();
+          Navigator.of(context).pop(verifyResult);
+        }
+      } catch (_) {
+        // Continue periodic polling until user completes or dismisses
+      }
+    });
+  }
+
   Future<void> _launchPaymentUrl() async {
     if (_authorizationUrl == null || _authorizationUrl!.isEmpty) return;
     try {
       final uri = Uri.parse(_authorizationUrl!);
-      if (await canLaunchUrl(uri)) {
-        await launchUrl(uri, mode: LaunchMode.externalApplication);
-      }
+      await launchUrl(
+        uri,
+        mode: kIsWeb ? LaunchMode.platformDefault : LaunchMode.externalApplication,
+        webOnlyWindowName: kIsWeb ? '_blank' : null,
+      );
     } catch (e) {
       debugPrint('Error launching Paystack URL: $e');
     }
@@ -410,6 +441,7 @@ class _PaystackCheckoutSheetState extends ConsumerState<PaystackCheckoutSheet> {
       if (!mounted) return;
 
       if (verifyResult.isSuccess && verifyResult.status == 'success') {
+        _pollingTimer?.cancel();
         HapticFeedback.heavyImpact();
         Navigator.of(context).pop(verifyResult);
       } else {
