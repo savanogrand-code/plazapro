@@ -15,6 +15,7 @@ import 'package:plaza/features/chat/providers/deal_provider.dart';
 import 'package:plaza/features/chat/models/review_model.dart';
 import 'package:plaza/shared/widgets/guest_prompt_sheet.dart';
 import 'package:plaza/shared/widgets/report_bottom_sheet.dart';
+import 'package:plaza/shared/widgets/verified_badge_sheet.dart';
 import '../widgets/profile_share_dialog.dart';
 import '../models/campus_badge.dart';
 import '../providers/achievement_provider.dart';
@@ -180,28 +181,31 @@ class PublicProfileScreen extends ConsumerWidget {
                                     ),
                                     if (isVerified) ...[
                                       const SizedBox(width: 6),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                        decoration: BoxDecoration(
-                                          color: const Color(0xFF10B981).withValues(alpha: 0.12),
-                                          borderRadius: BorderRadius.circular(12),
-                                          border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.3)),
-                                        ),
-                                        child: Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: const [
-                                            Icon(Icons.verified_rounded, color: Color(0xFF10B981), size: 14),
-                                            SizedBox(width: 3),
-                                            Text(
-                                              'VERIFIED',
-                                              style: TextStyle(
-                                                color: Color(0xFF10B981),
-                                                fontSize: 9,
-                                                fontWeight: FontWeight.w900,
-                                                letterSpacing: 0.4,
+                                      GestureDetector(
+                                        onTap: () => VerifiedBadgeSheet.show(context, profile: profile),
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFF10B981).withValues(alpha: 0.12),
+                                            borderRadius: BorderRadius.circular(12),
+                                            border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.3)),
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: const [
+                                              Icon(Icons.verified_rounded, color: Color(0xFF10B981), size: 14),
+                                              SizedBox(width: 3),
+                                              Text(
+                                                'VERIFIED',
+                                                style: TextStyle(
+                                                  color: Color(0xFF10B981),
+                                                  fontSize: 9,
+                                                  fontWeight: FontWeight.w900,
+                                                  letterSpacing: 0.4,
+                                                ),
                                               ),
-                                            ),
-                                          ],
+                                            ],
+                                          ),
                                         ),
                                       ),
                                     ],
@@ -291,6 +295,48 @@ class PublicProfileScreen extends ConsumerWidget {
                       const SizedBox(height: 14),
                       // Badges Row
                       _buildPublicBadgesRow(context, profile, unlockedBadgeIds, isDark),
+                      const SizedBox(height: 12),
+                      // Trust Score Quick Badge
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: (isVerified ? const Color(0xFF10B981) : Colors.amber).withValues(alpha: 0.08),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: (isVerified ? const Color(0xFF10B981) : Colors.amber).withValues(alpha: 0.25),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              isVerified ? Icons.verified_user_rounded : Icons.shield_outlined,
+                              size: 16,
+                              color: isVerified ? const Color(0xFF10B981) : Colors.amber.shade800,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              isVerified ? '100% Student Trust Score' : '65% Trust Score (Unverified)',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                                color: isVerified ? const Color(0xFF10B981) : Colors.amber.shade800,
+                              ),
+                            ),
+                            const Spacer(),
+                            GestureDetector(
+                              onTap: () => VerifiedBadgeSheet.show(context, profile: profile),
+                              child: Text(
+                                'View proof >',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                  color: isVerified ? const Color(0xFF10B981) : Colors.amber.shade800,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ],
                   ),
                 ),

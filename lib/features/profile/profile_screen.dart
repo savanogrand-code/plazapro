@@ -23,6 +23,7 @@ import 'providers/profile_providers.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:plaza/core/providers/campus_provider.dart';
 import 'package:plaza/shared/widgets/campus_switcher_sheet.dart';
+import 'package:plaza/shared/widgets/verified_badge_sheet.dart';
 import '../chat/providers/chat_provider.dart';
 import '../create/widgets/create_bottom_sheet.dart';
 import '../../core/utils/currency_helper.dart';
@@ -215,6 +216,118 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                         _buildVerificationBanner(context, profile, isDark, plaza),
                         const SizedBox(height: 16),
                       ],
+
+                      // ── Campus Trust Score & Badges Card ──
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: isDark ? const Color(0xFF161514) : Colors.white,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: isDark ? Colors.white10 : const Color(0xFFE9E1D5),
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Row(
+                                  children: [
+                                    const Icon(Icons.verified_user_rounded, color: Color(0xFF10B981), size: 20),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      'Campus Trust Score',
+                                      style: GoogleFonts.instrumentSerif(
+                                        fontSize: 20,
+                                        fontWeight: FontWeight.normal,
+                                        color: isDark ? Colors.white : const Color(0xFF1C1917),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                GestureDetector(
+                                  onTap: () => VerifiedBadgeSheet.show(context, profile: profile),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                    decoration: BoxDecoration(
+                                      color: (isVerified ? const Color(0xFF10B981) : Colors.amber).withValues(alpha: 0.12),
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(
+                                        color: (isVerified ? const Color(0xFF10B981) : Colors.amber).withValues(alpha: 0.3),
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          isVerified ? '100% VERIFIED' : '65% TRUST',
+                                          style: TextStyle(
+                                            color: isVerified ? const Color(0xFF10B981) : Colors.amber.shade800,
+                                            fontWeight: FontWeight.w900,
+                                            fontSize: 10,
+                                            letterSpacing: 0.4,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 3),
+                                        Icon(
+                                          Icons.info_outline_rounded,
+                                          size: 11,
+                                          color: isVerified ? const Color(0xFF10B981) : Colors.amber.shade800,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(6),
+                              child: LinearProgressIndicator(
+                                value: isVerified ? 1.0 : 0.65,
+                                backgroundColor: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.05),
+                                valueColor: AlwaysStoppedAnimation(
+                                  isVerified ? const Color(0xFF10B981) : Colors.amber,
+                                ),
+                                minHeight: 8,
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                _buildTrustStat(
+                                  icon: isVerified ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+                                  color: isVerified ? const Color(0xFF10B981) : Colors.grey,
+                                  title: isVerified ? 'ID Verified' : 'ID Pending',
+                                  subtitle: isVerified ? 'Student Authenticated' : 'Upload ID',
+                                  isDark: isDark,
+                                  plaza: plaza,
+                                ),
+                                _buildTrustStat(
+                                  icon: Icons.shield_rounded,
+                                  color: const Color(0xFF0D9488),
+                                  title: 'Safe Trade Zones',
+                                  subtitle: 'Meetup PIN Protected',
+                                  isDark: isDark,
+                                  plaza: plaza,
+                                ),
+                                _buildTrustStat(
+                                  icon: Icons.bolt_rounded,
+                                  color: Colors.amber.shade700,
+                                  title: 'Fast Responder',
+                                  subtitle: '< 15 mins reply',
+                                  isDark: isDark,
+                                  plaza: plaza,
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
 
                       // ── "Your Plaza activity" Card ──
                       Container(
@@ -1088,28 +1201,33 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
 
   Widget _buildVerificationPill(BuildContext context, dynamic profile, bool isDark, PlazaThemeExtension plaza) {
     if (profile.isVerified == true) {
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        decoration: BoxDecoration(
-          color: const Color(0xFF10B981).withValues(alpha: isDark ? 0.2 : 0.12),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.4)),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.verified_rounded, color: Color(0xFF10B981), size: 14),
-            const SizedBox(width: 5),
-            Text(
-              profile.role == 'landlord' ? 'VERIFIED HOST' : 'VERIFIED STUDENT',
-              style: const TextStyle(
-                color: Color(0xFF10B981),
-                fontSize: 10,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 0.5,
+      return GestureDetector(
+        onTap: () => VerifiedBadgeSheet.show(context, profile: profile),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          decoration: BoxDecoration(
+            color: const Color(0xFF10B981).withValues(alpha: isDark ? 0.2 : 0.12),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.4)),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.verified_rounded, color: Color(0xFF10B981), size: 14),
+              const SizedBox(width: 5),
+              Text(
+                profile.role == 'landlord' ? 'VERIFIED HOST' : 'VERIFIED STUDENT',
+                style: const TextStyle(
+                  color: Color(0xFF10B981),
+                  fontSize: 10,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 0.5,
+                ),
               ),
-            ),
-          ],
+              const SizedBox(width: 3),
+              const Icon(Icons.check_circle_outline_rounded, color: Color(0xFF10B981), size: 12),
+            ],
+          ),
         ),
       );
     }
@@ -1173,6 +1291,38 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildTrustStat({
+    required IconData icon,
+    required Color color,
+    required String title,
+    required String subtitle,
+    required bool isDark,
+    required PlazaThemeExtension plaza,
+  }) {
+    return Column(
+      children: [
+        Icon(icon, color: color, size: 20),
+        const SizedBox(height: 4),
+        Text(
+          title,
+          style: TextStyle(
+            fontWeight: FontWeight.w800,
+            fontSize: 11,
+            color: isDark ? Colors.white : Colors.black87,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          subtitle,
+          style: TextStyle(
+            fontSize: 10,
+            color: plaza.textSecondary,
+          ),
+        ),
+      ],
     );
   }
 

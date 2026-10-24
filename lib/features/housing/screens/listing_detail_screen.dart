@@ -43,6 +43,8 @@ class ListingDetailScreen extends ConsumerStatefulWidget {
 class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
   final PageController _pageController = PageController();
   int _currentPhotoIndex = 0;
+  bool _headerShowingVideo = false;
+  bool _bodyInlineVideoActive = false;
 
   @override
   void dispose() {
@@ -253,7 +255,15 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                   background: Stack(
                     fit: StackFit.expand,
                     children: [
-                      if (widget.listing.photos.isNotEmpty) ...[
+                      if (_headerShowingVideo && widget.listing.videoUrl != null)
+                        Container(
+                          color: Colors.black,
+                          child: VideoTourPlayer(
+                            videoUrl: widget.listing.videoUrl!,
+                            autoPlay: true,
+                          ),
+                        )
+                      else if (widget.listing.photos.isNotEmpty) ...[
                         PageView.builder(
                           controller: _pageController,
                           onPageChanged: (idx) => setState(() => _currentPhotoIndex = idx),
@@ -269,7 +279,110 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                             );
                           },
                         ),
-                        // Photo counter
+                      ] else
+                        Container(
+                          color: isDark ? Colors.grey.shade900 : Colors.grey.shade200,
+                          child: Icon(Icons.house_rounded, size: 80, color: isDark ? Colors.grey.shade800 : Colors.grey.shade400),
+                        ),
+
+                      // Header Media Switcher Pill (Photos vs Video Tour)
+                      if (widget.listing.videoUrl != null)
+                        Positioned(
+                          bottom: 30,
+                          left: 16,
+                          child: Container(
+                            padding: const EdgeInsets.all(3),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.75),
+                              borderRadius: BorderRadius.circular(24),
+                              border: Border.all(color: Colors.white24, width: 0.8),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.3),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                GestureDetector(
+                                  onTap: () {
+                                    if (_headerShowingVideo) {
+                                      HapticFeedback.selectionClick();
+                                      setState(() => _headerShowingVideo = false);
+                                    }
+                                  },
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                    decoration: BoxDecoration(
+                                      color: !_headerShowingVideo ? Colors.white : Colors.transparent,
+                                      borderRadius: BorderRadius.circular(20),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.photo_library_rounded,
+                                          size: 13,
+                                          color: !_headerShowingVideo ? Colors.black : Colors.white70,
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          'Photos (${widget.listing.photos.length})',
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.bold,
+                                            color: !_headerShowingVideo ? Colors.black : Colors.white70,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 2),
+                                GestureDetector(
+                                  onTap: () {
+                                    if (!_headerShowingVideo) {
+                                      HapticFeedback.selectionClick();
+                                      setState(() => _headerShowingVideo = true);
+                                    }
+                                  },
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                    decoration: BoxDecoration(
+                                      color: _headerShowingVideo ? Colors.blueAccent : Colors.transparent,
+                                      borderRadius: BorderRadius.circular(20),
+                                    ),
+                                    child: const Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.play_circle_fill_rounded,
+                                          size: 13,
+                                          color: Colors.white,
+                                        ),
+                                        SizedBox(width: 4),
+                                        Text(
+                                          'Virtual Tour',
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.bold,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+
+                      // Right-side indicator (Photo Counter OR Video Fullscreen / Verified chip)
+                      if (!_headerShowingVideo && widget.listing.photos.isNotEmpty)
                         Positioned(
                           bottom: 30,
                           right: 16,
@@ -281,48 +394,35 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                               style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
                             ),
                           ),
-                        ),
-                      ] else
-                        Container(
-                          color: isDark ? Colors.grey.shade900 : Colors.grey.shade200,
-                          child: Icon(Icons.house_rounded, size: 80, color: isDark ? Colors.grey.shade800 : Colors.grey.shade400),
-                        ),
-
-                      // Floating Video Tour Button
-                      if (widget.listing.videoUrl != null)
+                        )
+                      else if (_headerShowingVideo && widget.listing.videoUrl != null)
                         Positioned(
                           bottom: 30,
-                          left: 16,
+                          right: 16,
                           child: GestureDetector(
                             onTap: () {
                               HapticFeedback.mediumImpact();
-                              VideoTourPlayer.show(context, widget.listing.videoUrl!);
+                              VideoTourPlayer.show(
+                                context,
+                                widget.listing.videoUrl!,
+                                title: widget.listing.title,
+                              );
                             },
                             child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                               decoration: BoxDecoration(
-                                color: Colors.blueAccent.withValues(alpha: 0.9),
-                                borderRadius: BorderRadius.circular(20),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.blueAccent.withValues(alpha: 0.4),
-                                    blurRadius: 10,
-                                    offset: const Offset(0, 4),
-                                  ),
-                                ],
+                                color: Colors.black.withValues(alpha: 0.75),
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(color: Colors.white24, width: 0.8),
                               ),
                               child: const Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(Icons.play_circle_fill_rounded, color: Colors.white, size: 18),
-                                  SizedBox(width: 6),
+                                  Icon(Icons.fullscreen_rounded, color: Colors.white, size: 16),
+                                  SizedBox(width: 4),
                                   Text(
-                                    'Watch Video Tour',
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.w900,
-                                      fontSize: 12,
-                                    ),
+                                    'Expand',
+                                    style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
                                   ),
                                 ],
                               ),
@@ -521,67 +621,210 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
 
                         // Video Walkthrough Preview Card
                         if (widget.listing.videoUrl != null) ...[
-                          const Text('Virtual Video Walkthrough', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              const Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Virtual Video Walkthrough',
+                                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+                                  ),
+                                  SizedBox(height: 2),
+                                  Text(
+                                    'Campus verified • Zero catfishing guarantee',
+                                    style: TextStyle(fontSize: 12, color: Colors.grey),
+                                  ),
+                                ],
+                              ),
+                              if (!_bodyInlineVideoActive)
+                                TextButton.icon(
+                                  onPressed: () {
+                                    HapticFeedback.lightImpact();
+                                    VideoTourPlayer.show(
+                                      context,
+                                      widget.listing.videoUrl!,
+                                      title: widget.listing.title,
+                                    );
+                                  },
+                                  icon: const Icon(Icons.fullscreen_rounded, size: 18),
+                                  label: const Text('Maximize', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                                ),
+                            ],
+                          ),
                           const SizedBox(height: 12),
-                          GestureDetector(
-                            onTap: () {
-                              HapticFeedback.mediumImpact();
-                              VideoTourPlayer.show(
-                                context,
-                                widget.listing.videoUrl!,
-                                title: widget.listing.title,
-                              );
-                            },
-                            child: Container(
-                              height: 160,
+                          if (_bodyInlineVideoActive)
+                            Container(
+                              height: 230,
                               width: double.infinity,
                               decoration: BoxDecoration(
-                                color: Colors.blue.withValues(alpha: 0.1),
+                                color: Colors.black,
                                 borderRadius: BorderRadius.circular(20),
-                                border: Border.all(color: Colors.blue.withValues(alpha: 0.3)),
-                                image: widget.listing.photos.isNotEmpty
-                                    ? DecorationImage(
-                                        image: CachedNetworkImageProvider(
-                                          CloudinaryUrl.card(widget.listing.photos.first),
-                                        ),
-                                        fit: BoxFit.cover,
-                                        colorFilter: ColorFilter.mode(
-                                          Colors.black.withValues(alpha: 0.45),
-                                          BlendMode.darken,
-                                        ),
-                                      )
-                                    : null,
+                                border: Border.all(color: Colors.blueAccent.withValues(alpha: 0.4)),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.2),
+                                    blurRadius: 16,
+                                    offset: const Offset(0, 6),
+                                  ),
+                                ],
                               ),
-                              child: Center(
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Container(
-                                      padding: const EdgeInsets.all(12),
-                                      decoration: BoxDecoration(
-                                        color: Colors.white.withValues(alpha: 0.25),
-                                        shape: BoxShape.circle,
-                                        border: Border.all(color: Colors.white38),
-                                      ),
-                                      child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 36),
+                              child: Stack(
+                                children: [
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(20),
+                                    child: VideoTourPlayer(
+                                      videoUrl: widget.listing.videoUrl!,
+                                      autoPlay: true,
                                     ),
-                                    const SizedBox(height: 8),
-                                    const Text(
-                                      'Watch Guided Video Tour',
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 14,
-                                        shadows: [
-                                          Shadow(color: Colors.black54, blurRadius: 4),
+                                  ),
+                                  Positioned(
+                                    top: 10,
+                                    right: 10,
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Material(
+                                          color: Colors.black54,
+                                          shape: const CircleBorder(),
+                                          child: IconButton(
+                                            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                                            padding: EdgeInsets.zero,
+                                            icon: const Icon(Icons.fullscreen_rounded, color: Colors.white, size: 20),
+                                            tooltip: 'Full Screen',
+                                            onPressed: () {
+                                              HapticFeedback.lightImpact();
+                                              VideoTourPlayer.show(
+                                                context,
+                                                widget.listing.videoUrl!,
+                                                title: widget.listing.title,
+                                              );
+                                            },
+                                          ),
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Material(
+                                          color: Colors.black54,
+                                          shape: const CircleBorder(),
+                                          child: IconButton(
+                                            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                                            padding: EdgeInsets.zero,
+                                            icon: const Icon(Icons.close_rounded, color: Colors.white, size: 18),
+                                            tooltip: 'Close Inline Video',
+                                            onPressed: () {
+                                              HapticFeedback.lightImpact();
+                                              setState(() => _bodyInlineVideoActive = false);
+                                            },
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            )
+                          else
+                            GestureDetector(
+                              onTap: () {
+                                HapticFeedback.mediumImpact();
+                                setState(() => _bodyInlineVideoActive = true);
+                              },
+                              child: Container(
+                                height: 180,
+                                width: double.infinity,
+                                decoration: BoxDecoration(
+                                  color: Colors.blue.withValues(alpha: 0.1),
+                                  borderRadius: BorderRadius.circular(20),
+                                  border: Border.all(color: Colors.blue.withValues(alpha: 0.3)),
+                                  image: widget.listing.photos.isNotEmpty
+                                      ? DecorationImage(
+                                          image: CachedNetworkImageProvider(
+                                            CloudinaryUrl.card(widget.listing.photos.first),
+                                          ),
+                                          fit: BoxFit.cover,
+                                          colorFilter: ColorFilter.mode(
+                                            Colors.black.withValues(alpha: 0.5),
+                                            BlendMode.darken,
+                                          ),
+                                        )
+                                      : null,
+                                ),
+                                child: Stack(
+                                  children: [
+                                    Center(
+                                      child: Column(
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        children: [
+                                          Container(
+                                            padding: const EdgeInsets.all(14),
+                                            decoration: BoxDecoration(
+                                              color: Colors.blueAccent.withValues(alpha: 0.9),
+                                              shape: BoxShape.circle,
+                                              boxShadow: [
+                                                BoxShadow(
+                                                  color: Colors.blueAccent.withValues(alpha: 0.5),
+                                                  blurRadius: 16,
+                                                  spreadRadius: 2,
+                                                ),
+                                              ],
+                                            ),
+                                            child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 36),
+                                          ),
+                                          const SizedBox(height: 10),
+                                          const Text(
+                                            'Play Inline Video Tour',
+                                            style: TextStyle(
+                                              color: Colors.white,
+                                              fontWeight: FontWeight.w900,
+                                              fontSize: 15,
+                                              shadows: [
+                                                Shadow(color: Colors.black87, blurRadius: 4),
+                                              ],
+                                            ),
+                                          ),
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            'Tap to stream walkthrough right here',
+                                            style: TextStyle(
+                                              color: Colors.white.withValues(alpha: 0.85),
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w500,
+                                              shadows: const [
+                                                Shadow(color: Colors.black87, blurRadius: 4),
+                                              ],
+                                            ),
+                                          ),
                                         ],
+                                      ),
+                                    ),
+                                    Positioned(
+                                      top: 12,
+                                      left: 12,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                        decoration: BoxDecoration(
+                                          color: Colors.black.withValues(alpha: 0.6),
+                                          borderRadius: BorderRadius.circular(12),
+                                          border: Border.all(color: Colors.white24, width: 0.8),
+                                        ),
+                                        child: const Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(Icons.shield_outlined, color: Colors.amberAccent, size: 14),
+                                            SizedBox(width: 4),
+                                            Text(
+                                              'Verified Room Specs',
+                                              style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+                                            ),
+                                          ],
+                                        ),
                                       ),
                                     ),
                                   ],
                                 ),
                               ),
                             ),
-                          ),
                           const SizedBox(height: AppSpacing.xl),
                           const Divider(height: 1),
                           const SizedBox(height: AppSpacing.xl),

@@ -5,11 +5,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:latlong2/latlong.dart';
 
 import 'package:plaza/core/theme/app_spacing.dart';
 import 'package:plaza/core/theme/app_colors.dart';
+import 'package:plaza/core/theme/app_theme.dart';
+import 'package:plaza/core/utils/currency_helper.dart';
 import 'package:plaza/core/constants/app_constants.dart';
 import 'package:plaza/core/providers/campus_provider.dart';
 import 'package:plaza/core/models/campus_model.dart';
@@ -217,9 +218,10 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
             (item.campusId == activeCampus.id || item.campusId.isEmpty))
         .toList();
     final landmarkList = _computeMeetupSpots(activeCampus);
+    final plaza = context.plaza;
 
     return Scaffold(
-      backgroundColor: AppColors.lightBg,
+      backgroundColor: plaza.bg,
       extendBodyBehindAppBar: true,
       body: Stack(
         children: [
@@ -574,7 +576,7 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
             Icon(icon, color: isSelected ? Colors.white : color, size: 14),
             const SizedBox(width: 4),
             Flexible(child: Text(
-              '₦${NumberFormat.compact().format(price)}',
+              PlazaCurrency.compact(price),
               style: TextStyle(
                 color: isSelected ? Colors.white : color,
                 fontWeight: FontWeight.w900,
@@ -668,7 +670,7 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
         widgets.add(_buildListItem(
           title: item.title,
           subtitle: item.address ?? 'Campus Environs',
-          price: '₦${NumberFormat.compact().format(item.rentAmount)}/yr',
+          price: PlazaCurrency.compact(item.rentAmount, period: 'yr'),
           imageUrl: item.photos.isNotEmpty ? item.photos.first : null,
           icon: Icons.house_rounded,
           color: Colors.blue,
@@ -683,7 +685,7 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
         widgets.add(_buildListItem(
           title: item.title,
           subtitle: item.category,
-          price: '₦${NumberFormat.compact().format(item.price)}',
+          price: PlazaCurrency.compact(item.price),
           imageUrl: item.photos.isNotEmpty ? item.photos.first : null,
           icon: Icons.shopping_bag_rounded,
           color: Colors.orange,
@@ -841,24 +843,39 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: const Color(0xFF0D9488).withValues(alpha: 0.2)),
               ),
-              child: Row(
+              child: Column(
                 children: [
-                  const Icon(Icons.verified_user_rounded, size: 36, color: Color(0xFF0D9488)),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Text(
-                      'Designated high-traffic campus zone recommended for in-person student marketplace exchanges and safe hostel inspections.',
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: isDark ? Colors.white70 : Colors.black87,
-                        height: 1.4,
+                  Row(
+                    children: [
+                      const Icon(Icons.verified_user_rounded, size: 32, color: Color(0xFF0D9488)),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          'Designated high-traffic campus zone recommended for peer-to-peer student exchanges and safe inspections.',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: isDark ? Colors.white70 : Colors.black87,
+                            height: 1.4,
+                          ),
+                        ),
                       ),
-                    ),
+                    ],
+                  ),
+                  const Divider(height: 20),
+                  Row(
+                    children: [
+                      Icon(Icons.schedule_rounded, size: 16, color: isDark ? Colors.white60 : Colors.black54),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Daylight Trading Hours: 8:00 AM – 7:30 PM',
+                        style: TextStyle(fontSize: 12, color: isDark ? Colors.white60 : Colors.black54, fontWeight: FontWeight.w600),
+                      ),
+                    ],
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: AppSpacing.xl),
+            const SizedBox(height: AppSpacing.lg),
             Row(
               children: [
                 Expanded(
@@ -870,7 +887,7 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                     ),
                     icon: const Icon(Icons.directions_rounded),
-                    label: const Text('Get Directions', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                    label: const Text('Get Directions', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
                     onPressed: () async {
                       HapticFeedback.lightImpact();
                       final url = Uri.parse(
@@ -882,20 +899,38 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
                     },
                   ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 8),
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFF0D9488),
+                    side: const BorderSide(color: Color(0xFF0D9488)),
+                    padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 14),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  ),
+                  icon: const Icon(Icons.copy_rounded, size: 16),
+                  label: const Text('Copy Landmark', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                  onPressed: () {
+                    HapticFeedback.lightImpact();
+                    Clipboard.setData(ClipboardData(text: spot.name));
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('Copied "${spot.name}" to clipboard!')),
+                    );
+                  },
+                ),
+                const SizedBox(width: 8),
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: isDark ? Colors.white12 : Colors.black12,
                     foregroundColor: isDark ? Colors.white : Colors.black87,
                     elevation: 0,
-                    padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+                    padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 14),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                   ),
                   onPressed: () {
                     HapticFeedback.lightImpact();
                     _animatedMapMove(spot.position, 17.0);
                   },
-                  child: const Icon(Icons.center_focus_strong_rounded),
+                  child: const Icon(Icons.center_focus_strong_rounded, size: 18),
                 ),
               ],
             ),
@@ -911,9 +946,7 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
     final price = isHousing ? (_selectedItem as HousingListing).rentAmount : (_selectedItem as MarketplaceListing).price;
     final photos = isHousing ? (_selectedItem as HousingListing).photos : (_selectedItem as MarketplaceListing).photos;
     final color = isHousing ? Colors.blue : Colors.orange;
-    
-    final fmt = NumberFormat.currency(symbol: '₦', decimalDigits: 0);
-    
+
     return Padding(
       padding: const EdgeInsets.all(AppSpacing.lg),
       child: Column(
@@ -972,7 +1005,10 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(fmt.format(price), style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: color)),
+              Text(
+                isHousing ? PlazaCurrency.format(price, period: 'yr') : PlazaCurrency.format(price),
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: color),
+              ),
               GestureDetector(
                 onTap: () {
                   if (isHousing) {
