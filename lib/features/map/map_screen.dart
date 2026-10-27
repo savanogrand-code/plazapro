@@ -315,7 +315,7 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
           Positioned(
             top: MediaQuery.of(context).padding.top + 8,
             left: 16,
-            child: _buildGlassButton(Icons.arrow_back_ios_new_rounded, onTap: () => context.pop()),
+            child: _buildGlassButton(Icons.arrow_back_ios_new_rounded, onTap: () => context.canPop() ? context.pop() : context.go('/explore')),
           ),
 
           // ── Campus Pill Indicator ──

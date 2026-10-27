@@ -33,12 +33,10 @@ class NotificationsScreen extends ConsumerWidget {
         ),
         backgroundColor: plaza.bg,
         elevation: 0,
-        leading: context.canPop()
-            ? IconButton(
-                icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
-                onPressed: () => context.pop(),
-              )
-            : null,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+          onPressed: () => context.canPop() ? context.pop() : context.go('/'),
+        ),
         actions: [
           TextButton.icon(
             onPressed: currentUserId == null

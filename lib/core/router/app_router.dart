@@ -83,6 +83,7 @@ import '../../features/food/repositories/food_repository.dart';
 import '../../features/housing/screens/edit_housing_screen.dart';
 import '../../features/marketplace/screens/edit_marketplace_screen.dart';
 import '../../shared/widgets/app_shell.dart';
+import '../../shared/widgets/plaza_empty_state.dart';
 import 'router_notifier.dart';
 
 final rootNavigatorKey = GlobalKey<NavigatorState>();
@@ -490,12 +491,45 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/material-reader/:id',
         builder: (context, state) {
           final mat = state.extra as AcademicMaterial?;
-          if (mat == null) {
-            return const Scaffold(
-              body: Center(child: Text('Document not found')),
-            );
+          if (mat != null) {
+            return MaterialReaderScreen(material: mat);
           }
-          return MaterialReaderScreen(material: mat);
+          final id = state.pathParameters['id'] ?? '';
+          return Consumer(
+            builder: (context, ref, _) {
+              return FutureBuilder<AcademicMaterial?>(
+                future: ref.read(academicRepositoryProvider).getMaterialById(id),
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return const Scaffold(
+                      body: Center(child: CircularProgressIndicator()),
+                    );
+                  }
+                  if (snapshot.hasError || snapshot.data == null) {
+                    return Scaffold(
+                      appBar: AppBar(
+                        leading: IconButton(
+                          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+                          onPressed: () => context.canPop() ? context.pop() : context.go('/academics'),
+                        ),
+                        title: const Text('Document Reader'),
+                      ),
+                      body: Center(
+                        child: PlazaEmptyState(
+                          icon: Icons.menu_book_rounded,
+                          title: 'Document Not Found',
+                          subtitle: 'This academic material may have been archived or removed.',
+                          actionLabel: 'Return to Academics',
+                          onAction: () => context.go('/academics'),
+                        ),
+                      ),
+                    );
+                  }
+                  return MaterialReaderScreen(material: snapshot.data!);
+                },
+              );
+            },
+          );
         },
       ),
       GoRoute(
@@ -729,8 +763,18 @@ final routerProvider = Provider<GoRouter>((ref) {
         name: 'collection-detail',
         parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) {
-          final collection = state.extra as SavedCollection;
-          return CollectionDetailScreen(collection: collection);
+          final collection = state.extra as SavedCollection?;
+          final id = state.pathParameters['id'] ?? '';
+          if (collection != null) {
+            return CollectionDetailScreen(collection: collection);
+          }
+          final fallback = SavedCollection(
+            id: id,
+            name: 'Saved Collection',
+            userId: '',
+            createdAt: DateTime.now(),
+          );
+          return CollectionDetailScreen(collection: fallback);
         },
       ),
       GoRoute(

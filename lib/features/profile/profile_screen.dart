@@ -109,7 +109,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  profile.fullName ?? 'David Adamu',
+                                  (profile.fullName != null && profile.fullName!.trim().isNotEmpty)
+                                      ? profile.fullName!
+                                      : 'Plaza Student',
                                   style: GoogleFonts.instrumentSerif(
                                     fontSize: (profile.fullName?.length ?? 0) > 18 ? 24 : 28,
                                     height: 1.15,

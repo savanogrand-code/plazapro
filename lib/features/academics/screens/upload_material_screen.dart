@@ -251,7 +251,7 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.close_rounded),
-          onPressed: () => context.pop(),
+          onPressed: () => context.canPop() ? context.pop() : context.go('/academics'),
         ),
         title: const Text(
           'Upload Academic Material 📚',

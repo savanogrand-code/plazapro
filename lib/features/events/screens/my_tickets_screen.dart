@@ -24,7 +24,7 @@ class MyTicketsScreen extends ConsumerWidget {
           elevation: 0,
           leading: IconButton(
             icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
-            onPressed: () => context.pop(),
+            onPressed: () => context.canPop() ? context.pop() : context.go('/events'),
           ),
           title: const Text(
             'My Digital Tickets 🎟️',

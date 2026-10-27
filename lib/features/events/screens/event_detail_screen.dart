@@ -192,7 +192,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                 backgroundColor: Colors.black.withValues(alpha: 0.6),
                 child: IconButton(
                   icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 18),
-                  onPressed: () => context.pop(),
+                  onPressed: () => context.canPop() ? context.pop() : context.go('/events'),
                 ),
               ),
             ),

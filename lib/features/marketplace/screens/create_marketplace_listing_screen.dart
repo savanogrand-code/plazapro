@@ -83,7 +83,8 @@ class _CreateMarketplaceListingScreenState
       return;
     }
     if (_currentStep == 2) {
-      final p = int.tryParse(_priceController.text.trim());
+      final clean = _priceController.text.replaceAll(RegExp(r'[^0-9]'), '');
+      final p = int.tryParse(clean);
       if (p == null || p <= 0) {
         _showError('Please enter a valid price');
         return;
@@ -109,7 +110,11 @@ class _CreateMarketplaceListingScreenState
         curve: Curves.easeInOutCubic,
       );
     } else {
-      context.pop();
+      if (context.canPop()) {
+        context.pop();
+      } else {
+        context.go('/marketplace');
+      }
     }
   }
 
@@ -140,7 +145,12 @@ class _CreateMarketplaceListingScreenState
       return;
     }
 
-    final price = int.tryParse(_priceController.text.trim()) ?? 0;
+    final cleanPrice = _priceController.text.replaceAll(RegExp(r'[^0-9]'), '');
+    final price = int.tryParse(cleanPrice) ?? 0;
+    if (price <= 0) {
+      _showError('Please enter a valid price');
+      return;
+    }
 
     ref
         .read(createMarketplaceListingControllerProvider.notifier)
@@ -194,7 +204,7 @@ class _CreateMarketplaceListingScreenState
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.close_rounded),
-          onPressed: () => context.pop(),
+          onPressed: () => context.canPop() ? context.pop() : context.go('/marketplace'),
         ),
       ),
       body: SafeArea(
@@ -544,7 +554,8 @@ class _CreateMarketplaceListingScreenState
             ),
             validator: (val) {
               if (val == null || val.trim().isEmpty) return 'Please enter a price';
-              if (int.tryParse(val) == null) return 'Enter a valid number';
+              final clean = val.replaceAll(RegExp(r'[^0-9]'), '');
+              if (int.tryParse(clean) == null || int.parse(clean) <= 0) return 'Enter a valid number';
               return null;
             },
           ),
@@ -627,7 +638,8 @@ class _CreateMarketplaceListingScreenState
   // ── STEP 4: Location & Summary ──
   Widget _buildStepLocationAndSummary(bool isDark) {
     final currencyFormatter = NumberFormat.currency(symbol: '₦', decimalDigits: 0);
-    final p = int.tryParse(_priceController.text.trim()) ?? 0;
+    final clean = _priceController.text.replaceAll(RegExp(r'[^0-9]'), '');
+    final p = int.tryParse(clean) ?? 0;
 
     return _StepWrapper(
       title: 'Location & description',

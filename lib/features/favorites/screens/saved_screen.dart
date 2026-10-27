@@ -8,7 +8,6 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:plaza/core/theme/app_theme.dart';
-import 'package:plaza/core/providers/campus_provider.dart';
 import 'package:plaza/core/utils/currency_helper.dart';
 import 'package:plaza/features/auth/providers/auth_provider.dart';
 import '../providers/favorites_provider.dart';
@@ -19,6 +18,7 @@ import '../../academics/providers/academic_provider.dart';
 import '../../academics/widgets/academic_material_card.dart';
 import '../../roommates/providers/roommate_provider.dart';
 import '../../roommates/widgets/roommate_card.dart';
+import '../../roommates/models/roommate_model.dart';
 
 final favoriteDetailProvider = FutureProvider.family<Map<String, dynamic>, FavoriteListing>((ref, fav) async {
   final supabase = Supabase.instance.client;
@@ -81,15 +81,30 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
     if (user == null) {
       return Scaffold(
         backgroundColor: plaza.bg,
-        appBar: AppBar(title: const Text('Campus Vault')),
-        body: const Center(child: Text('Please sign in to access your personal vault.')),
+        appBar: AppBar(
+          title: const Text('Campus Vault', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
+          backgroundColor: plaza.bg,
+          elevation: 0,
+        ),
+        body: Center(
+          child: PlazaEmptyState(
+            icon: Icons.lock_outline_rounded,
+            title: 'Sign in to access your Vault',
+            subtitle: 'Saved hostels, market deals, event tickets, and study materials are safely stored in your personal campus vault.',
+            actionLabel: 'Sign In',
+            actionIcon: Icons.login_rounded,
+            onAction: () => context.push('/signin'),
+          ),
+        ),
       );
     }
 
     final favoritesAsync = ref.watch(userFavoritesProvider);
     final ticketsAsync = ref.watch(userTicketsProvider);
+    final bookmarkedHandouts = ref.watch(savedAcademicMaterialsProvider);
     final savedCount = favoritesAsync.value?.length ?? 0;
     final ticketsCount = ticketsAsync.value?.length ?? 0;
+    final handoutsCount = bookmarkedHandouts.length;
 
     return Scaffold(
       backgroundColor: plaza.bg,
@@ -133,9 +148,9 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
                   _buildStatDivider(isDark),
                   _buildStatItem('Tickets', '$ticketsCount', Icons.confirmation_number_rounded, Colors.pink),
                   _buildStatDivider(isDark),
-                  _buildStatItem('Inspections', '1 Active', Icons.calendar_month_rounded, Colors.indigo),
+                  _buildStatItem('Inspections', '0 Active', Icons.calendar_month_rounded, Colors.indigo),
                   _buildStatDivider(isDark),
-                  _buildStatItem('Handouts', '5 PDFs', Icons.menu_book_rounded, Colors.teal),
+                  _buildStatItem('Handouts', '$handoutsCount Saved', Icons.menu_book_rounded, Colors.teal),
                 ],
               ),
             ),
@@ -387,100 +402,36 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
 
   // ── Segment 2: Lodge Inspections ──
   Widget _buildInspectionsSection(BuildContext context, bool isDark) {
-    final plaza = context.plaza;
-    final activeCampus = ref.watch(activeCampusProvider);
-
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
-      children: [
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: Colors.indigo.withValues(alpha: 0.3)),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(color: Colors.indigo, borderRadius: BorderRadius.circular(8)),
-                    child: const Text('UPCOMING INSPECTION', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
-                  ),
-                  const Spacer(),
-                  const Icon(Icons.verified_rounded, color: Colors.blue, size: 16),
-                  const SizedBox(width: 4),
-                  const Text('Verified Caretaker', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.blue)),
-                ],
-              ),
-              const SizedBox(height: 12),
-              const Text('Precious Villa Self-Contain Room 4', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
-              const SizedBox(height: 4),
-              Text('Main Gate Road, ${activeCampus.shortName} Campus Vicinity', style: TextStyle(color: plaza.textSecondary, fontSize: 12)),
-              const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: Colors.indigo.withValues(alpha: isDark ? 0.15 : 0.08),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Row(
-                  children: [
-                    Icon(Icons.schedule_rounded, color: Colors.indigo, size: 18),
-                    SizedBox(width: 8),
-                    Text('Tomorrow, 4:00 PM', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: Colors.indigo)),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () => context.push('/chat'),
-                      icon: const Icon(Icons.chat_bubble_outline_rounded, size: 16),
-                      label: const Text('Contact Host'),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: ElevatedButton.icon(
-                      onPressed: () => context.push('/housing'),
-                      icon: const Icon(Icons.map_rounded, size: 16),
-                      label: const Text('View Lodge'),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ],
+    return _buildEmptyState(
+      icon: Icons.calendar_month_rounded,
+      title: 'No upcoming lodge inspections',
+      subtitle: 'When you schedule an in-person physical lodge inspection with an agent or caretaker, it will appear here.',
+      buttonLabel: 'Explore Hostels & Lodges',
+      onTap: () => context.push('/housing'),
     );
   }
 
   // ── Segment 3: Study Vault (Academics & Handouts) ──
   Widget _buildStudyVaultSection(BuildContext context, WidgetRef ref, bool isDark) {
+    final bookmarkedIds = ref.watch(savedAcademicMaterialsProvider);
     final materialsAsync = ref.watch(academicMaterialsFeedProvider);
 
     return materialsAsync.when(
       data: (materials) {
-        if (materials.isEmpty) {
+        final savedMaterials = materials.where((m) => bookmarkedIds.contains(m.id)).toList();
+        if (savedMaterials.isEmpty) {
           return _buildEmptyState(
             icon: Icons.menu_book_rounded,
             title: 'No study materials saved',
-            subtitle: 'Download course handouts and past questions to read offline anytime.',
+            subtitle: 'Bookmark course handouts, summaries, and past questions to read offline anytime.',
             buttonLabel: 'Explore Study Materials',
             onTap: () => context.push('/academics'),
           );
         }
         return ListView.builder(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
-          itemCount: materials.length > 5 ? 5 : materials.length,
-          itemBuilder: (context, index) => AcademicMaterialCard(material: materials[index]),
+          itemCount: savedMaterials.length,
+          itemBuilder: (context, index) => AcademicMaterialCard(material: savedMaterials[index]),
         );
       },
       loading: () => ListView.builder(
@@ -494,11 +445,19 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
 
   // ── Segment 4: Roommates ──
   Widget _buildRoommatesSection(BuildContext context, WidgetRef ref, bool isDark) {
+    final favorites = ref.watch(userFavoritesProvider).value ?? [];
+    final roommateFavIds = favorites
+        .where((f) => f.listingType == 'roommate')
+        .map((f) => f.listingId)
+        .toSet();
     final roomiesAsync = ref.watch(roommateFeedProvider);
 
     return roomiesAsync.when(
       data: (roomies) {
-        if (roomies.isEmpty) {
+        final savedRoomies = roommateFavIds.isNotEmpty
+            ? roomies.where((r) => roommateFavIds.contains(r.id)).toList()
+            : <RoommateRequest>[];
+        if (savedRoomies.isEmpty) {
           return _buildEmptyState(
             icon: Icons.people_alt_rounded,
             title: 'No roommate matches saved',
@@ -509,8 +468,8 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
         }
         return ListView.builder(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
-          itemCount: roomies.length,
-          itemBuilder: (context, index) => RoommateCard(request: roomies[index]),
+          itemCount: savedRoomies.length,
+          itemBuilder: (context, index) => RoommateCard(request: savedRoomies[index]),
         );
       },
       loading: () => ListView.builder(

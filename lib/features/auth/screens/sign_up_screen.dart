@@ -118,10 +118,12 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
     if (_formKey.currentState!.validate()) {
       FocusScope.of(context).unfocus();
       HapticFeedback.lightImpact();
+      final phone = _phoneController.text.trim();
       ref.read(authControllerProvider.notifier).signUp(
             _emailController.text.trim(),
             _passwordController.text,
             _nameController.text.trim(),
+            phoneNumber: phone.isNotEmpty ? phone : null,
           );
     }
   }

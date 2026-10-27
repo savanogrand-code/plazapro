@@ -73,9 +73,7 @@ class _FoodCartScreenState extends ConsumerState<FoodCartScreen> {
       } catch (_) {}
     }
 
-    final text = Uri.encodeComponent(
-      '$orderMessage\n*Delivery Fee:* ${PlazaCurrency.format(_lodgeDeliveryFee)}\n*TOTAL AMOUNT:* ${PlazaCurrency.format(subtotal + _lodgeDeliveryFee)}\n\nPlease confirm order preparation and delivery ETA!',
-    );
+    final text = Uri.encodeComponent(orderMessage);
 
     final uri = Uri.parse('https://wa.me/$targetPhone?text=$text');
 
@@ -149,7 +147,7 @@ class _FoodCartScreenState extends ConsumerState<FoodCartScreen> {
           elevation: 0,
           leading: IconButton(
             icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
-            onPressed: () => context.pop(),
+            onPressed: () => context.canPop() ? context.pop() : context.go('/food'),
           ),
           title: const Text('Food Cart', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
         ),
@@ -167,7 +165,7 @@ class _FoodCartScreenState extends ConsumerState<FoodCartScreen> {
               ),
               const SizedBox(height: 24),
               ElevatedButton.icon(
-                onPressed: () => context.pop(),
+                onPressed: () => context.canPop() ? context.pop() : context.go('/food'),
                 icon: const Icon(Icons.restaurant_menu_rounded, size: 18),
                 label: const Text('Browse Campus Meals', style: TextStyle(fontWeight: FontWeight.bold)),
                 style: ElevatedButton.styleFrom(
@@ -190,7 +188,7 @@ class _FoodCartScreenState extends ConsumerState<FoodCartScreen> {
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
-          onPressed: () => context.pop(),
+          onPressed: () => context.canPop() ? context.pop() : context.go('/food'),
         ),
         title: const Text('Order Checkout', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
         actions: [

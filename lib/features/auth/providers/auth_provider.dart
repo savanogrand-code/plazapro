@@ -49,13 +49,19 @@ class AuthController extends StateNotifier<AsyncValue<void>> {
     state = await AsyncValue.guard(() => _repository.signInWithGoogle());
   }
 
-  Future<void> signUp(String email, String password, String fullName) async {
+  Future<void> signUp(
+    String email,
+    String password,
+    String fullName, {
+    String? phoneNumber,
+  }) async {
     state = const AsyncValue.loading();
     state = await AsyncValue.guard(() async {
       await _repository.signUpWithEmail(
         email: email,
         password: password,
         fullName: fullName,
+        phoneNumber: phoneNumber,
       );
       // Trigger Welcome Email in background
       try {

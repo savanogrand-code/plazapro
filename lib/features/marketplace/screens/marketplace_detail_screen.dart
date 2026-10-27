@@ -687,23 +687,29 @@ class _MarketplaceDetailScreenState extends ConsumerState<MarketplaceDetailScree
               child: BackdropFilter(
                 filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
                 child: Container(
-                  padding: EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.md, AppSpacing.xl, MediaQuery.of(context).padding.bottom + AppSpacing.sm),
+                  padding: EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.md, AppSpacing.lg, MediaQuery.of(context).padding.bottom + AppSpacing.sm),
                   decoration: BoxDecoration(
                     color: (isDark ? Colors.black : Colors.white).withValues(alpha: 0.88),
                     border: Border(top: BorderSide(color: Colors.grey.withValues(alpha: 0.2))),
                   ),
                   child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       // Price
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(PlazaCurrency.format(widget.listing.price), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 22)),
-                          Text(isSold ? 'Sold' : 'Available', style: TextStyle(fontSize: 11, color: isSold ? Colors.red : Colors.green, fontWeight: FontWeight.bold)),
-                        ],
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(PlazaCurrency.format(widget.listing.price), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 22)),
+                            ),
+                            Text(isSold ? 'Sold' : 'Available', style: TextStyle(fontSize: 11, color: isSold ? Colors.red : Colors.green, fontWeight: FontWeight.bold)),
+                          ],
+                        ),
                       ),
+                      const SizedBox(width: 8),
 
                       // Action Buttons
                       Consumer(

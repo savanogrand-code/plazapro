@@ -47,11 +47,18 @@ class AuthRepository {
     required String email,
     required String password,
     required String fullName,
+    String? phoneNumber,
   }) async {
+    final metadata = <String, dynamic>{
+      'full_name': fullName,
+    };
+    if (phoneNumber != null && phoneNumber.trim().isNotEmpty) {
+      metadata['phone_number'] = phoneNumber.trim();
+    }
     return await _safeClient.auth.signUp(
       email: email,
       password: password,
-      data: {'full_name': fullName},
+      data: metadata,
     );
   }
 

@@ -48,8 +48,9 @@ class _EditMarketplaceScreenState extends ConsumerState<EditMarketplaceScreen> {
       }
       updates['description'] = _descController.text.trim();
       
-      final price = int.tryParse(_priceController.text.trim());
-      if (price != null) {
+      final cleanPrice = _priceController.text.replaceAll(RegExp(r'[^0-9]'), '');
+      final price = int.tryParse(cleanPrice);
+      if (price != null && price > 0) {
         updates['price'] = price;
       }
       updates['status'] = _markAsSold ? 'sold' : 'active';
@@ -59,13 +60,18 @@ class _EditMarketplaceScreenState extends ConsumerState<EditMarketplaceScreen> {
       // Try to invalidate if providers exist
       try {
         ref.invalidate(marketplaceListingsProvider);
+        ref.invalidate(paginatedMarketplaceProvider);
       } catch (_) {}
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Listing updated successfully!'), backgroundColor: Colors.green),
         );
-        context.pop();
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go('/marketplace');
+        }
       }
     } catch (e) {
       if (mounted) {

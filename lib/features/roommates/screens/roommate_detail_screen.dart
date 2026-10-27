@@ -9,6 +9,7 @@ import 'package:plaza/features/auth/providers/auth_provider.dart';
 import 'package:plaza/features/chat/providers/chat_provider.dart';
 import 'package:plaza/shared/widgets/universal_share_sheet.dart';
 import 'package:plaza/shared/widgets/guest_prompt_sheet.dart';
+import 'package:plaza/shared/widgets/report_bottom_sheet.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/currency_helper.dart';
 import '../../../shared/utils/plaza_share_formatter.dart';
@@ -55,7 +56,7 @@ class RoommateDetailScreen extends ConsumerWidget {
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
-          onPressed: () => context.pop(),
+          onPressed: () => context.canPop() ? context.pop() : context.go('/roommates'),
         ),
         title: Text(
           request.userName,
@@ -93,11 +94,11 @@ class RoommateDetailScreen extends ConsumerWidget {
             icon: const Icon(Icons.more_vert_rounded),
             onSelected: (val) {
               if (val == 'report') {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Report submitted to Plaza Moderation Team.'),
-                    behavior: SnackBarBehavior.floating,
-                  ),
+                ReportBottomSheet.show(
+                  context,
+                  targetId: request.id,
+                  targetType: 'roommate',
+                  reportedUserId: request.userId,
                 );
               }
             },

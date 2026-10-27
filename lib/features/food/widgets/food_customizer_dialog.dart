@@ -55,6 +55,45 @@ class _FoodCustomizerDialogState extends ConsumerState<FoodCustomizerDialog> {
   }
 
   void _addToCart() {
+    final existingCart = ref.read(foodCartProvider);
+    if (existingCart.isNotEmpty && existingCart.first.item.kitchenId != widget.item.kitchenId) {
+      final existingKitchenName = existingCart.first.item.kitchenName;
+      showDialog(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: const Text('Different Kitchen', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
+          content: Text(
+            'Your cart currently contains meals from "$existingKitchenName". Would you like to clear your cart and start an order from "${widget.item.kitchenName}"?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Keep Existing Cart'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.pop(ctx);
+                ref.read(foodCartProvider.notifier).clearCart();
+                _doAddToCart();
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: context.plaza.accent,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+              child: const Text('Clear & Start New Order'),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
+
+    _doAddToCart();
+  }
+
+  void _doAddToCart() {
     HapticFeedback.mediumImpact();
     ref.read(foodCartProvider.notifier).addToCart(
           item: widget.item,

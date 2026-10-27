@@ -148,7 +148,7 @@ class _MaterialReaderScreenState extends ConsumerState<MaterialReaderScreen> {
         elevation: 0,
         leading: IconButton(
           icon: Icon(Icons.arrow_back_ios_new_rounded, size: 20, color: textDark),
-          onPressed: () => context.pop(),
+          onPressed: () => context.canPop() ? context.pop() : context.go('/academics'),
         ),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

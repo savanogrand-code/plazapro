@@ -46,6 +46,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final plaza = context.plaza;
     final isDark = theme.brightness == Brightness.dark;
     final profile = ref.watch(userProfileProvider).value;
+    final rawName = profile?.fullName?.trim();
+    final firstName = (rawName != null && rawName.isNotEmpty) ? rawName.split(' ').first : null;
+    final greetingTime = DateTime.now().hour < 12
+        ? 'morning'
+        : DateTime.now().hour < 17
+            ? 'afternoon'
+            : 'evening';
+    final greetingTitle = 'Good $greetingTime${firstName != null && firstName.isNotEmpty ? ', $firstName' : ''}';
 
     final housingAsync = ref.watch(featuredHousingProvider);
     final foodAsync = ref.watch(foodFeedProvider);
@@ -81,7 +89,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    'Good ${DateTime.now().hour < 12 ? 'morning' : DateTime.now().hour < 17 ? 'afternoon' : 'evening'}${profile?.fullName != null ? ', ${(profile!.fullName ?? '').split(' ')[0]}' : ''}',
+                    greetingTitle,
                     style: GoogleFonts.dmSerifDisplay(
                       fontSize: 22,
                       fontWeight: FontWeight.w400,

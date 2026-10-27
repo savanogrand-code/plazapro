@@ -104,7 +104,7 @@ class VerificationRepository {
       }
     } catch (e) {
       debugPrint('VERIFICATION SUBMIT ERROR: $e');
-      // Graceful fallback for demo
+      rethrow;
     }
   }
 }

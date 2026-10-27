@@ -4,8 +4,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../shared/widgets/plaza_avatar.dart';
+import '../../shared/widgets/plaza_empty_state.dart';
 
 import 'package:google_fonts/google_fonts.dart';
 import 'package:plaza/core/theme/app_theme.dart';
@@ -101,8 +103,15 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 title: const Text('Direct WhatsApp Hotline', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
                 subtitle: Text('Chat with a $campusShortName student ambassador for urgent support', style: const TextStyle(fontSize: 12)),
                 trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14),
-                onTap: () {
+                onTap: () async {
                   Navigator.pop(ctx);
+                  final text = Uri.encodeComponent(
+                    'Hello Plaza Support Team ($campusShortName), I need assistance regarding my campus account/chats on Plaza.',
+                  );
+                  final uri = Uri.parse('https://wa.me/2348000000000?text=$text');
+                  if (await canLaunchUrl(uri)) {
+                    await launchUrl(uri, mode: LaunchMode.externalApplication);
+                  }
                 },
               ),
               ListTile(
@@ -120,12 +129,66 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14),
                 onTap: () {
                   Navigator.pop(ctx);
+                  _showSafetyGuideDialog(context);
                 },
               ),
             ],
           ),
         ),
       ),
+    );
+  }
+
+  void _showSafetyGuideDialog(BuildContext context) {
+    final plaza = context.plaza;
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: plaza.bg,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Row(
+          children: [
+            Icon(Icons.shield_rounded, color: Colors.blue),
+            SizedBox(width: 8),
+            Text('Campus Safety Rules', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _safetyTip('1. No Advance Inspection Fees', 'Never send money to "book an inspection" before viewing a hostel in person.'),
+            const SizedBox(height: 10),
+            _safetyTip('2. Meet at Campus Landmarks', 'Always meet buyers & sellers during daylight at public locations (Main Gate, Library, Student Union).'),
+            const SizedBox(height: 10),
+            _safetyTip('3. Inspect Items First', 'Test electronics and thoroughly inspect items before making any payment.'),
+            const SizedBox(height: 10),
+            _safetyTip('4. Report Suspicious Activity', 'Use the in-app Report button immediately if an account behaves suspiciously.'),
+          ],
+        ),
+        actions: [
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: plaza.accent,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+            child: const Text('Understood'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _safetyTip(String title, String body) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+        const SizedBox(height: 2),
+        Text(body, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+      ],
     );
   }
 
@@ -140,8 +203,28 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     if (user == null) {
       return Scaffold(
         backgroundColor: plaza.bg,
-        appBar: AppBar(title: const Text('Messages')),
-        body: const Center(child: Text('Please log in to view messages.')),
+        appBar: AppBar(
+          title: Text(
+            'Chats',
+            style: GoogleFonts.instrumentSerif(
+              fontSize: 32,
+              fontWeight: FontWeight.w400,
+              color: isDark ? Colors.white : const Color(0xFF1C1917),
+            ),
+          ),
+          backgroundColor: plaza.bg,
+          elevation: 0,
+        ),
+        body: Center(
+          child: PlazaEmptyState(
+            icon: Icons.chat_bubble_outline_rounded,
+            title: 'Sign in to access Chats',
+            subtitle: 'Log in to securely message hostel caretakers, student sellers, and campus peers.',
+            actionLabel: 'Sign In',
+            actionIcon: Icons.login_rounded,
+            onAction: () => context.push('/signin'),
+          ),
+        ),
       );
     }
 

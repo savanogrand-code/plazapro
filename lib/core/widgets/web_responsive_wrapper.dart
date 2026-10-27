@@ -27,8 +27,8 @@ class WebResponsiveWrapper extends StatelessWidget {
         }
 
         final isDark = Theme.of(context).brightness == Brightness.dark;
-        final isDesktop = constraints.maxWidth > 900;
-        final appWidth = isDesktop
+        final isTabletOrDesktop = constraints.maxWidth > 600;
+        final appWidth = isTabletOrDesktop
             ? (constraints.maxWidth > _maxDesktopWidth
                 ? _maxDesktopWidth
                 : constraints.maxWidth)

@@ -94,7 +94,11 @@ class _CreateListingScreenState extends ConsumerState<CreateListingScreen> {
       HapticFeedback.lightImpact();
       _pageController.previousPage(duration: const Duration(milliseconds: 300), curve: Curves.easeInOutCubic);
     } else {
-      context.pop();
+      if (context.canPop()) {
+        context.pop();
+      } else {
+        context.go('/housing');
+      }
     }
   }
 
@@ -133,7 +137,12 @@ class _CreateListingScreenState extends ConsumerState<CreateListingScreen> {
       return;
     }
 
-    final rent = int.tryParse(_rentController.text) ?? 0;
+    final cleanRent = _rentController.text.replaceAll(RegExp(r'[^0-9]'), '');
+    final rent = int.tryParse(cleanRent) ?? 0;
+    if (rent <= 0) {
+      _showError('Please enter a valid rent amount');
+      return;
+    }
     String? uploadedVideoUrl;
 
     if (_videoFile != null) {
@@ -209,7 +218,10 @@ class _CreateListingScreenState extends ConsumerState<CreateListingScreen> {
       appBar: AppBar(
         backgroundColor: plaza.bg,
         elevation: 0,
-        leading: IconButton(icon: const Icon(Icons.close_rounded), onPressed: () => context.pop()),
+        leading: IconButton(
+          icon: const Icon(Icons.close_rounded),
+          onPressed: () => context.canPop() ? context.pop() : context.go('/housing'),
+        ),
       ),
       body: SafeArea(
         child: Form(
@@ -381,7 +393,8 @@ class _CreateListingScreenState extends ConsumerState<CreateListingScreen> {
                   ),
                   validator: (val) {
                     if (val == null || val.trim().isEmpty) return 'Please enter rent amount';
-                    if (int.tryParse(val) == null) return 'Enter a valid number';
+                    final clean = val.replaceAll(RegExp(r'[^0-9]'), '');
+                    if (int.tryParse(clean) == null || int.parse(clean) <= 0) return 'Enter a valid number';
                     return null;
                   },
                 ),

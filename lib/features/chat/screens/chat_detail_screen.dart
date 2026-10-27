@@ -480,6 +480,10 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
     return Scaffold(
       backgroundColor: plaza.bg,
       appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+          onPressed: () => context.canPop() ? context.pop() : context.go('/chat'),
+        ),
         titleSpacing: 0,
         backgroundColor: plaza.bg,
         elevation: 0,

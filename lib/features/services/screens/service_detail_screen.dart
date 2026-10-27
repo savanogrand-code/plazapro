@@ -50,7 +50,8 @@ class _ServiceDetailScreenState extends ConsumerState<ServiceDetailScreen> {
       'Are you available for a booking this week?',
     );
 
-    final cleanPhone = widget.service.whatsapp.replaceAll(RegExp(r'[^0-9]'), '');
+    String cleanPhone = widget.service.whatsapp.replaceAll(RegExp(r'[^0-9]'), '');
+    if (cleanPhone.startsWith('0')) cleanPhone = '234${cleanPhone.substring(1)}';
     final uri = Uri.parse('https://wa.me/$cleanPhone?text=$text');
 
     if (await canLaunchUrl(uri)) {
@@ -82,7 +83,7 @@ class _ServiceDetailScreenState extends ConsumerState<ServiceDetailScreen> {
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
-          onPressed: () => context.pop(),
+          onPressed: () => context.canPop() ? context.pop() : context.go('/services'),
         ),
         title: Text(
           widget.service.title,

@@ -55,12 +55,10 @@ class MyListingsScreen extends ConsumerWidget {
               style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: -0.3)),
           backgroundColor: plaza.bg,
           elevation: 0,
-          leading: context.canPop()
-              ? IconButton(
-                  icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
-                  onPressed: () => context.pop(),
-                )
-              : null,
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+            onPressed: () => context.canPop() ? context.pop() : context.go('/profile'),
+          ),
           bottom: const TabBar(
             tabs: [
               Tab(text: 'Housing & Hostels'),
@@ -614,7 +612,8 @@ class MyListingsScreen extends ConsumerWidget {
           ),
           ElevatedButton(
             onPressed: () async {
-              final newRent = int.tryParse(rentController.text.trim()) ?? listing.rentAmount;
+              final clean = rentController.text.replaceAll(RegExp(r'[^0-9]'), '');
+              final newRent = int.tryParse(clean) ?? listing.rentAmount;
               final newTitle = titleController.text.trim();
               if (newTitle.isEmpty) return;
 
@@ -626,6 +625,7 @@ class MyListingsScreen extends ConsumerWidget {
 
               ref.invalidate(myHousingProvider);
               ref.invalidate(listingsProvider);
+              ref.invalidate(paginatedHousingProvider);
               if (ctx.mounted) Navigator.pop(ctx);
             },
             child: const Text('Save Changes'),
@@ -675,7 +675,8 @@ class MyListingsScreen extends ConsumerWidget {
           ),
           ElevatedButton(
             onPressed: () async {
-              final newPrice = int.tryParse(priceController.text.trim()) ?? listing.price;
+              final clean = priceController.text.replaceAll(RegExp(r'[^0-9]'), '');
+              final newPrice = int.tryParse(clean) ?? listing.price;
               final newTitle = titleController.text.trim();
               if (newTitle.isEmpty) return;
 
@@ -687,6 +688,7 @@ class MyListingsScreen extends ConsumerWidget {
 
               ref.invalidate(myMarketplaceProvider);
               ref.invalidate(marketplaceListingsProvider);
+              ref.invalidate(paginatedMarketplaceProvider);
               if (ctx.mounted) Navigator.pop(ctx);
             },
             child: const Text('Save Changes'),

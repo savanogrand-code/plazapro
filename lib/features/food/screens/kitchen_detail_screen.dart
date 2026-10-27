@@ -23,7 +23,9 @@ class KitchenDetailScreen extends ConsumerWidget {
     final text = Uri.encodeComponent(
       'Hello ${chef.name}, I am contacting you from the Plaza App about your kitchen menu! 🍱',
     );
-    final uri = Uri.parse('https://wa.me/${chef.whatsappNumber}?text=$text');
+    String cleaned = chef.whatsappNumber.replaceAll(RegExp(r'[^0-9]'), '');
+    if (cleaned.startsWith('0')) cleaned = '234${cleaned.substring(1)}';
+    final uri = Uri.parse('https://wa.me/$cleaned?text=$text');
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
     }
@@ -55,7 +57,7 @@ class KitchenDetailScreen extends ConsumerWidget {
                 ),
                 child: const Icon(Icons.arrow_back_ios_new_rounded, size: 16, color: Colors.white),
               ),
-              onPressed: () => context.pop(),
+              onPressed: () => context.canPop() ? context.pop() : context.go('/food'),
             ),
             actions: [
               IconButton(

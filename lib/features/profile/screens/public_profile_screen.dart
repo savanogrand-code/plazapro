@@ -61,6 +61,10 @@ class PublicProfileScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: plaza.bg,
       appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+          onPressed: () => context.canPop() ? context.pop() : context.go('/explore'),
+        ),
         title: const Text('Campus Profile',
             style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
         elevation: 0,

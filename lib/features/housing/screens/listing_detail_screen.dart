@@ -1214,7 +1214,7 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
               child: BackdropFilter(
                 filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
                 child: Container(
-                  padding: EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.md, AppSpacing.xl, MediaQuery.of(context).padding.bottom + AppSpacing.sm),
+                  padding: EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.md, AppSpacing.lg, MediaQuery.of(context).padding.bottom + AppSpacing.sm),
                   decoration: BoxDecoration(
                     color: (isDark ? Colors.black : Colors.white).withValues(alpha: 0.88),
                     border: Border(top: BorderSide(color: Colors.grey.withValues(alpha: 0.2))),
@@ -1227,24 +1227,29 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.baseline,
-                              textBaseline: TextBaseline.alphabetic,
-                              children: [
-                                Text(
-                                  PlazaCurrency.format(widget.listing.rentAmount),
-                                  style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 20),
-                                ),
-                                Text(
-                                  ' / ${widget.listing.rentPeriod.toLowerCase().contains("session") ? "session" : widget.listing.rentPeriod.toLowerCase().contains("sem") ? "sem" : widget.listing.rentPeriod.toLowerCase().contains("mo") ? "mo" : "yr"}',
-                                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: plaza.textSecondary),
-                                ),
-                              ],
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.baseline,
+                                textBaseline: TextBaseline.alphabetic,
+                                children: [
+                                  Text(
+                                    PlazaCurrency.format(widget.listing.rentAmount),
+                                    style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 20),
+                                  ),
+                                  Text(
+                                    ' / ${widget.listing.rentPeriod.toLowerCase().contains("session") ? "session" : widget.listing.rentPeriod.toLowerCase().contains("sem") ? "sem" : widget.listing.rentPeriod.toLowerCase().contains("mo") ? "mo" : "yr"}',
+                                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: plaza.textSecondary),
+                                  ),
+                                ],
+                              ),
                             ),
                             const Text('No agency fee required', style: TextStyle(fontSize: 10, color: Colors.green, fontWeight: FontWeight.bold)),
                           ],
                         ),
                       ),
+                      const SizedBox(width: 8),
 
                       // Contact Host or Manage Button
                       Consumer(

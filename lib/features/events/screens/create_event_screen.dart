@@ -3,10 +3,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:image_picker/image_picker.dart';
 
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
 import 'package:plaza/core/providers/campus_provider.dart';
+import '../../../core/services/cloudinary_service.dart';
 import '../models/event_model.dart';
 import '../providers/event_provider.dart';
 
@@ -30,8 +32,10 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen> {
   DateTime _selectedDate = DateTime.now().add(const Duration(days: 4));
   bool _isFree = true;
   bool _isSubmitting = false;
+  bool _isUploadingImage = false;
+  XFile? _selectedImage;
 
-  final String _bannerUrl =
+  String _bannerUrl =
       'https://images.unsplash.com/photo-1511578314322-379afb476865?w=1200&q=80';
 
   @override
@@ -43,6 +47,35 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen> {
     _regularPriceController.dispose();
     _vipPriceController.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickBannerImage() async {
+    final picker = ImagePicker();
+    final picked = await picker.pickImage(source: ImageSource.gallery, imageQuality: 85);
+    if (picked != null) {
+      setState(() {
+        _selectedImage = picked;
+        _isUploadingImage = true;
+      });
+      try {
+        final url = await CloudinaryService.uploadImage(picked);
+        if (url != null && mounted) {
+          setState(() {
+            _bannerUrl = url;
+            _isUploadingImage = false;
+          });
+        } else {
+          if (mounted) setState(() => _isUploadingImage = false);
+        }
+      } catch (e) {
+        if (mounted) {
+          setState(() => _isUploadingImage = false);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Could not upload image: $e')),
+          );
+        }
+      }
+    }
   }
 
   Future<void> _pickDate() async {
@@ -113,7 +146,7 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen> {
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.close_rounded),
-          onPressed: () => context.pop(),
+          onPressed: () => context.canPop() ? context.pop() : context.go('/events'),
         ),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -141,6 +174,73 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen> {
         child: ListView(
           padding: const EdgeInsets.all(AppSpacing.lg),
           children: [
+            // Flyer Banner Upload Card
+            GestureDetector(
+              onTap: _isUploadingImage ? null : _pickBannerImage,
+              child: Container(
+                height: 180,
+                margin: const EdgeInsets.only(bottom: 20),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: plaza.borderColor),
+                  image: DecorationImage(
+                    image: NetworkImage(_bannerUrl),
+                    fit: BoxFit.cover,
+                  ),
+                ),
+                child: Container(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(18),
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.transparent,
+                        Colors.black.withValues(alpha: 0.75),
+                      ],
+                    ),
+                  ),
+                  padding: const EdgeInsets.all(16),
+                  alignment: Alignment.bottomLeft,
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.2),
+                          shape: BoxShape.circle,
+                        ),
+                        child: _isUploadingImage
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                              )
+                            : const Icon(Icons.camera_alt_rounded, color: Colors.white, size: 20),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              _selectedImage != null ? 'Custom Flyer Selected 📸' : 'Upload Event Flyer Banner',
+                              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14),
+                            ),
+                            Text(
+                              _isUploadingImage ? 'Uploading flyer to cloud...' : 'Tap to change banner from device photo gallery',
+                              style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 11),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+
             // Event Details Section
             Text(
               '1. Event Information',

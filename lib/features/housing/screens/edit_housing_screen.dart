@@ -47,8 +47,9 @@ class _EditHousingScreenState extends ConsumerState<EditHousingScreen> {
       }
       updates['description'] = _descController.text.trim();
       
-      final rent = int.tryParse(_rentController.text.trim());
-      if (rent != null) {
+      final cleanRent = _rentController.text.replaceAll(RegExp(r'[^0-9]'), '');
+      final rent = int.tryParse(cleanRent);
+      if (rent != null && rent > 0) {
         updates['rent_amount'] = rent;
       }
       updates['status'] = _markAsRented ? 'rented' : 'active';
@@ -59,7 +60,11 @@ class _EditHousingScreenState extends ConsumerState<EditHousingScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Listing updated successfully!'), backgroundColor: Colors.green),
         );
-        context.pop();
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go('/housing');
+        }
       }
     } catch (e) {
       if (mounted) {

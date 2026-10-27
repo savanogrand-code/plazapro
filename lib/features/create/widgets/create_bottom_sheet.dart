@@ -35,10 +35,11 @@ class CreateBottomSheet extends ConsumerWidget {
       ),
       child: SafeArea(
         top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
             // Drag handle
             Center(
               child: Container(
@@ -205,6 +206,25 @@ class CreateBottomSheet extends ConsumerWidget {
                 }
               },
             ),
+            const SizedBox(height: 10),
+
+            // 6. Full Width Tile: Offer a Campus Service
+            _buildFullWidthCard(
+              context,
+              title: 'Offer a Campus Service',
+              subtitle: 'List your student business, laundry, tech repair, tailoring, or tutoring',
+              icon: Icons.handyman_outlined,
+              iconBg: const Color(0xFFE0F2F1),
+              iconColor: const Color(0xFF00695C),
+              onTap: () {
+                context.pop();
+                if (isGuest) {
+                  _showGuestPrompt(context);
+                } else {
+                  context.push('/create-service');
+                }
+              },
+            ),
 
             const SizedBox(height: 20),
 
@@ -246,7 +266,8 @@ class CreateBottomSheet extends ConsumerWidget {
           ],
         ),
       ),
-    );
+    ),
+  );
   }
 
   Widget _buildGridCard(
