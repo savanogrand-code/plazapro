@@ -712,7 +712,7 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                                   ),
                                   SizedBox(height: 2),
                                   Text(
-                                    'Campus verified • Zero catfishing guarantee',
+                                    'Campus verified • Genuine video walkthrough',
                                     style: TextStyle(fontSize: 12, color: Colors.grey),
                                   ),
                                 ],

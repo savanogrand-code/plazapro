@@ -78,6 +78,15 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
       'color': const Color(0xFF0D9488),
       'tag': 'Lifestyle Match',
     },
+    {
+      'icon': Icons.handyman_rounded,
+      'title': 'Campus Services',
+      'highlight': 'Student Pros',
+      'desc':
+          'Hire vetted student barbers, hair stylists, gadget repair technicians, and academic tutors right on campus.',
+      'color': const Color(0xFF0284C7),
+      'tag': 'Verified Pros',
+    },
   ];
 
   @override
@@ -115,10 +124,13 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
     return Scaffold(
       backgroundColor: plaza.bg,
       body: SafeArea(
-        child: SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-          child: Column(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: SingleChildScrollView(
+              physics: const BouncingScrollPhysics(),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              child: Column(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               const SizedBox(height: 6),
@@ -450,7 +462,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
 
               const SizedBox(height: 22),
 
-              // ── 4. Trust Stats Counter Row ──
+              // ── 4. Genuine Campus Trust Pillars ──
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                 decoration: BoxDecoration(
@@ -462,9 +474,9 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: [
                     _buildTrustStat(
-                      title: '1,200+',
-                      label: 'Verified Students',
-                      icon: Icons.school_outlined,
+                      title: 'Verified',
+                      label: 'Student Community',
+                      icon: Icons.verified_user_outlined,
                       color: const Color(0xFF2563EB),
                     ),
                     Container(
@@ -473,9 +485,9 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                       color: plaza.borderColor,
                     ),
                     _buildTrustStat(
-                      title: '450+',
-                      label: 'Deals & Lodges',
-                      icon: Icons.storefront_outlined,
+                      title: 'Daylight',
+                      label: 'Campus Landmarks',
+                      icon: Icons.location_on_outlined,
                       color: const Color(0xFFD97706),
                     ),
                     Container(
@@ -484,9 +496,9 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                       color: plaza.borderColor,
                     ),
                     _buildTrustStat(
-                      title: '100%',
-                      label: 'Scam-Free Escrow',
-                      icon: Icons.shield_outlined,
+                      title: '0% Fee',
+                      label: 'Peer-to-Peer Trades',
+                      icon: Icons.savings_outlined,
                       color: const Color(0xFF16A34A),
                     ),
                   ],
@@ -672,8 +684,10 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
           ),
         ),
       ),
-    );
-  }
+    ),
+  ),
+);
+}
 
   Widget _buildTrustStat({
     required String title,

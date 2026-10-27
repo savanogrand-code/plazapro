@@ -198,6 +198,24 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen> {
                     );
                   }
 
+                  final screenWidth = MediaQuery.of(context).size.width;
+                  if (screenWidth > 700) {
+                    return GridView.builder(
+                      physics: const BouncingScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 80),
+                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 2,
+                        crossAxisSpacing: 16,
+                        mainAxisSpacing: 16,
+                        childAspectRatio: 0.95,
+                      ),
+                      itemCount: services.length,
+                      itemBuilder: (context, idx) {
+                        return ServiceCard(service: services[idx]);
+                      },
+                    );
+                  }
+
                   return ListView.builder(
                     physics: const BouncingScrollPhysics(),
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 80),

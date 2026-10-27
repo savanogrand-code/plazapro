@@ -263,11 +263,14 @@ class _FoodScreenState extends ConsumerState<FoodScreen> {
                 );
               }
 
+              final screenWidth = MediaQuery.of(context).size.width;
+              final foodCrossAxisCount = screenWidth > 900 ? 4 : (screenWidth > 600 ? 3 : 2);
+
               return SliverPadding(
                 padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
                 sliver: SliverGrid(
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: foodCrossAxisCount,
                     mainAxisSpacing: 14,
                     crossAxisSpacing: 14,
                     childAspectRatio: 0.76,
@@ -286,21 +289,26 @@ class _FoodScreenState extends ConsumerState<FoodScreen> {
                 ),
               );
             },
-            loading: () => SliverPadding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-              sliver: SliverGrid(
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  mainAxisSpacing: 14,
-                  crossAxisSpacing: 14,
-                  childAspectRatio: 0.76,
+            loading: () {
+              final screenWidth = MediaQuery.of(context).size.width;
+              final foodCrossAxisCount = screenWidth > 900 ? 4 : (screenWidth > 600 ? 3 : 2);
+
+              return SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                sliver: SliverGrid(
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: foodCrossAxisCount,
+                    mainAxisSpacing: 14,
+                    crossAxisSpacing: 14,
+                    childAspectRatio: 0.76,
+                  ),
+                  delegate: SliverChildBuilderDelegate(
+                    (context, index) => const PlazaSkeletonCard(),
+                    childCount: 4,
+                  ),
                 ),
-                delegate: SliverChildBuilderDelegate(
-                  (context, index) => const PlazaSkeletonCard(),
-                  childCount: 4,
-                ),
-              ),
-            ),
+              );
+            },
             error: (e, _) => SliverToBoxAdapter(
               child: Center(child: Text('Error loading meals: $e')),
             ),

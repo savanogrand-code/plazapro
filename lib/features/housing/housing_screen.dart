@@ -365,6 +365,28 @@ class _HousingScreenState extends ConsumerState<HousingScreen> {
                   }
 
                   final paginatedState = ref.watch(paginatedHousingProvider);
+                  final screenWidth = MediaQuery.of(context).size.width;
+
+                  if (screenWidth > 700) {
+                    return GridView.builder(
+                      controller: _scrollController,
+                      physics: const AlwaysScrollableScrollPhysics(
+                        parent: BouncingScrollPhysics(),
+                      ),
+                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 100),
+                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 2,
+                        crossAxisSpacing: 18,
+                        mainAxisSpacing: 18,
+                        childAspectRatio: 0.96,
+                      ),
+                      itemCount: listings.length,
+                      itemBuilder: (context, index) {
+                        return _AirbnbListingCard(listing: listings[index]);
+                      },
+                    );
+                  }
+
                   return ListView.builder(
                     controller: _scrollController,
                     physics: const AlwaysScrollableScrollPhysics(

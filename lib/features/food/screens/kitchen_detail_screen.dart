@@ -19,12 +19,18 @@ class KitchenDetailScreen extends ConsumerWidget {
 
   const KitchenDetailScreen({super.key, required this.chef});
 
-  Future<void> _contactChefOnWhatsApp() async {
+  Future<void> _contactChefOnWhatsApp(BuildContext context) async {
     final text = Uri.encodeComponent(
       'Hello ${chef.name}, I am contacting you from the Plaza App about your kitchen menu! 🍱',
     );
     String cleaned = chef.whatsappNumber.replaceAll(RegExp(r'[^0-9]'), '');
     if (cleaned.startsWith('0')) cleaned = '234${cleaned.substring(1)}';
+    if (cleaned.isEmpty || cleaned == '234000000000' || cleaned == '2348012345678') {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Chef WhatsApp number is not yet available.')),
+      );
+      return;
+    }
     final uri = Uri.parse('https://wa.me/$cleaned?text=$text');
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
@@ -35,6 +41,7 @@ class KitchenDetailScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final plaza = context.plaza;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final screenWidth = MediaQuery.of(context).size.width;
     final itemsAsync = ref.watch(kitchenItemsProvider(chef.id));
     final cartCount = ref.watch(foodCartTotalItemsProvider);
     final cartSubtotal = ref.watch(foodCartSubtotalProvider);
@@ -92,7 +99,7 @@ class KitchenDetailScreen extends ConsumerWidget {
                   ),
                   child: const Icon(Icons.chat_bubble_outline_rounded, size: 18, color: Colors.white),
                 ),
-                onPressed: _contactChefOnWhatsApp,
+                onPressed: () => _contactChefOnWhatsApp(context),
                 tooltip: 'WhatsApp Chef',
               ),
             ],
@@ -159,7 +166,9 @@ class KitchenDetailScreen extends ConsumerWidget {
                             const Icon(Icons.star_rounded, color: Colors.amber, size: 16),
                             const SizedBox(width: 4),
                             Text(
-                              '${chef.rating.toStringAsFixed(1)} (${chef.reviewsCount} reviews)',
+                              chef.reviewsCount > 0
+                                  ? '${chef.rating.toStringAsFixed(1)} (${chef.reviewsCount} reviews)'
+                                  : 'New Campus Kitchen',
                               style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
                             ),
                             const SizedBox(width: 14),
@@ -228,8 +237,8 @@ class KitchenDetailScreen extends ConsumerWidget {
               return SliverPadding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 sliver: SliverGrid(
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: screenWidth > 900 ? 4 : (screenWidth > 600 ? 3 : 2),
                     mainAxisSpacing: 14,
                     crossAxisSpacing: 14,
                     childAspectRatio: 0.76,

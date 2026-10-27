@@ -286,6 +286,24 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
                     );
                   }
 
+                  final screenWidth = MediaQuery.of(context).size.width;
+                  if (screenWidth > 700) {
+                    return GridView.builder(
+                      physics: const BouncingScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 90),
+                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 2,
+                        crossAxisSpacing: 16,
+                        mainAxisSpacing: 16,
+                        childAspectRatio: 0.95,
+                      ),
+                      itemCount: events.length,
+                      itemBuilder: (context, index) {
+                        return EventCard(event: events[index]);
+                      },
+                    );
+                  }
+
                   return ListView.builder(
                     physics: const BouncingScrollPhysics(),
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 90),

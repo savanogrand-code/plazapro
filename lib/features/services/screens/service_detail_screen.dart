@@ -52,6 +52,14 @@ class _ServiceDetailScreenState extends ConsumerState<ServiceDetailScreen> {
 
     String cleanPhone = widget.service.whatsapp.replaceAll(RegExp(r'[^0-9]'), '');
     if (cleanPhone.startsWith('0')) cleanPhone = '234${cleanPhone.substring(1)}';
+    if (cleanPhone.isEmpty || cleanPhone == '234000000000' || cleanPhone == '0000000000') {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Provider WhatsApp contact number is not yet available.')),
+        );
+      }
+      return;
+    }
     final uri = Uri.parse('https://wa.me/$cleanPhone?text=$text');
 
     if (await canLaunchUrl(uri)) {
@@ -243,7 +251,9 @@ class _ServiceDetailScreenState extends ConsumerState<ServiceDetailScreen> {
                     const Icon(Icons.star_rounded, size: 16, color: Colors.amber),
                     const SizedBox(width: 4),
                     Text(
-                      '${widget.service.rating} (${widget.service.reviewCount} client reviews)',
+                      widget.service.reviewCount > 0
+                          ? '${widget.service.rating.toStringAsFixed(1)} (${widget.service.reviewCount} client reviews)'
+                          : 'New Campus Provider',
                       style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
                     ),
                   ],

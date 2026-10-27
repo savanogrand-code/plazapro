@@ -173,12 +173,14 @@ class ExploreScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 12),
             GridView.count(
-              crossAxisCount: 3,
+              crossAxisCount: MediaQuery.of(context).size.width > 900
+                  ? 5
+                  : (MediaQuery.of(context).size.width > 600 ? 4 : 3),
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               crossAxisSpacing: 10,
               mainAxisSpacing: 10,
-              childAspectRatio: 0.95,
+              childAspectRatio: MediaQuery.of(context).size.width > 600 ? 1.25 : 0.95,
               children: [
                 _buildCategoryTile(
                   context,

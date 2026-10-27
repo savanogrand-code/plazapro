@@ -279,6 +279,24 @@ class _RoommatesScreenState extends ConsumerState<RoommatesScreen> {
                     );
                   }
 
+                  final screenWidth = MediaQuery.of(context).size.width;
+                  if (screenWidth > 700) {
+                    return GridView.builder(
+                      physics: const BouncingScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 90),
+                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 2,
+                        crossAxisSpacing: 16,
+                        mainAxisSpacing: 16,
+                        childAspectRatio: 0.92,
+                      ),
+                      itemCount: requests.length,
+                      itemBuilder: (context, index) {
+                        return RoommateCard(request: requests[index]);
+                      },
+                    );
+                  }
+
                   return ListView.builder(
                     physics: const BouncingScrollPhysics(),
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 90),

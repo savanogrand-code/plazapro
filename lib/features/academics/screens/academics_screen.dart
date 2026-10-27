@@ -377,6 +377,24 @@ class _AcademicsScreenState extends ConsumerState<AcademicsScreen> {
                     );
                   }
 
+                  final screenWidth = MediaQuery.of(context).size.width;
+                  if (screenWidth > 700) {
+                    return GridView.builder(
+                      physics: const BouncingScrollPhysics(),
+                      padding: const EdgeInsets.all(16),
+                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 2,
+                        crossAxisSpacing: 14,
+                        mainAxisSpacing: 14,
+                        childAspectRatio: 2.3,
+                      ),
+                      itemCount: displayList.length,
+                      itemBuilder: (context, index) {
+                        return AcademicMaterialCard(material: displayList[index]);
+                      },
+                    );
+                  }
+
                   return ListView.builder(
                     physics: const BouncingScrollPhysics(),
                     padding: const EdgeInsets.all(16),

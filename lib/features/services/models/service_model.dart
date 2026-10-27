@@ -93,7 +93,7 @@ class CampusService {
     this.portfolioPhotos = const [],
     required this.phone,
     required this.whatsapp,
-    this.rating = 5.0,
+    this.rating = 0.0,
     this.reviewCount = 0,
     this.status = 'active',
     this.campusId = 'fulafia',
@@ -136,9 +136,9 @@ class CampusService {
               ?.map((e) => e as String)
               .toList() ??
           [],
-      phone: json['phone'] as String? ?? '08000000000',
-      whatsapp: json['whatsapp'] as String? ?? '2348000000000',
-      rating: (json['rating'] as num?)?.toDouble() ?? 5.0,
+      phone: json['phone'] as String? ?? '',
+      whatsapp: json['whatsapp'] as String? ?? '',
+      rating: (json['rating'] as num?)?.toDouble() ?? 0.0,
       reviewCount: (json['review_count'] as num?)?.toInt() ?? 0,
       status: json['status'] as String? ?? 'active',
       campusId: json['campus_id'] as String? ?? 'fulafia',

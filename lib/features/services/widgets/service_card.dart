@@ -114,16 +114,28 @@ class ServiceCard extends StatelessWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.star_rounded, size: 14, color: Colors.white),
-                        const SizedBox(width: 2),
-                        Text(
-                          '${service.rating} (${service.reviewCount})',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w900,
+                        if (service.reviewCount > 0) ...[
+                          const Icon(Icons.star_rounded, size: 14, color: Colors.white),
+                          const SizedBox(width: 2),
+                          Text(
+                            '${service.rating.toStringAsFixed(1)} (${service.reviewCount})',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w900,
+                            ),
                           ),
-                        ),
+                        ] else ...[
+                          const Text(
+                            'New Provider',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 0.3,
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),
