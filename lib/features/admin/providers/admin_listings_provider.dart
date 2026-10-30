@@ -124,6 +124,60 @@ class AdminListingsController extends StateNotifier<AsyncValue<void>> {
       return false;
     }
   }
+
+  Future<bool> boostMarketplaceListing(String id, int days) async {
+    final expiresAt = DateTime.now().add(Duration(days: days)).toIso8601String();
+    try {
+      await Supabase.instance.client.from('marketplace_listings').update({
+        'is_boosted': true,
+        'boost_expires_at': expiresAt,
+      }).eq('id', id);
+      ref.invalidate(adminMarketplaceListingsProvider);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> removeMarketplaceBoost(String id) async {
+    try {
+      await Supabase.instance.client.from('marketplace_listings').update({
+        'is_boosted': false,
+        'boost_expires_at': null,
+      }).eq('id', id);
+      ref.invalidate(adminMarketplaceListingsProvider);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> boostHousingListing(String id, int days) async {
+    final expiresAt = DateTime.now().add(Duration(days: days)).toIso8601String();
+    try {
+      await Supabase.instance.client.from('listings').update({
+        'is_boosted': true,
+        'boost_expires_at': expiresAt,
+      }).eq('id', id);
+      ref.invalidate(adminHousingListingsProvider);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> removeHousingBoost(String id) async {
+    try {
+      await Supabase.instance.client.from('listings').update({
+        'is_boosted': false,
+        'boost_expires_at': null,
+      }).eq('id', id);
+      ref.invalidate(adminHousingListingsProvider);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
 }
 
 final adminListingsControllerProvider =

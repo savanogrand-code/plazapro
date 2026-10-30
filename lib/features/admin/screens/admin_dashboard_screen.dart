@@ -2,9 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_fonts/google_fonts.dart';
 
-import 'package:plaza/core/theme/app_theme.dart';
-import 'package:plaza/core/theme/app_spacing.dart';
+import 'package:plaza/core/theme/campus_colors.dart';
+import 'package:plaza/core/theme/campus_typography.dart';
+import 'package:plaza/core/theme/campus_spacing.dart';
+import 'package:plaza/shared/widgets/campus_card.dart';
+import 'package:plaza/core/providers/campus_provider.dart';
+import 'package:plaza/features/auth/providers/auth_provider.dart';
 import '../providers/admin_provider.dart';
 import '../providers/announcement_provider.dart';
 
@@ -13,41 +18,96 @@ class AdminDashboardScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final plaza = context.plaza;
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final statsState = ref.watch(adminStatsProvider);
     final activeAnnouncements = ref.watch(activeAnnouncementsProvider);
+    final activeCampus = ref.watch(activeCampusProvider);
+    final profile = ref.watch(userProfileProvider).value;
+    final isSuperAdmin = profile?.role == 'super_admin';
+
+    final bg = isDark ? CampusColors.backgroundDark : CampusColors.background;
+    final textPrimary = isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary;
+    final textSecondary = isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary;
 
     return Scaffold(
-      backgroundColor: plaza.bg,
+      backgroundColor: bg,
       appBar: AppBar(
-        backgroundColor: plaza.bg,
+        backgroundColor: bg,
         elevation: 0,
+        scrolledUnderElevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
-          onPressed: () => context.pop(),
+          icon: Icon(Icons.arrow_back_ios_new_rounded, size: 18, color: textPrimary),
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go('/');
+            }
+          },
         ),
-        title: const Text('Admin Command Center', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
+        title: Row(
+          children: [
+            Text(
+              'Command Center',
+              style: GoogleFonts.instrumentSerif(
+                fontSize: 22,
+                fontWeight: FontWeight.w700,
+                color: textPrimary,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: CampusColors.amber.withAlpha(isDark ? 35 : 25),
+                borderRadius: BorderRadius.circular(CampusRadius.full),
+                border: Border.all(color: CampusColors.amber.withAlpha(80)),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 6,
+                    height: 6,
+                    decoration: const BoxDecoration(
+                      color: CampusColors.amber,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 5),
+                  Text(
+                    activeCampus.shortName,
+                    style: CampusTextStyles.labelSM(color: CampusColors.amber),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh_rounded),
+            icon: Icon(Icons.refresh_rounded, color: textPrimary),
             tooltip: 'Refresh Metrics',
             onPressed: () {
               HapticFeedback.lightImpact();
               ref.invalidate(adminStatsProvider);
             },
           ),
+          const SizedBox(width: 8),
         ],
       ),
       body: RefreshIndicator(
-        color: plaza.accent,
+        color: CampusColors.amber,
         onRefresh: () async {
           ref.invalidate(adminStatsProvider);
           await ref.read(adminStatsProvider.future);
         },
         child: ListView(
-          padding: const EdgeInsets.all(AppSpacing.lg),
+          padding: const EdgeInsets.symmetric(
+            horizontal: CampusSpacing.pagePadding,
+            vertical: CampusSpacing.lg,
+          ),
           children: [
             // ── Platform KPI Stats Grid ──
             statsState.when(
@@ -57,45 +117,45 @@ class AdminDashboardScreen extends ConsumerWidget {
                     Row(
                       children: [
                         Expanded(
-                          child: _StatCard(
+                          child: _KpiStatCard(
                             title: 'Pending Verifications',
                             count: stats['pending_verifications'] ?? 0,
                             icon: Icons.verified_user_outlined,
-                            color: Colors.orange,
+                            accentColor: CampusColors.amber,
                             onTap: () => context.push('/admin/verifications'),
                           ),
                         ),
-                        const SizedBox(width: AppSpacing.md),
+                        const SizedBox(width: CampusSpacing.md),
                         Expanded(
-                          child: _StatCard(
+                          child: _KpiStatCard(
                             title: 'Open Reports',
                             count: stats['open_reports'] ?? 0,
                             icon: Icons.report_gmailerrorred_rounded,
-                            color: theme.colorScheme.error,
+                            accentColor: CampusColors.error,
                             onTap: () => context.push('/admin/reports'),
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: AppSpacing.md),
+                    const SizedBox(height: CampusSpacing.md),
                     Row(
                       children: [
                         Expanded(
-                          child: _StatCard(
+                          child: _KpiStatCard(
                             title: 'Total Users',
                             count: stats['total_users'] ?? 0,
                             icon: Icons.group_outlined,
-                            color: theme.colorScheme.primary,
+                            accentColor: isDark ? CampusColors.amberLight : CampusColors.textPrimary,
                             onTap: () => context.push('/admin/users'),
                           ),
                         ),
-                        const SizedBox(width: AppSpacing.md),
+                        const SizedBox(width: CampusSpacing.md),
                         Expanded(
-                          child: _StatCard(
+                          child: _KpiStatCard(
                             title: 'Active Listings',
                             count: stats['total_listings'] ?? 0,
                             icon: Icons.storefront_rounded,
-                            color: Colors.green,
+                            accentColor: CampusColors.success,
                             onTap: () => context.push('/admin/listings'),
                           ),
                         ),
@@ -104,335 +164,349 @@ class AdminDashboardScreen extends ConsumerWidget {
                   ],
                 );
               },
-              loading: () => const Center(
-                child: Padding(
-                  padding: EdgeInsets.all(AppSpacing.xxl),
-                  child: CircularProgressIndicator(),
+              loading: () => const Padding(
+                padding: EdgeInsets.symmetric(vertical: 40),
+                child: Center(
+                  child: CircularProgressIndicator(color: CampusColors.amber),
                 ),
               ),
-              error: (err, _) => Center(
-                child: Text('Error loading stats: $err', style: TextStyle(color: theme.colorScheme.error)),
+              error: (err, _) => Padding(
+                padding: const EdgeInsets.symmetric(vertical: 20),
+                child: Center(
+                  child: Text(
+                    'Error loading metrics: $err',
+                    style: CampusTextStyles.bodySM(color: CampusColors.error),
+                  ),
+                ),
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: CampusSpacing.xl),
 
             // ── Platform Analytics CTA Banner ──
-            InkWell(
+            CampusCard(
+              accentTop: true,
               onTap: () {
                 HapticFeedback.lightImpact();
                 context.push('/admin/analytics');
               },
-              borderRadius: BorderRadius.circular(18),
-              child: Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [Colors.blue.shade800, plaza.accent],
+              padding: const EdgeInsets.all(CampusSpacing.lg),
+              child: Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: CampusColors.amber.withAlpha(isDark ? 40 : 25),
+                      borderRadius: BorderRadius.circular(CampusRadius.md),
+                    ),
+                    child: const Icon(Icons.insights_rounded, color: CampusColors.amber, size: 24),
                   ),
-                  borderRadius: BorderRadius.circular(18),
-                  boxShadow: [
-                    BoxShadow(
-                      color: plaza.accent.withValues(alpha: 0.3),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Platform Growth & Analytics',
+                          style: CampusTextStyles.headingSM(color: textPrimary),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          'View user signups, listings by category, and transaction volume',
+                          style: CampusTextStyles.bodySM(color: textSecondary),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-                child: const Row(
-                  children: [
-                    Icon(Icons.insights_rounded, color: Colors.white, size: 28),
-                    SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Platform Growth & Analytics',
-                            style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15),
-                          ),
-                          SizedBox(height: 2),
-                          Text(
-                            'View signup trends, deal volumes, and category distributions',
-                            style: TextStyle(color: Colors.white70, fontSize: 11),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Icon(Icons.arrow_forward_ios_rounded, color: Colors.white, size: 14),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: 8),
+                  Icon(Icons.arrow_forward_ios_rounded, color: textSecondary, size: 14),
+                ],
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: CampusSpacing.xxl),
 
             // ── 1. Trust & Safety Moderation ──
-            _buildSectionHeader('Trust & Safety Moderation', Icons.security_rounded, plaza),
-            const SizedBox(height: 10),
-            _ActionTile(
+            _SectionHeader(title: 'Trust & Safety Moderation', icon: Icons.security_rounded),
+            const SizedBox(height: CampusSpacing.sm),
+            _CampusActionTile(
               title: 'Review Identity Verifications',
-              subtitle: 'Inspect student ID cards and selfies holding ID for verification',
+              subtitle: 'Verify student ID cards and facial verification selfies',
               icon: Icons.verified_user_rounded,
-              color: Colors.blue,
-              isDark: isDark,
+              iconColor: CampusColors.amber,
               onTap: () => context.push('/admin/verifications'),
             ),
-            const SizedBox(height: 8),
-            _ActionTile(
+            const SizedBox(height: CampusSpacing.sm),
+            _CampusActionTile(
               title: 'Review Content Reports',
-              subtitle: 'Resolve flagged listings, fake sellers, and inappropriate posts',
+              subtitle: 'Investigate reported listings, spam sellers, and flagged content',
               icon: Icons.gavel_rounded,
-              color: Colors.redAccent,
-              isDark: isDark,
+              iconColor: CampusColors.error,
               onTap: () => context.push('/admin/reports'),
             ),
-            const SizedBox(height: 8),
-            _ActionTile(
+            const SizedBox(height: CampusSpacing.sm),
+            _CampusActionTile(
               title: 'User Accounts & Roles',
-              subtitle: 'Promote admins, change landlord/student roles, and manage suspensions',
+              subtitle: 'Manage student/landlord status, permissions, and suspensions',
               icon: Icons.manage_accounts_rounded,
-              color: Colors.purple,
-              isDark: isDark,
+              iconColor: const Color(0xFF8B5CF6),
               onTap: () => context.push('/admin/users'),
             ),
-            const SizedBox(height: 8),
-            _ActionTile(
+            const SizedBox(height: CampusSpacing.sm),
+            _CampusActionTile(
               title: 'Roommate Posts Moderation',
-              subtitle: 'Inspect student accommodation hunt and roommate posts',
+              subtitle: 'Review student accommodation requests and roommate matches',
               icon: Icons.people_alt_rounded,
-              color: Colors.teal,
-              isDark: isDark,
+              iconColor: const Color(0xFF0D9488),
               onTap: () => context.push('/admin/roommates'),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: CampusSpacing.xxl),
 
             // ── 2. Content & Listing Moderation ──
-            _buildSectionHeader('Content & Listing Controls', Icons.view_list_rounded, plaza),
-            const SizedBox(height: 10),
-            _ActionTile(
-              title: 'Marketplace & Hostel Moderation',
-              subtitle: 'Filter, delist, or delete items and student hostel rooms',
+            _SectionHeader(title: 'Content & Listing Controls', icon: Icons.view_list_rounded),
+            const SizedBox(height: CampusSpacing.sm),
+            _CampusActionTile(
+              title: 'Marketplace & Hostel Listings',
+              subtitle: 'Delist, delete, or boost marketplace items and hostel rooms',
               icon: Icons.storefront_rounded,
-              color: Colors.teal,
-              isDark: isDark,
+              iconColor: CampusColors.amber,
               onTap: () => context.push('/admin/listings'),
             ),
-            const SizedBox(height: 8),
-            _ActionTile(
-              title: 'Past Questions & Course Materials',
-              subtitle: 'Verify and approve uploaded past exam questions & handouts',
+            const SizedBox(height: CampusSpacing.sm),
+            _CampusActionTile(
+              title: 'Food & Campus Kitchens',
+              subtitle: 'Moderate student meal vendors, cafeteria menus, and daily specials',
+              icon: Icons.restaurant_rounded,
+              iconColor: const Color(0xFFF97316),
+              onTap: () => context.push('/admin/food'),
+            ),
+            const SizedBox(height: CampusSpacing.sm),
+            _CampusActionTile(
+              title: 'Past Questions & Academics',
+              subtitle: 'Verify uploaded past exam questions, lecture notes, and PDFs',
               icon: Icons.school_rounded,
-              color: Colors.indigo,
-              isDark: isDark,
+              iconColor: const Color(0xFF6366F1),
               onTap: () => context.push('/admin/academics'),
             ),
-            const SizedBox(height: 8),
-            _ActionTile(
+            const SizedBox(height: CampusSpacing.sm),
+            _CampusActionTile(
               title: 'Campus Events Moderation',
-              subtitle: 'Review, approve, and verify student workshops & parties',
+              subtitle: 'Review, approve, and verify student workshops, seminars, and events',
               icon: Icons.celebration_rounded,
-              color: Colors.pinkAccent,
-              isDark: isDark,
+              iconColor: const Color(0xFFEC4899),
               onTap: () => context.push('/admin/events'),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: CampusSpacing.xxl),
 
-            // ── 3. Broadcasts & Operations ──
-            _buildSectionHeader('Broadcasts & Platform Operations', Icons.campaign_rounded, plaza),
-            const SizedBox(height: 10),
-            _ActionTile(
+            // ── 3. Revenue & Campus Growth ──
+            _SectionHeader(title: 'Revenue & Campus Growth', icon: Icons.payments_rounded),
+            const SizedBox(height: CampusSpacing.sm),
+            _CampusActionTile(
+              title: 'Paystack Transactions',
+              subtitle: 'Monitor student payments, listing boosts, and transaction statuses',
+              icon: Icons.receipt_long_rounded,
+              iconColor: CampusColors.success,
+              onTap: () => context.push('/admin/transactions'),
+            ),
+            const SizedBox(height: CampusSpacing.sm),
+            _CampusActionTile(
+              title: 'Campus Ambassadors',
+              subtitle: 'Manage student reps, set commission rates, and track referral stats',
+              icon: Icons.military_tech_rounded,
+              iconColor: CampusColors.amber,
+              onTap: () => context.push('/admin/ambassadors'),
+            ),
+            if (isSuperAdmin) ...[
+              const SizedBox(height: CampusSpacing.sm),
+              _CampusActionTile(
+                title: 'Admin Team & Roles',
+                subtitle: 'Super Admin only: invite moderators, assign roles, and revoke staff access',
+                icon: Icons.admin_panel_settings_rounded,
+                iconColor: const Color(0xFFDC2626),
+                onTap: () => context.push('/admin/team'),
+              ),
+            ],
+            const SizedBox(height: CampusSpacing.xxl),
+
+            // ── 4. Broadcasts & Operations ──
+            _SectionHeader(title: 'Broadcasts & Operations', icon: Icons.campaign_rounded),
+            const SizedBox(height: CampusSpacing.sm),
+            _CampusActionTile(
               title: 'Campus Broadcast Announcements',
-              subtitle: 'Publish live top-banner announcements (${activeAnnouncements.length} active)',
+              subtitle: 'Publish high-visibility alerts (${activeAnnouncements.length} active)',
               icon: Icons.campaign_rounded,
-              color: Colors.indigo,
-              isDark: isDark,
+              iconColor: const Color(0xFF6366F1),
               onTap: () => context.push('/admin/announcements'),
             ),
-            const SizedBox(height: 8),
-            _ActionTile(
+            const SizedBox(height: CampusSpacing.sm),
+            _CampusActionTile(
               title: 'Push Notification Dispatcher',
-              subtitle: 'Send targeted FCM lock-screen push alerts to student segments',
+              subtitle: 'Send lock-screen FCM push alerts to student segments',
               icon: Icons.notifications_active_rounded,
-              color: Colors.blue,
-              isDark: isDark,
+              iconColor: CampusColors.amber,
               onTap: () => context.push('/admin/push'),
             ),
-            const SizedBox(height: 8),
-            _ActionTile(
+            const SizedBox(height: CampusSpacing.sm),
+            _CampusActionTile(
               title: 'Admin Audit Log & History',
-              subtitle: 'Review chronological history of all administrator moderation actions',
+              subtitle: 'Chronological timeline of all moderation actions and security events',
               icon: Icons.history_rounded,
-              color: Colors.blueGrey,
-              isDark: isDark,
+              iconColor: textSecondary,
               onTap: () => context.push('/admin/audit'),
             ),
-            const SizedBox(height: 40),
+            const SizedBox(height: 48),
           ],
         ),
       ),
     );
   }
+}
 
-  Widget _buildSectionHeader(String title, IconData icon, PlazaThemeExtension plaza) {
-    return Row(
-      children: [
-        Icon(icon, size: 18, color: plaza.accent),
-        const SizedBox(width: 8),
-        Text(
-          title,
-          style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
-        ),
-      ],
+class _SectionHeader extends StatelessWidget {
+  final String title;
+  final IconData icon;
+
+  const _SectionHeader({required this.title, required this.icon});
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textPrimary = isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          Icon(icon, size: 17, color: CampusColors.amber),
+          const SizedBox(width: 8),
+          Text(
+            title,
+            style: CampusTextStyles.headingSM(color: textPrimary),
+          ),
+        ],
+      ),
     );
   }
 }
 
-class _StatCard extends StatelessWidget {
+class _KpiStatCard extends StatelessWidget {
   final String title;
   final int count;
   final IconData icon;
-  final Color color;
+  final Color accentColor;
   final VoidCallback onTap;
 
-  const _StatCard({
+  const _KpiStatCard({
     required this.title,
     required this.count,
     required this.icon,
-    required this.color,
+    required this.accentColor,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    final plaza = context.plaza;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textSecondary = isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary;
 
-    return InkWell(
+    return CampusCard(
       onTap: () {
         HapticFeedback.lightImpact();
         onTap();
       },
-      borderRadius: BorderRadius.circular(18),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: color.withValues(alpha: 0.3)),
-          boxShadow: isDark
-              ? []
-              : [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.03),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Icon(icon, color: color, size: 20),
+      padding: const EdgeInsets.all(CampusSpacing.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: accentColor.withAlpha(isDark ? 40 : 25),
+                  borderRadius: BorderRadius.circular(CampusRadius.sm),
                 ),
-                Text(
-                  '$count',
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w900,
-                    color: color,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Text(
-              title,
-              style: TextStyle(
-                color: plaza.textSecondary,
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
+                child: Icon(icon, color: accentColor, size: 20),
               ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
-        ),
+              Text(
+                '$count',
+                style: CampusTextStyles.headingXL(color: accentColor),
+              ),
+            ],
+          ),
+          const SizedBox(height: CampusSpacing.md),
+          Text(
+            title,
+            style: CampusTextStyles.labelMD(color: textSecondary),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
       ),
     );
   }
 }
 
-class _ActionTile extends StatelessWidget {
+class _CampusActionTile extends StatelessWidget {
   final String title;
   final String subtitle;
   final IconData icon;
-  final Color color;
-  final bool isDark;
+  final Color iconColor;
   final VoidCallback onTap;
 
-  const _ActionTile({
+  const _CampusActionTile({
     required this.title,
     required this.subtitle,
     required this.icon,
-    required this.color,
-    required this.isDark,
+    required this.iconColor,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    final plaza = context.plaza;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textPrimary = isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary;
+    final textSecondary = isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary;
 
-    return InkWell(
+    return CampusCard(
       onTap: () {
         HapticFeedback.lightImpact();
         onTap();
       },
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06)),
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(icon, color: color, size: 22),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      child: Row(
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: iconColor.withAlpha(isDark ? 35 : 22),
+              borderRadius: BorderRadius.circular(CampusRadius.md),
             ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    style: TextStyle(color: plaza.textSecondary, fontSize: 11),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
+            child: Icon(icon, color: iconColor, size: 20),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: CampusTextStyles.headingSM(color: textPrimary),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: CampusTextStyles.bodySM(color: textSecondary),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
             ),
-            Icon(Icons.arrow_forward_ios_rounded, size: 14, color: plaza.textSecondary),
-          ],
-        ),
+          ),
+          const SizedBox(width: 8),
+          Icon(Icons.arrow_forward_ios_rounded, size: 13, color: textSecondary),
+        ],
       ),
     );
   }

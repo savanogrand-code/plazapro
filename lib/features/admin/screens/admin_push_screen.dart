@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_fonts/google_fonts.dart';
 
-import 'package:plaza/core/theme/app_theme.dart';
-import 'package:plaza/core/theme/app_spacing.dart';
+import 'package:plaza/core/theme/campus_colors.dart';
+import 'package:plaza/core/theme/campus_typography.dart';
+import 'package:plaza/core/theme/campus_spacing.dart';
 import 'package:plaza/core/services/resend_service.dart';
 import 'package:plaza/core/services/push_notification_service.dart';
 import 'package:plaza/features/auth/providers/auth_provider.dart';
+import 'package:plaza/shared/widgets/campus_card.dart';
 import '../providers/admin_audit_provider.dart';
 
 class AdminPushScreen extends ConsumerStatefulWidget {
@@ -39,7 +42,10 @@ class _AdminPushScreenState extends ConsumerState<AdminPushScreen> {
 
     if (title.isEmpty || body.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please provide both notification title and message.')),
+        const SnackBar(
+          content: Text('Please provide both notification title and message body.'),
+          backgroundColor: CampusColors.error,
+        ),
       );
       return;
     }
@@ -87,9 +93,9 @@ class _AdminPushScreenState extends ConsumerState<AdminPushScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(_sendEmailAlso
-            ? 'Push & Resend Email Broadcast queued for ${_getSegmentName(_selectedSegment)}!'
-            : 'Push notification queued for ${_getSegmentName(_selectedSegment)}!'),
-        backgroundColor: Colors.green,
+            ? '🚀 Push & Resend email queued for ${_getSegmentName(_selectedSegment)}!'
+            : '🚀 Push notification dispatched to ${_getSegmentName(_selectedSegment)}!'),
+        backgroundColor: CampusColors.success,
       ),
     );
   }
@@ -109,127 +115,213 @@ class _AdminPushScreenState extends ConsumerState<AdminPushScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final plaza = context.plaza;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bg = isDark ? CampusColors.backgroundDark : CampusColors.background;
+    final textPrimary = isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary;
+    final textSecondary = isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary;
+    final border = isDark ? CampusColors.borderDark : CampusColors.border;
 
     return Scaffold(
-      backgroundColor: plaza.bg,
+      backgroundColor: bg,
       appBar: AppBar(
-        title: const Text('Push Notification Dispatcher', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
-        backgroundColor: plaza.bg,
+        title: Text(
+          'Push Notification Dispatcher',
+          style: GoogleFonts.instrumentSerif(
+            fontSize: 22,
+            fontWeight: FontWeight.w700,
+            color: textPrimary,
+          ),
+        ),
+        backgroundColor: bg,
         elevation: 0,
+        scrolledUnderElevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+          icon: Icon(Icons.arrow_back_ios_new_rounded, size: 18, color: textPrimary),
           onPressed: () => Navigator.pop(context),
         ),
       ),
       body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.lg),
+        padding: const EdgeInsets.symmetric(
+          horizontal: CampusSpacing.pagePadding,
+          vertical: CampusSpacing.lg,
+        ),
         children: [
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.blue.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.blue.withValues(alpha: 0.3)),
-            ),
+          // Info banner
+          CampusCard(
+            accentTop: true,
+            padding: const EdgeInsets.all(CampusSpacing.lg),
             child: Row(
               children: [
-                const Icon(Icons.notifications_active_rounded, color: Colors.blue, size: 28),
-                const SizedBox(width: 12),
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: CampusColors.amber.withAlpha(isDark ? 40 : 25),
+                    borderRadius: BorderRadius.circular(CampusRadius.md),
+                  ),
+                  child: const Icon(Icons.notifications_active_rounded, color: CampusColors.amber, size: 20),
+                ),
+                const SizedBox(width: 14),
                 Expanded(
                   child: Text(
-                    'Push notifications trigger instant device banner alerts via Firebase Cloud Messaging (FCM) on student phones.',
-                    style: TextStyle(color: plaza.textSecondary, fontSize: 12, height: 1.3),
+                    'Push notifications trigger instant lock-screen alerts via Firebase Cloud Messaging (FCM) on student mobile devices.',
+                    style: CampusTextStyles.bodySM(color: textSecondary),
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: CampusSpacing.xxl),
 
           // ── Target Segment Picker ──
-          const Text('1. Target Audience Segment', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-          const SizedBox(height: 10),
+          Text(
+            '1. Target Audience Segment',
+            style: CampusTextStyles.headingSM(color: textPrimary),
+          ),
+          const SizedBox(height: CampusSpacing.sm),
           Wrap(
             spacing: 8,
+            runSpacing: 8,
             children: [
               _buildSegmentChip('all', 'All Campus Users'),
               _buildSegmentChip('students', 'Students Only'),
               _buildSegmentChip('landlords', 'Landlords Only'),
-              _buildSegmentChip('verified', 'Verified Only'),
+              _buildSegmentChip('verified', 'Verified Students Only'),
             ],
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: CampusSpacing.xl),
 
           // ── Notification Title ──
-          const Text('2. Notification Title', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-          const SizedBox(height: 8),
+          Text(
+            '2. Notification Title',
+            style: CampusTextStyles.headingSM(color: textPrimary),
+          ),
+          const SizedBox(height: CampusSpacing.sm),
           TextField(
             controller: _titleController,
-            decoration: const InputDecoration(
-              hintText: 'e.g. Flash Deal Alert or Exam Past Questions Ready',
-              border: OutlineInputBorder(),
+            style: CampusTextStyles.bodyMD(color: textPrimary),
+            decoration: InputDecoration(
+              hintText: 'e.g., Flash Deal Alert or Exam Past Questions Ready',
+              hintStyle: CampusTextStyles.bodySM(color: textSecondary),
+              filled: true,
+              fillColor: isDark ? CampusColors.surfaceVariantDark : CampusColors.surfaceVariant,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(CampusRadius.md),
+                borderSide: BorderSide(color: border),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(CampusRadius.md),
+                borderSide: BorderSide(color: border),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(CampusRadius.md),
+                borderSide: const BorderSide(color: CampusColors.amber, width: 1.5),
+              ),
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: CampusSpacing.xl),
 
           // ── Notification Body ──
-          const Text('3. Message Body', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-          const SizedBox(height: 8),
+          Text(
+            '3. Message Body',
+            style: CampusTextStyles.headingSM(color: textPrimary),
+          ),
+          const SizedBox(height: CampusSpacing.sm),
           TextField(
             controller: _bodyController,
             maxLines: 3,
-            decoration: const InputDecoration(
+            style: CampusTextStyles.bodyMD(color: textPrimary),
+            decoration: InputDecoration(
               hintText: 'Write the brief notification text that appears on student lock screens...',
-              border: OutlineInputBorder(),
+              hintStyle: CampusTextStyles.bodySM(color: textSecondary),
+              filled: true,
+              fillColor: isDark ? CampusColors.surfaceVariantDark : CampusColors.surfaceVariant,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(CampusRadius.md),
+                borderSide: BorderSide(color: border),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(CampusRadius.md),
+                borderSide: BorderSide(color: border),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(CampusRadius.md),
+                borderSide: const BorderSide(color: CampusColors.amber, width: 1.5),
+              ),
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: CampusSpacing.xl),
 
           // ── Deep link route ──
-          const Text('4. Action Route URL (Optional)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-          const SizedBox(height: 8),
+          Text(
+            '4. In-App Route Link (Optional)',
+            style: CampusTextStyles.headingSM(color: textPrimary),
+          ),
+          const SizedBox(height: CampusSpacing.sm),
           TextField(
             controller: _routeController,
-            decoration: const InputDecoration(
-              hintText: 'e.g. /academics or /food or /housing',
-              border: OutlineInputBorder(),
+            style: CampusTextStyles.bodyMD(color: textPrimary),
+            decoration: InputDecoration(
+              hintText: 'e.g., /academics or /food or /housing or /marketplace',
+              hintStyle: CampusTextStyles.bodySM(color: textSecondary),
+              filled: true,
+              fillColor: isDark ? CampusColors.surfaceVariantDark : CampusColors.surfaceVariant,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(CampusRadius.md),
+                borderSide: BorderSide(color: border),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(CampusRadius.md),
+                borderSide: BorderSide(color: border),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(CampusRadius.md),
+                borderSide: const BorderSide(color: CampusColors.amber, width: 1.5),
+              ),
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: CampusSpacing.xl),
 
           // ── Resend Email Broadcast Option ──
-          SwitchListTile(
-            value: _sendEmailAlso,
-            onChanged: (val) {
-              HapticFeedback.selectionClick();
-              setState(() => _sendEmailAlso = val);
-            },
-            title: const Text('Also Send via Resend Email', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-            subtitle: Text(
-              'Dispatches a luxury branded Plaza HTML announcement email directly to campus inboxes',
-              style: TextStyle(fontSize: 12, color: plaza.textSecondary),
+          CampusCard(
+            padding: const EdgeInsets.symmetric(horizontal: CampusSpacing.md, vertical: CampusSpacing.sm),
+            child: SwitchListTile(
+              value: _sendEmailAlso,
+              onChanged: (val) {
+                HapticFeedback.selectionClick();
+                setState(() => _sendEmailAlso = val);
+              },
+              title: Text(
+                'Also Send via Resend Email',
+                style: CampusTextStyles.headingSM(color: textPrimary),
+              ),
+              subtitle: Text(
+                'Dispatches an editorial branded Plaza HTML email directly to student inboxes',
+                style: CampusTextStyles.bodySM(color: textSecondary),
+              ),
+              activeThumbColor: CampusColors.amber,
+              contentPadding: EdgeInsets.zero,
             ),
-            activeThumbColor: plaza.accent,
-            contentPadding: EdgeInsets.zero,
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: CampusSpacing.xxl),
 
           // Submit button
           ElevatedButton.icon(
             onPressed: _sendPush,
-            icon: const Icon(Icons.send_rounded, size: 20),
+            icon: const Icon(Icons.send_rounded, size: 18),
             label: Text(
               _sendEmailAlso ? 'Dispatch Push & Email Broadcast' : 'Dispatch Push Notification',
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+              style: CampusTextStyles.buttonLG(color: Colors.white),
             ),
             style: ElevatedButton.styleFrom(
-              backgroundColor: plaza.accent,
+              backgroundColor: CampusColors.amber,
               foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              elevation: 0,
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CampusRadius.md)),
             ),
           ),
+          const SizedBox(height: 48),
         ],
       ),
     );
@@ -237,21 +329,33 @@ class _AdminPushScreenState extends ConsumerState<AdminPushScreen> {
 
   Widget _buildSegmentChip(String seg, String label) {
     final isSelected = _selectedSegment == seg;
-    final plaza = context.plaza;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textPrimary = isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary;
+    final textSecondary = isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary;
+    final border = isDark ? CampusColors.borderDark : CampusColors.border;
 
-    return ChoiceChip(
-      selected: isSelected,
-      label: Text(label),
-      labelStyle: TextStyle(
-        fontSize: 12,
-        fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-        color: isSelected ? Colors.white : plaza.textSecondary,
-      ),
-      selectedColor: plaza.accent,
-      onSelected: (_) {
+    return InkWell(
+      onTap: () {
         HapticFeedback.selectionClick();
         setState(() => _selectedSegment = seg);
       },
+      borderRadius: BorderRadius.circular(CampusRadius.full),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? CampusColors.amber
+              : (isDark ? CampusColors.surfaceDark : CampusColors.surface),
+          borderRadius: BorderRadius.circular(CampusRadius.full),
+          border: Border.all(color: isSelected ? CampusColors.amber : border),
+        ),
+        child: Text(
+          label,
+          style: CampusTextStyles.labelMD(
+            color: isSelected ? Colors.white : (isDark ? textPrimary : textSecondary),
+          ),
+        ),
+      ),
     );
   }
 }

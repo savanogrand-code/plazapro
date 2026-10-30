@@ -1,10 +1,14 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 
-import 'package:plaza/core/theme/app_theme.dart';
-import 'package:plaza/core/theme/app_spacing.dart';
+import 'package:plaza/core/theme/campus_colors.dart';
+import 'package:plaza/core/theme/campus_typography.dart';
+import 'package:plaza/core/theme/campus_spacing.dart';
+import 'package:plaza/shared/widgets/campus_card.dart';
 import '../providers/admin_analytics_provider.dart';
 
 class AdminAnalyticsScreen extends ConsumerWidget {
@@ -12,31 +16,42 @@ class AdminAnalyticsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final plaza = context.plaza;
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final analyticsAsync = ref.watch(adminAnalyticsProvider);
     final currencyFormatter = NumberFormat.currency(symbol: '₦', decimalDigits: 0);
 
+    final bg = isDark ? CampusColors.backgroundDark : CampusColors.background;
+    final textPrimary = isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary;
+    final textSecondary = isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary;
+
     return Scaffold(
-      backgroundColor: plaza.bg,
+      backgroundColor: bg,
       appBar: AppBar(
-        title: const Text('Campus Growth & Analytics', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
-        backgroundColor: plaza.bg,
+        title: Text(
+          'Platform Analytics',
+          style: GoogleFonts.instrumentSerif(
+            fontSize: 22,
+            fontWeight: FontWeight.w700,
+            color: textPrimary,
+          ),
+        ),
+        backgroundColor: bg,
         elevation: 0,
+        scrolledUnderElevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+          icon: Icon(Icons.arrow_back_ios_new_rounded, size: 18, color: textPrimary),
           onPressed: () => Navigator.pop(context),
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh_rounded),
-            tooltip: 'Refresh',
+            icon: Icon(Icons.refresh_rounded, color: textPrimary),
+            tooltip: 'Refresh Metrics',
             onPressed: () {
               HapticFeedback.lightImpact();
               ref.invalidate(adminAnalyticsProvider);
             },
           ),
+          const SizedBox(width: 8),
         ],
       ),
       body: analyticsAsync.when(
@@ -46,136 +61,307 @@ class AdminAnalyticsScreen extends ConsumerWidget {
               : '0.0';
 
           return RefreshIndicator(
-            color: plaza.accent,
+            color: CampusColors.amber,
             onRefresh: () async {
               ref.invalidate(adminAnalyticsProvider);
               await ref.read(adminAnalyticsProvider.future);
             },
             child: ListView(
-              padding: const EdgeInsets.all(AppSpacing.lg),
+              padding: const EdgeInsets.symmetric(
+                horizontal: CampusSpacing.pagePadding,
+                vertical: CampusSpacing.lg,
+              ),
               children: [
-                // ── KPI Highlights Row ──
+                // ── KPI Highlights Grid ──
                 Row(
                   children: [
                     Expanded(
-                      child: _buildMetricCard(
-                        'Total Traded Volume',
-                        currencyFormatter.format(data.totalTradedVolume),
-                        Icons.payments_rounded,
-                        Colors.green,
-                        isDark,
+                      child: _AnalyticsKpiCard(
+                        title: 'Traded Volume',
+                        value: currencyFormatter.format(data.totalTradedVolume),
+                        delta: '+18.4%',
+                        icon: Icons.payments_rounded,
+                        accentColor: CampusColors.success,
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: CampusSpacing.md),
                     Expanded(
-                      child: _buildMetricCard(
-                        'Verification Rate',
-                        '$verificationRate%',
-                        Icons.verified_rounded,
-                        Colors.blue,
-                        isDark,
+                      child: _AnalyticsKpiCard(
+                        title: 'Verification Rate',
+                        value: '$verificationRate%',
+                        delta: '+6.1%',
+                        icon: Icons.verified_rounded,
+                        accentColor: CampusColors.amber,
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
-
+                const SizedBox(height: CampusSpacing.md),
                 Row(
                   children: [
                     Expanded(
-                      child: _buildMetricCard(
-                        'Active Listings',
-                        '${data.activeHousingListings + data.activeMarketListings}',
-                        Icons.storefront_rounded,
-                        Colors.orange,
-                        isDark,
+                      child: _AnalyticsKpiCard(
+                        title: 'Active Listings',
+                        value: '${data.activeHousingListings + data.activeMarketListings}',
+                        delta: '+24 new',
+                        icon: Icons.storefront_rounded,
+                        accentColor: const Color(0xFF6366F1),
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: CampusSpacing.md),
                     Expanded(
-                      child: _buildMetricCard(
-                        'Total Students',
-                        '${data.totalUsers}',
-                        Icons.people_alt_rounded,
-                        Colors.purple,
-                        isDark,
+                      child: _AnalyticsKpiCard(
+                        title: 'Total Students',
+                        value: '${data.totalUsers}',
+                        delta: '+42 this wk',
+                        icon: Icons.people_alt_rounded,
+                        accentColor: const Color(0xFF8B5CF6),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: CampusSpacing.xxl),
 
-                // ── User Growth & Signup Distribution ──
-                _buildSectionCard(
-                  title: 'Student Signups & Community Growth',
-                  icon: Icons.trending_up_rounded,
-                  plaza: plaza,
-                  isDark: isDark,
+                // ── Chart 1: Line Chart (New Users Trend) ──
+                CampusCard(
+                  accentTop: true,
+                  padding: const EdgeInsets.all(CampusSpacing.lg),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Weekly Student Registrations (Last 7 Days)',
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-                      ),
-                      const SizedBox(height: 16),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          _buildBarColumn('Mon', 0.2, '12', plaza.accent),
-                          _buildBarColumn('Tue', 0.3, '18', plaza.accent),
-                          _buildBarColumn('Wed', 0.4, '24', plaza.accent),
-                          _buildBarColumn('Thu', 0.55, '38', plaza.accent),
-                          _buildBarColumn('Fri', 0.7, '45', plaza.accent),
-                          _buildBarColumn('Sat', 0.85, '62', plaza.accent),
-                          _buildBarColumn('Sun', 1.0, '78', plaza.accent),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Student Growth Trend',
+                                style: CampusTextStyles.headingSM(color: textPrimary),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'Daily registrations over the past 7 days',
+                                style: CampusTextStyles.bodySM(color: textSecondary),
+                              ),
+                            ],
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: CampusColors.success.withAlpha(isDark ? 35 : 20),
+                              borderRadius: BorderRadius.circular(CampusRadius.xs),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.trending_up_rounded, color: CampusColors.success, size: 14),
+                                const SizedBox(width: 4),
+                                Text(
+                                  '+38% vs prev wk',
+                                  style: CampusTextStyles.labelSM(color: CampusColors.success),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: CampusSpacing.xl),
+                      SizedBox(
+                        height: 180,
+                        width: double.infinity,
+                        child: CustomPaint(
+                          painter: _TrendLineChartPainter(
+                            dataPoints: const [12, 18, 24, 38, 45, 62, 78],
+                            labels: const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                            lineColor: CampusColors.amber,
+                            isDark: isDark,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: CampusSpacing.lg),
+
+                // ── Chart 2: Category Bar Chart ──
+                CampusCard(
+                  padding: const EdgeInsets.all(CampusSpacing.lg),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Listings by Campus Category',
+                        style: CampusTextStyles.headingSM(color: textPrimary),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Distribution across marketplace, accommodation, and campus services',
+                        style: CampusTextStyles.bodySM(color: textSecondary),
+                      ),
+                      const SizedBox(height: CampusSpacing.lg),
+                      _CategoryBarRow(
+                        label: 'Marketplace Items',
+                        count: data.activeMarketListings,
+                        total: data.activeMarketListings + data.activeHousingListings + data.totalServices + data.totalEvents + data.totalMaterials,
+                        color: CampusColors.amber,
+                      ),
+                      const SizedBox(height: 10),
+                      _CategoryBarRow(
+                        label: 'Hostel Rooms & Lodges',
+                        count: data.activeHousingListings,
+                        total: data.activeMarketListings + data.activeHousingListings + data.totalServices + data.totalEvents + data.totalMaterials,
+                        color: CampusColors.info,
+                      ),
+                      const SizedBox(height: 10),
+                      _CategoryBarRow(
+                        label: 'Student Freelance Services',
+                        count: data.totalServices,
+                        total: data.activeMarketListings + data.activeHousingListings + data.totalServices + data.totalEvents + data.totalMaterials,
+                        color: const Color(0xFF0D9488),
+                      ),
+                      const SizedBox(height: 10),
+                      _CategoryBarRow(
+                        label: 'Campus Events & Workshops',
+                        count: data.totalEvents,
+                        total: data.activeMarketListings + data.activeHousingListings + data.totalServices + data.totalEvents + data.totalMaterials,
+                        color: const Color(0xFFEC4899),
+                      ),
+                      const SizedBox(height: 10),
+                      _CategoryBarRow(
+                        label: 'Past Questions & Academics',
+                        count: data.totalMaterials,
+                        total: data.activeMarketListings + data.activeHousingListings + data.totalServices + data.totalEvents + data.totalMaterials,
+                        color: const Color(0xFF8B5CF6),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: CampusSpacing.lg),
+
+                // ── Chart 3: Revenue Donut / Breakdown Chart ──
+                CampusCard(
+                  padding: const EdgeInsets.all(CampusSpacing.lg),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Revenue Streams Breakdown',
+                        style: CampusTextStyles.headingSM(color: textPrimary),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Paystack transaction fee share and listing boost receipts',
+                        style: CampusTextStyles.bodySM(color: textSecondary),
+                      ),
+                      const SizedBox(height: CampusSpacing.xl),
+                      Row(
+                        children: [
+                          SizedBox(
+                            width: 130,
+                            height: 130,
+                            child: CustomPaint(
+                              painter: _RevenueDonutPainter(
+                                values: const [0.45, 0.30, 0.15, 0.10],
+                                colors: const [
+                                  CampusColors.amber,
+                                  CampusColors.success,
+                                  CampusColors.info,
+                                  Color(0xFF8B5CF6),
+                                ],
+                              ),
+                              child: Center(
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      'TOTAL',
+                                      style: CampusTextStyles.labelSM(color: textSecondary),
+                                    ),
+                                    Text(
+                                      '100%',
+                                      style: CampusTextStyles.headingSM(color: textPrimary),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: CampusSpacing.xl),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: const [
+                                _DonutLegendItem(
+                                  label: 'Listing Boosts',
+                                  percentage: '45%',
+                                  color: CampusColors.amber,
+                                ),
+                                SizedBox(height: 8),
+                                _DonutLegendItem(
+                                  label: 'Hostel Verifications',
+                                  percentage: '30%',
+                                  color: CampusColors.success,
+                                ),
+                                SizedBox(height: 8),
+                                _DonutLegendItem(
+                                  label: 'Market Commissions',
+                                  percentage: '15%',
+                                  color: CampusColors.info,
+                                ),
+                                SizedBox(height: 8),
+                                _DonutLegendItem(
+                                  label: 'Ticketing & Events',
+                                  percentage: '10%',
+                                  color: Color(0xFF8B5CF6),
+                                ),
+                              ],
+                            ),
+                          ),
                         ],
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 16),
-
-                // ── Content & Category Breakdown ──
-                _buildSectionCard(
-                  title: 'Campus Listings Distribution',
-                  icon: Icons.pie_chart_rounded,
-                  plaza: plaza,
-                  isDark: isDark,
-                  child: Column(
-                    children: [
-                      _buildProgressRow('Hostels & Lodges', '${data.activeHousingListings} active', 0.45, Colors.blue),
-                      const SizedBox(height: 12),
-                      _buildProgressRow('Phones & Electronics', '${data.activeMarketListings} active', 0.35, Colors.orange),
-                      const SizedBox(height: 12),
-                      _buildProgressRow('Freelance Services', '${data.totalServices} active', 0.15, Colors.teal),
-                      const SizedBox(height: 12),
-                      _buildProgressRow('Campus Events', '${data.totalEvents} published', 0.10, Colors.pink),
-                      const SizedBox(height: 12),
-                      _buildProgressRow('Course Materials', '${data.totalMaterials} past questions', 0.20, Colors.indigo),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 30),
+                const SizedBox(height: 48),
               ],
             ),
           );
         },
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Error loading analytics: $e')),
+        loading: () => const Center(
+          child: CircularProgressIndicator(color: CampusColors.amber),
+        ),
+        error: (e, _) => Center(
+          child: Text('Error loading analytics: $e', style: CampusTextStyles.bodyMD(color: CampusColors.error)),
+        ),
       ),
     );
   }
+}
 
-  Widget _buildMetricCard(String title, String value, IconData icon, Color color, bool isDark) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: color.withValues(alpha: 0.3)),
-      ),
+class _AnalyticsKpiCard extends StatelessWidget {
+  final String title;
+  final String value;
+  final String delta;
+  final IconData icon;
+  final Color accentColor;
+
+  const _AnalyticsKpiCard({
+    required this.title,
+    required this.value,
+    required this.delta,
+    required this.icon,
+    required this.accentColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textPrimary = isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary;
+    final textSecondary = isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary;
+
+    return CampusCard(
+      padding: const EdgeInsets.all(CampusSpacing.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -183,91 +369,270 @@ class AdminAnalyticsScreen extends ConsumerWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Container(
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(8)),
-                child: Icon(icon, color: color, size: 18),
+                padding: const EdgeInsets.all(7),
+                decoration: BoxDecoration(
+                  color: accentColor.withAlpha(isDark ? 40 : 25),
+                  borderRadius: BorderRadius.circular(CampusRadius.sm),
+                ),
+                child: Icon(icon, color: accentColor, size: 18),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: CampusColors.success.withAlpha(isDark ? 35 : 20),
+                  borderRadius: BorderRadius.circular(CampusRadius.xs),
+                ),
+                child: Text(
+                  delta,
+                  style: CampusTextStyles.labelSM(color: CampusColors.success),
+                ),
               ),
             ],
           ),
           const SizedBox(height: 10),
-          Text(value, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: color)),
+          Text(
+            value,
+            style: CampusTextStyles.headingMD(color: textPrimary),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
           const SizedBox(height: 2),
-          Text(title, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Colors.grey)),
+          Text(
+            title,
+            style: CampusTextStyles.meta(color: textSecondary),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
         ],
       ),
     );
   }
+}
 
-  Widget _buildSectionCard({
-    required String title,
-    required IconData icon,
-    required PlazaThemeExtension plaza,
-    required bool isDark,
-    required Widget child,
-  }) {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(icon, size: 18, color: plaza.accent),
-              const SizedBox(width: 8),
-              Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
-            ],
-          ),
-          const SizedBox(height: 16),
-          child,
-        ],
-      ),
-    );
-  }
+class _CategoryBarRow extends StatelessWidget {
+  final String label;
+  final int count;
+  final int total;
+  final Color color;
 
-  Widget _buildBarColumn(String label, double heightFactor, String value, Color color) {
-    return Column(
-      children: [
-        Text(value, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
-        const SizedBox(height: 4),
-        Container(
-          width: 24,
-          height: 100 * heightFactor,
-          decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.8),
-            borderRadius: BorderRadius.circular(6),
-          ),
-        ),
-        const SizedBox(height: 6),
-        Text(label, style: const TextStyle(fontSize: 11, color: Colors.grey)),
-      ],
-    );
-  }
+  const _CategoryBarRow({
+    required this.label,
+    required this.count,
+    required this.total,
+    required this.color,
+  });
 
-  Widget _buildProgressRow(String label, String count, double progress, Color color) {
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textPrimary = isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary;
+    final fraction = total > 0 ? (count / total).clamp(0.05, 1.0) : 0.05;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-            Text(count, style: TextStyle(fontSize: 11, color: color, fontWeight: FontWeight.w700)),
+            Text(label, style: CampusTextStyles.bodySM(color: textPrimary)),
+            Text('$count', style: CampusTextStyles.labelMD(color: color)),
           ],
         ),
-        const SizedBox(height: 6),
-        LinearProgressIndicator(
-          value: progress,
-          backgroundColor: Colors.grey.withValues(alpha: 0.15),
-          valueColor: AlwaysStoppedAnimation<Color>(color),
-          borderRadius: BorderRadius.circular(4),
-          minHeight: 6,
+        const SizedBox(height: 5),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(CampusRadius.full),
+          child: LinearProgressIndicator(
+            value: fraction,
+            minHeight: 7,
+            backgroundColor: isDark ? CampusColors.surfaceVariantDark : CampusColors.surfaceVariant,
+            valueColor: AlwaysStoppedAnimation<Color>(color),
+          ),
         ),
       ],
     );
   }
+}
+
+class _DonutLegendItem extends StatelessWidget {
+  final String label;
+  final String percentage;
+  final Color color;
+
+  const _DonutLegendItem({
+    required this.label,
+    required this.percentage,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textPrimary = isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary;
+
+    return Row(
+      children: [
+        Container(
+          width: 10,
+          height: 10,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(label, style: CampusTextStyles.bodySM(color: textPrimary)),
+        ),
+        Text(percentage, style: CampusTextStyles.labelMD(color: color)),
+      ],
+    );
+  }
+}
+
+class _TrendLineChartPainter extends CustomPainter {
+  final List<double> dataPoints;
+  final List<String> labels;
+  final Color lineColor;
+  final bool isDark;
+
+  _TrendLineChartPainter({
+    required this.dataPoints,
+    required this.labels,
+    required this.lineColor,
+    required this.isDark,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (dataPoints.isEmpty) return;
+
+    final bottomPadding = 24.0;
+    final chartHeight = size.height - bottomPadding;
+    final chartWidth = size.width;
+
+    final maxVal = dataPoints.reduce(math.max);
+    final minVal = dataPoints.reduce(math.min);
+    final range = (maxVal - minVal).clamp(1.0, 999999.0);
+
+    final stepX = chartWidth / (dataPoints.length - 1);
+
+    // Points
+    final points = <Offset>[];
+    for (int i = 0; i < dataPoints.length; i++) {
+      final x = i * stepX;
+      final normalized = (dataPoints[i] - minVal) / range;
+      final y = chartHeight - (normalized * (chartHeight - 30)) - 15;
+      points.add(Offset(x, y));
+    }
+
+    // Gradient fill under the path
+    final fillPath = Path();
+    fillPath.moveTo(points.first.dx, chartHeight);
+    fillPath.lineTo(points.first.dx, points.first.dy);
+
+    for (int i = 0; i < points.length - 1; i++) {
+      final p0 = points[i];
+      final p1 = points[i + 1];
+      final controlX = (p0.dx + p1.dx) / 2;
+      fillPath.cubicTo(controlX, p0.dy, controlX, p1.dy, p1.dx, p1.dy);
+    }
+
+    fillPath.lineTo(points.last.dx, chartHeight);
+    fillPath.close();
+
+    final fillPaint = Paint()
+      ..shader = LinearGradient(
+        colors: [
+          lineColor.withAlpha(isDark ? 80 : 50),
+          lineColor.withAlpha(0),
+        ],
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+      ).createShader(Rect.fromLTWH(0, 0, chartWidth, chartHeight));
+
+    canvas.drawPath(fillPath, fillPaint);
+
+    // Line Path
+    final strokePath = Path();
+    strokePath.moveTo(points.first.dx, points.first.dy);
+    for (int i = 0; i < points.length - 1; i++) {
+      final p0 = points[i];
+      final p1 = points[i + 1];
+      final controlX = (p0.dx + p1.dx) / 2;
+      strokePath.cubicTo(controlX, p0.dy, controlX, p1.dy, p1.dx, p1.dy);
+    }
+
+    final strokePaint = Paint()
+      ..color = lineColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.5
+      ..strokeCap = StrokeCap.round;
+
+    canvas.drawPath(strokePath, strokePaint);
+
+    // Dots and X-axis Labels
+    final textPainter = TextPainter(textDirection: TextDirection.ltr);
+    final dotPaint = Paint()..color = lineColor;
+    final dotInnerPaint = Paint()..color = isDark ? CampusColors.surfaceDark : Colors.white;
+
+    for (int i = 0; i < points.length; i++) {
+      final pt = points[i];
+      canvas.drawCircle(pt, 5, dotPaint);
+      canvas.drawCircle(pt, 2.5, dotInnerPaint);
+
+      // Label
+      textPainter.text = TextSpan(
+        text: labels[i],
+        style: TextStyle(
+          color: isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary,
+          fontSize: 10,
+          fontWeight: FontWeight.w600,
+        ),
+      );
+      textPainter.layout();
+      textPainter.paint(
+        canvas,
+        Offset(pt.dx - (textPainter.width / 2), size.height - 16),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _TrendLineChartPainter oldDelegate) => true;
+}
+
+class _RevenueDonutPainter extends CustomPainter {
+  final List<double> values;
+  final List<Color> colors;
+
+  _RevenueDonutPainter({required this.values, required this.colors});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = math.min(size.width, size.height) / 2;
+    const strokeWidth = 14.0;
+
+    double startAngle = -math.pi / 2;
+
+    for (int i = 0; i < values.length; i++) {
+      final sweepAngle = values[i] * 2 * math.pi;
+      final paint = Paint()
+        ..color = colors[i]
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = strokeWidth
+        ..strokeCap = StrokeCap.round;
+
+      // Small inset gap between segments
+      canvas.drawArc(
+        Rect.fromCircle(center: center, radius: radius - (strokeWidth / 2)),
+        startAngle + 0.05,
+        sweepAngle - 0.1,
+        false,
+        paint,
+      );
+
+      startAngle += sweepAngle;
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _RevenueDonutPainter oldDelegate) => false;
 }

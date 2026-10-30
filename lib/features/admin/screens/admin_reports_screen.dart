@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_fonts/google_fonts.dart';
 
-import 'package:plaza/core/theme/app_theme.dart';
-import 'package:plaza/core/theme/app_spacing.dart';
+import 'package:plaza/core/theme/campus_colors.dart';
+import 'package:plaza/core/theme/campus_typography.dart';
+import 'package:plaza/core/theme/campus_spacing.dart';
+import 'package:plaza/shared/widgets/campus_card.dart';
+import 'package:plaza/shared/widgets/campus_empty_state.dart';
 import '../providers/admin_provider.dart';
 
 class AdminReportsScreen extends ConsumerWidget {
@@ -11,24 +15,47 @@ class AdminReportsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final plaza = context.plaza;
-    final theme = Theme.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final reportsState = ref.watch(pendingReportsProvider);
-    final isDark = theme.brightness == Brightness.dark;
+
+    final bg = isDark ? CampusColors.backgroundDark : CampusColors.background;
+    final textPrimary = isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary;
+    final textSecondary = isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary;
+    final border = isDark ? CampusColors.borderDark : CampusColors.border;
 
     return Scaffold(
-      backgroundColor: plaza.bg,
+      backgroundColor: bg,
       appBar: AppBar(
-        title: const Text('Community Reports & Flags', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
-        backgroundColor: plaza.bg,
+        title: Text(
+          'Community Reports & Flags',
+          style: GoogleFonts.instrumentSerif(
+            fontSize: 22,
+            fontWeight: FontWeight.w700,
+            color: textPrimary,
+          ),
+        ),
+        backgroundColor: bg,
         elevation: 0,
+        scrolledUnderElevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+          icon: Icon(Icons.arrow_back_ios_new_rounded, size: 18, color: textPrimary),
           onPressed: () => Navigator.pop(context),
         ),
+        actions: [
+          IconButton(
+            icon: Icon(Icons.refresh_rounded, color: textPrimary),
+            tooltip: 'Refresh Reports',
+            onPressed: () {
+              HapticFeedback.lightImpact();
+              ref.invalidate(pendingReportsProvider);
+              ref.invalidate(adminStatsProvider);
+            },
+          ),
+          const SizedBox(width: 8),
+        ],
       ),
       body: RefreshIndicator(
-        color: plaza.accent,
+        color: CampusColors.amber,
         onRefresh: () async {
           ref.invalidate(pendingReportsProvider);
           ref.invalidate(adminStatsProvider);
@@ -40,24 +67,17 @@ class AdminReportsScreen extends ConsumerWidget {
               return ListView(
                 children: [
                   SizedBox(
-                    height: MediaQuery.of(context).size.height * 0.6,
+                    height: MediaQuery.of(context).size.height * 0.7,
                     child: Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.verified_outlined,
-                            size: 64,
-                            color: plaza.textSecondary,
-                          ),
-                          const SizedBox(height: AppSpacing.md),
-                          Text(
-                            'No pending community reports',
-                            style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-                          ),
-                          const SizedBox(height: 4),
-                          Text('All flagged content has been reviewed.', style: TextStyle(color: plaza.textSecondary, fontSize: 12)),
-                        ],
+                      child: CampusEmptyState(
+                        icon: Icons.shield_outlined,
+                        title: 'No Pending Reports',
+                        body: 'All community safety reports and flagged content have been resolved.',
+                        ctaLabel: 'Refresh Feed',
+                        onCta: () {
+                          HapticFeedback.lightImpact();
+                          ref.invalidate(pendingReportsProvider);
+                        },
                       ),
                     ),
                   ),
@@ -66,9 +86,12 @@ class AdminReportsScreen extends ConsumerWidget {
             }
 
             return ListView.separated(
-              padding: const EdgeInsets.all(AppSpacing.lg),
+              padding: const EdgeInsets.symmetric(
+                horizontal: CampusSpacing.pagePadding,
+                vertical: CampusSpacing.lg,
+              ),
               itemCount: reports.length,
-              separatorBuilder: (context, index) => const SizedBox(height: AppSpacing.md),
+              separatorBuilder: (context, index) => const SizedBox(height: CampusSpacing.lg),
               itemBuilder: (context, index) {
                 final report = reports[index];
                 final profiles = report['profiles'] as Map<String, dynamic>?;
@@ -76,27 +99,24 @@ class AdminReportsScreen extends ConsumerWidget {
                 final targetType = (report['listing_type'] ?? report['target_type'] ?? 'listing').toString();
                 final targetId = (report['listing_id'] ?? report['target_id'] ?? '').toString();
 
-                return Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(
-                      color: Colors.redAccent.withValues(alpha: 0.3),
-                    ),
-                  ),
+                return CampusCard(
+                  accentTop: true,
+                  padding: const EdgeInsets.all(CampusSpacing.lg),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      // Header: Icon + Reason + Target Type
                       Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Container(
-                            padding: const EdgeInsets.all(8),
+                            width: 36,
+                            height: 36,
                             decoration: BoxDecoration(
-                              color: Colors.red.withValues(alpha: 0.12),
-                              shape: BoxShape.circle,
+                              color: CampusColors.error.withAlpha(isDark ? 40 : 25),
+                              borderRadius: BorderRadius.circular(CampusRadius.sm),
                             ),
-                            child: const Icon(Icons.report_gmailerrorred_rounded, color: Colors.redAccent, size: 20),
+                            child: const Icon(Icons.report_problem_rounded, color: CampusColors.error, size: 20),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -104,12 +124,13 @@ class AdminReportsScreen extends ConsumerWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  report['reason'] ?? 'Flagged Content',
-                                  style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
+                                  report['reason'] ?? 'Flagged Content Violation',
+                                  style: CampusTextStyles.headingSM(color: textPrimary),
                                 ),
+                                const SizedBox(height: 2),
                                 Text(
-                                  'Reported by: $reporterName',
-                                  style: TextStyle(color: plaza.textSecondary, fontSize: 11),
+                                  'Reported by $reporterName',
+                                  style: CampusTextStyles.bodySM(color: textSecondary),
                                 ),
                               ],
                             ),
@@ -117,85 +138,95 @@ class AdminReportsScreen extends ConsumerWidget {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                             decoration: BoxDecoration(
-                              color: Colors.orange.withValues(alpha: 0.12),
-                              borderRadius: BorderRadius.circular(6),
+                              color: CampusColors.amber.withAlpha(isDark ? 35 : 22),
+                              borderRadius: BorderRadius.circular(CampusRadius.full),
+                              border: Border.all(color: CampusColors.amber.withAlpha(80)),
                             ),
                             child: Text(
                               targetType.toUpperCase(),
-                              style: const TextStyle(
-                                color: Colors.orange,
-                                fontSize: 10,
-                                fontWeight: FontWeight.w900,
-                              ),
+                              style: CampusTextStyles.labelSM(color: CampusColors.amber),
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 10),
 
+                      // Description Quote
                       if (report['description'] != null && report['description'].toString().isNotEmpty) ...[
+                        const SizedBox(height: CampusSpacing.md),
                         Container(
                           width: double.infinity,
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: isDark ? Colors.white.withValues(alpha: 0.03) : Colors.grey.shade100,
-                            borderRadius: BorderRadius.circular(12),
+                            color: isDark ? CampusColors.surfaceVariantDark : CampusColors.surfaceVariant,
+                            borderRadius: BorderRadius.circular(CampusRadius.md),
+                            border: Border.all(color: border),
                           ),
                           child: Text(
                             '"${report['description']}"',
-                            style: const TextStyle(fontSize: 12, fontStyle: FontStyle.italic),
+                            style: CampusTextStyles.bodySM(color: textPrimary).copyWith(
+                              fontStyle: FontStyle.italic,
+                            ),
                           ),
                         ),
-                        const SizedBox(height: 10),
                       ],
 
-                      Text(
-                        'Target ID: $targetId',
-                        style: TextStyle(color: plaza.textSecondary, fontSize: 11),
+                      const SizedBox(height: CampusSpacing.md),
+                      Row(
+                        children: [
+                          Icon(Icons.tag_rounded, size: 14, color: textSecondary),
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: Text(
+                              'Target ID: $targetId',
+                              style: CampusTextStyles.meta(color: textSecondary),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: CampusSpacing.lg),
 
-                      // Actions row
+                      // Moderation Action Buttons
                       Row(
                         children: [
                           Expanded(
                             child: OutlinedButton(
                               onPressed: () => _handleDismiss(context, ref, report['id']),
                               style: OutlinedButton.styleFrom(
-                                foregroundColor: plaza.textSecondary,
-                                side: BorderSide(color: isDark ? Colors.white24 : Colors.black12),
                                 padding: const EdgeInsets.symmetric(vertical: 10),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                side: BorderSide(color: border),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CampusRadius.md)),
                               ),
-                              child: const Text('Dismiss', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                              child: Text('Dismiss', style: CampusTextStyles.buttonMD(color: textSecondary)),
                             ),
                           ),
-                          const SizedBox(width: 8),
                           if (targetId.isNotEmpty) ...[
+                            const SizedBox(width: CampusSpacing.sm),
                             Expanded(
                               child: OutlinedButton(
                                 onPressed: () => _handleDeactivateTarget(context, ref, report['id'], targetId, targetType),
                                 style: OutlinedButton.styleFrom(
-                                  foregroundColor: Colors.redAccent,
-                                  side: const BorderSide(color: Colors.redAccent),
                                   padding: const EdgeInsets.symmetric(vertical: 10),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                  side: const BorderSide(color: CampusColors.error),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CampusRadius.md)),
                                 ),
-                                child: const Text('Deactivate', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                                child: Text('Deactivate', style: CampusTextStyles.buttonMD(color: CampusColors.error)),
                               ),
                             ),
-                            const SizedBox(width: 8),
                           ],
+                          const SizedBox(width: CampusSpacing.sm),
                           Expanded(
                             child: ElevatedButton(
                               onPressed: () => _handleResolve(context, ref, report['id']),
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.green,
+                                backgroundColor: CampusColors.success,
                                 foregroundColor: Colors.white,
+                                elevation: 0,
                                 padding: const EdgeInsets.symmetric(vertical: 10),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CampusRadius.md)),
                               ),
-                              child: const Text('Resolve', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                              child: Text('Resolve', style: CampusTextStyles.buttonMD(color: Colors.white)),
                             ),
                           ),
                         ],
@@ -206,9 +237,14 @@ class AdminReportsScreen extends ConsumerWidget {
               },
             );
           },
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (err, stack) => Center(
-            child: Text('Error: $err', style: TextStyle(color: theme.colorScheme.error)),
+          loading: () => const Center(
+            child: CircularProgressIndicator(color: CampusColors.amber),
+          ),
+          error: (err, _) => Center(
+            child: Text(
+              'Error loading reports: $err',
+              style: CampusTextStyles.bodyMD(color: CampusColors.error),
+            ),
           ),
         ),
       ),
@@ -222,9 +258,16 @@ class AdminReportsScreen extends ConsumerWidget {
       await ref.read(adminRepositoryProvider).updateReportStatus(reportId, 'dismissed');
       ref.invalidate(pendingReportsProvider);
       ref.invalidate(adminStatsProvider);
-      scaffoldMsg.showSnackBar(const SnackBar(content: Text('Report dismissed')));
+      scaffoldMsg.showSnackBar(
+        const SnackBar(
+          content: Text('Report dismissed without action.'),
+          backgroundColor: CampusColors.amber,
+        ),
+      );
     } catch (e) {
-      scaffoldMsg.showSnackBar(SnackBar(content: Text('Error: $e')));
+      scaffoldMsg.showSnackBar(
+        SnackBar(content: Text('Dismiss failed: $e'), backgroundColor: CampusColors.error),
+      );
     }
   }
 
@@ -235,9 +278,16 @@ class AdminReportsScreen extends ConsumerWidget {
       await ref.read(adminRepositoryProvider).updateReportStatus(reportId, 'resolved');
       ref.invalidate(pendingReportsProvider);
       ref.invalidate(adminStatsProvider);
-      scaffoldMsg.showSnackBar(const SnackBar(content: Text('Report marked as resolved')));
+      scaffoldMsg.showSnackBar(
+        const SnackBar(
+          content: Text('Report marked as resolved.'),
+          backgroundColor: CampusColors.success,
+        ),
+      );
     } catch (e) {
-      scaffoldMsg.showSnackBar(SnackBar(content: Text('Error: $e')));
+      scaffoldMsg.showSnackBar(
+        SnackBar(content: Text('Action failed: $e'), backgroundColor: CampusColors.error),
+      );
     }
   }
 
@@ -248,16 +298,23 @@ class AdminReportsScreen extends ConsumerWidget {
     String targetId,
     String targetType,
   ) async {
-    HapticFeedback.mediumImpact();
+    HapticFeedback.heavyImpact();
     final scaffoldMsg = ScaffoldMessenger.of(context);
     try {
       await ref.read(adminRepositoryProvider).deactivateReportedTarget(targetId, targetType);
       await ref.read(adminRepositoryProvider).updateReportStatus(reportId, 'resolved');
       ref.invalidate(pendingReportsProvider);
       ref.invalidate(adminStatsProvider);
-      scaffoldMsg.showSnackBar(const SnackBar(content: Text('Target deactivated & report resolved!')));
+      scaffoldMsg.showSnackBar(
+        SnackBar(
+          content: Text('$targetType deactivated and report resolved.'),
+          backgroundColor: CampusColors.error,
+        ),
+      );
     } catch (e) {
-      scaffoldMsg.showSnackBar(SnackBar(content: Text('Error: $e')));
+      scaffoldMsg.showSnackBar(
+        SnackBar(content: Text('Deactivation failed: $e'), backgroundColor: CampusColors.error),
+      );
     }
   }
 }

@@ -3,17 +3,23 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import '../../../core/theme/app_theme.dart';
-import '../../../core/theme/app_spacing.dart';
-import '../../../core/theme/app_colors.dart';
+import 'package:google_fonts/google_fonts.dart';
+
+import '../../../core/theme/campus_colors.dart';
+import '../../../core/theme/campus_typography.dart';
+import '../../../core/theme/campus_spacing.dart';
 import '../../../core/utils/cloudinary_url_helper.dart';
+import '../../../core/providers/campus_provider.dart';
+import '../../../core/models/campus_model.dart';
+import '../../../shared/widgets/campus_card.dart';
+import '../../../shared/widgets/campus_empty_state.dart';
 import '../../profile/models/campus_badge.dart';
 import '../../profile/providers/achievement_provider.dart';
 import '../providers/admin_audit_provider.dart';
 
 final adminUsersListProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
   final supabase = Supabase.instance.client;
-  final res = await supabase.from('profiles').select().order('created_at', ascending: false).limit(100);
+  final res = await supabase.from('profiles').select().order('created_at', ascending: false).limit(150);
   return List<Map<String, dynamic>>.from(res);
 });
 
@@ -27,79 +33,142 @@ class AdminUsersScreen extends ConsumerStatefulWidget {
 class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
   String _searchQuery = '';
   String _selectedRoleFilter = 'all'; // 'all', 'student', 'landlord', 'admin', 'suspended'
+  String _selectedCampusFilter = 'all'; // 'all' or campus_id
 
   @override
   Widget build(BuildContext context) {
-    final plaza = context.plaza;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final usersState = ref.watch(adminUsersListProvider);
+    final activeCampus = ref.watch(activeCampusProvider);
+
+    final bg = isDark ? CampusColors.backgroundDark : CampusColors.background;
+    final surface = isDark ? CampusColors.surfaceDark : CampusColors.surface;
+    final textPrimary = isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary;
+    final textSecondary = isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary;
+    final border = isDark ? CampusColors.borderDark : CampusColors.border;
 
     return Scaffold(
-      backgroundColor: plaza.bg,
+      backgroundColor: bg,
       appBar: AppBar(
-        title: const Text('Manage Campus Users', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
-        backgroundColor: plaza.bg,
+        title: Text(
+          'Manage Campus Users',
+          style: GoogleFonts.instrumentSerif(
+            fontSize: 22,
+            fontWeight: FontWeight.w700,
+            color: textPrimary,
+          ),
+        ),
+        backgroundColor: bg,
         elevation: 0,
+        scrolledUnderElevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+          icon: Icon(Icons.arrow_back_ios_new_rounded, size: 18, color: textPrimary),
           onPressed: () => Navigator.pop(context),
         ),
+        actions: [
+          IconButton(
+            icon: Icon(Icons.refresh_rounded, color: textPrimary),
+            tooltip: 'Refresh Users',
+            onPressed: () {
+              HapticFeedback.lightImpact();
+              ref.invalidate(adminUsersListProvider);
+            },
+          ),
+          const SizedBox(width: 8),
+        ],
       ),
       body: Column(
         children: [
-          // Search input
+          // Search Bar
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: CampusSpacing.pagePadding, vertical: 8),
             child: Container(
-              height: 46,
+              height: 48,
               decoration: BoxDecoration(
-                color: isDark ? Colors.white.withValues(alpha: 0.06) : Colors.black.withValues(alpha: 0.04),
-                borderRadius: BorderRadius.circular(16),
+                color: surface,
+                borderRadius: BorderRadius.circular(CampusRadius.md),
+                border: Border.all(color: border),
               ),
               child: TextField(
+                style: CampusTextStyles.bodyMD(color: textPrimary),
                 decoration: InputDecoration(
-                  hintText: 'Search by student name or role...',
-                  hintStyle: TextStyle(color: plaza.textSecondary, fontSize: 13),
-                  prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                  hintText: 'Search by student name, matric, or email...',
+                  hintStyle: CampusTextStyles.bodySM(color: textSecondary),
+                  prefixIcon: const Icon(Icons.search_rounded, size: 20, color: CampusColors.amber),
                   border: InputBorder.none,
                   contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 ),
-                onChanged: (val) => setState(() => _searchQuery = val.toLowerCase()),
+                onChanged: (val) => setState(() => _searchQuery = val.toLowerCase().trim()),
               ),
+            ),
+          ),
+
+          // Campus Filter Row
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: CampusSpacing.pagePadding, vertical: 4),
+            child: Row(
+              children: [
+                _buildCampusChip('all', 'All Campuses'),
+                const SizedBox(width: 6),
+                _buildCampusChip(activeCampus.id, '${activeCampus.shortName} (Active)'),
+                const SizedBox(width: 6),
+                ...CampusModel.defaultCampuses
+                    .where((c) => c.id != activeCampus.id)
+                    .map((c) => Padding(
+                          padding: const EdgeInsets.only(right: 6),
+                          child: _buildCampusChip(c.id, c.shortName),
+                        )),
+              ],
             ),
           ),
 
           // Role Filter Chips
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: CampusSpacing.pagePadding, vertical: 4),
             child: Row(
               children: [
-                _buildFilterChip('all', 'All Users'),
+                _buildRoleFilterChip('all', 'All Roles'),
                 const SizedBox(width: 8),
-                _buildFilterChip('student', 'Students'),
+                _buildRoleFilterChip('student', 'Students'),
                 const SizedBox(width: 8),
-                _buildFilterChip('landlord', 'Landlords'),
+                _buildRoleFilterChip('landlord', 'Landlords'),
                 const SizedBox(width: 8),
-                _buildFilterChip('admin', 'Admins'),
+                _buildRoleFilterChip('admin', 'Admins'),
                 const SizedBox(width: 8),
-                _buildFilterChip('suspended', 'Suspended'),
+                _buildRoleFilterChip('suspended', 'Suspended'),
               ],
             ),
           ),
+          const SizedBox(height: 6),
 
+          // User List
           Expanded(
             child: usersState.when(
               data: (users) {
                 final filtered = users.where((u) {
                   final name = (u['full_name'] ?? '').toString().toLowerCase();
+                  final email = (u['email'] ?? '').toString().toLowerCase();
+                  final matric = (u['matric_number'] ?? '').toString().toLowerCase();
                   final role = (u['role'] ?? '').toString().toLowerCase();
-                  final isAdmin = u['is_admin'] == true;
+                  final campus = (u['campus_id'] ?? 'fulafia').toString().toLowerCase();
+                  final isAdmin = u['is_admin'] == true || role == 'admin' || role == 'super_admin';
                   final isSuspended = u['is_suspended'] == true;
 
                   // Search filter
-                  final matchesSearch = name.contains(_searchQuery) || role.contains(_searchQuery);
-                  if (!matchesSearch) return false;
+                  if (_searchQuery.isNotEmpty) {
+                    final matches = name.contains(_searchQuery) ||
+                        email.contains(_searchQuery) ||
+                        matric.contains(_searchQuery) ||
+                        role.contains(_searchQuery);
+                    if (!matches) return false;
+                  }
+
+                  // Campus filter
+                  if (_selectedCampusFilter != 'all' && campus != _selectedCampusFilter.toLowerCase()) {
+                    return false;
+                  }
 
                   // Role filter
                   switch (_selectedRoleFilter) {
@@ -108,7 +177,7 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
                     case 'landlord':
                       return role == 'landlord' || role == 'both';
                     case 'admin':
-                      return isAdmin || role == 'admin';
+                      return isAdmin;
                     case 'suspended':
                       return isSuspended;
                     default:
@@ -117,87 +186,150 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
                 }).toList();
 
                 if (filtered.isEmpty) {
-                  return const Center(child: Text('No users found matching filters.'));
+                  return Center(
+                    child: CampusEmptyState(
+                      icon: Icons.people_outline_rounded,
+                      title: 'No Users Found',
+                      body: 'No user accounts match your search and filter criteria.',
+                      ctaLabel: 'Reset Filters',
+                      onCta: () {
+                        setState(() {
+                          _searchQuery = '';
+                          _selectedRoleFilter = 'all';
+                          _selectedCampusFilter = 'all';
+                        });
+                      },
+                    ),
+                  );
                 }
 
-                return ListView.builder(
+                return ListView.separated(
                   physics: const BouncingScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 100),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: CampusSpacing.pagePadding,
+                    vertical: CampusSpacing.sm,
+                  ),
                   itemCount: filtered.length,
+                  separatorBuilder: (context, index) => const SizedBox(height: CampusSpacing.sm),
                   itemBuilder: (context, index) {
                     final user = filtered[index];
                     final isSuspended = user['is_suspended'] == true;
-                    final isVerified = user['is_verified'] == true;
-                    final isAdmin = user['is_admin'] == true || user['role'] == 'admin';
+                    final isVerified = user['is_verified'] == true || user['verification_status'] == 'verified';
+                    final role = (user['role'] ?? 'student').toString().toLowerCase();
+                    final isAdmin = user['is_admin'] == true || role == 'admin' || role == 'super_admin';
+                    final campusId = (user['campus_id'] ?? 'fulafia').toString().toUpperCase();
 
-                    return Container(
-                      margin: const EdgeInsets.only(bottom: 10),
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(
-                          color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06),
-                        ),
-                      ),
-                      child: ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        onTap: () {
-                          HapticFeedback.lightImpact();
-                          AdminUserActionSheet.show(context, ref, user);
-                        },
-                        leading: Stack(
-                          children: [
-                            CircleAvatar(
-                              radius: 22,
-                              backgroundColor: isSuspended
-                                  ? Colors.red.withValues(alpha: 0.15)
-                                  : (isAdmin ? Colors.purple.withValues(alpha: 0.15) : plaza.accent.withValues(alpha: 0.15)),
-                              backgroundImage: user['avatar_url'] != null ? CachedNetworkImageProvider(CloudinaryUrl.avatar(user['avatar_url'])) : null,
-                              child: user['avatar_url'] == null
-                                  ? Icon(
-                                      isSuspended
-                                          ? Icons.block
-                                          : (isAdmin ? Icons.admin_panel_settings_rounded : Icons.person_rounded),
-                                      color: isSuspended
-                                          ? Colors.red
-                                          : (isAdmin ? Colors.purple : plaza.accent),
-                                      size: 20,
-                                    )
-                                  : null,
-                            ),
-                            if (isVerified)
-                              Positioned(
-                                bottom: 0,
-                                right: 0,
-                                child: Container(
-                                  padding: const EdgeInsets.all(2),
-                                  decoration: const BoxDecoration(color: Colors.blue, shape: BoxShape.circle),
-                                  child: const Icon(Icons.check, color: Colors.white, size: 8),
-                                ),
+                    return CampusCard(
+                      onTap: () {
+                        HapticFeedback.lightImpact();
+                        AdminUserActionSheet.show(context, ref, user);
+                      },
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      child: Row(
+                        children: [
+                          Stack(
+                            children: [
+                              CircleAvatar(
+                                radius: 22,
+                                backgroundColor: isSuspended
+                                    ? CampusColors.error.withAlpha(isDark ? 40 : 25)
+                                    : (isAdmin
+                                        ? const Color(0xFF8B5CF6).withAlpha(isDark ? 40 : 25)
+                                        : CampusColors.amber.withAlpha(isDark ? 40 : 25)),
+                                backgroundImage: user['avatar_url'] != null
+                                    ? CachedNetworkImageProvider(CloudinaryUrl.avatar(user['avatar_url']))
+                                    : null,
+                                child: user['avatar_url'] == null
+                                    ? Icon(
+                                        isSuspended
+                                            ? Icons.block_rounded
+                                            : (isAdmin ? Icons.admin_panel_settings_rounded : Icons.person_rounded),
+                                        color: isSuspended
+                                            ? CampusColors.error
+                                            : (isAdmin ? const Color(0xFF8B5CF6) : CampusColors.amber),
+                                        size: 20,
+                                      )
+                                    : null,
                               ),
-                          ],
-                        ),
-                        title: Text(
-                          user['full_name'] ?? 'Unknown User',
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                        ),
-                        subtitle: Text(
-                          '${isAdmin ? "ADMIN • " : ""}${user['role']?.toUpperCase() ?? 'STUDENT'} · ${(user['campus_id'] ?? 'fulafia').toString().toUpperCase()} · ${isSuspended ? "SUSPENDED" : "ACTIVE"}',
-                          style: TextStyle(
-                            color: isSuspended ? Colors.red : (isAdmin ? Colors.purple : plaza.textSecondary),
-                            fontSize: 11,
-                            fontWeight: (isSuspended || isAdmin) ? FontWeight.bold : FontWeight.normal,
+                              if (isVerified)
+                                Positioned(
+                                  bottom: 0,
+                                  right: 0,
+                                  child: Container(
+                                    padding: const EdgeInsets.all(2),
+                                    decoration: const BoxDecoration(
+                                      color: CampusColors.success,
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: const Icon(Icons.check, color: Colors.white, size: 8),
+                                  ),
+                                ),
+                            ],
                           ),
-                        ),
-                        trailing: const Icon(Icons.more_vert_rounded, color: Colors.grey, size: 20),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        user['full_name'] ?? 'Campus User',
+                                        style: CampusTextStyles.headingSM(color: textPrimary),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                    if (isSuspended)
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                        decoration: BoxDecoration(
+                                          color: CampusColors.error.withAlpha(isDark ? 40 : 25),
+                                          borderRadius: BorderRadius.circular(CampusRadius.xs),
+                                        ),
+                                        child: Text(
+                                          'SUSPENDED',
+                                          style: CampusTextStyles.labelSM(color: CampusColors.error),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                                const SizedBox(height: 3),
+                                Row(
+                                  children: [
+                                    Text(
+                                      '${role.toUpperCase()} · $campusId',
+                                      style: CampusTextStyles.meta(
+                                        color: isAdmin ? const Color(0xFF8B5CF6) : textSecondary,
+                                      ),
+                                    ),
+                                    if (user['matric_number'] != null && user['matric_number'].toString().isNotEmpty) ...[
+                                      Text(' · ', style: CampusTextStyles.meta(color: textSecondary)),
+                                      Text(
+                                        user['matric_number'].toString(),
+                                        style: CampusTextStyles.meta(color: textSecondary),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Icon(Icons.more_vert_rounded, color: textSecondary, size: 18),
+                        ],
                       ),
                     );
                   },
                 );
               },
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (err, _) => Center(child: Text('Error: $err')),
+              loading: () => const Center(
+                child: CircularProgressIndicator(color: CampusColors.amber),
+              ),
+              error: (err, _) => Center(
+                child: Text('Error: $err', style: CampusTextStyles.bodyMD(color: CampusColors.error)),
+              ),
             ),
           ),
         ],
@@ -205,24 +337,65 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
     );
   }
 
-  Widget _buildFilterChip(String key, String label) {
-    final isSelected = _selectedRoleFilter == key;
-    final plaza = context.plaza;
+  Widget _buildCampusChip(String key, String label) {
+    final isSelected = _selectedCampusFilter == key;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return FilterChip(
-      selected: isSelected,
-      label: Text(label),
-      labelStyle: TextStyle(
-        fontSize: 12,
-        fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-        color: isSelected ? Colors.white : plaza.textSecondary,
+    return InkWell(
+      onTap: () {
+        HapticFeedback.selectionClick();
+        setState(() => _selectedCampusFilter = key);
+      },
+      borderRadius: BorderRadius.circular(CampusRadius.full),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? CampusColors.amber.withAlpha(isDark ? 45 : 30)
+              : (isDark ? CampusColors.surfaceVariantDark : CampusColors.surfaceVariant),
+          borderRadius: BorderRadius.circular(CampusRadius.full),
+          border: Border.all(
+            color: isSelected ? CampusColors.amber : (isDark ? CampusColors.borderDark : CampusColors.border),
+          ),
+        ),
+        child: Text(
+          label,
+          style: CampusTextStyles.labelSM(
+            color: isSelected ? CampusColors.amber : (isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary),
+          ),
+        ),
       ),
-      selectedColor: plaza.accent,
-      checkmarkColor: Colors.white,
-      onSelected: (_) {
+    );
+  }
+
+  Widget _buildRoleFilterChip(String key, String label) {
+    final isSelected = _selectedRoleFilter == key;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return InkWell(
+      onTap: () {
         HapticFeedback.selectionClick();
         setState(() => _selectedRoleFilter = key);
       },
+      borderRadius: BorderRadius.circular(CampusRadius.full),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? CampusColors.amber
+              : (isDark ? CampusColors.surfaceDark : CampusColors.surface),
+          borderRadius: BorderRadius.circular(CampusRadius.full),
+          border: Border.all(
+            color: isSelected ? CampusColors.amber : (isDark ? CampusColors.borderDark : CampusColors.border),
+          ),
+        ),
+        child: Text(
+          label,
+          style: CampusTextStyles.labelMD(
+            color: isSelected ? Colors.white : (isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -251,6 +424,11 @@ class AdminUserActionSheet extends ConsumerWidget {
       backgroundColor: Colors.transparent,
       builder: (ctx) {
         final isDark = Theme.of(ctx).brightness == Brightness.dark;
+        final surface = isDark ? CampusColors.surfaceDark : CampusColors.surface;
+        final textPrimary = isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary;
+        final textSecondary = isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary;
+        final border = isDark ? CampusColors.borderDark : CampusColors.border;
+
         return Consumer(
           builder: (context, ref, _) {
             final badgesAsync = ref.watch(userAchievementsByIdProvider(userId));
@@ -261,11 +439,12 @@ class AdminUserActionSheet extends ConsumerWidget {
             );
 
             return Container(
-              height: MediaQuery.of(context).size.height * 0.7,
-              padding: const EdgeInsets.all(20),
+              height: MediaQuery.of(context).size.height * 0.75,
+              padding: const EdgeInsets.all(CampusSpacing.lg),
               decoration: BoxDecoration(
-                color: isDark ? AppColors.darkSurface : Colors.white,
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+                color: surface,
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(CampusRadius.xl)),
+                border: Border(top: BorderSide(color: border)),
               ),
               child: SafeArea(
                 top: false,
@@ -277,52 +456,43 @@ class AdminUserActionSheet extends ConsumerWidget {
                         width: 40,
                         height: 4,
                         decoration: BoxDecoration(
-                          color: Colors.grey.withValues(alpha: 0.3),
+                          color: border,
                           borderRadius: BorderRadius.circular(2),
                         ),
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: CampusSpacing.md),
                     Text(
                       'Manage Badges: $userName',
-                      style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18),
+                      style: CampusTextStyles.headingLG(color: textPrimary),
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Tap any badge to award or revoke from this student.',
-                      style: TextStyle(color: isDark ? Colors.white60 : Colors.black54, fontSize: 12),
+                      'Tap any badge to award or revoke credentials from this student profile.',
+                      style: CampusTextStyles.bodySM(color: textSecondary),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: CampusSpacing.md),
                     Expanded(
                       child: ListView.separated(
                         itemCount: allBadges.length,
-                        separatorBuilder: (_, index) => const SizedBox(height: 10),
+                        separatorBuilder: (_, index) => const SizedBox(height: CampusSpacing.sm),
                         itemBuilder: (context, index) {
                           final badge = allBadges[index];
                           final isUnlocked = badge.isUnlocked;
 
-                          return Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: isUnlocked
-                                  ? badge.color.withValues(alpha: isDark ? 0.15 : 0.08)
-                                  : (isDark ? Colors.white.withValues(alpha: 0.03) : Colors.black.withValues(alpha: 0.02)),
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(
-                                color: isUnlocked
-                                    ? badge.color.withValues(alpha: 0.4)
-                                    : (isDark ? Colors.white10 : Colors.black12),
-                              ),
-                            ),
+                          return CampusCard(
+                            padding: const EdgeInsets.all(CampusSpacing.md),
                             child: Row(
                               children: [
                                 Container(
                                   padding: const EdgeInsets.all(10),
                                   decoration: BoxDecoration(
-                                    color: isUnlocked ? badge.color.withValues(alpha: 0.2) : Colors.grey.withValues(alpha: 0.1),
+                                    color: isUnlocked
+                                        ? badge.color.withAlpha(isDark ? 40 : 25)
+                                        : (isDark ? CampusColors.surfaceVariantDark : CampusColors.surfaceVariant),
                                     shape: BoxShape.circle,
                                   ),
-                                  child: Icon(badge.iconData, color: isUnlocked ? badge.color : Colors.grey, size: 22),
+                                  child: Icon(badge.iconData, color: isUnlocked ? badge.color : textSecondary, size: 22),
                                 ),
                                 const SizedBox(width: 12),
                                 Expanded(
@@ -333,10 +503,8 @@ class AdminUserActionSheet extends ConsumerWidget {
                                         children: [
                                           Text(
                                             badge.title,
-                                            style: TextStyle(
-                                              fontWeight: FontWeight.w800,
-                                              fontSize: 14,
-                                              color: isUnlocked ? badge.color : (isDark ? Colors.white70 : Colors.black87),
+                                            style: CampusTextStyles.headingSM(
+                                              color: isUnlocked ? badge.color : textPrimary,
                                             ),
                                           ),
                                           const SizedBox(width: 6),
@@ -344,12 +512,12 @@ class AdminUserActionSheet extends ConsumerWidget {
                                             Container(
                                               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                               decoration: BoxDecoration(
-                                                color: Colors.green.withValues(alpha: 0.15),
-                                                borderRadius: BorderRadius.circular(6),
+                                                color: CampusColors.success.withAlpha(25),
+                                                borderRadius: BorderRadius.circular(CampusRadius.xs),
                                               ),
-                                              child: const Text(
+                                              child: Text(
                                                 'ACTIVE',
-                                                style: TextStyle(color: Colors.green, fontSize: 9, fontWeight: FontWeight.bold),
+                                                style: CampusTextStyles.labelSM(color: CampusColors.success),
                                               ),
                                             ),
                                         ],
@@ -357,7 +525,7 @@ class AdminUserActionSheet extends ConsumerWidget {
                                       const SizedBox(height: 2),
                                       Text(
                                         badge.description,
-                                        style: TextStyle(color: isDark ? Colors.white54 : Colors.black54, fontSize: 11),
+                                        style: CampusTextStyles.bodySM(color: textSecondary),
                                         maxLines: 2,
                                         overflow: TextOverflow.ellipsis,
                                       ),
@@ -367,10 +535,10 @@ class AdminUserActionSheet extends ConsumerWidget {
                                 const SizedBox(width: 8),
                                 ElevatedButton(
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: isUnlocked ? Colors.red.shade900.withValues(alpha: 0.7) : badge.color,
+                                    backgroundColor: isUnlocked ? CampusColors.error : CampusColors.amber,
                                     foregroundColor: Colors.white,
-                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CampusRadius.sm)),
                                     elevation: 0,
                                   ),
                                   onPressed: () async {
@@ -382,14 +550,17 @@ class AdminUserActionSheet extends ConsumerWidget {
                                       final success = await controller.revokeBadge(badge.id, targetUserId: userId);
                                       if (success) {
                                         auditNotifier.recordAction(
-                                          adminName: 'Chief Admin',
+                                          adminName: 'Admin',
                                           action: 'Revoked Badge: ${badge.title}',
                                           target: '$userName ($userId)',
                                           category: 'Verification',
                                         );
                                         if (context.mounted) {
                                           ScaffoldMessenger.of(context).showSnackBar(
-                                            SnackBar(content: Text('Revoked ${badge.title} from $userName')),
+                                            SnackBar(
+                                              content: Text('Revoked ${badge.title} from $userName'),
+                                              backgroundColor: CampusColors.amber,
+                                            ),
                                           );
                                         }
                                       }
@@ -397,7 +568,7 @@ class AdminUserActionSheet extends ConsumerWidget {
                                       final success = await controller.awardBadge(badge.id, targetUserId: userId);
                                       if (success) {
                                         auditNotifier.recordAction(
-                                          adminName: 'Chief Admin',
+                                          adminName: 'Admin',
                                           action: 'Awarded Badge: ${badge.title}',
                                           target: '$userName ($userId)',
                                           category: 'Verification',
@@ -406,7 +577,7 @@ class AdminUserActionSheet extends ConsumerWidget {
                                           ScaffoldMessenger.of(context).showSnackBar(
                                             SnackBar(
                                               content: Text('🎉 Awarded ${badge.title} to $userName!'),
-                                              backgroundColor: Colors.green,
+                                              backgroundColor: CampusColors.success,
                                             ),
                                           );
                                         }
@@ -415,7 +586,7 @@ class AdminUserActionSheet extends ConsumerWidget {
                                   },
                                   child: Text(
                                     isUnlocked ? 'Revoke' : 'Award',
-                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                                    style: CampusTextStyles.buttonMD(color: Colors.white),
                                   ),
                                 ),
                               ],
@@ -454,68 +625,50 @@ class AdminUserActionSheet extends ConsumerWidget {
         scaffoldMessenger.showSnackBar(
           SnackBar(
             content: Text('🎉 Role updated to ${newRole.toUpperCase()}!'),
-            backgroundColor: Colors.green,
+            backgroundColor: CampusColors.success,
             behavior: SnackBarBehavior.floating,
           ),
         );
       }
     } catch (e) {
-      try {
-        final isAdmin = newRole == 'admin';
-        await supabase.from('profiles').update({
-          'is_admin': isAdmin,
-        }).eq('id', user['id']);
-
-        if (context.mounted) {
-          ref.invalidate(adminUsersListProvider);
-          navigator.pop();
-          scaffoldMessenger.showSnackBar(
-            SnackBar(
-              content: Text('🎉 Admin status set to ${isAdmin ? "ADMIN" : "USER"}!'),
-              backgroundColor: Colors.green,
-              behavior: SnackBarBehavior.floating,
-            ),
-          );
-        }
-      } catch (fallbackError) {
-        if (context.mounted) {
-          scaffoldMessenger.showSnackBar(
-            SnackBar(
-              content: Text('Failed to update role: $e'),
-              backgroundColor: Colors.red,
-              duration: const Duration(seconds: 4),
-            ),
-          );
-        }
+      if (context.mounted) {
+        scaffoldMessenger.showSnackBar(
+          SnackBar(content: Text('Failed to update role: $e'), backgroundColor: CampusColors.error),
+        );
       }
     }
   }
 
   void _showRoleDialog(BuildContext context, WidgetRef ref) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textPrimary = isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary;
+    final textSecondary = isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary;
+
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Change User Role', style: TextStyle(fontWeight: FontWeight.bold)),
+        backgroundColor: isDark ? CampusColors.surfaceDark : CampusColors.surface,
+        title: Text('Change User Role', style: CampusTextStyles.headingMD(color: textPrimary)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              title: const Text('Student'),
+              title: Text('Student', style: CampusTextStyles.bodyMD(color: textPrimary)),
               onTap: () {
                 Navigator.pop(ctx);
                 _changeRole(context, ref, 'student');
               },
             ),
             ListTile(
-              title: const Text('Landlord / Agent'),
+              title: Text('Landlord / Agent', style: CampusTextStyles.bodyMD(color: textPrimary)),
               onTap: () {
                 Navigator.pop(ctx);
                 _changeRole(context, ref, 'landlord');
               },
             ),
             ListTile(
-              title: const Text('Admin'),
-              subtitle: const Text('Grants full Admin Command Center access', style: TextStyle(fontSize: 11)),
+              title: Text('Admin', style: CampusTextStyles.bodyMD(color: textPrimary)),
+              subtitle: Text('Grants full Admin Command Center access', style: CampusTextStyles.meta(color: textSecondary)),
               onTap: () {
                 Navigator.pop(ctx);
                 _changeRole(context, ref, 'admin');
@@ -535,7 +688,12 @@ class AdminUserActionSheet extends ConsumerWidget {
       if (context.mounted) {
         ref.invalidate(adminUsersListProvider);
         Navigator.pop(context);
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(isCurrentlySuspended ? 'User reactivated!' : 'User suspended!')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(isCurrentlySuspended ? 'User reactivated!' : 'User account suspended!'),
+            backgroundColor: isCurrentlySuspended ? CampusColors.success : CampusColors.error,
+          ),
+        );
       }
     } catch (e) {
       if (context.mounted) {
@@ -548,35 +706,57 @@ class AdminUserActionSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isSuspended = user['is_suspended'] == true;
+    final surface = isDark ? CampusColors.surfaceDark : CampusColors.surface;
+    final textPrimary = isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary;
+    final border = isDark ? CampusColors.borderDark : CampusColors.border;
 
     return Container(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(CampusSpacing.lg),
       decoration: BoxDecoration(
-        color: isDark ? Colors.grey.shade900 : Colors.white,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        color: surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(CampusRadius.xl)),
+        border: Border(top: BorderSide(color: border)),
       ),
       child: SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.grey.withValues(alpha: 0.3), borderRadius: BorderRadius.circular(2))),
-            const SizedBox(height: AppSpacing.lg),
-            Text(user['full_name'] ?? 'User Actions', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
-            const SizedBox(height: AppSpacing.xl),
+            Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: border,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            const SizedBox(height: CampusSpacing.lg),
+            Text(
+              user['full_name'] ?? 'User Actions',
+              style: CampusTextStyles.headingMD(color: textPrimary),
+            ),
+            const SizedBox(height: CampusSpacing.lg),
 
             ListTile(
-              leading: const Icon(Icons.stars_rounded, color: Colors.amber),
-              title: const Text('Award Achievement Badge', style: TextStyle(fontWeight: FontWeight.bold)),
+              leading: const Icon(Icons.stars_rounded, color: CampusColors.amber),
+              title: Text('Award Achievement Badge', style: CampusTextStyles.bodyMD(color: textPrimary)),
               onTap: () => _showAwardDialog(context, ref),
             ),
             ListTile(
-              leading: const Icon(Icons.manage_accounts_rounded, color: Colors.blue),
-              title: const Text('Change User Role', style: TextStyle(fontWeight: FontWeight.bold)),
+              leading: const Icon(Icons.manage_accounts_rounded, color: CampusColors.info),
+              title: Text('Change User Role', style: CampusTextStyles.bodyMD(color: textPrimary)),
               onTap: () => _showRoleDialog(context, ref),
             ),
             ListTile(
-              leading: Icon(isSuspended ? Icons.check_circle_rounded : Icons.block_rounded, color: isSuspended ? Colors.green : Colors.red),
-              title: Text(isSuspended ? 'Reactivate User' : 'Suspend User', style: TextStyle(color: isSuspended ? Colors.green : Colors.red, fontWeight: FontWeight.bold)),
+              leading: Icon(
+                isSuspended ? Icons.check_circle_rounded : Icons.block_rounded,
+                color: isSuspended ? CampusColors.success : CampusColors.error,
+              ),
+              title: Text(
+                isSuspended ? 'Reactivate User Account' : 'Suspend User Account',
+                style: CampusTextStyles.bodyMD(
+                  color: isSuspended ? CampusColors.success : CampusColors.error,
+                ),
+              ),
               onTap: () => _suspendUser(context, ref),
             ),
           ],

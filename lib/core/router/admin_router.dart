@@ -14,6 +14,9 @@ import '../../features/admin/screens/admin_announcements_screen.dart';
 import '../../features/admin/screens/admin_push_screen.dart';
 import '../../features/admin/screens/admin_analytics_screen.dart';
 import '../../features/admin/screens/admin_audit_screen.dart';
+import '../../features/admin/screens/admin_transactions_screen.dart';
+import '../../features/admin/screens/admin_team_screen.dart';
+import '../../features/admin/screens/admin_ambassadors_screen.dart';
 import '../../features/admin/screens/admin_login_screen.dart';
 import '../../features/admin/screens/admin_access_denied_screen.dart';
 import '../../features/admin/widgets/admin_shell.dart';
@@ -120,6 +123,18 @@ final adminRouterProvider = Provider<GoRouter>((ref) {
             path: '/audit',
             builder: (context, state) => const AdminAuditScreen(),
           ),
+          GoRoute(
+            path: '/transactions',
+            builder: (context, state) => const AdminTransactionsScreen(),
+          ),
+          GoRoute(
+            path: '/team',
+            builder: (context, state) => const AdminTeamScreen(),
+          ),
+          GoRoute(
+            path: '/ambassadors',
+            builder: (context, state) => const AdminAmbassadorsScreen(),
+          ),
           // Backward-compatible prefixed routes
           GoRoute(
             path: '/admin/verifications',
@@ -168,6 +183,18 @@ final adminRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/admin/audit',
             builder: (context, state) => const AdminAuditScreen(),
+          ),
+          GoRoute(
+            path: '/admin/transactions',
+            builder: (context, state) => const AdminTransactionsScreen(),
+          ),
+          GoRoute(
+            path: '/admin/team',
+            builder: (context, state) => const AdminTeamScreen(),
+          ),
+          GoRoute(
+            path: '/admin/ambassadors',
+            builder: (context, state) => const AdminAmbassadorsScreen(),
           ),
         ],
       ),

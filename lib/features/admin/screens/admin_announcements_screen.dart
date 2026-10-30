@@ -2,12 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 
-import 'package:plaza/core/theme/app_theme.dart';
-import 'package:plaza/core/theme/app_spacing.dart';
-import 'package:plaza/core/theme/app_colors.dart';
+import 'package:plaza/core/theme/campus_colors.dart';
+import 'package:plaza/core/theme/campus_typography.dart';
+import 'package:plaza/core/theme/campus_spacing.dart';
 import 'package:plaza/core/providers/campus_provider.dart';
+import 'package:plaza/core/models/campus_model.dart';
+import 'package:plaza/shared/widgets/campus_card.dart';
+import 'package:plaza/shared/widgets/campus_empty_state.dart';
 import '../models/campus_announcement.dart';
 import '../providers/announcement_provider.dart';
 
@@ -25,16 +29,25 @@ class _AdminAnnouncementsScreenState extends ConsumerState<AdminAnnouncementsScr
   final _actionLabelController = TextEditingController();
 
   AnnouncementPriority _priority = AnnouncementPriority.info;
-  String _category = 'General';
+  String _category = 'General Notice';
+  String? _targetCampusId; // null = all campuses
   DateTime? _scheduledStart;
   DateTime? _scheduledEnd;
   String? _targetAudience;
 
-  final _categories = ['General', 'Academics', 'Safety', 'Events', 'Maintenance'];
+  final _categories = [
+    'Exam Schedule',
+    'ASUU Strike',
+    'Power/Water Outage',
+    'Campus Security Alert',
+    'General Notice',
+    'Marketplace & Housing',
+  ];
+
   final _audiences = [
     {'label': 'All Students', 'value': null},
     {'label': 'Students Only', 'value': 'student'},
-    {'label': 'Hostel Owners', 'value': 'hostel_owner'},
+    {'label': 'Hostel Owners & Landlords', 'value': 'hostel_owner'},
     {'label': 'Service Providers', 'value': 'service_provider'},
   ];
 
@@ -57,35 +70,39 @@ class _AdminAnnouncementsScreenState extends ConsumerState<AdminAnnouncementsScr
   }
 
   void _showCreateDialog() {
-    // Reset form state
     _scheduledStart = null;
     _scheduledEnd = null;
     _targetAudience = null;
+    _targetCampusId = ref.read(activeCampusProvider).id;
     _priority = AnnouncementPriority.info;
-    _category = 'General';
+    _category = 'General Notice';
 
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setModalState) {
-          final plaza = context.plaza;
-          final isDark = Theme.of(context).brightness == Brightness.dark;
+      builder: (modalCtx) => StatefulBuilder(
+        builder: (modalCtx, setModalState) {
+          final isDark = Theme.of(modalCtx).brightness == Brightness.dark;
+          final surface = isDark ? CampusColors.surfaceDark : CampusColors.surface;
+          final textPrimary = isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary;
+          final textSecondary = isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary;
+          final border = isDark ? CampusColors.borderDark : CampusColors.border;
 
           return Container(
             padding: EdgeInsets.only(
-              bottom: MediaQuery.of(context).viewInsets.bottom,
+              bottom: MediaQuery.of(modalCtx).viewInsets.bottom,
             ),
             decoration: BoxDecoration(
-              color: isDark ? AppColors.darkSurface : Colors.white,
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+              color: surface,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(CampusRadius.xl)),
+              border: Border(top: BorderSide(color: border)),
             ),
             child: SafeArea(
               top: false,
               child: ListView(
                 shrinkWrap: true,
-                padding: const EdgeInsets.all(20),
+                padding: const EdgeInsets.all(CampusSpacing.lg),
                 children: [
                   Center(
                     child: Container(
@@ -93,151 +110,210 @@ class _AdminAnnouncementsScreenState extends ConsumerState<AdminAnnouncementsScr
                       height: 4,
                       margin: const EdgeInsets.only(bottom: 16),
                       decoration: BoxDecoration(
-                        color: Colors.grey.withValues(alpha: 0.3),
+                        color: border,
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
                   ),
-                  const Text(
+                  Text(
                     'Compose Campus Broadcast',
-                    style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18),
+                    style: CampusTextStyles.headingLG(color: textPrimary),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Publish a prominent banner notice displayed to students on their feed.',
+                    style: CampusTextStyles.bodySM(color: textSecondary),
+                  ),
+                  const SizedBox(height: CampusSpacing.lg),
+
+                  // Target Campus Selector
+                  Text('TARGET CAMPUS', style: CampusTextStyles.labelSM(color: CampusColors.amber)),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      _buildChipChoice(
+                        label: 'All Campuses',
+                        isSelected: _targetCampusId == null,
+                        isDark: isDark,
+                        onTap: () => setModalState(() => _targetCampusId = null),
+                      ),
+                      ...CampusModel.defaultCampuses.take(4).map((c) => _buildChipChoice(
+                            label: c.shortName,
+                            isSelected: _targetCampusId == c.id,
+                            isDark: isDark,
+                            onTap: () => setModalState(() => _targetCampusId = c.id),
+                          )),
+                    ],
+                  ),
+                  const SizedBox(height: CampusSpacing.lg),
+
+                  // Category Picker
+                  Text('ANNOUNCEMENT CATEGORY', style: CampusTextStyles.labelSM(color: CampusColors.amber)),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: _categories.map((cat) {
+                      return _buildChipChoice(
+                        label: cat,
+                        isSelected: _category == cat,
+                        isDark: isDark,
+                        onTap: () => setModalState(() => _category = cat),
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: CampusSpacing.lg),
+
+                  // Target Audience Picker
+                  Text('TARGET AUDIENCE', style: CampusTextStyles.labelSM(color: CampusColors.amber)),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: _audiences.map((aud) {
+                      final isSelected = _targetAudience == aud['value'];
+                      return _buildChipChoice(
+                        label: aud['label'] as String,
+                        isSelected: isSelected,
+                        isDark: isDark,
+                        onTap: () => setModalState(() => _targetAudience = aud['value']),
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: CampusSpacing.lg),
+
+                  // Priority Level Picker
+                  Text('PRIORITY LEVEL', style: CampusTextStyles.labelSM(color: CampusColors.amber)),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: AnnouncementPriority.values.map((pri) {
+                      final isSelected = _priority == pri;
+                      return Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          child: InkWell(
+                            onTap: () => setModalState(() => _priority = pri),
+                            borderRadius: BorderRadius.circular(CampusRadius.sm),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(vertical: 8),
+                              decoration: BoxDecoration(
+                                color: isSelected
+                                    ? pri.color.withAlpha(isDark ? 45 : 25)
+                                    : (isDark ? CampusColors.surfaceVariantDark : CampusColors.surfaceVariant),
+                                borderRadius: BorderRadius.circular(CampusRadius.sm),
+                                border: Border.all(
+                                  color: isSelected ? pri.color : border,
+                                ),
+                              ),
+                              child: Column(
+                                children: [
+                                  Icon(pri.icon, color: pri.color, size: 18),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    pri.displayName,
+                                    style: CampusTextStyles.labelSM(color: isSelected ? pri.color : textSecondary),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: CampusSpacing.lg),
 
                   // Title
                   TextField(
                     controller: _titleController,
-                    decoration: const InputDecoration(
+                    style: CampusTextStyles.bodyMD(color: textPrimary),
+                    decoration: InputDecoration(
                       labelText: 'Announcement Title',
-                      hintText: 'e.g. Science Faculty Exam Timetable Out',
-                      border: OutlineInputBorder(),
+                      labelStyle: CampusTextStyles.bodySM(color: textSecondary),
+                      hintText: 'e.g., FULAFIA First Semester Exam Schedule Released',
+                      hintStyle: CampusTextStyles.bodySM(color: textSecondary),
+                      filled: true,
+                      fillColor: isDark ? CampusColors.surfaceVariantDark : CampusColors.surfaceVariant,
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(CampusRadius.md), borderSide: BorderSide(color: border)),
+                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(CampusRadius.md), borderSide: BorderSide(color: border)),
+                      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(CampusRadius.md), borderSide: const BorderSide(color: CampusColors.amber, width: 1.5)),
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: CampusSpacing.md),
 
                   // Message
                   TextField(
                     controller: _messageController,
                     maxLines: 3,
-                    decoration: const InputDecoration(
-                      labelText: 'Broadcast Message',
-                      hintText: 'Provide details for students across campus...',
-                      border: OutlineInputBorder(),
+                    style: CampusTextStyles.bodyMD(color: textPrimary),
+                    decoration: InputDecoration(
+                      labelText: 'Full Broadcast Message',
+                      labelStyle: CampusTextStyles.bodySM(color: textSecondary),
+                      hintText: 'Detailed information, campus directives, and guidance...',
+                      hintStyle: CampusTextStyles.bodySM(color: textSecondary),
+                      filled: true,
+                      fillColor: isDark ? CampusColors.surfaceVariantDark : CampusColors.surfaceVariant,
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(CampusRadius.md), borderSide: BorderSide(color: border)),
+                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(CampusRadius.md), borderSide: BorderSide(color: border)),
+                      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(CampusRadius.md), borderSide: const BorderSide(color: CampusColors.amber, width: 1.5)),
                     ),
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: CampusSpacing.md),
 
-                  // Priority & Category Row
-                  Row(
-                    children: [
-                      Expanded(
-                        child: DropdownButtonFormField<AnnouncementPriority>(
-                          initialValue: _priority,
-                          decoration: const InputDecoration(
-                            labelText: 'Priority Level',
-                            border: OutlineInputBorder(),
-                          ),
-                          items: AnnouncementPriority.values
-                              .map((p) => DropdownMenuItem(
-                                    value: p,
-                                    child: Text(p.displayName),
-                                  ))
-                              .toList(),
-                          onChanged: (val) {
-                            if (val != null) {
-                              setModalState(() => _priority = val);
-                              setState(() => _priority = val);
-                            }
-                          },
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: DropdownButtonFormField<String>(
-                          initialValue: _category,
-                          decoration: const InputDecoration(
-                            labelText: 'Category',
-                            border: OutlineInputBorder(),
-                          ),
-                          items: _categories
-                              .map((c) => DropdownMenuItem(value: c, child: Text(c)))
-                              .toList(),
-                          onChanged: (val) {
-                            if (val != null) {
-                              setModalState(() => _category = val);
-                              setState(() => _category = val);
-                            }
-                          },
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-
-                  // Target Audience
-                  DropdownButtonFormField<String?>(
-                    initialValue: _targetAudience,
-                    decoration: const InputDecoration(
-                      labelText: 'Target Audience',
-                      border: OutlineInputBorder(),
-                      prefixIcon: Icon(Icons.people_outline_rounded),
-                    ),
-                    items: _audiences
-                        .map((a) => DropdownMenuItem<String?>(
-                              value: a['value'],
-                              child: Text(a['label']!),
-                            ))
-                        .toList(),
-                    onChanged: (val) {
-                      setModalState(() => _targetAudience = val);
-                      setState(() => _targetAudience = val);
-                    },
-                  ),
-                  const SizedBox(height: 14),
-
-                  // Schedule Dates Row
+                  // Schedule Dates
                   Row(
                     children: [
                       Expanded(
                         child: OutlinedButton.icon(
                           onPressed: () async {
-                            final picked = await _pickDate(context, _scheduledStart);
+                            final picked = await _pickDate(modalCtx, _scheduledStart);
                             if (picked != null) {
                               setModalState(() => _scheduledStart = picked);
-                              setState(() => _scheduledStart = picked);
                             }
                           },
-                          icon: const Icon(Icons.schedule_rounded, size: 16),
+                          style: OutlinedButton.styleFrom(
+                            side: BorderSide(color: border),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CampusRadius.md)),
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                          ),
+                          icon: const Icon(Icons.schedule_rounded, size: 16, color: CampusColors.amber),
                           label: Text(
                             _scheduledStart != null
                                 ? 'Start: ${DateFormat.MMMd().format(_scheduledStart!)}'
                                 : 'Start Date',
-                            style: const TextStyle(fontSize: 12),
+                            style: CampusTextStyles.labelMD(color: textPrimary),
                           ),
                         ),
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: CampusSpacing.md),
                       Expanded(
                         child: OutlinedButton.icon(
                           onPressed: () async {
-                            final picked = await _pickDate(context, _scheduledEnd);
+                            final picked = await _pickDate(modalCtx, _scheduledEnd);
                             if (picked != null) {
                               setModalState(() => _scheduledEnd = picked);
-                              setState(() => _scheduledEnd = picked);
                             }
                           },
-                          icon: const Icon(Icons.event_rounded, size: 16),
+                          style: OutlinedButton.styleFrom(
+                            side: BorderSide(color: border),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CampusRadius.md)),
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                          ),
+                          icon: const Icon(Icons.event_busy_rounded, size: 16, color: CampusColors.amber),
                           label: Text(
                             _scheduledEnd != null
                                 ? 'End: ${DateFormat.MMMd().format(_scheduledEnd!)}'
                                 : 'End Date',
-                            style: const TextStyle(fontSize: 12),
+                            style: CampusTextStyles.labelMD(color: textPrimary),
                           ),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: CampusSpacing.md),
 
                   // Action Link (Optional)
                   Row(
@@ -245,35 +321,51 @@ class _AdminAnnouncementsScreenState extends ConsumerState<AdminAnnouncementsScr
                       Expanded(
                         child: TextField(
                           controller: _actionLabelController,
-                          decoration: const InputDecoration(
-                            labelText: 'Button Label (Optional)',
-                            hintText: 'e.g. View Timetable',
-                            border: OutlineInputBorder(),
+                          style: CampusTextStyles.bodyMD(color: textPrimary),
+                          decoration: InputDecoration(
+                            labelText: 'CTA Button Label',
+                            labelStyle: CampusTextStyles.bodySM(color: textSecondary),
+                            hintText: 'e.g., View Exam PDF',
+                            filled: true,
+                            fillColor: isDark ? CampusColors.surfaceVariantDark : CampusColors.surfaceVariant,
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(CampusRadius.md), borderSide: BorderSide(color: border)),
+                            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(CampusRadius.md), borderSide: BorderSide(color: border)),
+                            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(CampusRadius.md), borderSide: const BorderSide(color: CampusColors.amber, width: 1.5)),
                           ),
                         ),
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: CampusSpacing.md),
                       Expanded(
                         child: TextField(
                           controller: _actionUrlController,
-                          decoration: const InputDecoration(
-                            labelText: 'Route URL',
-                            hintText: 'e.g. /academics',
-                            border: OutlineInputBorder(),
+                          style: CampusTextStyles.bodyMD(color: textPrimary),
+                          decoration: InputDecoration(
+                            labelText: 'In-App Route',
+                            labelStyle: CampusTextStyles.bodySM(color: textSecondary),
+                            hintText: 'e.g., /academics',
+                            filled: true,
+                            fillColor: isDark ? CampusColors.surfaceVariantDark : CampusColors.surfaceVariant,
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(CampusRadius.md), borderSide: BorderSide(color: border)),
+                            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(CampusRadius.md), borderSide: BorderSide(color: border)),
+                            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(CampusRadius.md), borderSide: const BorderSide(color: CampusColors.amber, width: 1.5)),
                           ),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: CampusSpacing.xl),
 
+                  // Submit Broadcast Button
                   ElevatedButton.icon(
                     onPressed: () {
                       final title = _titleController.text.trim();
                       final msg = _messageController.text.trim();
                       if (title.isEmpty || msg.isEmpty) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Please enter title and message')),
+                          const SnackBar(
+                            content: Text('Please enter announcement title and message body.'),
+                            backgroundColor: CampusColors.error,
+                          ),
                         );
                         return;
                       }
@@ -292,7 +384,7 @@ class _AdminAnnouncementsScreenState extends ConsumerState<AdminAnnouncementsScr
                             scheduledStart: _scheduledStart,
                             scheduledEnd: _scheduledEnd,
                             targetAudience: _targetAudience,
-                            campusId: ref.read(activeCampusProvider).id,
+                            campusId: _targetCampusId,
                           );
 
                       _titleController.clear();
@@ -300,19 +392,23 @@ class _AdminAnnouncementsScreenState extends ConsumerState<AdminAnnouncementsScr
                       _actionUrlController.clear();
                       _actionLabelController.clear();
 
-                      Navigator.pop(context);
+                      Navigator.pop(modalCtx);
                       HapticFeedback.mediumImpact();
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Broadcast announcement published!')),
+                        const SnackBar(
+                          content: Text('📢 Campus broadcast published successfully!'),
+                          backgroundColor: CampusColors.success,
+                        ),
                       );
                     },
                     icon: const Icon(Icons.campaign_rounded, size: 20),
-                    label: const Text('Broadcast to Campus', style: TextStyle(fontWeight: FontWeight.bold)),
+                    label: Text('Broadcast Notice', style: CampusTextStyles.buttonLG(color: Colors.white)),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: plaza.accent,
+                      backgroundColor: CampusColors.amber,
                       foregroundColor: Colors.white,
+                      elevation: 0,
                       padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CampusRadius.md)),
                     ),
                   ),
                 ],
@@ -324,51 +420,118 @@ class _AdminAnnouncementsScreenState extends ConsumerState<AdminAnnouncementsScr
     );
   }
 
+  Widget _buildChipChoice({
+    required String label,
+    required bool isSelected,
+    required bool isDark,
+    required VoidCallback onTap,
+  }) {
+    final border = isDark ? CampusColors.borderDark : CampusColors.border;
+    final textPrimary = isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary;
+    final textSecondary = isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary;
+
+    return InkWell(
+      onTap: () {
+        HapticFeedback.selectionClick();
+        onTap();
+      },
+      borderRadius: BorderRadius.circular(CampusRadius.full),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? CampusColors.amber
+              : (isDark ? CampusColors.surfaceDark : CampusColors.surface),
+          borderRadius: BorderRadius.circular(CampusRadius.full),
+          border: Border.all(color: isSelected ? CampusColors.amber : border),
+        ),
+        child: Text(
+          label,
+          style: CampusTextStyles.labelMD(
+            color: isSelected ? Colors.white : (isDark ? textPrimary : textSecondary),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final plaza = context.plaza;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final announcements = ref.watch(announcementsProvider);
     final activeCount = announcements.where((a) => a.isActive).length;
     final totalImpressions = announcements.fold<int>(0, (sum, a) => sum + a.impressionCount);
 
+    final bg = isDark ? CampusColors.backgroundDark : CampusColors.background;
+    final textPrimary = isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary;
+    final textSecondary = isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary;
+
     return Scaffold(
-      backgroundColor: plaza.bg,
+      backgroundColor: bg,
       appBar: AppBar(
-        backgroundColor: plaza.bg,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
-          onPressed: () => context.pop(),
+        title: Text(
+          'Campus Broadcasts',
+          style: GoogleFonts.instrumentSerif(
+            fontSize: 22,
+            fontWeight: FontWeight.w700,
+            color: textPrimary,
+          ),
         ),
-        title: const Text('Campus Broadcasts', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
+        backgroundColor: bg,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        leading: IconButton(
+          icon: Icon(Icons.arrow_back_ios_new_rounded, size: 18, color: textPrimary),
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go('/');
+            }
+          },
+        ),
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _showCreateDialog,
-        backgroundColor: plaza.accent,
+        backgroundColor: CampusColors.amber,
         foregroundColor: Colors.white,
         icon: const Icon(Icons.add_rounded),
-        label: const Text('New Broadcast', style: TextStyle(fontWeight: FontWeight.bold)),
+        label: Text('New Broadcast', style: CampusTextStyles.buttonMD(color: Colors.white)),
       ),
       body: Column(
         children: [
-          // Stats bar
-          Container(
-            margin: const EdgeInsets.fromLTRB(AppSpacing.lg, 8, AppSpacing.lg, 12),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            decoration: BoxDecoration(
-              color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06)),
+          // KPI Stats bar
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: CampusSpacing.pagePadding,
+              vertical: CampusSpacing.sm,
             ),
-            child: Row(
-              children: [
-                _StatBadge(label: 'Total', value: '${announcements.length}', icon: Icons.campaign_outlined, color: Colors.blue),
-                const SizedBox(width: 16),
-                _StatBadge(label: 'Active', value: '$activeCount', icon: Icons.check_circle_outline, color: Colors.green),
-                const SizedBox(width: 16),
-                _StatBadge(label: 'Impressions', value: '$totalImpressions', icon: Icons.visibility_outlined, color: Colors.orange),
-              ],
+            child: CampusCard(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: Row(
+                children: [
+                  _StatBadge(
+                    label: 'Total',
+                    value: '${announcements.length}',
+                    icon: Icons.campaign_outlined,
+                    color: const Color(0xFF6366F1),
+                  ),
+                  const SizedBox(width: 16),
+                  _StatBadge(
+                    label: 'Active',
+                    value: '$activeCount',
+                    icon: Icons.check_circle_outline_rounded,
+                    color: CampusColors.success,
+                  ),
+                  const SizedBox(width: 16),
+                  _StatBadge(
+                    label: 'Impressions',
+                    value: '$totalImpressions',
+                    icon: Icons.visibility_outlined,
+                    color: CampusColors.amber,
+                  ),
+                ],
+              ),
             ),
           ),
 
@@ -376,38 +539,30 @@ class _AdminAnnouncementsScreenState extends ConsumerState<AdminAnnouncementsScr
           Expanded(
             child: announcements.isEmpty
                 ? Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.campaign_outlined, size: 64, color: plaza.textSecondary),
-                        const SizedBox(height: 16),
-                        const Text('No announcements yet', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
-                        const SizedBox(height: 6),
-                        Text('Create a broadcast to alert all campus students.', style: TextStyle(color: plaza.textSecondary)),
-                      ],
+                    child: CampusEmptyState(
+                      icon: Icons.campaign_outlined,
+                      title: 'No Broadcast Announcements',
+                      body: 'Publish high-visibility notices to inform all students on campus.',
+                      ctaLabel: 'Compose Broadcast',
+                      onCta: _showCreateDialog,
                     ),
                   )
-                : ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, 100),
+                : ListView.separated(
+                    padding: const EdgeInsets.fromLTRB(
+                      CampusSpacing.pagePadding,
+                      8,
+                      CampusSpacing.pagePadding,
+                      100,
+                    ),
                     itemCount: announcements.length,
+                    separatorBuilder: (_, index) => const SizedBox(height: CampusSpacing.sm),
                     itemBuilder: (context, index) {
                       final item = announcements[index];
                       final priorityColor = item.priority.color;
 
-                      return Container(
-                        margin: const EdgeInsets.only(bottom: 14),
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
-                          borderRadius: BorderRadius.circular(18),
-                          border: Border.all(
-                            color: item.isPinned
-                                ? Colors.amber.withValues(alpha: 0.5)
-                                : item.isActive
-                                    ? priorityColor.withValues(alpha: 0.3)
-                                    : (isDark ? Colors.white10 : Colors.black12),
-                          ),
-                        ),
+                      return CampusCard(
+                        accentTop: item.isPinned,
+                        padding: const EdgeInsets.all(CampusSpacing.lg),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -418,7 +573,7 @@ class _AdminAnnouncementsScreenState extends ConsumerState<AdminAnnouncementsScr
                                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                   decoration: BoxDecoration(
                                     color: priorityColor,
-                                    borderRadius: BorderRadius.circular(6),
+                                    borderRadius: BorderRadius.circular(CampusRadius.xs),
                                   ),
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
@@ -427,11 +582,7 @@ class _AdminAnnouncementsScreenState extends ConsumerState<AdminAnnouncementsScr
                                       const SizedBox(width: 4),
                                       Text(
                                         item.priority.displayName.toUpperCase(),
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.w900,
-                                        ),
+                                        style: CampusTextStyles.labelSM(color: Colors.white),
                                       ),
                                     ],
                                   ),
@@ -439,35 +590,30 @@ class _AdminAnnouncementsScreenState extends ConsumerState<AdminAnnouncementsScr
                                 const SizedBox(width: 8),
                                 Text(
                                   item.category,
-                                  style: TextStyle(
-                                    color: plaza.textSecondary,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.bold,
-                                  ),
+                                  style: CampusTextStyles.headingSM(color: textPrimary),
                                 ),
-                                if (item.displayOrder > 0) ...[
+                                if (item.campusId != null) ...[
                                   const SizedBox(width: 6),
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                     decoration: BoxDecoration(
-                                      color: plaza.accent.withValues(alpha: 0.12),
-                                      borderRadius: BorderRadius.circular(6),
+                                      color: CampusColors.amber.withAlpha(25),
+                                      borderRadius: BorderRadius.circular(CampusRadius.xs),
                                     ),
                                     child: Text(
-                                      '#${item.displayOrder}',
-                                      style: TextStyle(color: plaza.accent, fontSize: 10, fontWeight: FontWeight.w800),
+                                      item.campusId!.toUpperCase(),
+                                      style: CampusTextStyles.labelSM(color: CampusColors.amber),
                                     ),
                                   ),
                                 ],
                                 const Spacer(),
-                                // Pin button
                                 IconButton(
                                   icon: Icon(
                                     item.isPinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
                                     size: 18,
-                                    color: item.isPinned ? Colors.amber.shade700 : plaza.textSecondary,
+                                    color: item.isPinned ? CampusColors.amber : textSecondary,
                                   ),
-                                  tooltip: item.isPinned ? 'Unpin' : 'Pin to Top',
+                                  tooltip: item.isPinned ? 'Unpin' : 'Pin to Top Hero',
                                   onPressed: () {
                                     HapticFeedback.lightImpact();
                                     ref.read(announcementsProvider.notifier).togglePinned(item.id);
@@ -478,13 +624,14 @@ class _AdminAnnouncementsScreenState extends ConsumerState<AdminAnnouncementsScr
                                 ),
                                 Switch(
                                   value: item.isActive,
+                                  activeThumbColor: CampusColors.amber,
                                   onChanged: (_) {
                                     HapticFeedback.lightImpact();
                                     ref.read(announcementsProvider.notifier).toggleActive(item.id);
                                   },
                                 ),
                                 IconButton(
-                                  icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent, size: 20),
+                                  icon: const Icon(Icons.delete_outline_rounded, color: CampusColors.error, size: 18),
                                   onPressed: () {
                                     HapticFeedback.lightImpact();
                                     ref.read(announcementsProvider.notifier).deleteAnnouncement(item.id);
@@ -496,9 +643,15 @@ class _AdminAnnouncementsScreenState extends ConsumerState<AdminAnnouncementsScr
                               ],
                             ),
                             const SizedBox(height: 8),
-                            Text(item.title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                            Text(
+                              item.title,
+                              style: CampusTextStyles.headingSM(color: textPrimary),
+                            ),
                             const SizedBox(height: 4),
-                            Text(item.message, style: TextStyle(color: plaza.textSecondary, fontSize: 13, height: 1.3)),
+                            Text(
+                              item.message,
+                              style: CampusTextStyles.bodySM(color: textSecondary),
+                            ),
                             const SizedBox(height: 10),
 
                             // Bottom metadata row
@@ -560,13 +713,16 @@ class _StatBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textSecondary = isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary;
+
     return Expanded(
       child: Column(
         children: [
           Icon(icon, color: color, size: 20),
           const SizedBox(height: 4),
-          Text(value, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: color)),
-          Text(label, style: TextStyle(color: context.plaza.textSecondary, fontSize: 10, fontWeight: FontWeight.w600)),
+          Text(value, style: CampusTextStyles.headingSM(color: color)),
+          Text(label, style: CampusTextStyles.labelSM(color: textSecondary)),
         ],
       ),
     );
@@ -582,25 +738,28 @@ class _MetaChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final plaza = context.plaza;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textPrimary = isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary;
+    final textSecondary = isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary;
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: highlight ? plaza.accent.withValues(alpha: 0.1) : plaza.surfaceColor,
-        borderRadius: BorderRadius.circular(8),
+        color: highlight
+            ? CampusColors.amber.withAlpha(isDark ? 35 : 20)
+            : (isDark ? CampusColors.surfaceVariantDark : CampusColors.surfaceVariant),
+        borderRadius: BorderRadius.circular(CampusRadius.xs),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 12, color: highlight ? plaza.accent : plaza.textSecondary),
+          Icon(icon, size: 12, color: highlight ? CampusColors.amber : textSecondary),
           const SizedBox(width: 4),
           Flexible(
             child: Text(
               label,
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w600,
-                color: highlight ? plaza.accent : plaza.textSecondary,
+              style: CampusTextStyles.labelSM(
+                color: highlight ? CampusColors.amber : textPrimary,
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
