@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -27,16 +30,29 @@ final adminRouterProvider = Provider<GoRouter>((ref) {
   final profileState = ref.watch(userProfileProvider);
 
   return GoRouter(
-    initialLocation: '/',
+    initialLocation: '/signin',
     debugLogDiagnostics: false,
     redirect: (context, state) {
       final isAuthLoading = authState.isLoading || profileState.isLoading;
-      if (isAuthLoading) return null;
+      // While loading, show the admin splash (loading) screen
+      if (isAuthLoading) {
+        return state.matchedLocation == '/splash' ? null : '/splash';
+      }
 
       final user = authState.value;
       final profile = profileState.value;
       final isSigningIn = state.matchedLocation == '/signin';
       final isAccessDenied = state.matchedLocation == '/access-denied';
+      final isSplash = state.matchedLocation == '/splash';
+
+      // Once auth resolves, leave the splash
+      if (isSplash) {
+        if (user == null) return '/signin';
+        final role = profile?.role;
+        final isStaff =
+            role == 'admin' || role == 'super_admin' || role == 'moderator';
+        return isStaff ? '/' : '/access-denied';
+      }
 
       if (user == null) {
         return isSigningIn ? null : '/signin';
@@ -56,6 +72,11 @@ final adminRouterProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
+      // Admin splash — shown only during initial auth loading
+      GoRoute(
+        path: '/splash',
+        builder: (context, state) => const _AdminLoadingScreen(),
+      ),
       GoRoute(
         path: '/signin',
         builder: (context, state) => const AdminLoginScreen(),
@@ -201,3 +222,131 @@ final adminRouterProvider = Provider<GoRouter>((ref) {
     ],
   );
 });
+
+// ─── Admin Loading Screen ────────────────────────────────────────────────────
+/// Shown only during the brief Supabase auth-resolution window.
+/// Replaces the student-app SplashScreen for the admin portal.
+class _AdminLoadingScreen extends StatelessWidget {
+  const _AdminLoadingScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFF0C0B0A),
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Logo box
+            Container(
+              width: 96,
+              height: 96,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(24),
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xFFB86B00), Color(0xFFE08600)],
+                ),
+              ),
+              padding: const EdgeInsets.all(2),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: const Color(0xFF1C1917),
+                  borderRadius: BorderRadius.circular(22),
+                ),
+                clipBehavior: Clip.antiAlias,
+                padding: const EdgeInsets.all(12),
+                child: Image.asset(
+                  'assets/images/app_icon.png',
+                  fit: BoxFit.contain,
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
+            // App name
+            const Text(
+              'Plaza',
+              style: TextStyle(
+                fontFamily: 'InstrumentSerif',
+                fontSize: 32,
+                fontWeight: FontWeight.w400,
+                color: Colors.white,
+                letterSpacing: 0.5,
+              ),
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'Admin Command Center',
+              style: TextStyle(
+                fontSize: 13,
+                color: Color(0xFF9CA3AF),
+                letterSpacing: 1.2,
+              ),
+            ),
+            const SizedBox(height: 40),
+            // Amber dot loader
+            const _AdminDotLoader(),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AdminDotLoader extends StatefulWidget {
+  const _AdminDotLoader();
+
+  @override
+  State<_AdminDotLoader> createState() => _AdminDotLoaderState();
+}
+
+class _AdminDotLoaderState extends State<_AdminDotLoader>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _ctrl,
+      builder: (_, child) {
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: List.generate(3, (i) {
+            final t = (_ctrl.value - i * 0.2) % 1.0;
+            final s = 0.4 + 0.6 * math.sin(t * math.pi).clamp(0.0, 1.0);
+            return Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Transform.scale(
+                scale: s,
+                child: Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: const Color(0xFFB86B00).withValues(alpha: 0.5 + 0.5 * s),
+                  ),
+                ),
+              ),
+            );
+          }),
+        );
+      },
+    );
+  }
+}

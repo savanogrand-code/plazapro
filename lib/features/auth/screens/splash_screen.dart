@@ -182,59 +182,65 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
 
               // ── Main content ────────────────────────────────────
               SafeArea(
-                child: Column(
-                  children: [
-                    const Spacer(flex: 3),
-                    // Logo
-                    FadeTransition(
-                      opacity: _logoFadeIn,
-                      child: ScaleTransition(
-                        scale: _logoScale,
-                        child: _buildLogo(plaza),
-                      ),
-                    ),
-                    const SizedBox(height: 32),
-                    // Brand text
-                    FadeTransition(
-                      opacity: _textFadeIn,
-                      child: _buildBrandText(plaza),
-                    ),
-                    const SizedBox(height: 8),
-                    // Tagline
-                    FadeTransition(
-                      opacity: _taglineFadeIn,
-                      child: Text(
-                        'Your campus. One super-app.',
-                        style: AppTypography.bodyMedium.copyWith(
-                          color: plaza.textSecondary,
-                          letterSpacing: 1.5,
+                child: Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      const Spacer(flex: 3),
+                      // Logo
+                      FadeTransition(
+                        opacity: _logoFadeIn,
+                        child: ScaleTransition(
+                          scale: _logoScale,
+                          child: _buildLogo(plaza),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 56),
-                    // Dot loader
-                    FadeTransition(
-                      opacity: _loaderFadeIn,
-                      child: _PulsingDotLoader(color: plaza.accent),
-                    ),
-                    const Spacer(flex: 3),
-                    // Footer
-                    FadeTransition(
-                      opacity: _footerFadeIn,
-                      child: Padding(
-                        padding: const EdgeInsets.only(bottom: 28),
+                      const SizedBox(height: 24),
+                      // Brand text — "Plaza" directly below the logo box
+                      FadeTransition(
+                        opacity: _textFadeIn,
+                        child: _buildBrandText(plaza),
+                      ),
+                      const SizedBox(height: 6),
+                      // Tagline directly under "Plaza"
+                      FadeTransition(
+                        opacity: _taglineFadeIn,
                         child: Text(
-                          'A product of BT-LINKS CYBER VENTURES',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: 0.8,
-                            color: plaza.textSecondary.withValues(alpha: 0.5),
+                          'Your campus. One super-app.',
+                          textAlign: TextAlign.center,
+                          style: AppTypography.bodyMedium.copyWith(
+                            color: plaza.textSecondary,
+                            letterSpacing: 1.5,
                           ),
                         ),
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 56),
+                      // Dot loader
+                      FadeTransition(
+                        opacity: _loaderFadeIn,
+                        child: _PulsingDotLoader(color: plaza.accent),
+                      ),
+                      const Spacer(flex: 3),
+                      // Footer
+                      FadeTransition(
+                        opacity: _footerFadeIn,
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 28),
+                          child: Text(
+                            'A product of BT-LINKS CYBER VENTURES',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: 0.8,
+                              color: plaza.textSecondary.withValues(alpha: 0.5),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -251,20 +257,20 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
         final glowScale = _pulseAnimation.value;
         return Container(
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(32),
+            borderRadius: BorderRadius.circular(36),
             boxShadow: [
               BoxShadow(
-                color: plaza.accent.withValues(alpha: 0.25 * glowScale),
-                blurRadius: 40 * glowScale,
-                spreadRadius: 4 * glowScale,
+                color: plaza.accent.withValues(alpha: 0.28 * glowScale),
+                blurRadius: 48 * glowScale,
+                spreadRadius: 6 * glowScale,
               ),
             ],
           ),
           child: Container(
-            width: 120,
-            height: 120,
+            width: 160,
+            height: 160,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(32),
+              borderRadius: BorderRadius.circular(36),
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
@@ -273,21 +279,17 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                   plaza.accent.withValues(alpha: 0.6),
                 ],
               ),
-              border: Border.all(
-                width: 0,
-                color: Colors.transparent,
-              ),
             ),
-            padding: const EdgeInsets.all(2.5),
+            padding: const EdgeInsets.all(3),
             child: Container(
               decoration: BoxDecoration(
                 color: const Color(0xFF1C1917),
-                borderRadius: BorderRadius.circular(29.5),
+                borderRadius: BorderRadius.circular(33),
               ),
               clipBehavior: Clip.antiAlias,
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(14),
               child: Image.asset(
-                'assets/images/plaza_lockup.png',
+                'assets/images/app_icon.png',
                 fit: BoxFit.contain,
               ),
             ),
