@@ -14,8 +14,11 @@ flutter pub get
 echo "=== Cleaning previous build directory ==="
 rm -rf build/web
 
-echo "=== Building Flutter Web Release ==="
+echo "=== Building Flutter Student App (Web Release) ==="
 flutter build web --release --no-wasm-dry-run --base-href "/"
+
+echo "=== Building Standalone Admin Web Console ==="
+flutter build web -t lib/main_admin.dart --release --no-wasm-dry-run --base-href "/" -o build/web/admin
 
 echo "=== Copying Landing Site to Subdirectory ==="
 mkdir -p build/web/landing
