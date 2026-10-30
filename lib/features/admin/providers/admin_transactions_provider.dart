@@ -27,16 +27,17 @@ class AdminTransactionItem {
   });
 
   factory AdminTransactionItem.fromJson(Map<String, dynamic> json) {
+    final meta = json['metadata'] is Map<String, dynamic> ? json['metadata'] as Map<String, dynamic> : <String, dynamic>{};
     return AdminTransactionItem(
       id: json['id']?.toString() ?? '',
       reference: json['reference']?.toString() ?? json['paystack_ref']?.toString() ?? 'REF-${DateTime.now().millisecondsSinceEpoch}',
-      userName: json['user_name']?.toString() ?? json['customer_name']?.toString() ?? 'Campus Student',
-      userEmail: json['user_email']?.toString() ?? json['customer_email']?.toString() ?? 'student@fulafia.edu.ng',
+      userName: json['buyer_name']?.toString() ?? json['user_name']?.toString() ?? json['customer_name']?.toString() ?? 'Campus Student',
+      userEmail: meta['user_email']?.toString() ?? json['user_email']?.toString() ?? json['customer_email']?.toString() ?? 'student@fulafia.edu.ng',
       amount: (json['amount'] as num?)?.toDouble() ?? 0.0,
       status: json['status']?.toString().toLowerCase() ?? 'success',
       channel: json['channel']?.toString() ?? 'card',
-      purpose: json['purpose']?.toString() ?? 'Marketplace Listing Boost',
-      campus: json['campus']?.toString() ?? 'FULAFIA',
+      purpose: meta['purpose']?.toString() ?? json['type']?.toString() ?? json['purpose']?.toString() ?? 'Marketplace Listing Boost',
+      campus: json['campus_id']?.toString().toUpperCase() ?? json['campus']?.toString() ?? 'FULAFIA',
       createdAt: json['created_at'] != null
           ? DateTime.tryParse(json['created_at'].toString()) ?? DateTime.now()
           : DateTime.now(),

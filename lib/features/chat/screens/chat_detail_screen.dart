@@ -268,7 +268,9 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
 
   Future<void> _uploadAndSendAudio(String filePath) async {
     try {
-      final fileName = 'audio_${DateTime.now().millisecondsSinceEpoch}.m4a';
+      final ext = kIsWeb ? 'webm' : 'm4a';
+      final mime = kIsWeb ? 'audio/webm' : 'audio/mp4';
+      final fileName = 'audio_${DateTime.now().millisecondsSinceEpoch}.$ext';
       final client = Supabase.instance.client;
       String? publicUrl;
 
@@ -282,11 +284,15 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
               .uploadBinary(
                 fileName,
                 bytes,
-                fileOptions: const FileOptions(contentType: 'audio/webm'),
+                fileOptions: FileOptions(contentType: mime),
               );
         } else {
           final file = File(filePath);
-          await client.storage.from('chat-media').upload(fileName, file);
+          await client.storage.from('chat-media').upload(
+                fileName,
+                file,
+                fileOptions: FileOptions(contentType: mime),
+              );
         }
         publicUrl = client.storage.from('chat-media').getPublicUrl(fileName);
       } catch (storageError) {

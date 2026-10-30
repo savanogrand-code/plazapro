@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -38,6 +39,7 @@ class SearchScreen extends ConsumerStatefulWidget {
 
 class _SearchScreenState extends ConsumerState<SearchScreen> {
   final TextEditingController _searchController = TextEditingController();
+  Timer? _debounceTimer;
 
   final List<String> _trendingSearches = [
     'Self Contain near Gate',
@@ -51,11 +53,22 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
   @override
   void dispose() {
+    _debounceTimer?.cancel();
     _searchController.dispose();
     super.dispose();
   }
 
+  void _onSearchChanged(String val) {
+    _debounceTimer?.cancel();
+    _debounceTimer = Timer(const Duration(milliseconds: 300), () {
+      if (mounted) {
+        ref.read(searchQueryProvider.notifier).state = val.trim();
+      }
+    });
+  }
+
   void _executeSearch(String query) {
+    _debounceTimer?.cancel();
     _searchController.text = query;
     ref.read(searchQueryProvider.notifier).state = query;
     final current = ref.read(recentSearchesProvider);
@@ -269,11 +282,17 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     final maxPrice = ref.watch(searchMaxPriceProvider);
     final verifiedOnly = ref.watch(searchVerifiedOnlyProvider);
 
-    final housingAsync = ref.watch(listingsProvider);
-    final marketplaceAsync = ref.watch(marketplaceListingsProvider((query: '', category: 'All')));
-    final foodAsync = ref.watch(foodFeedProvider);
-    final academicsAsync = ref.watch(academicMaterialsFeedProvider);
-    final roommatesAsync = ref.watch(roommateFeedProvider);
+    final needHousing = query.isNotEmpty && (typeFilter == 'All' || typeFilter == 'housing');
+    final needMarketplace = query.isNotEmpty && (typeFilter == 'All' || typeFilter == 'marketplace');
+    final needFood = query.isNotEmpty && (typeFilter == 'All' || typeFilter == 'food');
+    final needAcademics = query.isNotEmpty && (typeFilter == 'All' || typeFilter == 'academics');
+    final needRoommates = query.isNotEmpty && (typeFilter == 'All' || typeFilter == 'roommates');
+
+    final housingAsync = needHousing ? ref.watch(listingsProvider) : const AsyncValue.data(<HousingListing>[]);
+    final marketplaceAsync = needMarketplace ? ref.watch(marketplaceListingsProvider((query: '', category: 'All'))) : const AsyncValue.data(<MarketplaceListing>[]);
+    final foodAsync = needFood ? ref.watch(foodFeedProvider) : const AsyncValue.data(<FoodItem>[]);
+    final academicsAsync = needAcademics ? ref.watch(academicMaterialsFeedProvider) : const AsyncValue.data(<AcademicMaterial>[]);
+    final roommatesAsync = needRoommates ? ref.watch(roommateFeedProvider) : const AsyncValue.data(<RoommateRequest>[]);
 
     final bgColor = isDark ? CampusColors.backgroundDark : CampusColors.background;
     final textPrimary = isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary;
@@ -311,13 +330,18 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   ? IconButton(
                       icon: Icon(Icons.close_rounded, size: 18, color: textSecondary),
                       onPressed: () {
+                        _debounceTimer?.cancel();
                         _searchController.clear();
                         ref.read(searchQueryProvider.notifier).state = '';
                       },
                     )
                   : null,
             ),
-            onChanged: (val) => ref.read(searchQueryProvider.notifier).state = val,
+            onChanged: _onSearchChanged,
+            onSubmitted: (val) {
+              _debounceTimer?.cancel();
+              _executeSearch(val.trim());
+            },
           ),
         ),
         actions: [

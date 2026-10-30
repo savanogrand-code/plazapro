@@ -3,6 +3,52 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:audioplayers/audioplayers.dart';
 
+/// Global voice coordinator to ensure only one audio note plays at a time
+/// and avoids allocating multiple native audio tracks.
+class PlazaVoiceCoordinator {
+  static final PlazaVoiceCoordinator instance = PlazaVoiceCoordinator._();
+  PlazaVoiceCoordinator._();
+
+  final AudioPlayer player = AudioPlayer();
+  String? activeUrl;
+  void Function()? onStopListener;
+
+  Future<void> play({
+    required String url,
+    required double rate,
+    required void Function() onStop,
+  }) async {
+    if (activeUrl != null && activeUrl != url) {
+      onStopListener?.call();
+      await player.stop();
+    }
+    activeUrl = url;
+    onStopListener = onStop;
+    await player.play(UrlSource(url));
+    await player.setPlaybackRate(rate);
+  }
+
+  Future<void> pause() async {
+    await player.pause();
+  }
+
+  Future<void> seek(Duration position) async {
+    await player.seek(position);
+  }
+
+  Future<void> setRate(double rate) async {
+    await player.setPlaybackRate(rate);
+  }
+
+  void releaseIfActive(String url) {
+    if (activeUrl == url) {
+      player.stop();
+      activeUrl = null;
+      onStopListener = null;
+    }
+  }
+}
+
 class AudioBubble extends StatefulWidget {
   final String url;
   final bool isMe;
@@ -18,7 +64,7 @@ class AudioBubble extends StatefulWidget {
 }
 
 class _AudioBubbleState extends State<AudioBubble> {
-  final AudioPlayer _audioPlayer = AudioPlayer();
+  final PlazaVoiceCoordinator _coordinator = PlazaVoiceCoordinator.instance;
   bool _isPlaying = false;
   bool _isLoading = false;
   Duration _duration = Duration.zero;
@@ -34,8 +80,9 @@ class _AudioBubbleState extends State<AudioBubble> {
   void initState() {
     super.initState();
 
-    _playerCompleteSubscription = _audioPlayer.onPlayerComplete.listen((_) {
-      if (mounted) {
+    _playerCompleteSubscription = _coordinator.player.onPlayerComplete.listen((_) {
+      if (!mounted) return;
+      if (_coordinator.activeUrl == widget.url) {
         setState(() {
           _isPlaying = false;
           _position = Duration.zero;
@@ -43,31 +90,31 @@ class _AudioBubbleState extends State<AudioBubble> {
       }
     });
 
-    _playerStateChangeSubscription = _audioPlayer.onPlayerStateChanged.listen((state) {
-      if (mounted) {
-        setState(() {
-          _isPlaying = state == PlayerState.playing;
-        });
-      }
+    _playerStateChangeSubscription = _coordinator.player.onPlayerStateChanged.listen((state) {
+      if (!mounted) return;
+      final isActive = _coordinator.activeUrl == widget.url;
+      setState(() {
+        _isPlaying = isActive && state == PlayerState.playing;
+      });
     });
 
-    _durationSubscription = _audioPlayer.onDurationChanged.listen((newDuration) {
-      if (mounted) {
+    _durationSubscription = _coordinator.player.onDurationChanged.listen((newDuration) {
+      if (!mounted) return;
+      if (_coordinator.activeUrl == widget.url) {
         setState(() {
           _duration = newDuration;
         });
       }
     });
 
-    _positionSubscription = _audioPlayer.onPositionChanged.listen((newPosition) {
-      if (mounted) {
+    _positionSubscription = _coordinator.player.onPositionChanged.listen((newPosition) {
+      if (!mounted) return;
+      if (_coordinator.activeUrl == widget.url) {
         setState(() {
           _position = newPosition;
         });
       }
     });
-
-    // Defer source loading until user explicitly taps play to preserve hardware decoder resources
   }
 
   @override
@@ -76,19 +123,31 @@ class _AudioBubbleState extends State<AudioBubble> {
     _playerStateChangeSubscription?.cancel();
     _positionSubscription?.cancel();
     _durationSubscription?.cancel();
-    _audioPlayer.dispose();
+    _coordinator.releaseIfActive(widget.url);
     super.dispose();
   }
 
   void _togglePlay() async {
     HapticFeedback.lightImpact();
     if (_isPlaying) {
-      await _audioPlayer.pause();
+      await _coordinator.pause();
+      if (mounted) setState(() => _isPlaying = false);
     } else {
       setState(() => _isLoading = true);
       try {
-        await _audioPlayer.play(UrlSource(widget.url));
-        await _audioPlayer.setPlaybackRate(_playbackRate);
+        await _coordinator.play(
+          url: widget.url,
+          rate: _playbackRate,
+          onStop: () {
+            if (mounted) {
+              setState(() {
+                _isPlaying = false;
+                _position = Duration.zero;
+              });
+            }
+          },
+        );
+        if (mounted) setState(() => _isPlaying = true);
       } finally {
         if (mounted) setState(() => _isLoading = false);
       }
@@ -106,8 +165,8 @@ class _AudioBubbleState extends State<AudioBubble> {
       nextRate = 1.0;
     }
     setState(() => _playbackRate = nextRate);
-    if (_isPlaying) {
-      await _audioPlayer.setPlaybackRate(nextRate);
+    if (_isPlaying && _coordinator.activeUrl == widget.url) {
+      await _coordinator.setRate(nextRate);
     }
   }
 
@@ -237,7 +296,7 @@ class _AudioBubbleState extends State<AudioBubble> {
               max: _duration.inMilliseconds > 0 ? _duration.inMilliseconds.toDouble() : 100.0,
               onChanged: (value) async {
                 final position = Duration(milliseconds: value.toInt());
-                await _audioPlayer.seek(position);
+                await _coordinator.seek(position);
               },
             ),
           ),

@@ -88,19 +88,46 @@ serve(async (req: Request) => {
       const randomSuffix = Math.random().toString(36).substring(2, 8).toUpperCase();
       const reference = `PLZ_${cleanPurpose}_${Date.now()}_${randomSuffix}`;
 
-      // Insert pending record in public.payments table
-      const { error: insertError } = await supabaseAdmin.from("payments").insert({
-        user_id: userId,
-        reference: reference,
-        amount: Math.round(amount),
-        purpose: purpose || "general",
-        metadata: metadata || {},
-        status: "pending",
-      });
+      // Map purpose to valid transactions type
+      let txType = "listing_boost";
+      if (purpose === "event_ticket") txType = "event_ticket";
+      else if (purpose === "food_order") txType = "food_order";
+      else if (purpose === "escrow_hold") txType = "escrow_hold";
 
-      if (insertError) {
-        console.error("Database insert error:", insertError);
+      // Insert pending record in public.transactions table (Admin Ledger)
+      try {
+        await supabaseAdmin.from("transactions").insert({
+          id: reference,
+          amount: Math.round(amount),
+          currency: "NGN",
+          status: "pending",
+          type: txType,
+          buyer_id: userId,
+          buyer_name: metadata?.user_name || "Campus Student",
+          reference: reference,
+          channel: "card",
+          metadata: {
+            ...(metadata || {}),
+            user_email: userEmail,
+            purpose: purpose || "general",
+          },
+          campus_id: metadata?.campus_id || "fulafia",
+        });
+      } catch (txErr) {
+        console.error("Transactions insert error:", txErr);
       }
+
+      // Also insert in legacy payments table if exists
+      try {
+        await supabaseAdmin.from("payments").insert({
+          user_id: userId,
+          reference: reference,
+          amount: Math.round(amount),
+          purpose: purpose || "general",
+          metadata: metadata || {},
+          status: "pending",
+        });
+      } catch (_) {}
 
       // Call Paystack Initialize REST API
       const paystackPayload = {
@@ -194,15 +221,31 @@ serve(async (req: Request) => {
       const purpose = metadata.purpose;
       const userId = metadata.user_id;
 
-      // Update payments table record
-      await supabaseAdmin
-        .from("payments")
-        .update({
-          status: txStatus,
-          channel: channel,
-          paid_at: paidAt ? new Date(paidAt).toISOString() : new Date().toISOString(),
-        })
-        .eq("reference", reference);
+      // Update public.transactions table record (Admin Ledger)
+      const mappedTxStatus = txStatus === "success" ? "success" : txStatus === "abandoned" ? "abandoned" : "failed";
+      try {
+        await supabaseAdmin
+          .from("transactions")
+          .update({
+            status: mappedTxStatus,
+            channel: channel || "card",
+          })
+          .eq("reference", reference);
+      } catch (txErr) {
+        console.error("Transactions status update error:", txErr);
+      }
+
+      // Also update legacy payments table if exists
+      try {
+        await supabaseAdmin
+          .from("payments")
+          .update({
+            status: txStatus,
+            channel: channel,
+            paid_at: paidAt ? new Date(paidAt).toISOString() : new Date().toISOString(),
+          })
+          .eq("reference", reference);
+      } catch (_) {}
 
       if (txStatus !== "success") {
         return new Response(

@@ -23,35 +23,61 @@ import '../../roommates/providers/roommate_provider.dart';
 import '../../roommates/widgets/roommate_card.dart';
 import '../../roommates/models/roommate_model.dart';
 
-final favoriteDetailProvider = FutureProvider.family<Map<String, dynamic>, FavoriteListing>((ref, fav) async {
+final savedListingsBatchProvider = FutureProvider.autoDispose<Map<String, Map<String, dynamic>>>((ref) async {
+  final favorites = ref.watch(userFavoritesProvider).value ?? [];
+  final housingIds = favorites.where((f) => f.listingType == 'housing').map((f) => f.listingId).toSet().toList();
+  final marketplaceIds = favorites.where((f) => f.listingType == 'marketplace').map((f) => f.listingId).toSet().toList();
+
   final supabase = Supabase.instance.client;
-  if (fav.listingType == 'housing') {
-    final res = await supabase.from('listings').select('id, title, rent_amount, rent_period, address, photos').eq('id', fav.listingId).maybeSingle();
-    if (res == null) return {};
-    final photos = res['photos'] as List<dynamic>?;
-    return {
-      'id': res['id'],
-      'title': res['title'] as String? ?? 'Housing Listing',
-      'price': res['rent_amount'] as int? ?? 0,
-      'unit': res['rent_period'] == 'yearly' ? 'yr' : 'mo',
-      'location': res['address'] as String? ?? 'Campus Area',
-      'photo': (photos != null && photos.isNotEmpty) ? photos.first : null,
-      'type': 'housing',
-    };
-  } else {
-    final res = await supabase.from('marketplace_listings').select('id, title, price, condition, location_text, photos').eq('id', fav.listingId).maybeSingle();
-    if (res == null) return {};
-    final photos = res['photos'] as List<dynamic>?;
-    return {
-      'id': res['id'],
-      'title': res['title'] as String? ?? 'Marketplace Item',
-      'price': res['price'] as int? ?? 0,
-      'condition': res['condition'] as String? ?? 'used',
-      'location': res['location_text'] as String? ?? 'Campus Meetup',
-      'photo': (photos != null && photos.isNotEmpty) ? photos.first : null,
-      'type': 'marketplace',
-    };
-  }
+  final results = <String, Map<String, dynamic>>{};
+
+  await Future.wait([
+    if (housingIds.isNotEmpty)
+      supabase
+          .from('listings')
+          .select('id, title, rent_amount, rent_period, address, photos')
+          .inFilter('id', housingIds)
+          .then((rows) {
+        for (final res in rows) {
+          final photos = res['photos'] as List<dynamic>?;
+          results['housing_${res['id']}'] = {
+            'id': res['id'],
+            'title': res['title'] as String? ?? 'Housing Listing',
+            'price': res['rent_amount'] as int? ?? 0,
+            'unit': res['rent_period'] == 'yearly' ? 'yr' : 'mo',
+            'location': res['address'] as String? ?? 'Campus Area',
+            'photo': (photos != null && photos.isNotEmpty) ? photos.first : null,
+            'type': 'housing',
+          };
+        }
+      }).catchError((_) {}),
+    if (marketplaceIds.isNotEmpty)
+      supabase
+          .from('marketplace_listings')
+          .select('id, title, price, condition, location_text, photos')
+          .inFilter('id', marketplaceIds)
+          .then((rows) {
+        for (final res in rows) {
+          final photos = res['photos'] as List<dynamic>?;
+          results['marketplace_${res['id']}'] = {
+            'id': res['id'],
+            'title': res['title'] as String? ?? 'Marketplace Item',
+            'price': res['price'] as int? ?? 0,
+            'condition': res['condition'] as String? ?? 'used',
+            'location': res['location_text'] as String? ?? 'Campus Meetup',
+            'photo': (photos != null && photos.isNotEmpty) ? photos.first : null,
+            'type': 'marketplace',
+          };
+        }
+      }).catchError((_) {}),
+  ]);
+
+  return results;
+});
+
+final favoriteDetailProvider = FutureProvider.family<Map<String, dynamic>, FavoriteListing>((ref, fav) async {
+  final batch = await ref.watch(savedListingsBatchProvider.future);
+  return batch['${fav.listingType}_${fav.listingId}'] ?? {};
 });
 
 class SavedScreen extends ConsumerStatefulWidget {

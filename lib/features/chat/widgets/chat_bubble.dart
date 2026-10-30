@@ -163,7 +163,14 @@ class ChatBubble extends StatelessWidget {
         onTap: () => onShowImage(mediaUrl),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(16),
-          child: Image.network(mediaUrl, height: 180, width: 220, fit: BoxFit.cover),
+          child: PlazaImage(
+            imageUrl: mediaUrl,
+            height: 180,
+            width: 220,
+            fit: BoxFit.cover,
+            memCacheWidth: 440,
+            borderRadius: BorderRadius.circular(16),
+          ),
         ),
       );
     } else if (isInquiry && inquiryParts != null && inquiryParts.length >= 4) {
