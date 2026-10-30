@@ -262,7 +262,7 @@ class _InfoSection extends StatelessWidget {
           Row(
             children: [
               Text(
-                '₦$price',
+                price.startsWith('₦') ? price : '₦$price',
                 style: CampusTextStyles.price(color: amber),
               ),
               if (pricePeriod != null)

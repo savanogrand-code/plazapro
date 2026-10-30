@@ -1,17 +1,13 @@
 import 'package:flutter/material.dart';
-import '../../shared/widgets/plaza_image.dart';
-import '../../shared/widgets/plaza_avatar.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-
 import 'package:google_fonts/google_fonts.dart';
+
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
-import 'package:plaza/core/theme/app_colors.dart';
 import 'package:plaza/features/auth/providers/auth_provider.dart';
 import 'package:plaza/features/auth/models/user_profile.dart';
-import 'package:plaza/features/chat/providers/chat_provider.dart';
 
 import '../housing/providers/housing_provider.dart';
 import '../housing/models/housing_listing.dart';
@@ -24,13 +20,16 @@ import '../academics/models/academic_material.dart';
 import '../favorites/providers/favorites_provider.dart';
 import '../notifications/providers/notification_provider.dart';
 import '../../core/providers/campus_provider.dart';
-import '../../shared/widgets/campus_switcher_sheet.dart';
-import 'widgets/campus_announcement_banner.dart';
-import '../../shared/widgets/plaza_error_view.dart';
-import '../../shared/widgets/plaza_section_header.dart';
-import '../../shared/widgets/plaza_skeleton.dart';
-import '../../shared/widgets/guest_prompt_sheet.dart';
 import '../../core/utils/currency_helper.dart';
+
+import '../../shared/widgets/campus_listing_card.dart';
+import '../../shared/widgets/campus_section_header.dart';
+import '../../shared/widgets/campus_skeleton.dart';
+import '../../shared/widgets/campus_switcher_sheet.dart';
+import '../../shared/widgets/plaza_image.dart';
+import '../../shared/widgets/plaza_avatar.dart';
+import '../../shared/widgets/plaza_error_view.dart';
+import 'widgets/campus_announcement_banner.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -299,8 +298,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     separatorBuilder: (context, index) =>
                         const SizedBox(width: AppSpacing.md),
                     itemBuilder: (context, index) => const SizedBox(
-                      width: 290,
-                      child: PlazaSkeletonCard(imageHeight: 145),
+                      width: 280,
+                      child: CampusListingCardSkeleton(),
                     ),
                   ),
                 ),
@@ -604,10 +603,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          PlazaSectionHeader(
+          CampusSectionHeader(
             title: 'Campus Food & Bites 🍲',
-            actionLabel: 'Order now',
-            onAction: () => context.push('/food'),
+            seeAllLabel: 'Order now',
+            onSeeAll: () => context.push('/food'),
             padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 8, AppSpacing.lg, 8),
           ),
           foodAsync.when(
@@ -620,7 +619,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 separatorBuilder: (context, index) => const SizedBox(width: AppSpacing.md),
                 itemBuilder: (context, index) => const SizedBox(
                   width: 200,
-                  child: PlazaSkeletonCard(imageHeight: 115),
+                  child: CampusListingCardSkeleton(),
                 ),
               ),
             ),
@@ -782,11 +781,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   Widget _buildSectionHeader(String title, VoidCallback onSeeAll) {
     return SliverToBoxAdapter(
-      child: PlazaSectionHeader(
+      child: CampusSectionHeader(
         title: title,
-        actionLabel: 'See all',
-        onAction: onSeeAll,
-        padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 8, AppSpacing.lg, 8),
+        onSeeAll: onSeeAll,
+        padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 12, AppSpacing.lg, 8),
       ),
     );
   }
@@ -809,7 +807,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             childAspectRatio: 0.74,
           ),
           delegate: SliverChildBuilderDelegate(
-            (context, index) => const PlazaSkeletonCard(imageHeight: 140),
+            (context, index) => const CampusListingCardSkeleton(),
             childCount: 4,
           ),
         ),
@@ -1151,262 +1149,30 @@ class _FeaturedHousingCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final plaza = context.plaza;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isSaved = ref.watch(isFavoriteProvider(listing.id));
+    final photoUrl = listing.photos.isNotEmpty ? listing.photos.first : '';
+    final rentPeriodSuffix = listing.rentPeriod.toLowerCase().contains('year')
+        ? '/ yr'
+        : '/ ${listing.rentPeriod}';
 
-    return InkWell(
-      onTap: () => context.push('/listing/${listing.id}', extra: listing),
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
-        width: 290,
-        decoration: BoxDecoration(
-          color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: isDark
-                ? Colors.white10
-                : Colors.black.withValues(alpha: 0.06),
-          ),
-          boxShadow: isDark
-              ? []
-              : [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.04),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Stack(
-              children: [
-                PlazaImage(
-                  imageUrl: listing.photos.isNotEmpty ? listing.photos.first : null,
-                  width: double.infinity,
-                  height: 145,
-                  category: PlazaImageCategory.housing,
-                  fallbackLabel: listing.title,
-                ),
-
-                // Top-left: Green Verified Pill Badge
-                if (listing.isVerified)
-                  Positioned(
-                    top: 10,
-                    left: 10,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF107C41),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.check_rounded,
-                            color: Colors.white,
-                            size: 13,
-                          ),
-                          SizedBox(width: 4),
-                          Text(
-                            'Verified',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-
-                // Top-right: Heart Favorite
-                Positioned(
-                  top: 8,
-                  right: 8,
-                  child: Consumer(
-                    builder: (context, ref, _) {
-                      final isSaved = ref.watch(isFavoriteProvider(listing.id));
-                      return GestureDetector(
-                        onTap: () {
-                          HapticFeedback.lightImpact();
-                          ref
-                              .read(toggleFavoriteControllerProvider.notifier)
-                              .toggleSimple(listing.id, 'housing');
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.all(6),
-                          decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.4),
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            isSaved ? Icons.favorite : Icons.favorite_border,
-                            color: isSaved ? AppColors.error : Colors.white,
-                            size: 15,
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              ],
-            ),
-
-            // Details Footer with direct Chat CTA
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        RichText(
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          text: TextSpan(
-                            children: [
-                              TextSpan(
-                                text: PlazaCurrency.format(listing.rentAmount),
-                                style: TextStyle(
-                                  color: isDark
-                                      ? Colors.white
-                                      : const Color(0xFF1A1A1A),
-                                  fontWeight: FontWeight.w900,
-                                  fontSize: 16,
-                                ),
-                              ),
-                              TextSpan(
-                                text: ' / ${listing.rentPeriod.toLowerCase().contains("year") ? "year" : listing.rentPeriod}',
-                                style: TextStyle(
-                                  color: plaza.textSecondary,
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 11,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          listing.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 13,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.location_on_rounded,
-                              size: 12,
-                              color: plaza.accent,
-                            ),
-                            const SizedBox(width: 3),
-                            Expanded(
-                              child: Text(
-                                listing.address ?? 'Campus Gate, Lafia',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: plaza.textSecondary,
-                                  fontSize: 11,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-
-                  // Direct Amber Chat CTA Button
-                  InkWell(
-                    onTap: () async {
-                      final currentUser = ref.read(authUserProvider).value;
-                      if (currentUser == null) {
-                        GuestPromptSheet.show(
-                          context,
-                          actionTitle: 'Sign in to Contact Host',
-                          message: 'Create a free account or sign in to message verified student lodge hosts.',
-                        );
-                        return;
-                      }
-                      HapticFeedback.mediumImpact();
-                      final photoUrl = listing.photos.isNotEmpty
-                          ? listing.photos.first
-                          : '';
-                      final convId = await ref
-                          .read(startChatControllerProvider.notifier)
-                          .startChat(
-                            listingId: listing.id,
-                            listingType: 'housing',
-                            ownerId: listing.ownerId,
-                            initialMessage:
-                                '[INQUIRY:housing|${listing.id}|${listing.title}|₦${listing.rentAmount}/${listing.rentPeriod}|$photoUrl]',
-                          );
-                      if (convId != null && context.mounted) {
-                        context.push(
-                          '/chat/$convId',
-                          extra: 'Housing Inquiry: ${listing.title}',
-                        );
-                      }
-                    },
-                    borderRadius: BorderRadius.circular(10),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 9,
-                      ),
-                      decoration: BoxDecoration(
-                        color: plaza.accent,
-                        borderRadius: BorderRadius.circular(10),
-                        boxShadow: [
-                          BoxShadow(
-                            color: plaza.accent.withValues(alpha: 0.3),
-                            blurRadius: 6,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.chat_bubble_rounded,
-                            color: Colors.white,
-                            size: 14,
-                          ),
-                          SizedBox(width: 5),
-                          Text(
-                            'Chat',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
+    return SizedBox(
+      width: 280,
+      child: CampusListingCard(
+        imageUrl: photoUrl,
+        title: listing.title,
+        price: PlazaCurrency.format(listing.rentAmount),
+        pricePeriod: rentPeriodSuffix,
+        location: listing.address ?? 'Campus Gate, Lafia',
+        isVerified: listing.isVerified,
+        isSaved: isSaved,
+        badge: listing.isFeatured ? 'Featured' : null,
+        onTap: () => context.push('/listing/${listing.id}', extra: listing),
+        onSave: () {
+          HapticFeedback.lightImpact();
+          ref
+              .read(toggleFavoriteControllerProvider.notifier)
+              .toggleSimple(listing.id, 'housing');
+        },
       ),
     );
   }
@@ -1418,162 +1184,24 @@ class _MarketplaceMiniCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final plaza = context.plaza;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isSaved = ref.watch(isFavoriteProvider(listing.id));
+    final photoUrl = listing.photos.isNotEmpty ? listing.photos.first : '';
 
-    return InkWell(
+    return CampusListingCard(
+      imageUrl: photoUrl,
+      title: listing.title,
+      price: PlazaCurrency.format(listing.price),
+      isSaved: isSaved,
+      isSold: listing.status == 'sold',
+      badge: listing.condition.isNotEmpty ? listing.condition : null,
+      aspectRatio: 1.0,
       onTap: () => context.push('/marketplace/${listing.id}', extra: listing),
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
-        decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF16181D) : Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: isDark
-                ? Colors.white.withValues(alpha: 0.08)
-                : Colors.black.withValues(alpha: 0.06),
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.04),
-              blurRadius: 8,
-              offset: const Offset(0, 3),
-            ),
-          ],
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Stack(
-                children: [
-                  PlazaImage(
-                    imageUrl: listing.photos.isNotEmpty ? listing.photos.first : null,
-                    width: double.infinity,
-                    height: double.infinity,
-                    category: PlazaImageCategory.marketplace,
-                    fallbackLabel: listing.title,
-                  ),
-                  Positioned(
-                    top: 6,
-                    right: 6,
-                    child: Consumer(
-                      builder: (context, ref, _) {
-                        final isSaved = ref.watch(
-                          isFavoriteProvider(listing.id),
-                        );
-                        return GestureDetector(
-                          onTap: () {
-                            HapticFeedback.lightImpact();
-                            ref
-                                .read(toggleFavoriteControllerProvider.notifier)
-                                .toggleSimple(listing.id, 'marketplace');
-                          },
-                          child: Container(
-                            padding: const EdgeInsets.all(AppSpacing.xs),
-                            decoration: BoxDecoration(
-                              color: Colors.black.withValues(alpha: 0.5),
-                              shape: BoxShape.circle,
-                            ),
-                            child: Icon(
-                              isSaved ? Icons.favorite : Icons.favorite_border,
-                              color: isSaved ? AppColors.error : Colors.white,
-                              size: 14,
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(AppSpacing.sm),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          listing.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 12,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          PlazaCurrency.format(listing.price),
-                          style: TextStyle(
-                            color: plaza.accent,
-                            fontWeight: FontWeight.w900,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  InkWell(
-                    onTap: () async {
-                      final currentUser = ref.read(authUserProvider).value;
-                      if (currentUser == null) {
-                        GuestPromptSheet.show(
-                          context,
-                          actionTitle: 'Sign in to Message Seller',
-                          message: 'Create a free account or sign in to chat directly with verified student sellers.',
-                        );
-                        return;
-                      }
-                      HapticFeedback.lightImpact();
-                      final photoUrl = listing.photos.isNotEmpty
-                          ? listing.photos.first
-                          : '';
-                      final convId = await ref
-                          .read(startChatControllerProvider.notifier)
-                          .startChat(
-                            listingId: listing.id,
-                            listingType: 'marketplace',
-                            ownerId: listing.sellerId,
-                            initialMessage:
-                                '[INQUIRY:marketplace|${listing.id}|${listing.title}|₦${listing.price}|$photoUrl]',
-                          );
-                      if (convId != null && context.mounted) {
-                        context.push(
-                          '/chat/$convId',
-                          extra: 'Market Inquiry: ${listing.title}',
-                        );
-                      }
-                    },
-                    borderRadius: BorderRadius.circular(16),
-                    child: Container(
-                      padding: const EdgeInsets.all(5),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: isDark
-                              ? Colors.white24
-                              : Colors.black.withValues(alpha: 0.15),
-                          width: 1,
-                        ),
-                      ),
-                      child: Icon(
-                        Icons.chat_bubble_outline_rounded,
-                        size: 13,
-                        color: plaza.textSecondary,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
+      onSave: () {
+        HapticFeedback.lightImpact();
+        ref
+            .read(toggleFavoriteControllerProvider.notifier)
+            .toggleSimple(listing.id, 'marketplace');
+      },
     );
   }
 }
