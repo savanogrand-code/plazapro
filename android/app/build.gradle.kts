@@ -7,7 +7,7 @@ plugins {
 
 android {
     namespace = "com.plaza.plaza"
-    compileSdk = 37
+    compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -26,8 +26,7 @@ android {
 
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
+            // Signing with debug keys for initial releases, so release apk runs cleanly on test devices.
             signingConfig = signingConfigs.getByName("debug")
         }
     }

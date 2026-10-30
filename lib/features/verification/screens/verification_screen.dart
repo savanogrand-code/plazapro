@@ -7,9 +7,11 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'package:plaza/core/providers/campus_provider.dart';
-import 'package:plaza/core/theme/app_theme.dart';
-import 'package:plaza/core/theme/app_spacing.dart';
-import 'package:plaza/core/theme/app_colors.dart';
+import 'package:plaza/core/theme/campus_colors.dart';
+import 'package:plaza/core/theme/campus_shadows.dart';
+import 'package:plaza/core/theme/campus_spacing.dart';
+import 'package:plaza/core/theme/campus_typography.dart';
+import 'package:plaza/shared/widgets/campus_button.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../providers/verification_provider.dart';
 
@@ -42,31 +44,35 @@ class _VerificationScreenState extends ConsumerState<VerificationScreen> {
       backgroundColor: Colors.transparent,
       builder: (context) {
         final isDark = Theme.of(context).brightness == Brightness.dark;
+        final cardBg = isDark ? CampusColors.surfaceDark : CampusColors.surface;
+        final textPrimary = isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary;
+        final textSecondary = isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary;
+
         return Container(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(CampusSpacing.xl),
           decoration: BoxDecoration(
-            color: isDark ? AppColors.darkSurface : Colors.white,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            color: cardBg,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(CampusRadius.xxl)),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text(
+              Text(
                 'Select Photo Source 📸',
-                style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18),
+                style: CampusTextStyles.headingMD(color: textPrimary),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: CampusSpacing.lg),
               ListTile(
                 leading: Container(
-                  padding: const EdgeInsets.all(10),
+                  padding: const EdgeInsets.all(CampusSpacing.sm + 2),
                   decoration: BoxDecoration(
-                    color: Colors.blue.withValues(alpha: 0.12),
+                    color: CampusColors.amber.withValues(alpha: 0.12),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.camera_alt_rounded, color: Colors.blue),
+                  child: const Icon(Icons.camera_alt_rounded, color: CampusColors.amber),
                 ),
-                title: const Text('Take Photo with Camera', style: TextStyle(fontWeight: FontWeight.bold)),
-                subtitle: const Text('Ensure good lighting and sharp text', style: TextStyle(fontSize: 12)),
+                title: Text('Take Photo with Camera', style: CampusTextStyles.headingSM(color: textPrimary)),
+                subtitle: Text('Ensure good lighting and sharp text', style: CampusTextStyles.bodySM(color: textSecondary)),
                 onTap: () async {
                   Navigator.pop(context);
                   final file = await _picker.pickImage(
@@ -78,18 +84,18 @@ class _VerificationScreenState extends ConsumerState<VerificationScreen> {
                   if (file != null) onPicked(file);
                 },
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: CampusSpacing.sm),
               ListTile(
                 leading: Container(
-                  padding: const EdgeInsets.all(10),
+                  padding: const EdgeInsets.all(CampusSpacing.sm + 2),
                   decoration: BoxDecoration(
-                    color: Colors.purple.withValues(alpha: 0.12),
+                    color: CampusColors.amber.withValues(alpha: 0.12),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.photo_library_rounded, color: Colors.purple),
+                  child: const Icon(Icons.photo_library_rounded, color: CampusColors.amber),
                 ),
-                title: const Text('Choose from Gallery', style: TextStyle(fontWeight: FontWeight.bold)),
-                subtitle: const Text('Upload existing document snapshot', style: TextStyle(fontSize: 12)),
+                title: Text('Choose from Gallery', style: CampusTextStyles.headingSM(color: textPrimary)),
+                subtitle: Text('Upload existing document snapshot', style: CampusTextStyles.bodySM(color: textSecondary)),
                 onTap: () async {
                   Navigator.pop(context);
                   final file = await _picker.pickImage(
@@ -167,9 +173,7 @@ class _VerificationScreenState extends ConsumerState<VerificationScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final plaza = context.plaza;
-    final isDark = theme.brightness == Brightness.dark;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final profile = ref.watch(userProfileProvider).value;
     final verificationState = ref.watch(verificationControllerProvider);
     final activeCampus = ref.watch(activeCampusProvider);
@@ -179,65 +183,71 @@ class _VerificationScreenState extends ConsumerState<VerificationScreen> {
     final role = profile?.role ?? 'student';
     final isLandlord = role == 'landlord' || role == 'both';
 
+    final bgColor = isDark ? CampusColors.backgroundDark : CampusColors.background;
+    final cardBg = isDark ? CampusColors.surfaceDark : CampusColors.surface;
+    final borderColor = isDark ? CampusColors.borderDark : CampusColors.border;
+    final textPrimary = isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary;
+    final textSecondary = isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary;
+
     return Scaffold(
-      backgroundColor: plaza.bg,
+      backgroundColor: bgColor,
       appBar: AppBar(
-        backgroundColor: plaza.bg,
+        backgroundColor: bgColor,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+          icon: Icon(Icons.arrow_back_ios_new_rounded, size: 18, color: textPrimary),
           onPressed: () => context.canPop() ? context.pop() : context.go('/home'),
         ),
-        title: const Text(
+        title: Text(
           'Identity Verification',
-          style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18),
+          style: CampusTextStyles.displayMD(color: textPrimary),
         ),
       ),
       body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.lg),
+        padding: const EdgeInsets.all(CampusSpacing.lg),
         children: [
           // ── Status Banner ──
           if (isVerified)
-            _buildVerifiedBanner(plaza, isDark)
+            _buildVerifiedBanner(isDark)
           else if (isPending)
-            _buildPendingBanner(plaza, isDark)
+            _buildPendingBanner(isDark)
           else
-            _buildUnverifiedIntroBanner(plaza, isDark, isLandlord),
+            _buildUnverifiedIntroBanner(isLandlord),
 
-          const SizedBox(height: 24),
+          const SizedBox(height: CampusSpacing.xl),
 
           // ── Trust & Safety Benefits ──
           Container(
-            padding: const EdgeInsets.all(18),
+            padding: const EdgeInsets.all(CampusSpacing.lg),
             decoration: BoxDecoration(
-              color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06),
-              ),
+              color: cardBg,
+              borderRadius: BorderRadius.circular(CampusRadius.xl),
+              border: Border.all(color: borderColor),
+              boxShadow: isDark ? CampusShadows.none : CampusShadows.cardLight,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
-                    Icon(Icons.shield_rounded, color: plaza.accent, size: 20),
-                    const SizedBox(width: 8),
-                    const Text(
+                    const Icon(Icons.shield_rounded, color: CampusColors.amber, size: 20),
+                    const SizedBox(width: CampusSpacing.sm),
+                    Text(
                       'Verification Benefits',
-                      style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
+                      style: CampusTextStyles.headingSM(color: textPrimary),
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
-                _buildBenefitItem('Verified Badge displayed on your profile and listings', plaza),
-                _buildBenefitItem('Access to Roommate matching and accommodation requests', plaza),
-                _buildBenefitItem('Faster inquiries and higher peer trust', plaza),
-                _buildBenefitItem('Protected against impersonation and scam accounts', plaza),
+                const SizedBox(height: CampusSpacing.md),
+                _buildBenefitItem('Verified Badge displayed on your profile and listings', textSecondary),
+                _buildBenefitItem('Access to Roommate matching and accommodation requests', textSecondary),
+                _buildBenefitItem('Faster inquiries and higher peer trust', textSecondary),
+                _buildBenefitItem('Protected against impersonation and scam accounts', textSecondary),
               ],
             ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: CampusSpacing.xl),
 
           if (!isVerified) ...[
             Text(
@@ -246,39 +256,55 @@ class _VerificationScreenState extends ConsumerState<VerificationScreen> {
                   : (profile?.role == 'guest')
                       ? 'Campus Guest Verification'
                       : 'Student Verification Studio',
-              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18),
+              style: CampusTextStyles.headingMD(color: textPrimary),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: CampusSpacing.md),
 
             if (role == 'student') ...[
               // Student Step 1: Matric Number
               Container(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(CampusSpacing.lg),
                 decoration: BoxDecoration(
-                  color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: isDark ? Colors.white10 : Colors.black12),
+                  color: cardBg,
+                  borderRadius: BorderRadius.circular(CampusRadius.lg),
+                  border: Border.all(color: borderColor),
+                  boxShadow: isDark ? CampusShadows.none : CampusShadows.cardLight,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       '1. Matriculation / Registration Number',
-                      style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+                      style: CampusTextStyles.headingSM(color: textPrimary),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: CampusSpacing.sm),
                     TextField(
                       controller: _matricController,
+                      style: CampusTextStyles.bodyMD(color: textPrimary),
                       decoration: InputDecoration(
                         hintText: 'e.g. 210103001 or ${activeCampus.shortName}/SCI/21/0402',
-                        border: const OutlineInputBorder(),
+                        hintStyle: CampusTextStyles.bodyMD(color: textSecondary),
+                        filled: true,
+                        fillColor: isDark ? CampusColors.surfaceVariantDark : CampusColors.surfaceVariant,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(CampusRadius.md),
+                          borderSide: BorderSide(color: borderColor),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(CampusRadius.md),
+                          borderSide: BorderSide(color: borderColor),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(CampusRadius.md),
+                          borderSide: const BorderSide(color: CampusColors.amber, width: 2),
+                        ),
                         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: CampusSpacing.md),
 
               // Student Step 2: Student ID Card Photo
               _buildDocUploadCard(
@@ -289,7 +315,7 @@ class _VerificationScreenState extends ConsumerState<VerificationScreen> {
                 onTap: () => _pickImage((f) => setState(() => _studentIdFile = f)),
                 isDark: isDark,
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: CampusSpacing.md),
 
               // Student Step 3: Selfie with ID Card
               _buildDocUploadCard(
@@ -310,7 +336,7 @@ class _VerificationScreenState extends ConsumerState<VerificationScreen> {
                 onTap: () => _pickImage((f) => setState(() => _ninFile = f)),
                 isDark: isDark,
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: CampusSpacing.md),
 
               // Guest Step 2: Selfie holding ID
               _buildDocUploadCard(
@@ -331,7 +357,7 @@ class _VerificationScreenState extends ConsumerState<VerificationScreen> {
                 onTap: () => _pickImage((f) => setState(() => _ninFile = f)),
                 isDark: isDark,
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: CampusSpacing.md),
 
               // Landlord Step 2: Property Proof
               _buildDocUploadCard(
@@ -344,45 +370,32 @@ class _VerificationScreenState extends ConsumerState<VerificationScreen> {
               ),
             ],
 
-            const SizedBox(height: 24),
+            const SizedBox(height: CampusSpacing.xl),
 
             // Submit Button
-            verificationState.isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : ElevatedButton.icon(
-                    onPressed: () => _submit(role),
-                    icon: const Icon(Icons.verified_user_rounded, size: 20),
-                    label: Text(
-                      isPending ? 'Update Documents' : 'Submit for Verification',
-                      style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
-                    ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: plaza.accent,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                    ),
-                  ),
+            CampusButton(
+              label: isPending ? 'Update Documents' : 'Submit for Verification',
+              isLoading: verificationState.isLoading,
+              onTap: () => _submit(role),
+            ),
 
             if (!isVerified) ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: CampusSpacing.md),
               TextButton(
                 onPressed: () => context.canPop() ? context.pop() : context.go('/home'),
                 style: TextButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 12),
-                  foregroundColor: plaza.textSecondary,
+                  foregroundColor: textSecondary,
                 ),
-                child: const Row(
+                child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
                       'Browse Campus First (Limited Privileges)',
-                      style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                      style: CampusTextStyles.labelMD(color: textSecondary),
                     ),
-                    SizedBox(width: 6),
-                    Icon(Icons.arrow_forward_rounded, size: 14),
+                    const SizedBox(width: 6),
+                    Icon(Icons.arrow_forward_rounded, size: 14, color: textSecondary),
                   ],
                 ),
               ),
@@ -394,30 +407,30 @@ class _VerificationScreenState extends ConsumerState<VerificationScreen> {
     );
   }
 
-  Widget _buildVerifiedBanner(PlazaThemeExtension plaza, bool isDark) {
+  Widget _buildVerifiedBanner(bool isDark) {
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(CampusSpacing.lg),
       decoration: BoxDecoration(
-        color: Colors.green.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.green.withValues(alpha: 0.3)),
+        color: CampusColors.success.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(CampusRadius.xl),
+        border: Border.all(color: CampusColors.success.withValues(alpha: 0.3)),
       ),
-      child: const Row(
+      child: Row(
         children: [
-          Icon(Icons.verified_rounded, color: Colors.green, size: 40),
-          SizedBox(width: 14),
+          const Icon(Icons.verified_rounded, color: CampusColors.success, size: 40),
+          const SizedBox(width: CampusSpacing.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'Account Verified',
-                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: Colors.green),
+                  style: CampusTextStyles.headingMD(color: CampusColors.success),
                 ),
-                SizedBox(height: 4),
+                const SizedBox(height: 4),
                 Text(
                   'Your student identity has been verified by the Plaza Trust & Safety team.',
-                  style: TextStyle(fontSize: 12, height: 1.3),
+                  style: CampusTextStyles.bodySM(color: isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary),
                 ),
               ],
             ),
@@ -427,30 +440,30 @@ class _VerificationScreenState extends ConsumerState<VerificationScreen> {
     );
   }
 
-  Widget _buildPendingBanner(PlazaThemeExtension plaza, bool isDark) {
+  Widget _buildPendingBanner(bool isDark) {
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(CampusSpacing.lg),
       decoration: BoxDecoration(
-        color: Colors.orange.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.orange.withValues(alpha: 0.3)),
+        color: CampusColors.amber.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(CampusRadius.xl),
+        border: Border.all(color: CampusColors.amber.withValues(alpha: 0.3)),
       ),
-      child: const Row(
+      child: Row(
         children: [
-          Icon(Icons.hourglass_top_rounded, color: Colors.orange, size: 36),
-          SizedBox(width: 14),
+          const Icon(Icons.hourglass_top_rounded, color: CampusColors.amber, size: 36),
+          const SizedBox(width: CampusSpacing.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'Verification Under Review',
-                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: Colors.orange),
+                  style: CampusTextStyles.headingMD(color: CampusColors.amber),
                 ),
-                SizedBox(height: 4),
+                const SizedBox(height: 4),
                 Text(
                   'Our campus safety team is reviewing your documents. Approvals usually take 1-2 hours.',
-                  style: TextStyle(fontSize: 12, height: 1.3),
+                  style: CampusTextStyles.bodySM(color: isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary),
                 ),
               ],
             ),
@@ -460,17 +473,17 @@ class _VerificationScreenState extends ConsumerState<VerificationScreen> {
     );
   }
 
-  Widget _buildUnverifiedIntroBanner(PlazaThemeExtension plaza, bool isDark, bool isLandlord) {
+  Widget _buildUnverifiedIntroBanner(bool isLandlord) {
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(CampusSpacing.xl),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
+        gradient: const LinearGradient(
           colors: [
-            Colors.blue.shade800,
-            plaza.accent,
+            Color(0xFF1B4332), // Forest deep green
+            CampusColors.amber,
           ],
         ),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(CampusRadius.xl),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -478,46 +491,42 @@ class _VerificationScreenState extends ConsumerState<VerificationScreen> {
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(8),
+                padding: const EdgeInsets.all(CampusSpacing.sm),
                 decoration: BoxDecoration(
                   color: Colors.white.withValues(alpha: 0.2),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(Icons.verified_user_rounded, color: Colors.white, size: 24),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: CampusSpacing.md),
               Text(
                 isLandlord ? 'Landlord Verification' : 'Student Verification',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w900,
-                  fontSize: 18,
-                ),
+                style: CampusTextStyles.headingMD(color: Colors.white),
               ),
             ],
           ),
-          const SizedBox(height: 10),
-          const Text(
+          const SizedBox(height: CampusSpacing.md),
+          Text(
             'Upload your official credentials to get your verified checkmark and build 100% trust with the campus community.',
-            style: TextStyle(color: Colors.white70, fontSize: 13, height: 1.3),
+            style: CampusTextStyles.bodySM(color: Colors.white70),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildBenefitItem(String text, PlazaThemeExtension plaza) {
+  Widget _buildBenefitItem(String text, Color textColor) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: CampusSpacing.sm),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.check_circle_outline_rounded, size: 16, color: plaza.accent),
-          const SizedBox(width: 8),
+          const Icon(Icons.check_circle_outline_rounded, size: 16, color: CampusColors.amber),
+          const SizedBox(width: CampusSpacing.sm),
           Expanded(
             child: Text(
               text,
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, height: 1.3),
+              style: CampusTextStyles.bodySM(color: textColor),
             ),
           ),
         ],
@@ -533,55 +542,59 @@ class _VerificationScreenState extends ConsumerState<VerificationScreen> {
     required VoidCallback onTap,
     required bool isDark,
   }) {
-    final plaza = context.plaza;
+    final cardBg = isDark ? CampusColors.surfaceDark : CampusColors.surface;
+    final borderColor = isDark ? CampusColors.borderDark : CampusColors.border;
+    final textPrimary = isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary;
+    final textSecondary = isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary;
 
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
-        borderRadius: BorderRadius.circular(18),
+        color: cardBg,
+        borderRadius: BorderRadius.circular(CampusRadius.lg),
         border: Border.all(
           color: file != null
-              ? Colors.green.withValues(alpha: 0.4)
-              : (isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.08)),
+              ? CampusColors.success.withValues(alpha: 0.5)
+              : borderColor,
         ),
+        boxShadow: isDark ? CampusShadows.none : CampusShadows.cardLight,
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(CampusSpacing.lg),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(10),
+                    padding: const EdgeInsets.all(CampusSpacing.md),
                     decoration: BoxDecoration(
                       color: file != null
-                          ? Colors.green.withValues(alpha: 0.15)
-                          : plaza.accent.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(12),
+                          ? CampusColors.success.withValues(alpha: 0.15)
+                          : CampusColors.amber.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(CampusRadius.md),
                     ),
                     child: Icon(
                       file != null ? Icons.check_circle_rounded : icon,
-                      color: file != null ? Colors.green : plaza.accent,
+                      color: file != null ? CampusColors.success : CampusColors.amber,
                       size: 22,
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: CampusSpacing.md),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           title,
-                          style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14),
+                          style: CampusTextStyles.headingSM(color: textPrimary),
                         ),
                         const SizedBox(height: 2),
                         Text(
                           subtitle,
-                          style: TextStyle(fontSize: 11, color: plaza.textSecondary),
+                          style: CampusTextStyles.bodySM(color: textSecondary),
                         ),
                       ],
                     ),
@@ -589,13 +602,13 @@ class _VerificationScreenState extends ConsumerState<VerificationScreen> {
                 ],
               ),
               if (file != null) ...[
-                const SizedBox(height: 12),
+                const SizedBox(height: CampusSpacing.md),
                 Container(
                   height: 120,
                   width: double.infinity,
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.green.withValues(alpha: 0.3)),
+                    borderRadius: BorderRadius.circular(CampusRadius.md),
+                    border: Border.all(color: CampusColors.success.withValues(alpha: 0.3)),
                     image: DecorationImage(
                       image: kIsWeb
                           ? NetworkImage(file.path)
@@ -604,42 +617,35 @@ class _VerificationScreenState extends ConsumerState<VerificationScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: CampusSpacing.sm),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
                     TextButton.icon(
                       onPressed: onTap,
                       icon: const Icon(Icons.refresh_rounded, size: 14),
-                      label: const Text('Change Photo', style: TextStyle(fontSize: 12)),
+                      label: Text('Change Photo', style: CampusTextStyles.labelMD(color: CampusColors.amber)),
                     ),
                   ],
                 ),
               ] else ...[
-                const SizedBox(height: 12),
+                const SizedBox(height: CampusSpacing.md),
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  padding: const EdgeInsets.symmetric(vertical: CampusSpacing.md),
                   decoration: BoxDecoration(
-                    color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.black.withValues(alpha: 0.03),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: plaza.borderColor,
-                      style: BorderStyle.solid,
-                    ),
+                    color: isDark ? CampusColors.surfaceVariantDark : CampusColors.surfaceVariant,
+                    borderRadius: BorderRadius.circular(CampusRadius.md),
+                    border: Border.all(color: borderColor),
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.add_a_photo_outlined, size: 18, color: plaza.accent),
-                      const SizedBox(width: 8),
+                      const Icon(Icons.add_a_photo_outlined, size: 18, color: CampusColors.amber),
+                      const SizedBox(width: CampusSpacing.sm),
                       Text(
                         'Snap or Upload Document',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 13,
-                          color: plaza.accent,
-                        ),
+                        style: CampusTextStyles.labelMD(color: CampusColors.amber),
                       ),
                     ],
                   ),
