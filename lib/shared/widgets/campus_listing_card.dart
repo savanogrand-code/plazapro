@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import '../../core/theme/campus_colors.dart';
 import '../../core/theme/campus_typography.dart';
 import '../../core/theme/campus_shadows.dart';
 import '../../core/theme/campus_spacing.dart';
-import 'campus_skeleton.dart';
 import 'campus_badge.dart';
+import 'plaza_image.dart';
 
 /// Campus UI — Large Listing Card
 ///
@@ -26,6 +25,7 @@ class CampusListingCard extends StatelessWidget {
     this.onTap,
     this.onSave,
     this.aspectRatio = 4 / 3,
+    this.category = PlazaImageCategory.generic,
   });
 
   final String imageUrl;
@@ -38,6 +38,9 @@ class CampusListingCard extends StatelessWidget {
   final bool isVerified;
   final bool isSaved;
   final bool isSold;
+
+  /// Category for branded placeholder fallback
+  final PlazaImageCategory category;
 
   /// Optional top-left badge (e.g. "New", "Featured")
   final String? badge;
@@ -67,6 +70,8 @@ class CampusListingCard extends StatelessWidget {
                 // ── Hero Image ──────────────────────────────────────────────
                 _HeroImage(
                   imageUrl: imageUrl,
+                  title: title,
+                  category: category,
                   aspectRatio: aspectRatio,
                   isSold: isSold,
                   badge: badge,
@@ -95,6 +100,8 @@ class CampusListingCard extends StatelessWidget {
 class _HeroImage extends StatelessWidget {
   const _HeroImage({
     required this.imageUrl,
+    required this.title,
+    required this.category,
     required this.aspectRatio,
     required this.isSold,
     required this.isVerified,
@@ -105,6 +112,8 @@ class _HeroImage extends StatelessWidget {
   });
 
   final String imageUrl;
+  final String title;
+  final PlazaImageCategory category;
   final double aspectRatio;
   final bool isSold;
   final bool isVerified;
@@ -120,21 +129,14 @@ class _HeroImage extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          // Photo
-          imageUrl.isNotEmpty
-              ? CachedNetworkImage(
-                  imageUrl: imageUrl,
-                  fit: BoxFit.cover,
-                  placeholder: (context, url) => const CampusSkeleton(),
-                  errorWidget: (context, url, error) => Container(
-                    color: isDark ? CampusColors.surfaceDark : CampusColors.surfaceVariant,
-                    child: const Icon(Icons.image_outlined, size: 40, color: CampusColors.textDisabled),
-                  ),
-                )
-              : Container(
-                  color: isDark ? CampusColors.surfaceDark : CampusColors.surfaceVariant,
-                  child: const Icon(Icons.image_outlined, size: 40, color: CampusColors.textDisabled),
-                ),
+          // Photo with Cloudinary compression, memCache limit and branded fallbacks
+          PlazaImage(
+            imageUrl: imageUrl,
+            fit: BoxFit.cover,
+            memCacheWidth: 500,
+            category: category,
+            fallbackLabel: title,
+          ),
 
           // Bottom gradient
           const Positioned.fill(

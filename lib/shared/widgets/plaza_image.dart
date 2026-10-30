@@ -32,7 +32,7 @@ class PlazaImage extends StatelessWidget {
     this.category = PlazaImageCategory.generic,
     this.fallbackIcon,
     this.fallbackLabel,
-    this.memCacheWidth = 600,
+    this.memCacheWidth = 400,
     this.memCacheHeight,
     this.heroTag,
   });
@@ -60,17 +60,19 @@ class PlazaImage extends StatelessWidget {
     if (validUrl == null) {
       content = _buildBrandedFallback(context);
     } else {
-      content = CachedNetworkImage(
-        imageUrl: validUrl,
-        width: width,
-        height: height,
-        fit: fit,
-        memCacheWidth: memCacheWidth,
-        memCacheHeight: memCacheHeight,
-        fadeInDuration: const Duration(milliseconds: 250),
-        fadeOutDuration: const Duration(milliseconds: 150),
-        placeholder: (context, url) => _buildLoadingSkeleton(context),
-        errorWidget: (context, url, error) => _buildBrandedFallback(context),
+      content = RepaintBoundary(
+        child: CachedNetworkImage(
+          imageUrl: validUrl,
+          width: width,
+          height: height,
+          fit: fit,
+          memCacheWidth: memCacheWidth,
+          memCacheHeight: memCacheHeight,
+          fadeInDuration: const Duration(milliseconds: 200),
+          fadeOutDuration: const Duration(milliseconds: 100),
+          placeholder: (context, url) => _buildLoadingSkeleton(context),
+          errorWidget: (context, url, error) => _buildBrandedFallback(context),
+        ),
       );
     }
 

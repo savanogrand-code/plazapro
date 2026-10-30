@@ -11,6 +11,10 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   usePathUrlStrategy();
 
+  // ── Image cache tuning ───────────────────────────────────────────────────
+  PaintingBinding.instance.imageCache.maximumSize = 200;
+  PaintingBinding.instance.imageCache.maximumSizeBytes = 200 << 20; // 200 MB
+
   // Configure GoogleFonts to allow runtime fetching
   GoogleFonts.config.allowRuntimeFetching = true;
 

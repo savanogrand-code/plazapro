@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -12,6 +13,7 @@ import '../../../core/utils/currency_helper.dart';
 import '../../../shared/widgets/campus_listing_card.dart';
 import '../../../shared/widgets/campus_skeleton.dart';
 import '../../../shared/widgets/campus_empty_state.dart';
+import '../../../shared/widgets/plaza_image.dart';
 import '../../favorites/providers/favorites_provider.dart';
 import '../../favorites/widgets/save_to_collection_sheet.dart';
 import '../models/marketplace_listing.dart';
@@ -254,6 +256,7 @@ class _MarketplaceFeedState extends ConsumerState<MarketplaceFeed> {
 
                 return GridView.builder(
                   controller: _scrollController,
+                  scrollCacheExtent: const ScrollCacheExtent.pixels(800),
                   physics: const AlwaysScrollableScrollPhysics(
                     parent: BouncingScrollPhysics(),
                   ),
@@ -320,6 +323,7 @@ class _MarketplaceCardItem extends ConsumerWidget {
 
     return CampusListingCard(
       imageUrl: listing.photos.isNotEmpty ? listing.photos.first : '',
+      category: PlazaImageCategory.marketplace,
       title: listing.title,
       price: PlazaCurrency.format(listing.price),
       location: listing.locationText ?? 'FULAFIA Environs',

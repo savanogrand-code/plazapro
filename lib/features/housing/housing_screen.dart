@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import '../../shared/widgets/plaza_image.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -385,6 +386,7 @@ class _HousingScreenState extends ConsumerState<HousingScreen> {
 
                   return ListView.builder(
                     controller: _scrollController,
+                    scrollCacheExtent: const ScrollCacheExtent.pixels(800),
                     physics: const AlwaysScrollableScrollPhysics(
                       parent: BouncingScrollPhysics(),
                     ),

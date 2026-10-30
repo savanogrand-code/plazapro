@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -70,6 +71,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ref.invalidate(academicMaterialsFeedProvider);
         },
         child: CustomScrollView(
+          scrollCacheExtent: const ScrollCacheExtent.pixels(1000),
           physics: const AlwaysScrollableScrollPhysics(
             parent: BouncingScrollPhysics(),
           ),
@@ -333,6 +335,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   return SizedBox(
                     height: 255,
                     child: ListView.separated(
+                      scrollCacheExtent: const ScrollCacheExtent.pixels(600),
                       padding: const EdgeInsets.symmetric(
                         horizontal: AppSpacing.lg,
                       ),
@@ -630,6 +633,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               return SizedBox(
                 height: 215,
                 child: ListView.separated(
+                  scrollCacheExtent: const ScrollCacheExtent.pixels(600),
                   padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
                   scrollDirection: Axis.horizontal,
                   itemCount: display.length,
@@ -1159,6 +1163,7 @@ class _FeaturedHousingCard extends ConsumerWidget {
       width: 280,
       child: CampusListingCard(
         imageUrl: photoUrl,
+        category: PlazaImageCategory.housing,
         title: listing.title,
         price: PlazaCurrency.format(listing.rentAmount),
         pricePeriod: rentPeriodSuffix,
@@ -1189,6 +1194,7 @@ class _MarketplaceMiniCard extends ConsumerWidget {
 
     return CampusListingCard(
       imageUrl: photoUrl,
+      category: PlazaImageCategory.marketplace,
       title: listing.title,
       price: PlazaCurrency.format(listing.price),
       isSaved: isSaved,

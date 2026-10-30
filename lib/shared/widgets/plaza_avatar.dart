@@ -52,10 +52,13 @@ class PlazaAvatar extends StatelessWidget {
     Widget avatarWidget;
 
     if (validUrl != null) {
+      final cachePx = (diameter * 2).toInt().clamp(60, 240);
       avatarWidget = CachedNetworkImage(
         imageUrl: validUrl,
         width: diameter,
         height: diameter,
+        memCacheWidth: cachePx,
+        memCacheHeight: cachePx,
         fit: BoxFit.cover,
         fadeInDuration: const Duration(milliseconds: 200),
         placeholder: (context, url) => Container(
