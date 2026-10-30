@@ -8,6 +8,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:plaza/core/providers/campus_provider.dart';
 import 'package:plaza/core/theme/app_colors.dart';
 import 'package:plaza/core/theme/app_theme.dart';
+import '../../../core/theme/campus_colors.dart';
+import '../../../shared/widgets/campus_button.dart';
 import 'package:plaza/shared/widgets/campus_switcher_sheet.dart';
 import 'package:plaza/shared/widgets/legal_terms_sheet.dart';
 
@@ -508,94 +510,35 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
               const SizedBox(height: 26),
 
               // ── 5. Primary & Secondary CTA Block ──
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: () {
-                    HapticFeedback.lightImpact();
-                    context.push('/signup');
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: plaza.accent,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 17),
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    shadowColor: plaza.accent.withValues(alpha: 0.4),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Text(
-                        'Create an Account',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 16,
-                          letterSpacing: 0.2,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      const Icon(Icons.arrow_forward_rounded, size: 18),
-                    ],
-                  ),
-                ),
+              CampusButton(
+                label: 'Create an Account',
+                icon: const Icon(Icons.arrow_forward_rounded, size: 18, color: CampusColors.onAmber),
+                onTap: () {
+                  HapticFeedback.lightImpact();
+                  context.push('/signup');
+                },
               ),
 
               const SizedBox(height: 12),
 
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton(
-                  onPressed: () {
-                    HapticFeedback.lightImpact();
-                    context.push('/signin');
-                  },
-                  style: OutlinedButton.styleFrom(
-                    backgroundColor: plaza.surfaceColor,
-                    foregroundColor: isDark ? Colors.white : const Color(0xFF1C1917),
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    side: BorderSide(
-                      color: plaza.borderColor,
-                      width: 1.2,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                  ),
-                  child: Text(
-                    'Sign In to Your Account',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 15,
-                      color: isDark ? Colors.white : const Color(0xFF1C1917),
-                    ),
-                  ),
-                ),
+              CampusButton.secondary(
+                label: 'Sign In to Your Account',
+                onTap: () {
+                  HapticFeedback.lightImpact();
+                  context.push('/signin');
+                },
               ),
 
               const SizedBox(height: 10),
 
               // Public Guest Exploration Link
-              TextButton.icon(
-                onPressed: () {
+              CampusButton.ghost(
+                label: 'Explore Campus as Guest',
+                icon: const Icon(Icons.explore_outlined, size: 18, color: CampusColors.amber),
+                onTap: () {
                   HapticFeedback.lightImpact();
                   context.push('/explore');
                 },
-                icon: Icon(
-                  Icons.explore_outlined,
-                  size: 17,
-                  color: plaza.accent,
-                ),
-                label: Text(
-                  'Explore Campus as Guest',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: plaza.accent,
-                  ),
-                ),
               ),
 
               const SizedBox(height: 16),

@@ -11,6 +11,8 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import 'package:plaza/core/theme/app_theme.dart';
+import '../../core/theme/campus_colors.dart';
+import '../../shared/widgets/campus_card.dart';
 import '../auth/providers/auth_provider.dart';
 import '../chat/models/review_model.dart';
 import '../chat/providers/deal_provider.dart';
@@ -175,8 +177,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                       const SizedBox(height: 24),
 
                       // ── 3-Column Stats Row (Listings | Saved | Chats) ──
-                      Container(
-                        padding: const EdgeInsets.symmetric(vertical: 14),
+                      CampusCard(
+                        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
                         child: Row(
                           children: [
                             Expanded(
@@ -188,7 +190,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                                 onTap: () => _tabController.animateTo(0),
                               ),
                             ),
-                            Container(height: 28, width: 1, color: isDark ? Colors.white12 : const Color(0xFFE9E1D5)),
+                            Container(height: 28, width: 1, color: isDark ? CampusColors.borderDark : CampusColors.border),
                             Expanded(
                               child: _buildStatItem(
                                 count: '$totalSavedCount',
@@ -198,7 +200,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                                 onTap: () => context.push('/saved'),
                               ),
                             ),
-                            Container(height: 28, width: 1, color: isDark ? Colors.white12 : const Color(0xFFE9E1D5)),
+                            Container(height: 28, width: 1, color: isDark ? CampusColors.borderDark : CampusColors.border),
                             Expanded(
                               child: _buildStatItem(
                                 count: '$totalChatsCount',
