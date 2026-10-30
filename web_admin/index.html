@@ -1,0 +1,57 @@
+<!DOCTYPE html><html lang="en"><head>
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport">
+
+  <!-- Admin Portal Meta Tags -->
+  <title>Plaza Admin Command Center</title>
+  <meta name="title" content="Plaza Admin Command Center">
+  <meta name="description" content="Plaza Campus Admin Console – Staff & Moderation Portal for FULAFIA.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="author" content="BT-LINKS CYBER VENTURES">
+
+  <!-- PWA Meta Tags -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Plaza Admin">
+  <meta name="application-name" content="Plaza Admin">
+  <meta name="theme-color" content="#0C0B0A">
+
+  <!-- Icons -->
+  <link rel="apple-touch-icon" sizes="192x192" href="icons/Icon-192.png">
+  <link rel="apple-touch-icon" sizes="512x512" href="icons/Icon-512.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="favicon.png">
+
+  <!-- Manifest -->
+  <link rel="manifest" href="manifest.json">
+
+  <style id="splash-screen-style">
+    html { height: 100% }
+    body {
+      margin: 0;
+      min-height: 100%;
+      background-color: #0C0B0A;
+    }
+    .center {
+      margin: 0;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      -ms-transform: translate(-50%, -50%);
+      transform: translate(-50%, -50%);
+    }
+  </style>
+  <script id="splash-screen-script">
+    function removeSplashFromWeb() {
+      document.getElementById("splash")?.remove();
+      document.body.style.background = "transparent";
+    }
+  </script>
+</head>
+<body>
+  <script src="flutter_bootstrap.js" async=""></script>
+</body></html>

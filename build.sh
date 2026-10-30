@@ -18,7 +18,18 @@ echo "=== Building Flutter Student App (Web Release) ==="
 flutter build web --release --no-wasm-dry-run --base-href "/"
 
 echo "=== Building Standalone Admin Web Console ==="
-flutter build web -t lib/main_admin.dart --release --no-wasm-dry-run --base-href "/" -o build/web/admin
+# Temporarily swap web/ → web_admin/ so flutter uses the admin index.html
+mv web web_student_tmp
+cp -r web_admin web
+flutter build web \
+  -t lib/main_admin.dart \
+  --release \
+  --no-wasm-dry-run \
+  --base-href "/" \
+  -o build/web/admin
+# Restore student web/
+rm -rf web
+mv web_student_tmp web
 
 echo "=== Copying Landing Site to Subdirectory ==="
 mkdir -p build/web/landing

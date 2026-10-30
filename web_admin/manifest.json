@@ -1,0 +1,42 @@
+{
+    "name": "Plaza – Campus Super-App",
+    "short_name": "Plaza",
+    "description": "Verified student housing with 4K video tours, 0% commission marketplace, campus dining delivery, past questions study vault & roommate matchmaking for FULAFIA.",
+    "start_url": "/",
+    "scope": "/",
+    "display": "standalone",
+    "orientation": "portrait-primary",
+    "background_color": "#070605",
+    "theme_color": "#D4AF37",
+    "prefer_related_applications": false,
+    "categories": [
+        "education",
+        "lifestyle",
+        "shopping"
+    ],
+    "screenshots": [],
+    "icons": [
+        {
+            "src": "icons/Icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-maskable-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "maskable"
+        },
+        {
+            "src": "icons/Icon-maskable-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "maskable"
+        }
+    ]
+}
