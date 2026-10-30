@@ -3,7 +3,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/theme/campus_colors.dart';
+import '../../../core/theme/campus_typography.dart';
+import '../../../core/theme/campus_spacing.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../shared/widgets/campus_card.dart';
 import '../../auth/providers/auth_provider.dart';
 
 class CreateMenuScreen extends ConsumerWidget {
@@ -35,17 +39,21 @@ class CreateMenuScreen extends ConsumerWidget {
             }
           },
         ),
-        title: const Text(
+        title: Text(
           'Create & Publish',
-          style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18),
+          style: CampusTextStyles.headingLG(
+            color: isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary,
+          ),
         ),
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
         children: [
           Text(
             'Select what you would like to share with campus:',
-            style: TextStyle(color: plaza.textSecondary, fontSize: 14, fontWeight: FontWeight.w600),
+            style: CampusTextStyles.bodyMD(
+              color: isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary,
+            ),
           ),
           const SizedBox(height: 16),
 
@@ -67,7 +75,7 @@ class CreateMenuScreen extends ConsumerWidget {
             title: 'Marketplace Item',
             subtitle: 'Sell phones, electronics, gadgets, furniture, or textbooks.',
             icon: Icons.storefront_rounded,
-            color: plaza.accent,
+            color: CampusColors.amber,
             isDark: isDark,
             onTap: () => context.push('/create-marketplace-listing'),
           ),
@@ -77,7 +85,7 @@ class CreateMenuScreen extends ConsumerWidget {
             _buildCreationTile(
               context,
               title: 'Find a Roommate',
-              subtitle: 'Post an accommodation share or find a study partner to hunt rooms.',
+              subtitle: 'Post an accommodation share or find a partner to hunt rooms.',
               icon: Icons.people_alt_rounded,
               color: Colors.teal,
               isDark: isDark,
@@ -88,7 +96,7 @@ class CreateMenuScreen extends ConsumerWidget {
             _buildCreationTile(
               context,
               title: 'Host an Event',
-              subtitle: 'Publish faculty dinners, tutorials, bootcamps, or campus parties.',
+              subtitle: 'Publish faculty dinners, tutorials, bootcamps, or campus events.',
               icon: Icons.celebration_rounded,
               color: Colors.purple,
               isDark: isDark,
@@ -99,7 +107,7 @@ class CreateMenuScreen extends ConsumerWidget {
             _buildCreationTile(
               context,
               title: 'Upload Course Material',
-              subtitle: 'Contribute verified past exam questions, lecture handouts, and summaries.',
+              subtitle: 'Contribute verified past exam questions and lecture handouts.',
               icon: Icons.school_rounded,
               color: Colors.indigo,
               isDark: isDark,
@@ -120,64 +128,50 @@ class CreateMenuScreen extends ConsumerWidget {
     required bool isDark,
     required VoidCallback onTap,
   }) {
-    return Container(
-      decoration: BoxDecoration(
-        color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+    return CampusCard(
+      onTap: () {
+        HapticFeedback.lightImpact();
+        onTap();
+      },
+      padding: const EdgeInsets.all(16),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: color.withAlpha(25),
+              borderRadius: BorderRadius.circular(CampusRadius.md),
+            ),
+            child: Icon(icon, size: 24, color: color),
           ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(20),
-          onTap: () {
-            HapticFeedback.lightImpact();
-            onTap();
-          },
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Row(
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Icon(icon, size: 28, color: color),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        subtitle,
-                        style: const TextStyle(fontSize: 12, color: Colors.grey, height: 1.3),
-                      ),
-                    ],
+                Text(
+                  title,
+                  style: CampusTextStyles.headingMD(
+                    color: isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary,
                   ),
                 ),
-                const SizedBox(width: 8),
-                const Icon(Icons.arrow_forward_ios_rounded, size: 16, color: Colors.grey),
+                const SizedBox(height: 3),
+                Text(
+                  subtitle,
+                  style: CampusTextStyles.bodySM(
+                    color: isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary,
+                  ),
+                ),
               ],
             ),
           ),
-        ),
+          const SizedBox(width: 8),
+          Icon(
+            Icons.chevron_right_rounded,
+            size: 20,
+            color: isDark ? CampusColors.textTertiaryDark : CampusColors.textTertiary,
+          ),
+        ],
       ),
     );
   }

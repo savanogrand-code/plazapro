@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/theme/campus_colors.dart';
 import '../../core/theme/campus_shadows.dart';
+import '../../features/create/widgets/create_bottom_sheet.dart';
 
 /// Plaza main app shell — 4-tab bottom navigation + central amber Create FAB
 class AppShell extends StatelessWidget {
@@ -195,7 +196,7 @@ class _CreateFAB extends StatelessWidget {
     return GestureDetector(
       onTap: () {
         HapticFeedback.mediumImpact();
-        context.push('/create');
+        CreateBottomSheet.show(context);
       },
       child: Container(
         width: 56,
