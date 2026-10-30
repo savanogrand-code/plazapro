@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:google_fonts/google_fonts.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:plaza/shared/widgets/plaza_avatar.dart';
 import 'package:plaza/core/theme/app_colors.dart';
 import 'package:plaza/core/theme/app_theme.dart';
@@ -183,10 +184,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               if (profile != null && profile.isAdmin) ...[
                 const Divider(height: 1),
                 _buildSettingsTile(
-                  title: 'Admin Control Center',
-                  icon: Icons.admin_panel_settings_outlined,
+                  title: 'Admin Web Dashboard',
+                  icon: Icons.open_in_browser_rounded,
+                  trailingText: 'External',
                   plaza: plaza,
-                  onTap: () => context.push('/admin'),
+                  onTap: () => launchUrl(
+                    Uri.parse('https://admin.plazapro.shop'),
+                    mode: LaunchMode.externalApplication,
+                  ),
                 ),
               ],
             ],

@@ -8,8 +8,8 @@ import 'package:intl/intl.dart';
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
 import 'package:plaza/core/theme/app_colors.dart';
-import '../../admin/providers/announcement_provider.dart';
-import '../../admin/models/campus_announcement.dart';
+import '../providers/announcement_provider.dart';
+import '../models/campus_announcement.dart';
 
 /// A sleek, ultra-compact 38px ticker pill for campus broadcasts.
 /// Saves over 75% vertical screen space on the Home Screen while

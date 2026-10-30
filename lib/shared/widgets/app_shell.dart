@@ -1,322 +1,232 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/theme/campus_colors.dart';
+import '../../core/theme/campus_shadows.dart';
 
-import '../../core/theme/app_theme.dart';
-import '../../features/auth/providers/auth_provider.dart';
-import '../../features/chat/providers/chat_provider.dart';
-import '../../features/create/widgets/create_bottom_sheet.dart';
-import '../../features/marketplace/providers/marketplace_provider.dart';
-
-/// Modern AppShell with a floating frosted glass bottom navigation bar.
-class AppShell extends ConsumerWidget {
+/// Plaza main app shell — 4-tab bottom navigation + central amber Create FAB
+class AppShell extends StatelessWidget {
   const AppShell({super.key, required this.navigationShell});
 
   final StatefulNavigationShell navigationShell;
 
+  static const List<_TabItem> _tabs = [
+    _TabItem(icon: Icons.home_outlined, activeIcon: Icons.home, label: 'Home', index: 0),
+    _TabItem(icon: Icons.explore_outlined, activeIcon: Icons.explore, label: 'Explore', index: 1),
+    _TabItem(icon: Icons.chat_bubble_outline, activeIcon: Icons.chat_bubble, label: 'Chat', index: 2),
+    _TabItem(icon: Icons.person_outline, activeIcon: Icons.person, label: 'Profile', index: 3),
+  ];
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final plaza = context.plaza;
-    final isDark = theme.brightness == Brightness.dark;
+  Widget build(BuildContext context) {
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color navBg = isDark ? CampusColors.surfaceDark : CampusColors.surface;
+    final Color borderColor = isDark ? CampusColors.borderDark : CampusColors.border;
+    final Color selectedColor = isDark ? CampusColors.amberLight : CampusColors.amber;
+    final Color unselectedColor =
+        isDark ? CampusColors.textTertiaryDark : CampusColors.textTertiary;
 
-    return Stack(
-      children: [
-        Scaffold(
-          backgroundColor: plaza.bg,
-          body: navigationShell,
-          extendBody: true,
-          bottomNavigationBar: _buildFloatingBottomBar(context, ref, isDark),
-        ),
-
-        // Draft Saved Floating Bubble
-        if (ref.watch(draftBubbleProvider))
-          Positioned(
-            right: 16,
-            top: 100,
-            child: GestureDetector(
-              onTap: () {
-                ref.read(draftBubbleProvider.notifier).state = false;
-                final profile = ref.read(userProfileProvider).value;
-                if (profile?.role == 'student') {
-                  context.push('/create-marketplace-listing');
-                } else {
-                  CreateBottomSheet.show(context);
-                }
-              },
-              child: Material(
-                color: Colors.transparent,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 12,
-                  ),
-                  decoration: BoxDecoration(
-                    color: plaza.accent,
-                    borderRadius: BorderRadius.circular(30),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.3),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.28),
-                    ),
-                  ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.edit_document, color: Colors.white, size: 18),
-                      SizedBox(width: 8),
-                      Text(
-                        'Draft Saved',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-      ],
+    return Scaffold(
+      body: navigationShell,
+      extendBody: true,
+      floatingActionButton: _CreateFAB(),
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
+      bottomNavigationBar: _BottomNav(
+        tabs: _tabs,
+        currentIndex: _adjustedIndex(navigationShell.currentIndex),
+        isDark: isDark,
+        navBg: navBg,
+        borderColor: borderColor,
+        selectedColor: selectedColor,
+        unselectedColor: unselectedColor,
+        onTap: (index) => _onTabTap(context, index),
+      ),
     );
   }
 
-  Widget _buildFloatingBottomBar(
-    BuildContext context,
-    WidgetRef ref,
-    bool isDark,
-  ) {
-    final plaza = context.plaza;
+  /// Adjusts index to skip the center Create slot (index 2)
+  int _adjustedIndex(int shellIndex) {
+    if (shellIndex >= 2) return shellIndex + 1;
+    return shellIndex;
+  }
 
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        16,
-        0,
-        16,
-        MediaQuery.of(context).padding.bottom > 0
-            ? MediaQuery.of(context).padding.bottom
-            : 16,
-      ),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 580),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(24),
-            child: _buildBlur(
-              child: Container(
-                height: 70,
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            decoration: BoxDecoration(
-              color: (isDark ? Colors.black : Colors.white).withValues(
-                alpha: 0.85,
-              ),
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(
-                color: (isDark ? Colors.white : Colors.black).withValues(
-                  alpha: 0.1,
-                ),
-                width: 1.5,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: isDark ? 0.4 : 0.08),
-                  blurRadius: 20,
-                  offset: const Offset(0, 8),
-                ),
-              ],
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                _buildNavItem(
-                  context,
-                  0,
-                  Icons.home_outlined,
-                  Icons.home_rounded,
-                  'Home',
-                  isDark,
-                ),
-
-                _buildNavItem(
-                  context,
-                  1,
-                  Icons.grid_view_outlined,
-                  Icons.grid_view_rounded,
-                  'Explore',
-                  isDark,
-                ),
-
-                // Center Post Button
-                GestureDetector(
-                  onTap: () {
-                    HapticFeedback.mediumImpact();
-                    CreateBottomSheet.show(context);
-                  },
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 42,
-                        height: 42,
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [plaza.accent, const Color(0xFFD9822B)],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.35),
-                            width: 1.5,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: plaza.accent.withValues(alpha: 0.45),
-                              blurRadius: 10,
-                              offset: const Offset(0, 3),
-                            ),
-                          ],
-                        ),
-                        child: const Icon(
-                          Icons.add_rounded,
-                          color: Colors.white,
-                          size: 26,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        'Post',
-                        style: TextStyle(
-                          color: isDark ? Colors.white70 : Colors.black87,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 11,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                // Chats Tab with dynamic unread badge
-                Consumer(
-                  builder: (context, ref, child) {
-                    final unreadCount =
-                        ref.watch(unreadMessagesCountProvider).value ?? 0;
-                    return _buildNavItem(
-                      context,
-                      2,
-                      Icons.chat_bubble_outline_rounded,
-                      Icons.chat_bubble_rounded,
-                      'Chats',
-                      isDark,
-                      badgeCount: unreadCount,
-                    );
-                  },
-                ),
-
-                _buildNavItem(
-                  context,
-                  3,
-                  Icons.person_outline_rounded,
-                  Icons.person_rounded,
-                  'Profile',
-                  isDark,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    ),
-  ),
-);
+  void _onTabTap(BuildContext context, int displayIndex) {
+    if (displayIndex == 2) {
+      // Centre Create FAB tap — handled by FAB itself
+      return;
+    }
+    final int shellIndex = displayIndex > 2 ? displayIndex - 1 : displayIndex;
+    HapticFeedback.selectionClick();
+    navigationShell.goBranch(
+      shellIndex,
+      initialLocation: shellIndex == navigationShell.currentIndex,
+    );
+  }
 }
 
-  Widget _buildBlur({required Widget child}) {
-    if (kIsWeb) return child;
-    return BackdropFilter(
-      filter: ImageFilter.blur(sigmaX: 25, sigmaY: 25),
-      child: child,
+class _BottomNav extends StatelessWidget {
+  const _BottomNav({
+    required this.tabs,
+    required this.currentIndex,
+    required this.isDark,
+    required this.navBg,
+    required this.borderColor,
+    required this.selectedColor,
+    required this.unselectedColor,
+    required this.onTap,
+  });
+
+  final List<_TabItem> tabs;
+  final int currentIndex;
+  final bool isDark;
+  final Color navBg;
+  final Color borderColor;
+  final Color selectedColor;
+  final Color unselectedColor;
+  final ValueChanged<int> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: navBg,
+        border: Border(top: BorderSide(color: borderColor, width: 1)),
+        boxShadow: isDark ? [] : CampusShadows.bottomNav,
+      ),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 60,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            children: [
+              // Left 2 tabs
+              ..._buildTabItems(0, 2),
+              // Center spacer for FAB
+              const SizedBox(width: 72),
+              // Right 2 tabs
+              ..._buildTabItems(3, 5),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
-  Widget _buildNavItem(
-    BuildContext context,
-    int index,
-    IconData icon,
-    IconData activeIcon,
-    String label,
-    bool isDark, {
-    int badgeCount = 0,
-  }) {
-    final isSelected = navigationShell.currentIndex == index;
-    final activeColor = context.plaza.accent;
-    final inactiveColor = isDark ? Colors.white60 : Colors.black54;
+  List<Widget> _buildTabItems(int start, int end) {
+    final List<_TabItem> items = tabs.where((t) {
+      // Map display slots: left = 0,1; right = 3,4
+      final slot = t.index < 2 ? t.index : t.index + 1;
+      return slot >= start && slot < end;
+    }).toList();
 
-    Widget iconWidget = Icon(
-      isSelected ? activeIcon : icon,
-      color: isSelected ? activeColor : inactiveColor,
-      size: isSelected ? 25 : 23,
-    );
-
-    if (badgeCount > 0) {
-      iconWidget = Badge(
-        label: Text(badgeCount > 99 ? '99+' : badgeCount.toString()),
-        backgroundColor: Colors.redAccent,
-        textColor: Colors.white,
-        child: iconWidget,
+    return items.map((tab) {
+      final int displayIndex = tab.index < 2 ? tab.index : tab.index + 1;
+      final bool isSelected = currentIndex == displayIndex;
+      return Expanded(
+        child: _TabButton(
+          tab: tab,
+          isSelected: isSelected,
+          selectedColor: selectedColor,
+          unselectedColor: unselectedColor,
+          onTap: () => onTap(displayIndex),
+        ),
       );
-    }
+    }).toList();
+  }
+}
+
+class _TabButton extends StatelessWidget {
+  const _TabButton({
+    required this.tab,
+    required this.isSelected,
+    required this.selectedColor,
+    required this.unselectedColor,
+    required this.onTap,
+  });
+
+  final _TabItem tab;
+  final bool isSelected;
+  final Color selectedColor;
+  final Color unselectedColor;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color color = isSelected ? selectedColor : unselectedColor;
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 200),
+            child: Icon(
+              isSelected ? tab.activeIcon : tab.icon,
+              key: ValueKey(isSelected),
+              color: color,
+              size: 24,
+            ),
+          ),
+          const SizedBox(height: 2),
+          AnimatedDefaultTextStyle(
+            duration: const Duration(milliseconds: 200),
+            style: TextStyle(
+              fontSize: 10.5,
+              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+              color: color,
+            ),
+            child: Text(tab.label),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CreateFAB extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color fabColor = isDark ? CampusColors.amberLight : CampusColors.amber;
+    final Color iconColor = isDark ? const Color(0xFF1A1512) : Colors.white;
 
     return GestureDetector(
-      behavior: HitTestBehavior.opaque,
       onTap: () {
-        HapticFeedback.selectionClick();
-        navigationShell.goBranch(
-          index,
-          initialLocation: index == navigationShell.currentIndex,
-        );
+        HapticFeedback.mediumImpact();
+        context.push('/create');
       },
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOutCubic,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      child: Container(
+        width: 56,
+        height: 56,
         decoration: BoxDecoration(
-          color: isSelected
-              ? (activeColor.withValues(alpha: isDark ? 0.16 : 0.10))
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            AnimatedScale(
-              scale: isSelected ? 1.08 : 1.0,
-              duration: const Duration(milliseconds: 200),
-              curve: Curves.easeOutBack,
-              child: iconWidget,
-            ),
-            const SizedBox(height: 3),
-            Text(
-              label,
-              style: TextStyle(
-                color: isSelected ? activeColor : inactiveColor,
-                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
-                fontSize: 11,
-              ),
+          color: fabColor,
+          shape: BoxShape.circle,
+          boxShadow: [
+            BoxShadow(
+              color: fabColor.withAlpha(100),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
             ),
           ],
         ),
+        child: Icon(Icons.add, color: iconColor, size: 28),
       ),
     );
   }
+}
+
+class _TabItem {
+  const _TabItem({
+    required this.icon,
+    required this.activeIcon,
+    required this.label,
+    required this.index,
+  });
+
+  final IconData icon;
+  final IconData activeIcon;
+  final String label;
+  final int index;
 }

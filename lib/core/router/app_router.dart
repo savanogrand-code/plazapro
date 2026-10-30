@@ -57,19 +57,7 @@ import '../../features/academics/models/academic_material.dart';
 import '../../features/academics/repositories/academic_repository.dart';
 import '../../features/profile/screens/my_listings_screen.dart';
 import '../../features/profile/screens/public_profile_screen.dart';
-import '../../features/admin/screens/admin_dashboard_screen.dart';
-import '../../features/admin/screens/admin_verifications_screen.dart';
-import '../../features/admin/screens/admin_reports_screen.dart';
-import '../../features/admin/screens/admin_users_screen.dart';
-import '../../features/admin/screens/admin_listings_screen.dart';
-import '../../features/admin/screens/admin_announcements_screen.dart';
-import '../../features/admin/screens/admin_analytics_screen.dart';
-import '../../features/admin/screens/admin_events_screen.dart';
-import '../../features/admin/screens/admin_academics_screen.dart';
-import '../../features/admin/screens/admin_roommates_screen.dart';
-import '../../features/admin/screens/admin_audit_screen.dart';
-import '../../features/admin/screens/admin_push_screen.dart';
-import '../../features/admin/screens/admin_food_screen.dart';
+
 import '../../features/services/screens/services_screen.dart';
 import '../../features/services/screens/create_service_screen.dart';
 import '../../features/services/screens/service_detail_screen.dart';
@@ -195,8 +183,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         return '/verification';
       }
 
-      // Security Guard: Admin routes require isAdmin == true
-      if (state.matchedLocation.startsWith('/admin') && !profile.isAdmin) {
+      // Security Guard: Admin is served separately at admin.plazapro.shop
+      if (state.matchedLocation.startsWith('/admin')) {
         return '/home';
       }
 
@@ -608,66 +596,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         name: 'create-marketplace-listing',
         builder: (context, state) => const CreateMarketplaceListingScreen(),
       ),
-      GoRoute(
-        path: '/admin',
-        name: 'admin',
-        builder: (context, state) => const AdminDashboardScreen(),
-      ),
-      GoRoute(
-        path: '/admin/verifications',
-        name: 'admin-verifications',
-        builder: (context, state) => const AdminVerificationsScreen(),
-      ),
-      GoRoute(
-        path: '/admin/reports',
-        name: 'admin-reports',
-        builder: (context, state) => const AdminReportsScreen(),
-      ),
-      GoRoute(
-        path: '/admin/users',
-        name: 'admin-users',
-        builder: (context, state) => const AdminUsersScreen(),
-      ),
-      GoRoute(
-        path: '/admin/listings',
-        name: 'admin-listings',
-        builder: (context, state) => const AdminListingsScreen(),
-      ),
-      GoRoute(
-        path: '/admin/announcements',
-        name: 'admin-announcements',
-        builder: (context, state) => const AdminAnnouncementsScreen(),
-      ),
-      GoRoute(
-        path: '/admin/analytics',
-        name: 'admin-analytics',
-        builder: (context, state) => const AdminAnalyticsScreen(),
-      ),
-      GoRoute(
-        path: '/admin/events',
-        name: 'admin-events',
-        builder: (context, state) => const AdminEventsScreen(),
-      ),
-      GoRoute(
-        path: '/admin/academics',
-        name: 'admin-academics',
-        builder: (context, state) => const AdminAcademicsScreen(),
-      ),
-      GoRoute(
-        path: '/admin/roommates',
-        name: 'admin-roommates',
-        builder: (context, state) => const AdminRoommatesScreen(),
-      ),
-      GoRoute(
-        path: '/admin/audit',
-        name: 'admin-audit',
-        builder: (context, state) => const AdminAuditScreen(),
-      ),
-      GoRoute(
-        path: '/admin/push',
-        name: 'admin-push',
-        builder: (context, state) => const AdminPushScreen(),
-      ),
+
       GoRoute(
         path: '/marketplace',
         builder: (context, state) => const MarketplaceScreen(),
@@ -1000,11 +929,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           return EditMarketplaceScreen(listing: listing);
         },
       ),
-      GoRoute(
-        path: '/admin/food',
-        name: 'admin-food',
-        builder: (context, state) => const AdminFoodScreen(),
-      ),
+
       GoRoute(
         path: '/saved',
         name: 'saved',
