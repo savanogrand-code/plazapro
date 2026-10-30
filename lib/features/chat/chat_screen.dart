@@ -13,6 +13,10 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
 import 'package:plaza/core/theme/app_colors.dart';
+import '../../core/theme/campus_colors.dart';
+import '../../core/theme/campus_typography.dart';
+import '../../core/theme/campus_spacing.dart';
+import '../../core/theme/campus_shadows.dart';
 import 'package:plaza/core/providers/campus_provider.dart';
 import 'package:plaza/features/auth/providers/auth_provider.dart';
 import 'providers/chat_provider.dart';
@@ -274,15 +278,18 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 10),
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
               decoration: BoxDecoration(
-                color: plaza.surfaceColor,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: plaza.borderColor),
+                color: isDark ? CampusColors.surfaceDark : CampusColors.surface,
+                borderRadius: BorderRadius.circular(CampusRadius.xl),
+                border: Border.all(
+                  color: isDark ? CampusColors.borderDark : CampusColors.border,
+                ),
+                boxShadow: isDark ? CampusShadows.none : CampusShadows.cardLight,
               ),
               child: Row(
                 children: [
-                  Icon(Icons.search_rounded, size: 20, color: plaza.textSecondary),
+                  const Icon(Icons.search_rounded, size: 20, color: CampusColors.amber),
                   const SizedBox(width: 10),
                   Expanded(
                     child: TextField(
@@ -533,28 +540,30 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
   Widget _buildVerdantChip(String label, String type, bool isDark, PlazaThemeExtension plaza) {
     final isSelected = _filterType == type;
+    final border = isDark ? CampusColors.borderDark : CampusColors.border;
+    final surface = isDark ? CampusColors.surfaceDark : CampusColors.surface;
+    final textSecondary = isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary;
+
     return GestureDetector(
       onTap: () {
         HapticFeedback.selectionClick();
         setState(() => _filterType = type);
       },
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? plaza.accent : plaza.surfaceColor,
-          borderRadius: BorderRadius.circular(20),
+          color: isSelected ? CampusColors.amber : surface,
+          borderRadius: BorderRadius.circular(CampusRadius.full),
           border: Border.all(
-            color: isSelected ? plaza.accent : plaza.borderColor,
+            color: isSelected ? CampusColors.amber : border,
             width: 1,
           ),
         ),
         child: Text(
           label,
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-            color: isSelected ? Colors.white : (isDark ? Colors.white70 : const Color(0xFF1C1917)),
+          style: CampusTextStyles.labelMD(
+            color: isSelected ? CampusColors.onAmber : textSecondary,
           ),
         ),
       ),

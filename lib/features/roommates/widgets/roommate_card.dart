@@ -4,6 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:plaza/core/theme/app_theme.dart';
+import '../../../core/theme/campus_colors.dart';
+import '../../../core/theme/campus_spacing.dart';
+import '../../../core/theme/campus_shadows.dart';
 import '../../../core/utils/currency_helper.dart';
 import '../../../shared/widgets/plaza_image.dart';
 import '../../../shared/widgets/plaza_avatar.dart';
@@ -46,21 +49,15 @@ class RoommateCard extends ConsumerWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
-        color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
-        borderRadius: BorderRadius.circular(20),
+        color: isDark ? CampusColors.surfaceDark : CampusColors.surface,
+        borderRadius: BorderRadius.circular(CampusRadius.xl),
         border: Border.all(
           color: isHighMatch
-              ? plaza.accent.withValues(alpha: 0.4)
-              : (isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06)),
+              ? CampusColors.amber.withValues(alpha: 0.5)
+              : (isDark ? CampusColors.borderDark : CampusColors.border),
           width: isHighMatch ? 1.5 : 1,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        boxShadow: isDark ? CampusShadows.none : CampusShadows.cardLight,
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(

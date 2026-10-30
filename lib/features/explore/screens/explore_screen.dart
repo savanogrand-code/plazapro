@@ -7,6 +7,11 @@ import 'package:intl/intl.dart';
 
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
+import '../../../core/theme/campus_colors.dart';
+import '../../../core/theme/campus_typography.dart';
+import '../../../core/theme/campus_spacing.dart';
+import '../../../shared/widgets/campus_card.dart';
+import '../../../shared/widgets/campus_section_header.dart';
 import 'package:plaza/core/providers/campus_provider.dart';
 import 'package:plaza/shared/widgets/plaza_image.dart';
 import 'package:plaza/shared/widgets/plaza_skeleton.dart';
@@ -536,59 +541,49 @@ class ExploreScreen extends ConsumerWidget {
     required String route,
     required Color color,
   }) {
-    final plaza = context.plaza;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return GestureDetector(
+    return CampusCard(
       onTap: () {
         HapticFeedback.lightImpact();
         context.push(route);
       },
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: plaza.surfaceColor,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: plaza.borderColor),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.03),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: color.withAlpha(25),
+              borderRadius: BorderRadius.circular(CampusRadius.sm),
             ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.12),
-                shape: BoxShape.circle,
+            child: Icon(icon, size: 20, color: color),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: CampusTextStyles.headingMD(
+                  color: isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary,
+                ).copyWith(fontSize: 13),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
-              child: Icon(icon, size: 20, color: color),
-            ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                Text(
-                  subtitle,
-                  style: TextStyle(fontSize: 10, color: plaza.textSecondary),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          ],
-        ),
+              const SizedBox(height: 2),
+              Text(
+                subtitle,
+                style: CampusTextStyles.bodySM(
+                  color: isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary,
+                ).copyWith(fontSize: 10),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -599,42 +594,11 @@ class ExploreScreen extends ConsumerWidget {
     required String actionLabel,
     required VoidCallback onTap,
   }) {
-    final plaza = context.plaza;
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Expanded(
-          child: Text(
-            title,
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-        TextButton(
-          onPressed: () {
-            HapticFeedback.lightImpact();
-            onTap();
-          },
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                actionLabel,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: plaza.accent,
-                ),
-              ),
-              Icon(Icons.chevron_right_rounded, size: 16, color: plaza.accent),
-            ],
-          ),
-        ),
-      ],
+    return CampusSectionHeader(
+      title: title,
+      seeAllLabel: actionLabel,
+      onSeeAll: onTap,
+      padding: EdgeInsets.zero,
     );
   }
 

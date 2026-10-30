@@ -8,6 +8,9 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
+import '../../../core/theme/campus_colors.dart';
+import '../../../core/theme/campus_typography.dart';
+import '../../../shared/widgets/campus_badge.dart';
 import 'package:plaza/features/auth/providers/auth_provider.dart';
 import 'package:plaza/features/chat/providers/chat_provider.dart';
 import 'package:plaza/features/chat/repositories/chat_repository.dart';
@@ -353,21 +356,6 @@ class _MarketplaceDetailScreenState extends ConsumerState<MarketplaceDetailScree
     final plaza = context.plaza;
     final isSold = widget.listing.status == 'sold';
 
-    Color conditionColor;
-    switch (widget.listing.condition.toLowerCase()) {
-      case 'new':
-        conditionColor = Colors.green;
-        break;
-      case 'like_new':
-        conditionColor = Colors.blue;
-        break;
-      case 'fair':
-        conditionColor = Colors.amber.shade700;
-        break;
-      default:
-        conditionColor = Colors.grey;
-    }
-
     final screenHeight = MediaQuery.of(context).size.height;
     final headerHeight = screenHeight * 0.42;
 
@@ -554,29 +542,20 @@ class _MarketplaceDetailScreenState extends ConsumerState<MarketplaceDetailScree
                         // Title
                         Text(
                           widget.listing.title,
-                          style: theme.textTheme.headlineSmall?.copyWith(
-                            fontWeight: FontWeight.w900,
-                            fontSize: 22,
-                            height: 1.2,
+                          style: CampusTextStyles.headingLG(
+                            color: isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary,
                           ),
                         ),
-                        const SizedBox(height: AppSpacing.sm),
+                        const SizedBox(height: 8),
 
                         // Condition & Verification
                         Row(
                           children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                              decoration: BoxDecoration(color: conditionColor.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(8)),
-                              child: Text(
-                                widget.listing.condition.replaceAll('_', ' ').toUpperCase(),
-                                style: TextStyle(color: conditionColor, fontWeight: FontWeight.bold, fontSize: 11),
-                              ),
+                            CampusBadge(
+                              label: widget.listing.condition.replaceAll('_', ' ').toUpperCase(),
                             ),
-                            const SizedBox(width: 10),
-                            const Icon(Icons.verified_rounded, color: Colors.blue, size: 16),
-                            const SizedBox(width: 4),
-                            Text('Verified Student Seller', style: TextStyle(color: plaza.textSecondary, fontSize: 12, fontWeight: FontWeight.bold)),
+                            const SizedBox(width: 8),
+                            const CampusBadge.verified(),
                           ],
                         ),
                         const SizedBox(height: AppSpacing.md),
@@ -703,7 +682,12 @@ class _MarketplaceDetailScreenState extends ConsumerState<MarketplaceDetailScree
                             FittedBox(
                               fit: BoxFit.scaleDown,
                               alignment: Alignment.centerLeft,
-                              child: Text(PlazaCurrency.format(widget.listing.price), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 22)),
+                              child: Text(
+                                PlazaCurrency.format(widget.listing.price),
+                                style: CampusTextStyles.price(
+                                  color: isDark ? CampusColors.amberLight : CampusColors.amber,
+                                ),
+                              ),
                             ),
                             Text(isSold ? 'Sold' : 'Available', style: TextStyle(fontSize: 11, color: isSold ? Colors.red : Colors.green, fontWeight: FontWeight.bold)),
                           ],
