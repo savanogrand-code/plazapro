@@ -15,7 +15,12 @@ echo "=== Cleaning previous build directory ==="
 rm -rf build/web
 
 echo "=== Building Flutter Student App (Web Release) ==="
-flutter build web --release --no-wasm-dry-run --base-href "/"
+flutter build web \
+  -t lib/main.dart \
+  --release \
+  --no-wasm-dry-run \
+  --base-href "/" \
+  -o build/web/app
 
 echo "=== Building Standalone Admin Web Console ==="
 # Temporarily swap web/ → web_admin/ so flutter uses the admin index.html

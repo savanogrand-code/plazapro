@@ -56,6 +56,7 @@ jobs:
       - name: Deploy Student App to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+        continue-on-error: true
 
   # ── Build admin app (admin.plazapro.shop) ─────────────────────────────────
   build-admin:
@@ -80,7 +81,12 @@ jobs:
         run: flutter pub get
 
       - name: Build Admin Web Release
-        run: flutter build web --release --target lib/main_admin.dart --base-href "/"
+        run: |
+          mv web web_student_tmp
+          cp -r web_admin web
+          flutter build web --release --target lib/main_admin.dart --base-href "/"
+          rm -rf web
+          mv web_student_tmp web
 
       - name: Upload Admin Build Artifact
         uses: actions/upload-artifact@v4

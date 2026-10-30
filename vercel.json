@@ -176,12 +176,62 @@
           "value": "admin\\.plazapro\\.shop"
         }
       ],
-      "source": "/:path*",
+      "source": "/((?!.*\\.).*)",
       "destination": "/admin/index.html"
     },
     {
+      "has": [
+        {
+          "type": "host",
+          "value": "admin\\.plazapro\\.shop"
+        }
+      ],
       "source": "/:path*",
-      "destination": "/index.html"
+      "destination": "/admin/:path*"
+    },
+    {
+      "has": [
+        {
+          "type": "host",
+          "value": "app\\.plazapro\\.shop"
+        }
+      ],
+      "source": "/((?!.*\\.).*)",
+      "destination": "/app/index.html"
+    },
+    {
+      "has": [
+        {
+          "type": "host",
+          "value": "app\\.plazapro\\.shop"
+        }
+      ],
+      "source": "/:path*",
+      "destination": "/app/:path*"
+    },
+    {
+      "source": "/admin/?",
+      "destination": "/admin/index.html"
+    },
+    {
+      "source": "/admin/:path*",
+      "destination": "/admin/:path*"
+    },
+    {
+      "source": "/app/?",
+      "destination": "/app/index.html"
+    },
+    {
+      "source": "/app/:path*",
+      "destination": "/app/:path*"
+    },
+    {
+      "source": "/((?!.*\\.).*)",
+      "destination": "/app/index.html"
+    },
+    {
+      "source": "/:path*",
+      "destination": "/app/:path*"
     }
   ],
   "headers": [
@@ -195,7 +245,7 @@
       ]
     },
     {
-      "source": "/(index.html|landing/index.html|landing/preview.html|landing/privacy.html|landing/terms.html|landing/contact.html|flutter_service_worker.js|flutter_bootstrap.js|manifest.json)",
+      "source": "/(index.html|admin/index.html|app/index.html|landing/index.html|landing/preview.html|landing/privacy.html|landing/terms.html|landing/contact.html|flutter_service_worker.js|admin/flutter_service_worker.js|app/flutter_service_worker.js|flutter_bootstrap.js|admin/flutter_bootstrap.js|app/flutter_bootstrap.js|manifest.json|admin/manifest.json|app/manifest.json)",
       "headers": [
         {
           "key": "Cache-Control",
@@ -204,7 +254,7 @@
       ]
     },
     {
-      "source": "/(assets/:path*|canvaskit/:path*)",
+      "source": "/(assets/:path*|admin/assets/:path*|app/assets/:path*|canvaskit/:path*|admin/canvaskit/:path*|app/canvaskit/:path*)",
       "headers": [
         {
           "key": "Cache-Control",

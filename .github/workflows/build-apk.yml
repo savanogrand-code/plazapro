@@ -40,6 +40,8 @@ jobs:
         run: flutter pub get
 
       - name: Build Release APK
+        env:
+          GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx3072m -XX:+HeapDumpOnOutOfMemoryError -Dorg.gradle.daemon=false -Dorg.gradle.parallel=true"
         run: |
           flutter build apk --release
 
