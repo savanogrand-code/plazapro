@@ -116,6 +116,7 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen> {
           vipPrice: vipPrice,
         );
 
+    if (!mounted) return;
     setState(() => _isSubmitting = false);
 
     if (result != null && mounted) {

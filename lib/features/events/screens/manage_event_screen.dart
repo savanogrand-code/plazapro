@@ -39,6 +39,7 @@ class _ManageEventScreenState extends ConsumerState<ManageEventScreen> {
         .read(checkInTicketControllerProvider.notifier)
         .checkIn(code, widget.event.id);
 
+    if (!mounted) return;
     setState(() => _isChecking = false);
 
     if (mounted) {

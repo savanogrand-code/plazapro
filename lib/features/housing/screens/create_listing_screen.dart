@@ -159,7 +159,6 @@ class _CreateListingScreenState extends ConsumerState<CreateListingScreen> {
             uploadedVideoUrl = await ref.read(housingRepositoryProvider).uploadVideo(userId, _videoFile!);
           }
         } catch (supabaseError) {
-          setState(() => _isUploadingVideo = false);
           _showError('Video upload failed: $cloudinaryError\nSupabase fallback error: $supabaseError');
           return;
         }

@@ -203,17 +203,23 @@ class FoodItem {
 }
 
 class FoodCartItem {
+  final String? id;
   final FoodItem item;
   final int quantity;
   final List<FoodExtraOption> selectedExtras;
   final String specialInstructions;
 
   const FoodCartItem({
+    this.id,
     required this.item,
     this.quantity = 1,
     this.selectedExtras = const [],
     this.specialInstructions = '',
   });
+
+  String get cartId =>
+      id ??
+      '${item.id}_${selectedExtras.map((e) => "${e.name}:${e.price}").join("_")}_$specialInstructions';
 
   int get totalPerItem {
     final extrasSum = selectedExtras.fold<int>(0, (sum, e) => sum + e.price);
@@ -221,12 +227,14 @@ class FoodCartItem {
   }
 
   FoodCartItem copyWith({
+    String? id,
     FoodItem? item,
     int? quantity,
     List<FoodExtraOption>? selectedExtras,
     String? specialInstructions,
   }) {
     return FoodCartItem(
+      id: id ?? this.id,
       item: item ?? this.item,
       quantity: quantity ?? this.quantity,
       selectedExtras: selectedExtras ?? this.selectedExtras,

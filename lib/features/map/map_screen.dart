@@ -60,6 +60,7 @@ class MapScreen extends ConsumerStatefulWidget {
 class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateMixin {
   final MapController _mapController = MapController();
   final DraggableScrollableController _sheetController = DraggableScrollableController();
+  AnimationController? _moveAnimController;
   
   MapFilter _activeFilter = MapFilter.all;
   dynamic _selectedItem;
@@ -79,6 +80,8 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
 
   @override
   void dispose() {
+    _moveAnimController?.dispose();
+    _mapController.dispose();
     _sheetController.dispose();
     super.dispose();
   }
@@ -134,16 +137,25 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
   }
 
   void _animatedMapMove(LatLng dest, double destZoom) {
+    _moveAnimController?.dispose();
     final latTween = Tween<double>(begin: _mapController.camera.center.latitude, end: dest.latitude);
     final lngTween = Tween<double>(begin: _mapController.camera.center.longitude, end: dest.longitude);
     final zoomTween = Tween<double>(begin: _mapController.camera.zoom, end: destZoom);
     final controller = AnimationController(duration: const Duration(milliseconds: 800), vsync: this);
+    _moveAnimController = controller;
     final curve = CurvedAnimation(parent: controller, curve: Curves.fastOutSlowIn);
 
     controller.addListener(() {
-      _mapController.move(LatLng(latTween.evaluate(curve), lngTween.evaluate(curve)), zoomTween.evaluate(curve));
+      if (mounted) {
+        _mapController.move(LatLng(latTween.evaluate(curve), lngTween.evaluate(curve)), zoomTween.evaluate(curve));
+      }
     });
-    controller.addStatusListener((s) { if (s == AnimationStatus.completed) controller.dispose(); });
+    controller.addStatusListener((s) {
+      if (s == AnimationStatus.completed) {
+        controller.dispose();
+        if (_moveAnimController == controller) _moveAnimController = null;
+      }
+    });
     controller.forward();
   }
 
@@ -168,7 +180,10 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
       if (permission == LocationPermission.deniedForever) return;
 
       final pos = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(accuracy: LocationAccuracy.high),
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 8),
+        ),
       );
       final latLng = LatLng(pos.latitude, pos.longitude);
       if (mounted) {

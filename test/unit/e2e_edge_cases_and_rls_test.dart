@@ -7,6 +7,8 @@ import 'package:plaza/features/marketplace/models/marketplace_listing.dart';
 import 'package:plaza/features/notifications/models/notification_item.dart';
 import 'package:plaza/features/roommates/models/roommate_model.dart';
 import 'package:plaza/features/services/models/service_model.dart';
+import 'package:plaza/features/food/models/food_model.dart';
+import 'package:plaza/features/food/providers/food_provider.dart';
 
 void main() {
   group('E2E Edge Cases & Multi-Campus RLS Integrity', () {
@@ -179,6 +181,63 @@ void main() {
       final pathSegments = fileName.split('/');
       expect(pathSegments.first, equals(userId));
       expect(pathSegments.length, equals(2));
+    });
+
+    test('FoodCart preserves distinct customizations on same food item', () {
+      final notifier = FoodCartNotifier();
+      final item = FoodItem(
+        id: 'food_jollof_1',
+        kitchenId: 'chef_mama_put',
+        kitchenName: 'Campus Kitchen',
+        lodgeLocation: 'Gate Lodge',
+        name: 'Smoky Jollof Rice',
+        description: 'Firewood smoky party jollof',
+        price: 1500,
+        photoUrl: 'https://example.com/jollof.jpg',
+        category: FoodCategory.rice,
+      );
+
+      // Plate 1: with Chicken
+      notifier.addToCart(
+        item: item,
+        quantity: 1,
+        selectedExtras: const [FoodExtraOption(name: 'Fried Chicken', price: 1000)],
+        specialInstructions: 'No pepper',
+      );
+
+      // Plate 2: with Plantain
+      notifier.addToCart(
+        item: item,
+        quantity: 1,
+        selectedExtras: const [FoodExtraOption(name: 'Fried Plantain', price: 400)],
+        specialInstructions: 'Extra pepper',
+      );
+
+      // Should be 2 distinct plates in the cart
+      expect(notifier.state.length, equals(2));
+      expect(notifier.totalItemsCount, equals(2));
+
+      // Plate 1 total: 1500 + 1000 = 2500
+      // Plate 2 total: 1500 + 400 = 1900
+      // Subtotal: 4400
+      expect(notifier.subtotal, equals(4400));
+
+      // WhatsApp message should calculate totalPerItem accurately
+      final msg = notifier.generateWhatsAppMessage(
+        studentName: 'Emeka',
+        lodgeDeliveryAddress: 'Precious Lodge Room 12',
+        studentPhone: '08012345678',
+      );
+      expect(msg, contains('1. *1x Smoky Jollof Rice* - ₦2,500'));
+      expect(msg, contains('2. *1x Smoky Jollof Rice* - ₦1,900'));
+      expect(msg, contains('Subtotal:* ₦4,400'));
+
+      // Updating quantity on Plate 1 by cartId does not affect Plate 2
+      final plate1CartId = notifier.state.first.cartId;
+      notifier.updateQuantity(item.id, 2, cartId: plate1CartId);
+      expect(notifier.state.first.quantity, equals(2));
+      expect(notifier.state.last.quantity, equals(1));
+      expect(notifier.subtotal, equals(6900));
     });
   });
 }

@@ -34,16 +34,26 @@ class FoodCartNotifier extends StateNotifier<List<FoodCartItem>> {
     List<FoodExtraOption> selectedExtras = const [],
     String specialInstructions = '',
   }) {
-    // Check if item with same extras already exists
-    final index = state.indexWhere((c) => c.item.id == item.id);
+    bool areExtrasEqual(List<FoodExtraOption> a, List<FoodExtraOption> b) {
+      if (a.length != b.length) return false;
+      final aNames = a.map((e) => '${e.name}:${e.price}').toList()..sort();
+      final bNames = b.map((e) => '${e.name}:${e.price}').toList()..sort();
+      for (int i = 0; i < aNames.length; i++) {
+        if (aNames[i] != bNames[i]) return false;
+      }
+      return true;
+    }
+
+    // Check if item with exact same customizations already exists
+    final index = state.indexWhere((c) =>
+        c.item.id == item.id &&
+        areExtrasEqual(c.selectedExtras, selectedExtras) &&
+        c.specialInstructions.trim() == specialInstructions.trim());
+
     if (index != -1) {
       final existing = state[index];
       final updated = existing.copyWith(
         quantity: existing.quantity + quantity,
-        selectedExtras: selectedExtras.isNotEmpty ? selectedExtras : existing.selectedExtras,
-        specialInstructions: specialInstructions.isNotEmpty
-            ? specialInstructions
-            : existing.specialInstructions,
       );
       final newList = List<FoodCartItem>.from(state);
       newList[index] = updated;
@@ -61,22 +71,26 @@ class FoodCartNotifier extends StateNotifier<List<FoodCartItem>> {
     }
   }
 
-  void updateQuantity(String itemId, int newQuantity) {
+  void updateQuantity(String itemId, int newQuantity, {String? cartId}) {
     if (newQuantity <= 0) {
-      removeFromCart(itemId);
+      removeFromCart(itemId, cartId: cartId);
       return;
     }
     state = [
       for (final cartItem in state)
-        if (cartItem.item.id == itemId)
+        if (cartId != null
+            ? cartItem.cartId == cartId
+            : cartItem.item.id == itemId)
           cartItem.copyWith(quantity: newQuantity)
         else
           cartItem,
     ];
   }
 
-  void removeFromCart(String itemId) {
-    state = state.where((c) => c.item.id != itemId).toList();
+  void removeFromCart(String itemId, {String? cartId}) {
+    state = state
+        .where((c) => cartId != null ? c.cartId != cartId : c.item.id != itemId)
+        .toList();
   }
 
   void clearCart() {
@@ -109,7 +123,7 @@ class FoodCartNotifier extends StateNotifier<List<FoodCartItem>> {
 
     for (var i = 0; i < state.length; i++) {
       final c = state[i];
-      buffer.writeln('${i + 1}. *${c.quantity}x ${c.item.name}* - ${PlazaCurrency.format(c.item.price * c.quantity)}');
+      buffer.writeln('${i + 1}. *${c.quantity}x ${c.item.name}* - ${PlazaCurrency.format(c.totalPerItem)}');
       if (c.selectedExtras.isNotEmpty) {
         final extrasStr = c.selectedExtras.map((e) => '+ ${e.name} (${PlazaCurrency.format(e.price)})').join(', ');
         buffer.writeln('   _Extras: $extrasStr');

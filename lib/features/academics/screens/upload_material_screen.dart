@@ -81,9 +81,24 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
 
       if (files.isNotEmpty) {
         final file = files.first;
+        final fileSizeNum = await file.length();
+
+        // 25MB Maximum upload threshold to prevent out-of-memory errors
+        if (fileSizeNum > 25 * 1024 * 1024) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('⚠️ File exceeds the maximum allowed size of 25MB. Please compress or choose a smaller file.'),
+                backgroundColor: Colors.orange,
+                behavior: SnackBarBehavior.floating,
+              ),
+            );
+          }
+          return;
+        }
+
         final bytes = await file.readAsBytes();
         final ext = (file.name.contains('.') ? file.name.split('.').last : 'PDF').toUpperCase();
-        final fileSizeNum = await file.length();
         
         // Calculate human readable file size
         String sizeText = '1.0 MB';

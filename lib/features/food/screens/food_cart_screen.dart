@@ -256,12 +256,16 @@ class _FoodCartScreenState extends ConsumerState<FoodCartScreen> {
                     children: [
                       IconButton(
                         icon: const Icon(Icons.remove_circle_outline_rounded, size: 20),
-                        onPressed: () => ref.read(foodCartProvider.notifier).updateQuantity(item.id, cartItem.quantity - 1),
+                        onPressed: () => ref
+                            .read(foodCartProvider.notifier)
+                            .updateQuantity(item.id, cartItem.quantity - 1, cartId: cartItem.cartId),
                       ),
                       Text('${cartItem.quantity}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
                       IconButton(
                         icon: const Icon(Icons.add_circle_outline_rounded, size: 20),
-                        onPressed: () => ref.read(foodCartProvider.notifier).updateQuantity(item.id, cartItem.quantity + 1),
+                        onPressed: () => ref
+                            .read(foodCartProvider.notifier)
+                            .updateQuantity(item.id, cartItem.quantity + 1, cartId: cartItem.cartId),
                       ),
                     ],
                   ),

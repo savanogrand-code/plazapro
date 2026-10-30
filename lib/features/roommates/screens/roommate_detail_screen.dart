@@ -560,6 +560,7 @@ class RoommateDetailScreen extends ConsumerWidget {
                           listingId: request.id,
                           listingType: 'housing',
                           ownerId: request.userId,
+                          initialMessage: '👋 Hi ${request.userName.split(" ").first}, I saw your roommate profile on Plaza (${request.preferredLocation}, Budget: ₦${request.budgetMax.toInt()}) and I would like to connect!',
                         );
 
                     if (convId != null && context.mounted) {

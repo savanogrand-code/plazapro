@@ -91,6 +91,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
         },
       );
 
+      if (!mounted) return;
       setState(() => _isBooking = false);
 
       if (verifyResult != null && verifyResult.isSuccess && mounted) {
@@ -120,6 +121,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
           pricePaid: price,
         );
 
+    if (!mounted) return;
     setState(() => _isBooking = false);
 
     if (ticket != null && mounted) {
