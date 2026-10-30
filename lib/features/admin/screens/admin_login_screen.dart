@@ -100,28 +100,36 @@ class _AdminLoginScreenState extends ConsumerState<AdminLoginScreen> {
                     Center(
                       child: Column(
                         children: [
+                          // Logo box: amber gradient ring + dark inner container + full Plaza logo
                           Container(
-                            width: 56,
-                            height: 56,
+                            width: 72,
+                            height: 72,
                             decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                colors: [
-                                  isDark ? const Color(0xFF26211C) : const Color(0xFF1C1917),
-                                  CampusColors.amber.withAlpha(200),
-                                ],
+                              borderRadius: BorderRadius.circular(CampusRadius.lg),
+                              gradient: const LinearGradient(
+                                colors: [Color(0xFFB86B00), Color(0xFFE08600)],
                                 begin: Alignment.topLeft,
                                 end: Alignment.bottomRight,
                               ),
-                              borderRadius: BorderRadius.circular(CampusRadius.lg),
-                            ),
-                            child: Center(
-                              child: Text(
-                                'P',
-                                style: GoogleFonts.instrumentSerif(
-                                  color: CampusColors.onAmber,
-                                  fontSize: 34,
-                                  fontWeight: FontWeight.w900,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: CampusColors.amber.withAlpha(80),
+                                  blurRadius: 20,
+                                  spreadRadius: 2,
                                 ),
+                              ],
+                            ),
+                            padding: const EdgeInsets.all(2.5),
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF1C1917),
+                                borderRadius: BorderRadius.circular(CampusRadius.lg - 2),
+                              ),
+                              clipBehavior: Clip.antiAlias,
+                              padding: const EdgeInsets.all(10),
+                              child: Image.asset(
+                                'assets/images/app_icon.png',
+                                fit: BoxFit.contain,
                               ),
                             ),
                           ),
