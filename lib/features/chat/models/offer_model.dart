@@ -46,8 +46,12 @@ class DealOffer {
     if (handoverCode != null && handoverCode!.trim().isNotEmpty) {
       return handoverCode!.trim();
     }
-    final hash = (id.hashCode.abs() % 9000 + 1000).toString();
-    return hash;
+    // Cross-platform deterministic 4-digit code (consistent across Dart VM & Web JS)
+    int hash = 0;
+    for (int i = 0; i < id.length; i++) {
+      hash = (hash * 31 + id.codeUnitAt(i)) & 0x7FFFFFFF;
+    }
+    return (hash % 9000 + 1000).toString();
   }
 
   factory DealOffer.fromJson(Map<String, dynamic> json) {

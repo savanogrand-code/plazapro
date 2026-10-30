@@ -16,11 +16,23 @@ class InAppNotificationService {
 
   InAppNotificationService(this.ref) {
     _init();
+    ref.listen<AsyncValue<User?>>(authUserProvider, (prev, next) {
+      final prevUser = prev?.value;
+      final nextUser = next.value;
+      if (prevUser?.id != nextUser?.id) {
+        dispose();
+        _userConversationIds.clear();
+        _init();
+      }
+    });
   }
 
   void _init() async {
     final user = ref.read(authUserProvider).value;
-    if (user == null) return;
+    if (user == null) {
+      dispose();
+      return;
+    }
 
     try {
       await _refreshUserConversations(user.id);
@@ -209,7 +221,9 @@ class InAppNotificationService {
 
   void dispose() {
     _messagesChannel?.unsubscribe();
+    _messagesChannel = null;
     _notificationsChannel?.unsubscribe();
+    _notificationsChannel = null;
   }
 }
 

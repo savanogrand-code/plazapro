@@ -162,6 +162,33 @@ serve(async (req: Request) => {
     // ACTION: BROADCAST ANNOUNCEMENT
     // ########################################################################
     if (action === "broadcast") {
+      // Security: Strictly enforce staff authentication for audience broadcast
+      if (!isUserAuthenticated || !authenticatedUserId) {
+        return new Response(
+          JSON.stringify({ error: "Forbidden: Staff authentication required to broadcast." }),
+          { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      const { data: callerProfile } = await supabaseAdmin
+        .from("profiles")
+        .select("role")
+        .eq("id", authenticatedUserId)
+        .single();
+
+      const isStaff =
+        callerProfile &&
+        (callerProfile.role === "admin" ||
+          callerProfile.role === "super_admin" ||
+          callerProfile.role === "moderator");
+
+      if (!isStaff) {
+        return new Response(
+          JSON.stringify({ error: "Forbidden: Staff privileges required to broadcast." }),
+          { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
       const { title, body: notifBody, segment, type, data } = body;
 
       if (!title || !notifBody) {

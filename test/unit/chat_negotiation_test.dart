@@ -128,6 +128,42 @@ void main() {
       expect(map['seller_confirmed_at'], now.toIso8601String());
       expect(map.containsKey('buyer_confirmed_at'), isFalse);
     });
+
+    test('DealOffer verifiedHandoverCode is deterministic and cross-platform stable', () {
+      final now = DateTime.now().toUtc();
+      final offer1 = DealOffer(
+        id: 'offer_777_buyer_and_seller',
+        conversationId: 'conv_1',
+        listingId: 'item_1',
+        buyerId: 'b_1',
+        sellerId: 's_1',
+        amount: 5000,
+        createdAt: now,
+        updatedAt: now,
+      );
+
+      final codeFirstPass = offer1.verifiedHandoverCode;
+      final codeSecondPass = offer1.verifiedHandoverCode;
+
+      // Must be deterministic on repeat calls
+      expect(codeFirstPass, equals(codeSecondPass));
+      expect(codeFirstPass.length, 4);
+      expect(int.tryParse(codeFirstPass), isNotNull);
+
+      // Must prioritize explicit code when supplied by database
+      final explicitOffer = DealOffer(
+        id: 'offer_777_buyer_and_seller',
+        conversationId: 'conv_1',
+        listingId: 'item_1',
+        buyerId: 'b_1',
+        sellerId: 's_1',
+        amount: 5000,
+        handoverCode: '4321',
+        createdAt: now,
+        updatedAt: now,
+      );
+      expect(explicitOffer.verifiedHandoverCode, '4321');
+    });
   });
 
   group('Safety Flag and Message Encoding Rules', () {

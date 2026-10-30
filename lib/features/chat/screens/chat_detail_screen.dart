@@ -14,6 +14,7 @@ import 'package:plaza/core/providers/campus_provider.dart';
 import 'package:plaza/core/config/campus_config.dart';
 import 'package:plaza/features/auth/providers/auth_provider.dart';
 import 'package:plaza/shared/widgets/report_bottom_sheet.dart';
+import 'package:plaza/shared/widgets/plaza_image.dart';
 import 'package:go_router/go_router.dart';
 import 'package:plaza/core/services/cloudinary_service.dart';
 import 'package:image_picker/image_picker.dart';
@@ -226,7 +227,15 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
             backgroundColor: Colors.black,
             iconTheme: const IconThemeData(color: Colors.white),
           ),
-          body: Center(child: InteractiveViewer(child: Image.network(url))),
+          body: Center(
+            child: InteractiveViewer(
+              child: PlazaImage(
+                imageUrl: url,
+                fit: BoxFit.contain,
+                memCacheWidth: 1200,
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -623,19 +632,30 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
                     children: [
                       ClipRRect(
                         borderRadius: BorderRadius.circular(10),
-                        child: Container(
+                        child: SizedBox(
                           width: 48,
                           height: 48,
-                          color: isDark
-                              ? Colors.grey.shade900
-                              : Colors.grey.shade200,
                           child: info.photoUrl != null
-                              ? Image.network(info.photoUrl!, fit: BoxFit.cover)
-                              : Icon(
-                                  info.type == 'housing'
-                                      ? Icons.house_rounded
-                                      : Icons.shopping_bag_rounded,
-                                  color: Colors.grey,
+                              ? PlazaImage(
+                                  imageUrl: info.photoUrl,
+                                  width: 48,
+                                  height: 48,
+                                  fit: BoxFit.cover,
+                                  memCacheWidth: 120,
+                                  category: info.type == 'housing'
+                                      ? PlazaImageCategory.housing
+                                      : PlazaImageCategory.marketplace,
+                                )
+                              : Container(
+                                  color: isDark
+                                      ? Colors.grey.shade900
+                                      : Colors.grey.shade200,
+                                  child: Icon(
+                                    info.type == 'housing'
+                                        ? Icons.house_rounded
+                                        : Icons.shopping_bag_rounded,
+                                    color: Colors.grey,
+                                  ),
                                 ),
                         ),
                       ),

@@ -58,14 +58,14 @@ serve(async (req: Request) => {
       });
     }
 
-    // Check if user is admin
+    // Check if user is staff (admin or super_admin)
     const { data: profile } = await supabase
       .from("profiles")
       .select("role")
       .eq("id", user.id)
       .single();
 
-    if (!profile || profile.role !== "admin") {
+    if (!profile || (profile.role !== "admin" && profile.role !== "super_admin")) {
       return new Response(JSON.stringify({ error: "Forbidden: Admin privileges required" }), {
         status: 403,
         headers: { ...corsHeaders, "Content-Type": "application/json" },

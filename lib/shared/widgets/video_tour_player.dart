@@ -79,7 +79,7 @@ class VideoTourPlayer extends StatefulWidget {
 }
 
 class _VideoTourPlayerState extends State<VideoTourPlayer> {
-  late VideoPlayerController _videoPlayerController;
+  VideoPlayerController? _videoPlayerController;
   ChewieController? _chewieController;
   bool _hasError = false;
 
@@ -91,17 +91,22 @@ class _VideoTourPlayerState extends State<VideoTourPlayer> {
 
   Future<void> _initializePlayer() async {
     try {
-      _videoPlayerController = VideoPlayerController.networkUrl(
+      final controller = VideoPlayerController.networkUrl(
         Uri.parse(widget.videoUrl),
       );
-      await _videoPlayerController.initialize();
+      _videoPlayerController = controller;
+      await controller.initialize();
+      if (!mounted) {
+        controller.dispose();
+        return;
+      }
 
       _chewieController = ChewieController(
-        videoPlayerController: _videoPlayerController,
+        videoPlayerController: controller,
         autoPlay: widget.autoPlay,
         looping: false,
-        aspectRatio: _videoPlayerController.value.aspectRatio > 0
-            ? _videoPlayerController.value.aspectRatio
+        aspectRatio: controller.value.aspectRatio > 0
+            ? controller.value.aspectRatio
             : 16 / 9,
         allowFullScreen: true,
         allowMuting: true,
@@ -133,8 +138,8 @@ class _VideoTourPlayerState extends State<VideoTourPlayer> {
 
   @override
   void dispose() {
-    _videoPlayerController.dispose();
     _chewieController?.dispose();
+    _videoPlayerController?.dispose();
     super.dispose();
   }
 

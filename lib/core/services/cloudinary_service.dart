@@ -68,13 +68,16 @@ class CloudinaryService {
       request.fields['upload_preset'] = uploadPreset;
       request.fields['folder'] = 'chat_audio';
 
+      final ext = kIsWeb ? 'webm' : (filePath.endsWith('.webm') ? 'webm' : 'm4a');
+      final fileName = 'audio_${DateTime.now().millisecondsSinceEpoch}.$ext';
+
       if (kIsWeb) {
         final response = await http.get(Uri.parse(filePath));
         request.files.add(
           http.MultipartFile.fromBytes(
             'file',
             response.bodyBytes,
-            filename: 'audio_${DateTime.now().millisecondsSinceEpoch}.m4a',
+            filename: fileName,
           ),
         );
       } else {
@@ -82,7 +85,7 @@ class CloudinaryService {
           await http.MultipartFile.fromPath(
             'file',
             filePath,
-            filename: 'audio_${DateTime.now().millisecondsSinceEpoch}.m4a',
+            filename: fileName,
           ),
         );
       }
