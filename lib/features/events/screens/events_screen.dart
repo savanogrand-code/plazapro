@@ -3,11 +3,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:plaza/core/theme/app_theme.dart';
+import 'package:plaza/core/theme/campus_colors.dart';
+import 'package:plaza/core/theme/campus_spacing.dart';
+import 'package:plaza/core/theme/campus_typography.dart';
 import 'package:plaza/core/providers/campus_provider.dart';
 import 'package:plaza/shared/widgets/campus_switcher_sheet.dart';
-import 'package:plaza/shared/widgets/plaza_empty_state.dart';
-import 'package:plaza/shared/widgets/plaza_skeleton.dart';
+import 'package:plaza/shared/widgets/campus_empty_state.dart';
+import 'package:plaza/shared/widgets/campus_skeleton.dart';
 import 'package:plaza/shared/widgets/plaza_error_view.dart';
 import '../models/event_model.dart';
 import '../providers/event_provider.dart';
@@ -31,9 +33,7 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final plaza = context.plaza;
-    final isDark = theme.brightness == Brightness.dark;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final activeCampus = ref.watch(activeCampusProvider);
     final selectedCategory = ref.watch(eventCategoryFilterProvider);
@@ -43,13 +43,19 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
 
     final ticketsCount = userTicketsAsync.value?.length ?? 0;
 
+    final bgColor = isDark ? CampusColors.backgroundDark : CampusColors.background;
+    final textPrimary = isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary;
+    final textSecondary = isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary;
+    final borderColor = isDark ? CampusColors.borderDark : CampusColors.border;
+
     return Scaffold(
-      backgroundColor: plaza.bg,
+      backgroundColor: bgColor,
       appBar: AppBar(
-        backgroundColor: plaza.bg,
+        backgroundColor: bgColor,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+          icon: Icon(Icons.arrow_back_ios_new_rounded, size: 18, color: textPrimary),
           onPressed: () {
             if (context.canPop()) {
               context.pop();
@@ -62,9 +68,9 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text(
+            Text(
               'Campus Events',
-              style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17),
+              style: CampusTextStyles.displayMD(color: textPrimary),
             ),
             InkWell(
               onTap: () {
@@ -74,17 +80,13 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.location_on_rounded, size: 12, color: plaza.accent),
+                  const Icon(Icons.location_on_rounded, size: 12, color: CampusColors.amber),
                   const SizedBox(width: 3),
                   Text(
                     activeCampus.name,
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: plaza.accent,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: CampusTextStyles.labelSM(color: CampusColors.amber),
                   ),
-                  Icon(Icons.keyboard_arrow_down_rounded, size: 14, color: plaza.accent),
+                  const Icon(Icons.keyboard_arrow_down_rounded, size: 14, color: CampusColors.amber),
                 ],
               ),
             ),
@@ -92,7 +94,7 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.campaign_outlined),
+            icon: Icon(Icons.campaign_outlined, color: textPrimary),
             tooltip: 'My Hosted Events',
             onPressed: () {
               HapticFeedback.lightImpact();
@@ -100,7 +102,7 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
             },
           ),
           IconButton(
-            icon: const Icon(Icons.add_circle_outline_rounded),
+            icon: Icon(Icons.add_circle_outline_rounded, color: textPrimary),
             tooltip: 'Host an Event',
             onPressed: () {
               HapticFeedback.lightImpact();
@@ -112,7 +114,7 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
             alignment: Alignment.center,
             children: [
               IconButton(
-                icon: const Icon(Icons.confirmation_number_outlined),
+                icon: Icon(Icons.confirmation_number_outlined, color: textPrimary),
                 tooltip: 'My Tickets Wallet',
                 onPressed: () {
                   HapticFeedback.lightImpact();
@@ -125,8 +127,8 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
                   right: 8,
                   child: Container(
                     padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      color: plaza.accent,
+                    decoration: const BoxDecoration(
+                      color: CampusColors.amber,
                       shape: BoxShape.circle,
                     ),
                     constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
@@ -143,44 +145,41 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
                 ),
             ],
           ),
-          const SizedBox(width: 4),
+          const SizedBox(width: CampusSpacing.xs),
         ],
       ),
       body: RefreshIndicator(
+        color: CampusColors.amber,
         onRefresh: () async => ref.refresh(eventsFeedProvider),
         child: Column(
           children: [
             // Search Bar
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+              padding: const EdgeInsets.fromLTRB(CampusSpacing.lg, CampusSpacing.xs, CampusSpacing.lg, CampusSpacing.sm),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14),
+                padding: const EdgeInsets.symmetric(horizontal: CampusSpacing.md),
                 decoration: BoxDecoration(
-                  color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.black.withValues(alpha: 0.04),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06),
-                  ),
+                  color: isDark ? CampusColors.surfaceDark : CampusColors.surface,
+                  borderRadius: BorderRadius.circular(CampusRadius.lg),
+                  border: Border.all(color: borderColor),
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.search_rounded, size: 20, color: plaza.textSecondary),
-                    const SizedBox(width: 8),
+                    Icon(Icons.search_rounded, size: 20, color: textSecondary),
+                    const SizedBox(width: CampusSpacing.sm),
                     Expanded(
                       child: TextField(
                         controller: _searchController,
                         onChanged: (val) {
                           ref.read(eventSearchQueryProvider.notifier).state = val.trim();
                         },
+                        style: CampusTextStyles.bodyMD(color: textPrimary),
                         decoration: InputDecoration(
                           hintText: 'Search dinners, hackathons, concerts...',
-                          hintStyle: TextStyle(
-                            fontSize: 13,
-                            color: plaza.textSecondary.withValues(alpha: 0.8),
-                          ),
+                          hintStyle: CampusTextStyles.bodyMD(color: textSecondary),
                           border: InputBorder.none,
                           isDense: true,
-                          contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                          contentPadding: const EdgeInsets.symmetric(vertical: CampusSpacing.md),
                         ),
                       ),
                     ),
@@ -190,7 +189,7 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
                           _searchController.clear();
                           ref.read(eventSearchQueryProvider.notifier).state = '';
                         },
-                        child: Icon(Icons.close_rounded, size: 18, color: plaza.textSecondary),
+                        child: Icon(Icons.close_rounded, size: 18, color: textSecondary),
                       ),
                   ],
                 ),
@@ -200,7 +199,7 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
             // Category Chips (6 Pillars)
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: CampusSpacing.lg, vertical: CampusSpacing.xs),
               child: Row(
                 children: [
                   _buildCategoryChip(
@@ -212,11 +211,11 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
                     },
                     isDark: isDark,
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: CampusSpacing.sm),
                   ...EventCategory.values.where((c) => c != EventCategory.other).map((cat) {
                     final isSel = selectedCategory == cat;
                     return Padding(
-                      padding: const EdgeInsets.only(right: 8),
+                      padding: const EdgeInsets.only(right: CampusSpacing.sm),
                       child: _buildCategoryChip(
                         label: cat.displayName,
                         isSelected: isSel,
@@ -232,20 +231,20 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
                 ],
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: CampusSpacing.xs),
 
             // Date Filters Row (All, This Week, Upcoming)
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(horizontal: CampusSpacing.lg),
               child: Row(
                 children: [
                   _buildDateTab('All Upcoming', 'all', selectedDate, isDark),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: CampusSpacing.sm),
                   _buildDateTab('This Week ⚡', 'this_week', selectedDate, isDark),
                 ],
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: CampusSpacing.sm),
 
             // Events List
             Expanded(
@@ -258,28 +257,17 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
                       children: [
                         SizedBox(
                           height: MediaQuery.of(context).size.height * 0.52,
-                          child: PlazaEmptyState(
+                          child: CampusEmptyState(
                             title: isFiltered ? 'No matching events found' : 'No upcoming campus events yet',
-                            subtitle: isFiltered
+                            body: isFiltered
                                 ? 'No events matched your current filters. Try resetting or be the first to host one!'
                                 : 'Be the first to host a faculty dinner, departmental tutorial, summit, or party on Plaza for ${activeCampus.shortName}!',
                             icon: Icons.confirmation_number_outlined,
-                            actionLabel: 'Host the First Event',
-                            actionIcon: Icons.add_rounded,
-                            onAction: () {
+                            ctaLabel: 'Host the First Event',
+                            onCta: () {
                               HapticFeedback.lightImpact();
                               context.push('/create-event');
                             },
-                            secondaryActionLabel: isFiltered ? 'Clear Filters' : null,
-                            onSecondaryAction: isFiltered
-                                ? () {
-                                    HapticFeedback.selectionClick();
-                                    _searchController.clear();
-                                    ref.read(eventSearchQueryProvider.notifier).state = '';
-                                    ref.read(eventCategoryFilterProvider.notifier).state = null;
-                                    ref.read(eventDateFilterProvider.notifier).state = 'all';
-                                  }
-                                : null,
                           ),
                         ),
                       ],
@@ -290,11 +278,11 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
                   if (screenWidth > 700) {
                     return GridView.builder(
                       physics: const BouncingScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 90),
+                      padding: const EdgeInsets.fromLTRB(CampusSpacing.lg, CampusSpacing.xs, CampusSpacing.lg, 90),
                       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: 2,
-                        crossAxisSpacing: 16,
-                        mainAxisSpacing: 16,
+                        crossAxisSpacing: CampusSpacing.lg,
+                        mainAxisSpacing: CampusSpacing.lg,
                         childAspectRatio: 0.95,
                       ),
                       itemCount: events.length,
@@ -306,7 +294,7 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
 
                   return ListView.builder(
                     physics: const BouncingScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 90),
+                    padding: const EdgeInsets.fromLTRB(CampusSpacing.lg, CampusSpacing.xs, CampusSpacing.lg, 90),
                     itemCount: events.length,
                     itemBuilder: (context, index) {
                       return EventCard(event: events[index]);
@@ -314,10 +302,16 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
                   );
                 },
                 loading: () => ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 90),
+                  padding: const EdgeInsets.fromLTRB(CampusSpacing.lg, CampusSpacing.xs, CampusSpacing.lg, 90),
                   physics: const NeverScrollableScrollPhysics(),
                   itemCount: 4,
-                  itemBuilder: (_, _) => const PlazaEventSkeletonCard(),
+                  itemBuilder: (_, _) => const Padding(
+                    padding: EdgeInsets.only(bottom: CampusSpacing.lg),
+                    child: CampusSkeleton(
+                      height: 250,
+                      borderRadius: CampusRadius.xl,
+                    ),
+                  ),
                 ),
                 error: (err, _) => PlazaErrorView(
                   message: 'Could not load campus events: $err',
@@ -339,27 +333,26 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
   }) {
     return GestureDetector(
       onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        padding: const EdgeInsets.symmetric(horizontal: CampusSpacing.md, vertical: CampusSpacing.sm - 1),
         decoration: BoxDecoration(
           color: isSelected
-              ? (isDark ? Colors.white : Colors.black)
-              : (isDark ? Colors.white.withValues(alpha: 0.06) : Colors.black.withValues(alpha: 0.04)),
-          borderRadius: BorderRadius.circular(20),
+              ? CampusColors.amber
+              : (isDark ? CampusColors.surfaceDark : CampusColors.surface),
+          borderRadius: BorderRadius.circular(CampusRadius.full),
           border: Border.all(
             color: isSelected
-                ? Colors.transparent
-                : (isDark ? Colors.white12 : Colors.black.withValues(alpha: 0.08)),
+                ? CampusColors.amber
+                : (isDark ? CampusColors.borderDark : CampusColors.border),
           ),
         ),
         child: Text(
           label,
-          style: TextStyle(
+          style: CampusTextStyles.labelMD(
             color: isSelected
-                ? (isDark ? Colors.black : Colors.white)
-                : (isDark ? Colors.white70 : Colors.black87),
-            fontWeight: isSelected ? FontWeight.w900 : FontWeight.w600,
-            fontSize: 12,
+                ? Colors.white
+                : (isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary),
           ),
         ),
       ),
@@ -373,19 +366,24 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
         HapticFeedback.selectionClick();
         ref.read(eventDateFilterProvider.notifier).state = value;
       },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        padding: const EdgeInsets.symmetric(horizontal: CampusSpacing.md, vertical: CampusSpacing.xs + 2),
         decoration: BoxDecoration(
           color: isSelected
-              ? (isDark ? Colors.white24 : Colors.black12)
+              ? (isDark ? CampusColors.surfaceVariantDark : CampusColors.surfaceVariant)
               : Colors.transparent,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(CampusRadius.md),
+          border: isSelected
+              ? Border.all(color: CampusColors.amber.withValues(alpha: 0.3))
+              : null,
         ),
         child: Text(
           label,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+          style: CampusTextStyles.labelMD(
+            color: isSelected
+                ? CampusColors.amber
+                : (isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary),
           ),
         ),
       ),

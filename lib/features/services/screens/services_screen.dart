@@ -4,7 +4,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:plaza/core/theme/app_theme.dart';
+import 'package:plaza/core/theme/campus_colors.dart';
+import 'package:plaza/core/theme/campus_spacing.dart';
+import 'package:plaza/core/theme/campus_typography.dart';
+import 'package:plaza/shared/widgets/campus_empty_state.dart';
+import 'package:plaza/shared/widgets/campus_skeleton.dart';
 import '../models/service_model.dart';
 import '../providers/service_provider.dart';
 import '../widgets/service_card.dart';
@@ -29,20 +33,24 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final plaza = context.plaza;
-    final isDark = theme.brightness == Brightness.dark;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final filter = ref.watch(serviceFilterProvider);
     final servicesAsync = ref.watch(servicesFeedProvider);
 
+    final bgColor = isDark ? CampusColors.backgroundDark : CampusColors.background;
+    final textPrimary = isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary;
+    final textSecondary = isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary;
+    final borderColor = isDark ? CampusColors.borderDark : CampusColors.border;
+
     return Scaffold(
-      backgroundColor: plaza.bg,
+      backgroundColor: bgColor,
       appBar: AppBar(
-        backgroundColor: plaza.bg,
+        backgroundColor: bgColor,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+          icon: Icon(Icons.arrow_back_ios_new_rounded, size: 18, color: textPrimary),
           onPressed: () {
             if (context.canPop()) {
               context.pop();
@@ -51,48 +59,49 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen> {
             }
           },
         ),
-        title: const Text(
-          'Campus Services & Freelancers',
-          style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18),
+        title: Text(
+          'Campus Services & Skills',
+          style: CampusTextStyles.displayMD(color: textPrimary),
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.add_business_rounded),
+            icon: Icon(Icons.add_business_rounded, color: textPrimary),
             tooltip: 'List My Skill',
             onPressed: () {
               HapticFeedback.lightImpact();
               context.push('/create-service');
             },
           ),
+          const SizedBox(width: CampusSpacing.xs),
         ],
       ),
       body: RefreshIndicator(
+        color: CampusColors.amber,
         onRefresh: () async => ref.refresh(servicesFeedProvider),
         child: Column(
           children: [
             // Search Input
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+              padding: const EdgeInsets.fromLTRB(CampusSpacing.lg, CampusSpacing.xs, CampusSpacing.lg, CampusSpacing.sm),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14),
+                padding: const EdgeInsets.symmetric(horizontal: CampusSpacing.md),
                 decoration: BoxDecoration(
-                  color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.black.withValues(alpha: 0.04),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06),
-                  ),
+                  color: isDark ? CampusColors.surfaceDark : CampusColors.surface,
+                  borderRadius: BorderRadius.circular(CampusRadius.lg),
+                  border: Border.all(color: borderColor),
                 ),
                 child: TextField(
                   controller: _searchController,
+                  style: CampusTextStyles.bodyMD(color: textPrimary),
                   decoration: InputDecoration(
                     hintText: 'Search barbers, braids, laptop repair, photos...',
-                    hintStyle: TextStyle(fontSize: 13, color: plaza.textSecondary),
-                    prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                    hintStyle: CampusTextStyles.bodyMD(color: textSecondary),
+                    prefixIcon: Icon(Icons.search_rounded, size: 20, color: textSecondary),
                     border: InputBorder.none,
-                    contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                    contentPadding: const EdgeInsets.symmetric(vertical: CampusSpacing.md),
                     suffixIcon: _searchController.text.isNotEmpty
                         ? IconButton(
-                            icon: const Icon(Icons.clear_rounded, size: 18),
+                            icon: Icon(Icons.clear_rounded, size: 18, color: textSecondary),
                             onPressed: () {
                               _searchController.clear();
                               ref.read(serviceFilterProvider.notifier).state =
@@ -115,7 +124,7 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen> {
             // Category Filter Pills
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: CampusSpacing.lg, vertical: CampusSpacing.xs),
               child: Row(
                 children: [
                   _buildCategoryChip(
@@ -129,11 +138,11 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen> {
                     },
                     isDark: isDark,
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: CampusSpacing.sm),
                   ...ServiceCategory.values.map((cat) {
                     final isSel = filter.category == cat;
                     return Padding(
-                      padding: const EdgeInsets.only(right: 8),
+                      padding: const EdgeInsets.only(right: CampusSpacing.sm),
                       child: _buildCategoryChip(
                         label: cat.displayName,
                         icon: cat.icon,
@@ -153,21 +162,24 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen> {
 
             // Delivery Type Filter Tabs
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: CampusSpacing.lg, vertical: CampusSpacing.xs),
               child: Row(
                 children: [
                   _buildDeliveryTab('All Types', 'all', filter.deliveryType == 'all', ref, filter, isDark),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: CampusSpacing.xs),
                   _buildDeliveryTab('Hostel Visits', 'hostel_visit', filter.deliveryType == 'hostel_visit', ref, filter, isDark),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: CampusSpacing.xs),
                   _buildDeliveryTab('Walk-In', 'walk_in', filter.deliveryType == 'walk_in', ref, filter, isDark),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: CampusSpacing.xs),
                   _buildDeliveryTab('Remote', 'remote', filter.deliveryType == 'remote', ref, filter, isDark),
                 ],
               ),
             ),
-            const SizedBox(height: 6),
-            const Divider(height: 1),
+            const SizedBox(height: CampusSpacing.xs),
+            Divider(
+              height: 1,
+              color: isDark ? CampusColors.dividerDark : CampusColors.divider,
+            ),
 
             // Services Feed List
             Expanded(
@@ -176,23 +188,11 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen> {
                   if (services.isEmpty) {
                     return Center(
                       child: Padding(
-                        padding: const EdgeInsets.all(32),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.work_outline_rounded, size: 64, color: plaza.textSecondary),
-                            const SizedBox(height: 16),
-                            const Text(
-                              'No student services found',
-                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              'Try selecting another skill category or adjusting your search filters.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(color: plaza.textSecondary, fontSize: 14),
-                            ),
-                          ],
+                        padding: const EdgeInsets.all(CampusSpacing.xxl),
+                        child: CampusEmptyState(
+                          icon: Icons.work_outline_rounded,
+                          title: 'No student services found',
+                          body: 'Try selecting another skill category or adjusting your search filters.',
                         ),
                       ),
                     );
@@ -202,11 +202,11 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen> {
                   if (screenWidth > 700) {
                     return GridView.builder(
                       physics: const BouncingScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 80),
+                      padding: const EdgeInsets.fromLTRB(CampusSpacing.lg, CampusSpacing.lg, CampusSpacing.lg, 80),
                       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: 2,
-                        crossAxisSpacing: 16,
-                        mainAxisSpacing: 16,
+                        crossAxisSpacing: CampusSpacing.lg,
+                        mainAxisSpacing: CampusSpacing.lg,
                         childAspectRatio: 0.95,
                       ),
                       itemCount: services.length,
@@ -218,14 +218,22 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen> {
 
                   return ListView.builder(
                     physics: const BouncingScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 80),
+                    padding: const EdgeInsets.fromLTRB(CampusSpacing.lg, CampusSpacing.lg, CampusSpacing.lg, 80),
                     itemCount: services.length,
                     itemBuilder: (context, idx) {
                       return ServiceCard(service: services[idx]);
                     },
                   );
                 },
-                loading: () => const Center(child: CircularProgressIndicator()),
+                loading: () => ListView.builder(
+                  padding: const EdgeInsets.fromLTRB(CampusSpacing.lg, CampusSpacing.lg, CampusSpacing.lg, 80),
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: 4,
+                  itemBuilder: (_, _) => const Padding(
+                    padding: EdgeInsets.only(bottom: CampusSpacing.lg),
+                    child: CampusSkeleton(height: 240, borderRadius: CampusRadius.xl),
+                  ),
+                ),
                 error: (err, _) => Center(child: Text('Error: $err')),
               ),
             ),
@@ -242,21 +250,20 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen> {
     required VoidCallback onTap,
     required bool isDark,
   }) {
-    final plaza = context.plaza;
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        duration: const Duration(milliseconds: 150),
+        padding: const EdgeInsets.symmetric(horizontal: CampusSpacing.md, vertical: CampusSpacing.sm - 1),
         decoration: BoxDecoration(
           color: isSelected
-              ? plaza.accent
-              : (isDark ? Colors.white.withValues(alpha: 0.05) : Colors.black.withValues(alpha: 0.04)),
-          borderRadius: BorderRadius.circular(20),
+              ? CampusColors.amber
+              : (isDark ? CampusColors.surfaceDark : CampusColors.surface),
+          borderRadius: BorderRadius.circular(CampusRadius.full),
           border: Border.all(
             color: isSelected
-                ? plaza.accent
-                : (isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06)),
+                ? CampusColors.amber
+                : (isDark ? CampusColors.borderDark : CampusColors.border),
           ),
         ),
         child: Row(
@@ -265,15 +272,17 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen> {
             Icon(
               icon,
               size: 14,
-              color: isSelected ? Colors.white : (isDark ? Colors.white70 : Colors.black87),
+              color: isSelected
+                  ? Colors.white
+                  : (isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary),
             ),
-            const SizedBox(width: 6),
+            const SizedBox(width: 4),
             Text(
               label,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: isSelected ? FontWeight.w900 : FontWeight.w600,
-                color: isSelected ? Colors.white : (isDark ? Colors.white70 : Colors.black87),
+              style: CampusTextStyles.labelMD(
+                color: isSelected
+                    ? Colors.white
+                    : (isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary),
               ),
             ),
           ],
@@ -284,41 +293,35 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen> {
 
   Widget _buildDeliveryTab(
     String label,
-    String type,
+    String value,
     bool isSelected,
     WidgetRef ref,
     ServiceFilterState filter,
     bool isDark,
   ) {
-    final plaza = context.plaza;
-    return Expanded(
-      child: GestureDetector(
-        onTap: () {
-          HapticFeedback.selectionClick();
-          ref.read(serviceFilterProvider.notifier).state = filter.copyWith(deliveryType: type);
-        },
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          decoration: BoxDecoration(
+    return GestureDetector(
+      onTap: () {
+        HapticFeedback.selectionClick();
+        ref.read(serviceFilterProvider.notifier).state = filter.copyWith(deliveryType: value);
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        padding: const EdgeInsets.symmetric(horizontal: CampusSpacing.sm + 2, vertical: CampusSpacing.xs),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? (isDark ? CampusColors.surfaceVariantDark : CampusColors.surfaceVariant)
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(CampusRadius.sm),
+          border: isSelected
+              ? Border.all(color: CampusColors.amber.withValues(alpha: 0.3))
+              : null,
+        ),
+        child: Text(
+          label,
+          style: CampusTextStyles.labelMD(
             color: isSelected
-                ? plaza.accent.withValues(alpha: 0.15)
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(
-              color: isSelected ? plaza.accent : Colors.transparent,
-            ),
-          ),
-          child: Center(
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: isSelected ? FontWeight.w900 : FontWeight.w600,
-                color: isSelected ? plaza.accent : (isDark ? Colors.white60 : Colors.black54),
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+                ? CampusColors.amber
+                : (isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary),
           ),
         ),
       ),

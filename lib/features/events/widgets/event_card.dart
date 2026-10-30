@@ -3,7 +3,10 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
-import 'package:plaza/core/theme/app_theme.dart';
+import 'package:plaza/core/theme/campus_colors.dart';
+import 'package:plaza/core/theme/campus_shadows.dart';
+import 'package:plaza/core/theme/campus_spacing.dart';
+import 'package:plaza/core/theme/campus_typography.dart';
 import '../../../core/utils/currency_helper.dart';
 import '../../../shared/widgets/plaza_image.dart';
 import '../../../shared/widgets/plaza_avatar.dart';
@@ -16,28 +19,23 @@ class EventCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final plaza = context.plaza;
-    final isDark = theme.brightness == Brightness.dark;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final monthStr = DateFormat.MMM().format(event.eventDate).toUpperCase();
     final dayStr = DateFormat.d().format(event.eventDate);
 
+    final cardBg = isDark ? CampusColors.surfaceDark : CampusColors.surface;
+    final borderColor = isDark ? CampusColors.borderDark : CampusColors.border;
+    final textPrimary = isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary;
+    final textSecondary = isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary;
+
     return Container(
-      margin: const EdgeInsets.only(bottom: 16),
+      margin: const EdgeInsets.only(bottom: CampusSpacing.lg),
       decoration: BoxDecoration(
-        color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        color: cardBg,
+        borderRadius: BorderRadius.circular(CampusRadius.xl),
+        border: Border.all(color: borderColor),
+        boxShadow: isDark ? CampusShadows.none : CampusShadows.cardLight,
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -53,7 +51,7 @@ class EventCard extends StatelessWidget {
               children: [
                 PlazaImage(
                   imageUrl: event.bannerUrl,
-                  height: 160,
+                  height: 170,
                   width: double.infinity,
                   category: PlazaImageCategory.event,
                   fallbackLabel: event.title,
@@ -66,8 +64,8 @@ class EventCard extends StatelessWidget {
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
                         colors: [
-                          Colors.black.withValues(alpha: 0.2),
-                          Colors.black.withValues(alpha: 0.6),
+                          Colors.black.withValues(alpha: 0.15),
+                          Colors.black.withValues(alpha: 0.65),
                         ],
                       ),
                     ),
@@ -75,59 +73,52 @@ class EventCard extends StatelessWidget {
                 ),
                 // Category Chip (Top Left)
                 Positioned(
-                  top: 12,
-                  left: 12,
+                  top: CampusSpacing.md,
+                  left: CampusSpacing.md,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: CampusSpacing.md,
+                      vertical: CampusSpacing.xs + 2,
+                    ),
                     decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.6),
-                      borderRadius: BorderRadius.circular(12),
+                      color: Colors.black.withValues(alpha: 0.65),
+                      borderRadius: BorderRadius.circular(CampusRadius.full),
                       border: Border.all(color: Colors.white24),
                     ),
                     child: Text(
                       event.category.displayName,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                      ),
+                      style: CampusTextStyles.labelSM(color: Colors.white),
                     ),
                   ),
                 ),
                 // Date Badge (Top Right)
                 Positioned(
-                  top: 12,
-                  right: 12,
+                  top: CampusSpacing.md,
+                  right: CampusSpacing.md,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: CampusSpacing.md,
+                      vertical: CampusSpacing.xs + 2,
+                    ),
                     decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.2),
-                          blurRadius: 8,
-                        ),
-                      ],
+                      color: isDark ? CampusColors.surfaceDark : Colors.white,
+                      borderRadius: BorderRadius.circular(CampusRadius.md),
+                      border: Border.all(
+                        color: isDark ? CampusColors.borderDark : CampusColors.border,
+                      ),
+                      boxShadow: isDark ? CampusShadows.none : CampusShadows.cardLight,
                     ),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
                           monthStr,
-                          style: const TextStyle(
-                            color: Colors.red,
-                            fontSize: 10,
-                            fontWeight: FontWeight.w900,
-                          ),
+                          style: CampusTextStyles.labelSM(color: CampusColors.amber),
                         ),
                         Text(
                           dayStr,
-                          style: const TextStyle(
-                            color: Colors.black,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w900,
-                            height: 1.1,
+                          style: CampusTextStyles.headingMD(
+                            color: isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary,
                           ),
                         ),
                       ],
@@ -136,23 +127,23 @@ class EventCard extends StatelessWidget {
                 ),
                 // Price Pill (Bottom Right)
                 Positioned(
-                  bottom: 12,
-                  right: 12,
+                  bottom: CampusSpacing.md,
+                  right: CampusSpacing.md,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: CampusSpacing.md,
+                      vertical: CampusSpacing.xs + 2,
+                    ),
                     decoration: BoxDecoration(
-                      color: event.isFree ? Colors.green : plaza.accent,
-                      borderRadius: BorderRadius.circular(12),
+                      color: event.isFree ? CampusColors.success : CampusColors.amber,
+                      borderRadius: BorderRadius.circular(CampusRadius.full),
+                      boxShadow: isDark ? CampusShadows.none : CampusShadows.cardLight,
                     ),
                     child: Text(
                       event.isFree
                           ? 'FREE RSVP'
                           : 'From ${PlazaCurrency.format(event.regularPrice)}',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w900,
-                      ),
+                      style: CampusTextStyles.labelSM(color: Colors.white),
                     ),
                   ),
                 ),
@@ -161,57 +152,45 @@ class EventCard extends StatelessWidget {
 
             // ── Event Information Section ──
             Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(CampusSpacing.lg),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     event.title,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w900,
-                      fontSize: 17,
-                      height: 1.2,
-                    ),
+                    style: CampusTextStyles.headingMD(color: textPrimary),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: CampusSpacing.sm),
 
                   // Venue & Time Row
                   Row(
                     children: [
-                      Icon(Icons.location_on_outlined, size: 15, color: plaza.textSecondary),
-                      const SizedBox(width: 4),
+                      const Icon(Icons.location_on_outlined, size: 15, color: CampusColors.amber),
+                      const SizedBox(width: CampusSpacing.xs),
                       Expanded(
                         child: Text(
                           event.venue,
-                          style: TextStyle(
-                            color: plaza.textSecondary,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                          ),
+                          style: CampusTextStyles.bodySM(color: textSecondary),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: CampusSpacing.xs),
                   Row(
                     children: [
-                      Icon(Icons.access_time_rounded, size: 15, color: plaza.textSecondary),
-                      const SizedBox(width: 4),
+                      Icon(Icons.access_time_rounded, size: 15, color: textSecondary),
+                      const SizedBox(width: CampusSpacing.xs),
                       Text(
                         event.timeString ?? '4:00 PM',
-                        style: TextStyle(
-                          color: plaza.textSecondary,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                        ),
+                        style: CampusTextStyles.bodySM(color: textSecondary),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: CampusSpacing.md),
 
                   // Organizer & Attendees Footer
                   Row(
@@ -221,29 +200,21 @@ class EventCard extends StatelessWidget {
                         name: event.organizerName,
                         radius: 12,
                       ),
-                      const SizedBox(width: 6),
+                      const SizedBox(width: CampusSpacing.sm),
                       Expanded(
                         child: Text(
                           event.organizerName,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: plaza.textSecondary,
-                          ),
+                          style: CampusTextStyles.labelMD(color: textSecondary),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
                       if (event.attendeesCount > 0) ...[
-                        Icon(Icons.people_alt_outlined, size: 14, color: plaza.textSecondary),
-                        const SizedBox(width: 4),
+                        Icon(Icons.people_alt_outlined, size: 14, color: textSecondary),
+                        const SizedBox(width: CampusSpacing.xs),
                         Text(
                           '${event.attendeesCount} going',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: plaza.textSecondary,
-                          ),
+                          style: CampusTextStyles.labelSM(color: textSecondary),
                         ),
                       ],
                     ],

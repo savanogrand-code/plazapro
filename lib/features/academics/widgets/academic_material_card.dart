@@ -3,7 +3,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:plaza/core/theme/app_theme.dart';
+import 'package:plaza/core/theme/campus_colors.dart';
+import 'package:plaza/core/theme/campus_shadows.dart';
+import 'package:plaza/core/theme/campus_spacing.dart';
+import 'package:plaza/core/theme/campus_typography.dart';
 import '../models/academic_material.dart';
 import '../providers/academic_provider.dart';
 
@@ -14,26 +17,22 @@ class AcademicMaterialCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final plaza = context.plaza;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final cardBg = isDark ? CampusColors.surfaceDark : CampusColors.surface;
+    final borderColor = isDark ? CampusColors.borderDark : CampusColors.border;
+    final textPrimary = isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary;
+    final textSecondary = isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary;
 
     final typeColor = _getColorForType(material.materialType);
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 14),
+      margin: const EdgeInsets.only(bottom: CampusSpacing.md),
       decoration: BoxDecoration(
-        color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        color: cardBg,
+        borderRadius: BorderRadius.circular(CampusRadius.lg),
+        border: Border.all(color: borderColor),
+        boxShadow: isDark ? CampusShadows.none : CampusShadows.cardLight,
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -42,7 +41,7 @@ class AcademicMaterialCard extends ConsumerWidget {
           context.push('/material/${material.id}', extra: material);
         },
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(CampusSpacing.lg),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -50,94 +49,82 @@ class AcademicMaterialCard extends ConsumerWidget {
               Row(
                 children: [
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: CampusSpacing.md,
+                      vertical: CampusSpacing.xs,
+                    ),
                     decoration: BoxDecoration(
-                      color: typeColor.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: typeColor.withValues(alpha: 0.3)),
+                      color: typeColor.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(CampusRadius.sm),
+                      border: Border.all(color: typeColor.withValues(alpha: 0.25)),
                     ),
                     child: Text(
                       material.courseCode,
-                      style: TextStyle(
-                        color: typeColor,
-                        fontWeight: FontWeight.w900,
-                        fontSize: 13,
-                        letterSpacing: 0.5,
-                      ),
+                      style: CampusTextStyles.labelMD(color: typeColor),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: CampusSpacing.sm),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: CampusSpacing.sm,
+                      vertical: CampusSpacing.xs,
+                    ),
                     decoration: BoxDecoration(
-                      color: isDark ? Colors.white.withValues(alpha: 0.06) : Colors.black.withValues(alpha: 0.04),
-                      borderRadius: BorderRadius.circular(8),
+                      color: isDark ? CampusColors.surfaceVariantDark : CampusColors.surfaceVariant,
+                      borderRadius: BorderRadius.circular(CampusRadius.sm),
                     ),
                     child: Text(
                       material.materialType.displayName,
-                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+                      style: CampusTextStyles.labelMD(color: textSecondary),
                     ),
                   ),
                   const Spacer(),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: CampusSpacing.sm,
+                      vertical: 2,
+                    ),
                     decoration: BoxDecoration(
-                      color: Colors.red.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(6),
+                      color: CampusColors.error.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(CampusRadius.sm),
                     ),
                     child: Text(
                       material.fileFormat,
-                      style: const TextStyle(
-                        color: Colors.red,
-                        fontWeight: FontWeight.w900,
-                        fontSize: 10,
-                      ),
+                      style: CampusTextStyles.labelSM(color: CampusColors.error),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: CampusSpacing.md),
 
               // Course Title
               Text(
                 material.courseTitle,
-                style: const TextStyle(
-                  fontWeight: FontWeight.w900,
-                  fontSize: 16,
-                  height: 1.2,
-                ),
+                style: CampusTextStyles.headingMD(color: textPrimary),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: CampusSpacing.xs),
 
               // Department & Level
               Text(
                 '${material.department} • ${material.level}',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: plaza.textSecondary,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: CampusTextStyles.bodySM(color: textSecondary),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: CampusSpacing.md),
 
               // Footer: Downloads, Upvotes, and Uploader
               Row(
                 children: [
-                  Icon(Icons.download_rounded, size: 14, color: plaza.textSecondary),
-                  const SizedBox(width: 3),
+                  Icon(Icons.download_rounded, size: 14, color: textSecondary),
+                  const SizedBox(width: CampusSpacing.xs),
                   Text(
                     '${material.downloadCount}',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      color: plaza.textSecondary,
-                    ),
+                    style: CampusTextStyles.labelSM(color: textSecondary),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: CampusSpacing.md),
                   GestureDetector(
                     onTap: () {
                       HapticFeedback.selectionClick();
@@ -145,15 +132,11 @@ class AcademicMaterialCard extends ConsumerWidget {
                     },
                     child: Row(
                       children: [
-                        const Icon(Icons.thumb_up_alt_rounded, size: 14, color: Colors.green),
+                        const Icon(Icons.thumb_up_alt_rounded, size: 14, color: CampusColors.success),
                         const SizedBox(width: 4),
                         Text(
                           '${material.upvoteCount} helpful',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.green,
-                          ),
+                          style: CampusTextStyles.labelSM(color: CampusColors.success),
                         ),
                       ],
                     ),
@@ -161,11 +144,7 @@ class AcademicMaterialCard extends ConsumerWidget {
                   const Spacer(),
                   Text(
                     material.fileSize,
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: plaza.textSecondary,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: CampusTextStyles.labelSM(color: textSecondary),
                   ),
                 ],
               ),
@@ -179,13 +158,13 @@ class AcademicMaterialCard extends ConsumerWidget {
   Color _getColorForType(StudyMaterialType type) {
     switch (type) {
       case StudyMaterialType.pastQuestion:
-        return Colors.blue;
+        return CampusColors.amber;
       case StudyMaterialType.summary:
-        return Colors.orange;
+        return const Color(0xFFEA580C); // Warm terracotta
       case StudyMaterialType.handout:
-        return Colors.purple;
+        return const Color(0xFF0284C7); // Academic blue
       case StudyMaterialType.textbook:
-        return Colors.teal;
+        return CampusColors.success;
     }
   }
 }

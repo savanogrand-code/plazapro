@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'package:plaza/core/theme/app_theme.dart';
+import 'package:plaza/core/theme/campus_colors.dart';
+import 'package:plaza/core/theme/campus_shadows.dart';
+import 'package:plaza/core/theme/campus_spacing.dart';
+import 'package:plaza/core/theme/campus_typography.dart';
 import '../../../core/utils/currency_helper.dart';
 import '../../../shared/widgets/plaza_image.dart';
 import '../models/food_model.dart';
@@ -20,25 +23,19 @@ class FoodCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final plaza = context.plaza;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final cardBg = isDark ? CampusColors.surfaceDark : CampusColors.surface;
+    final borderColor = isDark ? CampusColors.borderDark : CampusColors.border;
+    final textPrimary = isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary;
+    final textSecondary = isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary;
 
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.06),
-        ),
-        boxShadow: isDark
-            ? []
-            : [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.04),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
-                ),
-              ],
+        color: cardBg,
+        borderRadius: BorderRadius.circular(CampusRadius.lg),
+        border: Border.all(color: borderColor),
+        boxShadow: isDark ? CampusShadows.none : CampusShadows.cardLight,
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -58,13 +55,13 @@ class FoodCard extends StatelessWidget {
                   heroTag: 'food-img-${item.id}',
                 ),
                 Positioned(
-                  top: 8,
-                  left: 8,
+                  top: CampusSpacing.sm,
+                  left: CampusSpacing.sm,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    padding: const EdgeInsets.symmetric(horizontal: CampusSpacing.sm, vertical: CampusSpacing.xs),
                     decoration: BoxDecoration(
                       color: Colors.black.withValues(alpha: 0.65),
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(CampusRadius.sm),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -73,11 +70,7 @@ class FoodCard extends StatelessWidget {
                         const SizedBox(width: 4),
                         Text(
                           item.prepTime,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
-                          ),
+                          style: CampusTextStyles.labelSM(color: Colors.white),
                         ),
                       ],
                     ),
@@ -86,16 +79,11 @@ class FoodCard extends StatelessWidget {
                 if (!item.isAvailable)
                   Positioned.fill(
                     child: Container(
-                      color: Colors.black.withValues(alpha: 0.6),
-                      child: const Center(
+                      color: Colors.black.withValues(alpha: 0.65),
+                      child: Center(
                         child: Text(
                           'Sold Out',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w900,
-                            fontSize: 13,
-                            letterSpacing: 0.5,
-                          ),
+                          style: CampusTextStyles.labelMD(color: Colors.white),
                         ),
                       ),
                     ),
@@ -105,52 +93,44 @@ class FoodCard extends StatelessWidget {
 
             // Food Details
             Padding(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(CampusSpacing.md),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     item.name,
-                    style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14),
+                    style: CampusTextStyles.headingSM(color: textPrimary),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 3),
+                  const SizedBox(height: 2),
                   Text(
                     item.kitchenName,
-                    style: TextStyle(
-                      color: plaza.textSecondary,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: CampusTextStyles.labelSM(color: textSecondary),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: CampusSpacing.sm),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
                         PlazaCurrency.format(item.price),
-                        style: TextStyle(
-                          color: plaza.accent,
-                          fontWeight: FontWeight.w900,
-                          fontSize: 15,
-                        ),
+                        style: CampusTextStyles.price(color: CampusColors.amber),
                       ),
                       InkWell(
                         onTap: () {
                           HapticFeedback.lightImpact();
                           onAddToCart();
                         },
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(CampusRadius.sm),
                         child: Container(
-                          padding: const EdgeInsets.all(6),
+                          padding: const EdgeInsets.all(CampusSpacing.xs + 2),
                           decoration: BoxDecoration(
-                            color: plaza.accent.withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(10),
+                            color: CampusColors.amber.withValues(alpha: 0.15),
+                            borderRadius: BorderRadius.circular(CampusRadius.sm),
                           ),
-                          child: Icon(Icons.add_rounded, size: 18, color: plaza.accent),
+                          child: const Icon(Icons.add_rounded, size: 18, color: CampusColors.amber),
                         ),
                       ),
                     ],

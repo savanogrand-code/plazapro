@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
-import 'package:plaza/core/theme/app_theme.dart';
+import 'package:plaza/core/theme/campus_colors.dart';
+import 'package:plaza/core/theme/campus_shadows.dart';
+import 'package:plaza/core/theme/campus_spacing.dart';
+import 'package:plaza/core/theme/campus_typography.dart';
 import '../../../shared/widgets/plaza_image.dart';
 import '../models/food_model.dart';
 
@@ -16,26 +19,20 @@ class KitchenCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final plaza = context.plaza;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final cardBg = isDark ? CampusColors.surfaceDark : CampusColors.surface;
+    final borderColor = isDark ? CampusColors.borderDark : CampusColors.border;
+    final textPrimary = isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary;
+    final textSecondary = isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary;
 
     return Container(
       width: 170,
       decoration: BoxDecoration(
-        color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06),
-        ),
-        boxShadow: isDark
-            ? []
-            : [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.04),
-                  blurRadius: 10,
-                  offset: const Offset(0, 3),
-                ),
-              ],
+        color: cardBg,
+        borderRadius: BorderRadius.circular(CampusRadius.xl),
+        border: Border.all(color: borderColor),
+        boxShadow: isDark ? CampusShadows.none : CampusShadows.cardLight,
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -48,43 +45,34 @@ class KitchenCard extends StatelessWidget {
               children: [
                 PlazaImage(
                   imageUrl: chef.avatarUrl,
-                  height: 90,
+                  height: 96,
                   width: double.infinity,
                   category: PlazaImageCategory.food,
                   fallbackLabel: chef.name,
                 ),
                 Positioned(
-                  top: 6,
-                  right: 6,
+                  top: CampusSpacing.xs + 2,
+                  right: CampusSpacing.xs + 2,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                    padding: const EdgeInsets.symmetric(horizontal: CampusSpacing.xs + 2, vertical: 3),
                     decoration: BoxDecoration(
                       color: Colors.black.withValues(alpha: 0.7),
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(CampusRadius.sm),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         if (chef.reviewsCount > 0) ...[
-                          const Icon(Icons.star_rounded, color: Colors.amber, size: 12),
+                          const Icon(Icons.star_rounded, color: CampusColors.amber, size: 12),
                           const SizedBox(width: 2),
                           Text(
                             chef.rating.toStringAsFixed(1),
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                            ),
+                            style: CampusTextStyles.labelSM(color: Colors.white),
                           ),
                         ] else ...[
-                          const Text(
+                          Text(
                             'NEW',
-                            style: TextStyle(
-                              color: Colors.amber,
-                              fontSize: 9,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 0.5,
-                            ),
+                            style: CampusTextStyles.labelSM(color: CampusColors.amber),
                           ),
                         ],
                       ],
@@ -94,16 +82,11 @@ class KitchenCard extends StatelessWidget {
                 if (!chef.isOpenNow)
                   Positioned.fill(
                     child: Container(
-                      color: Colors.black.withValues(alpha: 0.6),
-                      child: const Center(
+                      color: Colors.black.withValues(alpha: 0.65),
+                      child: Center(
                         child: Text(
                           'Closed',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 12,
-                            letterSpacing: 0.5,
-                          ),
+                          style: CampusTextStyles.labelMD(color: Colors.white),
                         ),
                       ),
                     ),
@@ -111,40 +94,41 @@ class KitchenCard extends StatelessWidget {
               ],
             ),
 
-            // Chef / Kitchen Details
+            // Chef Details
             Padding(
-              padding: const EdgeInsets.all(10),
+              padding: const EdgeInsets.all(CampusSpacing.md),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     chef.name,
-                    style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13),
+                    style: CampusTextStyles.headingSM(color: textPrimary),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 2),
                   Text(
                     chef.specialty,
-                    style: TextStyle(
-                      color: plaza.accent,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 11,
-                    ),
+                    style: CampusTextStyles.labelSM(color: textSecondary),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: CampusSpacing.xs),
                   Row(
                     children: [
-                      Icon(Icons.location_on_outlined, size: 11, color: plaza.textSecondary),
-                      const SizedBox(width: 2),
-                      Expanded(
-                        child: Text(
-                          chef.lodgeName,
-                          style: TextStyle(color: plaza.textSecondary, fontSize: 10),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                      Container(
+                        width: 7,
+                        height: 7,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: chef.isOpenNow ? CampusColors.success : CampusColors.error,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        chef.isOpenNow ? 'Open Now' : 'Closed',
+                        style: CampusTextStyles.labelSM(
+                          color: chef.isOpenNow ? CampusColors.success : CampusColors.error,
                         ),
                       ),
                     ],

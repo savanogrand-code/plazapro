@@ -3,11 +3,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:plaza/core/theme/app_theme.dart';
-import 'package:plaza/core/theme/app_spacing.dart';
+import 'package:plaza/core/theme/campus_colors.dart';
+import 'package:plaza/core/theme/campus_shadows.dart';
+import 'package:plaza/core/theme/campus_spacing.dart';
+import 'package:plaza/core/theme/campus_typography.dart';
 import 'package:plaza/core/utils/currency_helper.dart';
-import 'package:plaza/shared/widgets/plaza_empty_state.dart';
-import 'package:plaza/shared/widgets/plaza_skeleton.dart';
+import 'package:plaza/shared/widgets/campus_empty_state.dart';
+import 'package:plaza/shared/widgets/campus_skeleton.dart';
 import '../models/food_model.dart';
 import '../providers/food_provider.dart';
 import '../widgets/food_card.dart';
@@ -32,7 +34,6 @@ class _FoodScreenState extends ConsumerState<FoodScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final plaza = context.plaza;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final selectedCategory = ref.watch(foodCategoryFilterProvider);
@@ -41,24 +42,30 @@ class _FoodScreenState extends ConsumerState<FoodScreen> {
     final cartCount = ref.watch(foodCartTotalItemsProvider);
     final cartSubtotal = ref.watch(foodCartSubtotalProvider);
 
+    final bgColor = isDark ? CampusColors.backgroundDark : CampusColors.background;
+    final textPrimary = isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary;
+    final textSecondary = isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary;
+    final borderColor = isDark ? CampusColors.borderDark : CampusColors.border;
+
     return Scaffold(
-      backgroundColor: plaza.bg,
+      backgroundColor: bgColor,
       appBar: AppBar(
-        backgroundColor: plaza.bg,
+        backgroundColor: bgColor,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+          icon: Icon(Icons.arrow_back_ios_new_rounded, size: 18, color: textPrimary),
           onPressed: () => context.canPop() ? context.pop() : context.go('/explore'),
         ),
-        title: const Text(
+        title: Text(
           'Campus Food & Kitchens',
-          style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18),
+          style: CampusTextStyles.displayMD(color: textPrimary),
         ),
         actions: [
           Stack(
             children: [
               IconButton(
-                icon: const Icon(Icons.shopping_bag_outlined),
+                icon: Icon(Icons.shopping_bag_outlined, color: textPrimary),
                 onPressed: () => context.push('/food-cart'),
                 tooltip: 'Cart',
               ),
@@ -69,7 +76,7 @@ class _FoodScreenState extends ConsumerState<FoodScreen> {
                   child: Container(
                     padding: const EdgeInsets.all(4),
                     decoration: const BoxDecoration(
-                      color: Colors.redAccent,
+                      color: CampusColors.amber,
                       shape: BoxShape.circle,
                     ),
                     constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
@@ -82,262 +89,268 @@ class _FoodScreenState extends ConsumerState<FoodScreen> {
                 ),
             ],
           ),
+          const SizedBox(width: CampusSpacing.xs),
         ],
       ),
       body: RefreshIndicator(
+        color: CampusColors.amber,
         onRefresh: () async {
           ref.invalidate(chefsFeedProvider);
           ref.invalidate(foodFeedProvider);
         },
         child: CustomScrollView(
           slivers: [
-            // ── Search & Filter Bar ──
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 4, AppSpacing.lg, 12),
-              child: TextField(
-                controller: _searchController,
-                onChanged: (val) => ref.read(foodSearchQueryProvider.notifier).state = val.trim(),
-                decoration: InputDecoration(
-                  hintText: 'Search jollof rice, shawarma, soups, pastries...',
-                  prefixIcon: const Icon(Icons.search_rounded, size: 20),
-                  suffixIcon: _searchController.text.isNotEmpty
-                      ? IconButton(
-                          icon: const Icon(Icons.clear_rounded, size: 18),
-                          onPressed: () {
+            // ── Search Bar ──
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(CampusSpacing.lg, 4, CampusSpacing.lg, CampusSpacing.sm),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: CampusSpacing.md),
+                  decoration: BoxDecoration(
+                    color: isDark ? CampusColors.surfaceDark : CampusColors.surface,
+                    borderRadius: BorderRadius.circular(CampusRadius.lg),
+                    border: Border.all(color: borderColor),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.search_rounded, size: 20, color: textSecondary),
+                      const SizedBox(width: CampusSpacing.sm),
+                      Expanded(
+                        child: TextField(
+                          controller: _searchController,
+                          onChanged: (val) => ref.read(foodSearchQueryProvider.notifier).state = val.trim(),
+                          style: CampusTextStyles.bodyMD(color: textPrimary),
+                          decoration: InputDecoration(
+                            hintText: 'Search jollof rice, shawarma, soups, pastries...',
+                            hintStyle: CampusTextStyles.bodyMD(color: textSecondary),
+                            border: InputBorder.none,
+                            isDense: true,
+                            contentPadding: const EdgeInsets.symmetric(vertical: CampusSpacing.md),
+                          ),
+                        ),
+                      ),
+                      if (_searchController.text.isNotEmpty)
+                        GestureDetector(
+                          onTap: () {
                             _searchController.clear();
                             ref.read(foodSearchQueryProvider.notifier).state = '';
                           },
-                        )
-                      : null,
-                  filled: true,
-                  fillColor: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.black.withValues(alpha: 0.03),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    borderSide: BorderSide(color: plaza.borderColor),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    borderSide: BorderSide(color: plaza.borderColor),
+                          child: Icon(Icons.close_rounded, size: 18, color: textSecondary),
+                        ),
+                    ],
                   ),
                 ),
               ),
             ),
-          ),
 
-          // ── Category Filter Pills ──
-          SliverToBoxAdapter(
-            child: SizedBox(
-              height: 40,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-                children: [
-                  _buildCategoryChip(
-                    label: 'All Meals',
-                    isSelected: selectedCategory == null,
-                    onTap: () {
-                      HapticFeedback.selectionClick();
-                      ref.read(foodCategoryFilterProvider.notifier).state = null;
-                    },
-                    plaza: plaza,
-                    isDark: isDark,
-                  ),
-                  const SizedBox(width: 8),
-                  ...FoodCategory.values.map((cat) {
-                    final isSelected = selectedCategory == cat;
-                    return Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: _buildCategoryChip(
-                        label: cat.displayName,
-                        isSelected: isSelected,
-                        onTap: () {
-                          HapticFeedback.selectionClick();
-                          ref.read(foodCategoryFilterProvider.notifier).state = isSelected ? null : cat;
-                        },
-                        plaza: plaza,
-                        isDark: isDark,
-                      ),
-                    );
-                  }),
-                ],
-              ),
-            ),
-          ),
-          const SliverToBoxAdapter(child: SizedBox(height: 18)),
-
-          // ── Featured Student Kitchens Carousel ──
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-              child: Row(
-                children: [
-                  const Text(
-                    'Campus Kitchens',
-                    style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
-                  ),
-                  const Spacer(),
-                  Text(
-                    'Lodge Delivery',
-                    style: TextStyle(fontSize: 12, color: plaza.textSecondary, fontWeight: FontWeight.w600),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SliverToBoxAdapter(child: SizedBox(height: 12)),
-
-          SliverToBoxAdapter(
-            child: SizedBox(
-              height: 180,
-              child: chefsAsync.when(
-                data: (chefs) => ListView.separated(
+            // ── Category Filter Pills ──
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height: 40,
+                child: ListView(
                   scrollDirection: Axis.horizontal,
                   physics: const BouncingScrollPhysics(),
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-                  itemCount: chefs.length,
-                  separatorBuilder: (context, index) => const SizedBox(width: 12),
-                  itemBuilder: (context, index) {
-                    final chef = chefs[index];
-                    return KitchenCard(
-                      chef: chef,
-                      onTap: () => context.push('/kitchen/${chef.id}', extra: chef),
-                    );
-                  },
-                ),
-                loading: () => ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  physics: const NeverScrollableScrollPhysics(),
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-                  itemCount: 3,
-                  separatorBuilder: (context, index) => const SizedBox(width: 12),
-                  itemBuilder: (context, index) => const SizedBox(
-                    width: 220,
-                    child: PlazaSkeletonCard(),
-                  ),
-                ),
-                error: (e, _) => Center(child: Text('Error: $e')),
-              ),
-            ),
-          ),
-          const SliverToBoxAdapter(child: SizedBox(height: 24)),
-
-          // ── Trending Campus Meals Grid ──
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-              child: Row(
-                children: [
-                  const Text(
-                    'Popular Dishes & Snacks',
-                    style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
-                  ),
-                  const Spacer(),
-                  foodAsync.maybeWhen(
-                    data: (items) => Text(
-                      '${items.length} items',
-                      style: TextStyle(fontSize: 12, color: plaza.textSecondary, fontWeight: FontWeight.bold),
+                  padding: const EdgeInsets.symmetric(horizontal: CampusSpacing.lg),
+                  children: [
+                    _buildCategoryChip(
+                      label: 'All Meals',
+                      isSelected: selectedCategory == null,
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        ref.read(foodCategoryFilterProvider.notifier).state = null;
+                      },
+                      isDark: isDark,
                     ),
-                    orElse: () => const SizedBox.shrink(),
-                  ),
-                ],
+                    const SizedBox(width: CampusSpacing.sm),
+                    ...FoodCategory.values.map((cat) {
+                      final isSelected = selectedCategory == cat;
+                      return Padding(
+                        padding: const EdgeInsets.only(right: CampusSpacing.sm),
+                        child: _buildCategoryChip(
+                          label: cat.displayName,
+                          isSelected: isSelected,
+                          onTap: () {
+                            HapticFeedback.selectionClick();
+                            ref.read(foodCategoryFilterProvider.notifier).state = isSelected ? null : cat;
+                          },
+                          isDark: isDark,
+                        ),
+                      );
+                    }),
+                  ],
+                ),
               ),
             ),
-          ),
-          const SliverToBoxAdapter(child: SizedBox(height: 12)),
+            const SliverToBoxAdapter(child: SizedBox(height: CampusSpacing.lg)),
 
-          foodAsync.when(
-            data: (items) {
-              if (items.isEmpty) {
-                return const SliverToBoxAdapter(
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 24, vertical: 32),
-                    child: PlazaEmptyState(
-                      icon: Icons.restaurant_menu_rounded,
-                      title: 'No Meals Found',
-                      subtitle: 'No campus meals currently match this category or search term.',
+            // ── Featured Student Kitchens Carousel ──
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: CampusSpacing.lg),
+                child: Row(
+                  children: [
+                    Text(
+                      'Campus Kitchens',
+                      style: CampusTextStyles.headingMD(color: textPrimary),
+                    ),
+                    const Spacer(),
+                    Text(
+                      'Lodge Delivery',
+                      style: CampusTextStyles.labelSM(color: textSecondary),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SliverToBoxAdapter(child: SizedBox(height: CampusSpacing.md)),
+
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height: 180,
+                child: chefsAsync.when(
+                  data: (chefs) => ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    physics: const BouncingScrollPhysics(),
+                    padding: const EdgeInsets.symmetric(horizontal: CampusSpacing.lg),
+                    itemCount: chefs.length,
+                    separatorBuilder: (context, index) => const SizedBox(width: CampusSpacing.md),
+                    itemBuilder: (context, index) {
+                      final chef = chefs[index];
+                      return KitchenCard(
+                        chef: chef,
+                        onTap: () => context.push('/kitchen/${chef.id}', extra: chef),
+                      );
+                    },
+                  ),
+                  loading: () => ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    physics: const NeverScrollableScrollPhysics(),
+                    padding: const EdgeInsets.symmetric(horizontal: CampusSpacing.lg),
+                    itemCount: 3,
+                    separatorBuilder: (context, index) => const SizedBox(width: CampusSpacing.md),
+                    itemBuilder: (context, index) => const SizedBox(
+                      width: 170,
+                      child: CampusSkeleton(height: 180, borderRadius: CampusRadius.xl),
+                    ),
+                  ),
+                  error: (e, _) => Center(child: Text('Error: $e')),
+                ),
+              ),
+            ),
+            const SliverToBoxAdapter(child: SizedBox(height: CampusSpacing.xxl)),
+
+            // ── Trending Campus Meals Grid ──
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: CampusSpacing.lg),
+                child: Row(
+                  children: [
+                    Text(
+                      'Popular Dishes & Snacks',
+                      style: CampusTextStyles.headingMD(color: textPrimary),
+                    ),
+                    const Spacer(),
+                    foodAsync.maybeWhen(
+                      data: (items) => Text(
+                        '${items.length} items',
+                        style: CampusTextStyles.labelSM(color: textSecondary),
+                      ),
+                      orElse: () => const SizedBox.shrink(),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SliverToBoxAdapter(child: SizedBox(height: CampusSpacing.md)),
+
+            foodAsync.when(
+              data: (items) {
+                if (items.isEmpty) {
+                  return const SliverToBoxAdapter(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+                      child: CampusEmptyState(
+                        icon: Icons.restaurant_menu_rounded,
+                        title: 'No Meals Found',
+                        body: 'No campus meals currently match this category or search term.',
+                      ),
+                    ),
+                  );
+                }
+
+                final screenWidth = MediaQuery.of(context).size.width;
+                final foodCrossAxisCount = screenWidth > 900 ? 4 : (screenWidth > 600 ? 3 : 2);
+
+                return SliverPadding(
+                  padding: const EdgeInsets.symmetric(horizontal: CampusSpacing.lg),
+                  sliver: SliverGrid(
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: foodCrossAxisCount,
+                      mainAxisSpacing: CampusSpacing.md,
+                      crossAxisSpacing: CampusSpacing.md,
+                      childAspectRatio: 0.76,
+                    ),
+                    delegate: SliverChildBuilderDelegate(
+                      (context, index) {
+                        final item = items[index];
+                        return FoodCard(
+                          item: item,
+                          onTap: () => FoodCustomizerDialog.show(context, item),
+                          onAddToCart: () => FoodCustomizerDialog.show(context, item),
+                        );
+                      },
+                      childCount: items.length,
                     ),
                   ),
                 );
-              }
+              },
+              loading: () {
+                final screenWidth = MediaQuery.of(context).size.width;
+                final foodCrossAxisCount = screenWidth > 900 ? 4 : (screenWidth > 600 ? 3 : 2);
 
-              final screenWidth = MediaQuery.of(context).size.width;
-              final foodCrossAxisCount = screenWidth > 900 ? 4 : (screenWidth > 600 ? 3 : 2);
-
-              return SliverPadding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-                sliver: SliverGrid(
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: foodCrossAxisCount,
-                    mainAxisSpacing: 14,
-                    crossAxisSpacing: 14,
-                    childAspectRatio: 0.76,
+                return SliverPadding(
+                  padding: const EdgeInsets.symmetric(horizontal: CampusSpacing.lg),
+                  sliver: SliverGrid(
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: foodCrossAxisCount,
+                      mainAxisSpacing: CampusSpacing.md,
+                      crossAxisSpacing: CampusSpacing.md,
+                      childAspectRatio: 0.76,
+                    ),
+                    delegate: SliverChildBuilderDelegate(
+                      (context, index) => const CampusSkeleton(height: 200, borderRadius: CampusRadius.lg),
+                      childCount: 4,
+                    ),
                   ),
-                  delegate: SliverChildBuilderDelegate(
-                    (context, index) {
-                      final item = items[index];
-                      return FoodCard(
-                        item: item,
-                        onTap: () => FoodCustomizerDialog.show(context, item),
-                        onAddToCart: () => FoodCustomizerDialog.show(context, item),
-                      );
-                    },
-                    childCount: items.length,
-                  ),
-                ),
-              );
-            },
-            loading: () {
-              final screenWidth = MediaQuery.of(context).size.width;
-              final foodCrossAxisCount = screenWidth > 900 ? 4 : (screenWidth > 600 ? 3 : 2);
-
-              return SliverPadding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-                sliver: SliverGrid(
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: foodCrossAxisCount,
-                    mainAxisSpacing: 14,
-                    crossAxisSpacing: 14,
-                    childAspectRatio: 0.76,
-                  ),
-                  delegate: SliverChildBuilderDelegate(
-                    (context, index) => const PlazaSkeletonCard(),
-                    childCount: 4,
-                  ),
-                ),
-              );
-            },
-            error: (e, _) => SliverToBoxAdapter(
-              child: Center(child: Text('Error loading meals: $e')),
+                );
+              },
+              error: (e, _) => SliverToBoxAdapter(
+                child: Center(child: Text('Error loading meals: $e')),
+              ),
             ),
-          ),
 
-          const SliverToBoxAdapter(child: SizedBox(height: 100)),
-        ],
+            const SliverToBoxAdapter(child: SizedBox(height: 100)),
+          ],
+        ),
       ),
-    ),
 
       // ── Floating Cart Bar ──
       bottomNavigationBar: cartCount > 0
           ? Container(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(CampusSpacing.lg),
               decoration: BoxDecoration(
-                color: plaza.surfaceColor,
-                boxShadow: [
-                  BoxShadow(color: Colors.black.withValues(alpha: 0.1), blurRadius: 16, offset: const Offset(0, -4)),
-                ],
+                color: isDark ? CampusColors.surfaceDark : CampusColors.surface,
+                boxShadow: isDark ? CampusShadows.none : CampusShadows.sheet,
               ),
               child: SafeArea(
                 top: false,
                 child: ElevatedButton(
                   onPressed: () => context.push('/food-cart'),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: plaza.accent,
+                    backgroundColor: CampusColors.amber,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 20),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CampusRadius.lg)),
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -346,26 +359,26 @@ class _FoodScreenState extends ConsumerState<FoodScreen> {
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
                           color: Colors.white.withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(CampusRadius.sm),
                         ),
                         child: Text(
                           '$cartCount items',
-                          style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13),
+                          style: CampusTextStyles.labelMD(color: Colors.white),
                         ),
                       ),
-                      const Row(
+                      Row(
                         children: [
-                          Icon(Icons.shopping_bag_outlined, size: 18),
-                          SizedBox(width: 6),
+                          const Icon(Icons.shopping_bag_outlined, size: 18),
+                          const SizedBox(width: 6),
                           Text(
                             'View Cart',
-                            style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
+                            style: CampusTextStyles.buttonMD(color: Colors.white),
                           ),
                         ],
                       ),
                       Text(
                         PlazaCurrency.format(cartSubtotal),
-                        style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
+                        style: CampusTextStyles.price(color: Colors.white),
                       ),
                     ],
                   ),
@@ -380,30 +393,32 @@ class _FoodScreenState extends ConsumerState<FoodScreen> {
     required String label,
     required bool isSelected,
     required VoidCallback onTap,
-    required PlazaThemeExtension plaza,
     required bool isDark,
   }) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      borderRadius: BorderRadius.circular(CampusRadius.full),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        padding: const EdgeInsets.symmetric(horizontal: CampusSpacing.md, vertical: CampusSpacing.xs + 2),
         decoration: BoxDecoration(
           color: isSelected
-              ? plaza.accent
-              : (isDark ? Colors.white.withValues(alpha: 0.05) : Colors.black.withValues(alpha: 0.04)),
-          borderRadius: BorderRadius.circular(20),
+              ? CampusColors.amber
+              : (isDark ? CampusColors.surfaceDark : CampusColors.surface),
+          borderRadius: BorderRadius.circular(CampusRadius.full),
           border: Border.all(
-            color: isSelected ? plaza.accent : (isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.08)),
+            color: isSelected
+                ? CampusColors.amber
+                : (isDark ? CampusColors.borderDark : CampusColors.border),
           ),
         ),
         child: Center(
           child: Text(
             label,
-            style: TextStyle(
-              color: isSelected ? Colors.white : (isDark ? Colors.white70 : Colors.black87),
-              fontWeight: isSelected ? FontWeight.w900 : FontWeight.w700,
-              fontSize: 12,
+            style: CampusTextStyles.labelMD(
+              color: isSelected
+                  ? Colors.white
+                  : (isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary),
             ),
           ),
         ),

@@ -4,9 +4,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:plaza/core/theme/app_theme.dart';
-import 'package:plaza/shared/widgets/plaza_empty_state.dart';
-import 'package:plaza/shared/widgets/plaza_skeleton.dart';
+import 'package:plaza/core/theme/campus_colors.dart';
+import 'package:plaza/core/theme/campus_spacing.dart';
+import 'package:plaza/core/theme/campus_typography.dart';
+import 'package:plaza/shared/widgets/campus_button.dart';
+import 'package:plaza/shared/widgets/campus_empty_state.dart';
+import 'package:plaza/shared/widgets/campus_skeleton.dart';
 import 'package:plaza/shared/widgets/plaza_error_view.dart';
 import '../models/academic_material.dart';
 import '../providers/academic_provider.dart';
@@ -52,19 +55,24 @@ class _AcademicsScreenState extends ConsumerState<AcademicsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final plaza = context.plaza;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final filter = ref.watch(academicFilterProvider);
     final materialsAsync = ref.watch(academicMaterialsFeedProvider);
 
+    final bgColor = isDark ? CampusColors.backgroundDark : CampusColors.background;
+    final textPrimary = isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary;
+    final textSecondary = isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary;
+    final borderColor = isDark ? CampusColors.borderDark : CampusColors.border;
+
     return Scaffold(
-      backgroundColor: plaza.bg,
+      backgroundColor: bgColor,
       appBar: AppBar(
-        backgroundColor: plaza.bg,
+        backgroundColor: bgColor,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+          icon: Icon(Icons.arrow_back_ios_new_rounded, size: 18, color: textPrimary),
           onPressed: () {
             if (context.canPop()) {
               context.pop();
@@ -73,13 +81,13 @@ class _AcademicsScreenState extends ConsumerState<AcademicsScreen> {
             }
           },
         ),
-        title: const Text(
+        title: Text(
           'Academic Resources',
-          style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18),
+          style: CampusTextStyles.displayMD(color: textPrimary),
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.cloud_upload_outlined),
+            icon: Icon(Icons.cloud_upload_outlined, color: textPrimary),
             tooltip: 'Upload Study Material',
             onPressed: () {
               HapticFeedback.lightImpact();
@@ -90,7 +98,7 @@ class _AcademicsScreenState extends ConsumerState<AcademicsScreen> {
           IconButton(
             icon: Icon(
               _showOnlyBookmarks ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
-              color: _showOnlyBookmarks ? plaza.accent : null,
+              color: _showOnlyBookmarks ? CampusColors.amber : textPrimary,
             ),
             tooltip: 'My Study Bookmarks',
             onPressed: () {
@@ -99,32 +107,32 @@ class _AcademicsScreenState extends ConsumerState<AcademicsScreen> {
             },
           ),
           IconButton(
-            icon: const Icon(Icons.tune_rounded),
+            icon: Icon(Icons.tune_rounded, color: textPrimary),
             tooltip: 'Filter Faculty & Department',
             onPressed: () => _showFilterSheet(context),
           ),
+          const SizedBox(width: CampusSpacing.xs),
         ],
       ),
       body: RefreshIndicator(
+        color: CampusColors.amber,
         onRefresh: () async => ref.refresh(academicMaterialsFeedProvider),
         child: Column(
           children: [
             // Course Search Bar
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+              padding: const EdgeInsets.fromLTRB(CampusSpacing.lg, CampusSpacing.xs, CampusSpacing.lg, CampusSpacing.sm),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14),
+                padding: const EdgeInsets.symmetric(horizontal: CampusSpacing.md),
                 decoration: BoxDecoration(
-                  color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.black.withValues(alpha: 0.04),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06),
-                  ),
+                  color: isDark ? CampusColors.surfaceDark : CampusColors.surface,
+                  borderRadius: BorderRadius.circular(CampusRadius.lg),
+                  border: Border.all(color: borderColor),
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.search_rounded, size: 20, color: plaza.textSecondary),
-                    const SizedBox(width: 8),
+                    Icon(Icons.search_rounded, size: 20, color: textSecondary),
+                    const SizedBox(width: CampusSpacing.sm),
                     Expanded(
                       child: TextField(
                         controller: _searchController,
@@ -135,15 +143,13 @@ class _AcademicsScreenState extends ConsumerState<AcademicsScreen> {
                                 filter.copyWith(searchQuery: val.trim());
                           });
                         },
+                        style: CampusTextStyles.bodyMD(color: textPrimary),
                         decoration: InputDecoration(
                           hintText: 'Search course code (e.g. GST 111, CSC 201)...',
-                          hintStyle: TextStyle(
-                            fontSize: 13,
-                            color: plaza.textSecondary.withValues(alpha: 0.8),
-                          ),
+                          hintStyle: CampusTextStyles.bodyMD(color: textSecondary),
                           border: InputBorder.none,
                           isDense: true,
-                          contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                          contentPadding: const EdgeInsets.symmetric(vertical: CampusSpacing.md),
                         ),
                       ),
                     ),
@@ -154,7 +160,7 @@ class _AcademicsScreenState extends ConsumerState<AcademicsScreen> {
                           ref.read(academicFilterProvider.notifier).state =
                               filter.copyWith(searchQuery: '');
                         },
-                        child: Icon(Icons.close_rounded, size: 18, color: plaza.textSecondary),
+                        child: Icon(Icons.close_rounded, size: 18, color: textSecondary),
                       ),
                   ],
                 ),
@@ -163,37 +169,34 @@ class _AcademicsScreenState extends ConsumerState<AcademicsScreen> {
 
             // High-Yield Quick GST Shortcut Banner
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: CampusSpacing.lg, vertical: CampusSpacing.xs),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                padding: const EdgeInsets.all(CampusSpacing.md),
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
+                  gradient: const LinearGradient(
                     colors: [
-                      Colors.blue.shade700,
-                      Colors.indigo.shade800,
+                      Color(0xFF1B4332), // Forest deep green
+                      Color(0xFF2D6A4F),
                     ],
                   ),
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(CampusRadius.lg),
                 ),
                 child: Row(
                   children: [
                     const Icon(Icons.auto_stories_rounded, color: Colors.white, size: 22),
-                    const SizedBox(width: 10),
-                    const Expanded(
+                    const SizedBox(width: CampusSpacing.md),
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             'General Studies (GST) Repository',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w900,
-                              fontSize: 13,
-                            ),
+                            style: CampusTextStyles.labelLG(color: Colors.white),
                           ),
+                          const SizedBox(height: 2),
                           Text(
                             'Access verified past questions for 100L - 200L GST exams',
-                            style: TextStyle(color: Colors.white70, fontSize: 11),
+                            style: CampusTextStyles.labelSM(color: Colors.white70),
                           ),
                         ],
                       ),
@@ -206,18 +209,17 @@ class _AcademicsScreenState extends ConsumerState<AcademicsScreen> {
                             filter.copyWith(searchQuery: 'GST');
                       },
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(8),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: CampusSpacing.md,
+                          vertical: CampusSpacing.xs + 2,
                         ),
-                        child: const Text(
+                        decoration: BoxDecoration(
+                          color: CampusColors.amber,
+                          borderRadius: BorderRadius.circular(CampusRadius.sm),
+                        ),
+                        child: Text(
                           'View GST',
-                          style: TextStyle(
-                            color: Colors.blue,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w900,
-                          ),
+                          style: CampusTextStyles.labelSM(color: Colors.white),
                         ),
                       ),
                     ),
@@ -225,12 +227,12 @@ class _AcademicsScreenState extends ConsumerState<AcademicsScreen> {
                 ),
               ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: CampusSpacing.xs),
 
             // Material Type Tabs (Past Questions, Handouts, Summaries, Textbooks)
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: CampusSpacing.lg, vertical: CampusSpacing.xs),
               child: Row(
                 children: [
                   _buildTabChip(
@@ -243,11 +245,11 @@ class _AcademicsScreenState extends ConsumerState<AcademicsScreen> {
                     },
                     isDark: isDark,
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: CampusSpacing.sm),
                   ...StudyMaterialType.values.map((type) {
                     final isSel = filter.materialType == type;
                     return Padding(
-                      padding: const EdgeInsets.only(right: 8),
+                      padding: const EdgeInsets.only(right: CampusSpacing.sm),
                       child: _buildTabChip(
                         label: type.displayName,
                         isSelected: isSel,
@@ -266,13 +268,13 @@ class _AcademicsScreenState extends ConsumerState<AcademicsScreen> {
 
             // Level Filter Row (100L - 500L)
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+              padding: const EdgeInsets.fromLTRB(CampusSpacing.lg, CampusSpacing.xs, CampusSpacing.lg, CampusSpacing.sm),
               child: SizedBox(
                 height: 32,
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
                   itemCount: _levels.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 8),
+                  separatorBuilder: (_, _) => const SizedBox(width: CampusSpacing.sm),
                   itemBuilder: (context, idx) {
                     final lvl = _levels[idx];
                     final isSel = filter.level == lvl;
@@ -283,23 +285,22 @@ class _AcademicsScreenState extends ConsumerState<AcademicsScreen> {
                             filter.copyWith(level: lvl);
                       },
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        padding: const EdgeInsets.symmetric(horizontal: CampusSpacing.md, vertical: CampusSpacing.xs),
                         decoration: BoxDecoration(
                           color: isSel
-                              ? (isDark ? Colors.white24 : Colors.black12)
+                              ? (isDark ? CampusColors.surfaceVariantDark : CampusColors.surfaceVariant)
                               : Colors.transparent,
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(CampusRadius.sm),
                           border: Border.all(
                             color: isSel
-                                ? Colors.transparent
-                                : (isDark ? Colors.white10 : Colors.black12),
+                                ? CampusColors.amber.withValues(alpha: 0.4)
+                                : borderColor,
                           ),
                         ),
                         child: Text(
                           lvl,
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: isSel ? FontWeight.w900 : FontWeight.w600,
+                          style: CampusTextStyles.labelMD(
+                            color: isSel ? CampusColors.amber : textSecondary,
                           ),
                         ),
                       ),
@@ -308,7 +309,10 @@ class _AcademicsScreenState extends ConsumerState<AcademicsScreen> {
                 ),
               ),
             ),
-            const Divider(height: 1),
+            Divider(
+              height: 1,
+              color: isDark ? CampusColors.dividerDark : CampusColors.divider,
+            ),
 
             // Materials List Feed
             Expanded(
@@ -331,12 +335,12 @@ class _AcademicsScreenState extends ConsumerState<AcademicsScreen> {
                         children: [
                           SizedBox(
                             height: MediaQuery.of(context).size.height * 0.52,
-                            child: PlazaEmptyState(
+                            child: CampusEmptyState(
                               title: 'No bookmarked study materials',
-                              subtitle: 'Tap the bookmark icon on any course handout or past question to save it for offline revision.',
+                              body: 'Tap the bookmark icon on any course handout or past question to save it for offline revision.',
                               icon: Icons.bookmark_border_rounded,
-                              actionLabel: 'Browse All Materials',
-                              onAction: () {
+                              ctaLabel: 'Browse All Materials',
+                              onCta: () {
                                 HapticFeedback.lightImpact();
                                 setState(() => _showOnlyBookmarks = false);
                               },
@@ -351,26 +355,17 @@ class _AcademicsScreenState extends ConsumerState<AcademicsScreen> {
                       children: [
                         SizedBox(
                           height: MediaQuery.of(context).size.height * 0.52,
-                          child: PlazaEmptyState(
+                          child: CampusEmptyState(
                             title: isFiltered ? 'No study materials found' : 'No materials uploaded yet',
-                            subtitle: isFiltered
+                            body: isFiltered
                                 ? 'Try clearing your search query or faculty filter, or upload this handout yourself!'
                                 : 'Be the first student or course rep to share lecture notes, slides, or past questions.',
                             icon: isFiltered ? Icons.search_off_rounded : Icons.menu_book_rounded,
-                            actionLabel: 'Upload Study Material',
-                            actionIcon: Icons.cloud_upload_outlined,
-                            onAction: () {
+                            ctaLabel: 'Upload Study Material',
+                            onCta: () {
                               HapticFeedback.lightImpact();
                               context.push('/upload-material');
                             },
-                            secondaryActionLabel: isFiltered ? 'Reset Filters' : null,
-                            onSecondaryAction: isFiltered
-                                ? () {
-                                    HapticFeedback.selectionClick();
-                                    _searchController.clear();
-                                    ref.read(academicFilterProvider.notifier).state = const AcademicFilterState();
-                                  }
-                                : null,
                           ),
                         ),
                       ],
@@ -381,11 +376,11 @@ class _AcademicsScreenState extends ConsumerState<AcademicsScreen> {
                   if (screenWidth > 700) {
                     return GridView.builder(
                       physics: const BouncingScrollPhysics(),
-                      padding: const EdgeInsets.all(16),
+                      padding: const EdgeInsets.all(CampusSpacing.lg),
                       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: 2,
-                        crossAxisSpacing: 14,
-                        mainAxisSpacing: 14,
+                        crossAxisSpacing: CampusSpacing.md,
+                        mainAxisSpacing: CampusSpacing.md,
                         childAspectRatio: 2.3,
                       ),
                       itemCount: displayList.length,
@@ -397,7 +392,7 @@ class _AcademicsScreenState extends ConsumerState<AcademicsScreen> {
 
                   return ListView.builder(
                     physics: const BouncingScrollPhysics(),
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(CampusSpacing.lg),
                     itemCount: displayList.length,
                     itemBuilder: (context, index) {
                       return AcademicMaterialCard(material: displayList[index]);
@@ -405,10 +400,16 @@ class _AcademicsScreenState extends ConsumerState<AcademicsScreen> {
                   );
                 },
                 loading: () => ListView.builder(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(CampusSpacing.lg),
                   physics: const NeverScrollableScrollPhysics(),
                   itemCount: 5,
-                  itemBuilder: (_, _) => const PlazaAcademicSkeletonRow(),
+                  itemBuilder: (_, _) => const Padding(
+                    padding: EdgeInsets.only(bottom: CampusSpacing.md),
+                    child: CampusSkeleton(
+                      height: 110,
+                      borderRadius: CampusRadius.lg,
+                    ),
+                  ),
                 ),
                 error: (err, _) => PlazaErrorView(
                   message: 'Could not load academic materials: $err',
@@ -430,27 +431,26 @@ class _AcademicsScreenState extends ConsumerState<AcademicsScreen> {
   }) {
     return GestureDetector(
       onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        padding: const EdgeInsets.symmetric(horizontal: CampusSpacing.md, vertical: CampusSpacing.sm - 1),
         decoration: BoxDecoration(
           color: isSelected
-              ? (isDark ? Colors.white : Colors.black)
-              : (isDark ? Colors.white.withValues(alpha: 0.06) : Colors.black.withValues(alpha: 0.04)),
-          borderRadius: BorderRadius.circular(20),
+              ? CampusColors.amber
+              : (isDark ? CampusColors.surfaceDark : CampusColors.surface),
+          borderRadius: BorderRadius.circular(CampusRadius.full),
           border: Border.all(
             color: isSelected
-                ? Colors.transparent
-                : (isDark ? Colors.white12 : Colors.black.withValues(alpha: 0.08)),
+                ? CampusColors.amber
+                : (isDark ? CampusColors.borderDark : CampusColors.border),
           ),
         ),
         child: Text(
           label,
-          style: TextStyle(
+          style: CampusTextStyles.labelMD(
             color: isSelected
-                ? (isDark ? Colors.black : Colors.white)
-                : (isDark ? Colors.white70 : Colors.black87),
-            fontWeight: isSelected ? FontWeight.w900 : FontWeight.w600,
-            fontSize: 12,
+                ? Colors.white
+                : (isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary),
           ),
         ),
       ),
@@ -461,7 +461,7 @@ class _AcademicsScreenState extends ConsumerState<AcademicsScreen> {
     showModalBottomSheet(
       context: context,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(CampusRadius.xxl)),
       ),
       builder: (ctx) {
         final currentFilter = ref.read(academicFilterProvider);
@@ -469,38 +469,38 @@ class _AcademicsScreenState extends ConsumerState<AcademicsScreen> {
 
         return StatefulBuilder(
           builder: (context, setSheetState) => Padding(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.all(CampusSpacing.xl),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Filter by Faculty',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
-                const SizedBox(height: 16),
+                Text('Filter by Faculty', style: CampusTextStyles.headingMD()),
+                const SizedBox(height: CampusSpacing.lg),
                 Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
+                  spacing: CampusSpacing.sm,
+                  runSpacing: CampusSpacing.sm,
                   children: _faculties.map((f) {
                     final isSel = selectedFac == f;
                     return ChoiceChip(
                       label: Text(f),
                       selected: isSel,
+                      selectedColor: CampusColors.amber.withValues(alpha: 0.2),
                       onSelected: (val) {
                         if (val) setSheetState(() => selectedFac = f);
                       },
                     );
                   }).toList(),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: CampusSpacing.xl),
                 SizedBox(
                   width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: () {
+                  child: CampusButton(
+                    label: 'Apply Faculty Filter',
+                    onTap: () {
                       ref.read(academicFilterProvider.notifier).state =
                           currentFilter.copyWith(faculty: selectedFac);
                       Navigator.pop(ctx);
                     },
-                    child: const Text('Apply Faculty Filter'),
                   ),
                 ),
               ],

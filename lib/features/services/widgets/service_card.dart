@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:plaza/core/theme/app_theme.dart';
+import 'package:plaza/core/theme/campus_colors.dart';
+import 'package:plaza/core/theme/campus_shadows.dart';
+import 'package:plaza/core/theme/campus_spacing.dart';
+import 'package:plaza/core/theme/campus_typography.dart';
 import '../../../core/utils/currency_helper.dart';
 import '../../../shared/widgets/plaza_image.dart';
 import '../../../shared/widgets/plaza_avatar.dart';
@@ -15,29 +18,24 @@ class ServiceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final plaza = context.plaza;
-    final isDark = theme.brightness == Brightness.dark;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final cardBg = isDark ? CampusColors.surfaceDark : CampusColors.surface;
+    final borderColor = isDark ? CampusColors.borderDark : CampusColors.border;
+    final textPrimary = isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary;
+    final textSecondary = isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary;
 
     final bannerPhoto = service.portfolioPhotos.isNotEmpty
         ? service.portfolioPhotos.first
         : 'https://images.unsplash.com/photo-1521737604893-d14cc237f11d?w=800';
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 16),
+      margin: const EdgeInsets.only(bottom: CampusSpacing.lg),
       decoration: BoxDecoration(
-        color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        color: cardBg,
+        borderRadius: BorderRadius.circular(CampusRadius.xl),
+        border: Border.all(color: borderColor),
+        boxShadow: isDark ? CampusShadows.none : CampusShadows.cardLight,
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -75,13 +73,13 @@ class ServiceCard extends StatelessWidget {
                 ),
                 // Category Chip (Top Left)
                 Positioned(
-                  top: 12,
-                  left: 12,
+                  top: CampusSpacing.md,
+                  left: CampusSpacing.md,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    padding: const EdgeInsets.symmetric(horizontal: CampusSpacing.md, vertical: CampusSpacing.xs),
                     decoration: BoxDecoration(
                       color: Colors.black.withValues(alpha: 0.7),
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(CampusRadius.full),
                       border: Border.all(color: Colors.white24),
                     ),
                     child: Row(
@@ -91,11 +89,7 @@ class ServiceCard extends StatelessWidget {
                         const SizedBox(width: 4),
                         Text(
                           service.category.displayName,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                          ),
+                          style: CampusTextStyles.labelSM(color: Colors.white),
                         ),
                       ],
                     ),
@@ -103,13 +97,13 @@ class ServiceCard extends StatelessWidget {
                 ),
                 // Rating Badge (Top Right)
                 Positioned(
-                  top: 12,
-                  right: 12,
+                  top: CampusSpacing.md,
+                  right: CampusSpacing.md,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    padding: const EdgeInsets.symmetric(horizontal: CampusSpacing.sm, vertical: CampusSpacing.xs),
                     decoration: BoxDecoration(
-                      color: Colors.amber.shade700,
-                      borderRadius: BorderRadius.circular(10),
+                      color: CampusColors.amber,
+                      borderRadius: BorderRadius.circular(CampusRadius.sm),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -119,21 +113,12 @@ class ServiceCard extends StatelessWidget {
                           const SizedBox(width: 2),
                           Text(
                             '${service.rating.toStringAsFixed(1)} (${service.reviewCount})',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w900,
-                            ),
+                            style: CampusTextStyles.labelSM(color: Colors.white),
                           ),
                         ] else ...[
-                          const Text(
+                          Text(
                             'New Provider',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 10,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 0.3,
-                            ),
+                            style: CampusTextStyles.labelSM(color: Colors.white),
                           ),
                         ],
                       ],
@@ -142,21 +127,17 @@ class ServiceCard extends StatelessWidget {
                 ),
                 // Delivery Type Pill (Bottom Left)
                 Positioned(
-                  bottom: 10,
-                  left: 12,
+                  bottom: CampusSpacing.sm,
+                  left: CampusSpacing.md,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    padding: const EdgeInsets.symmetric(horizontal: CampusSpacing.sm, vertical: 3),
                     decoration: BoxDecoration(
-                      color: plaza.accent.withValues(alpha: 0.9),
-                      borderRadius: BorderRadius.circular(8),
+                      color: CampusColors.amber.withValues(alpha: 0.9),
+                      borderRadius: BorderRadius.circular(CampusRadius.sm),
                     ),
                     child: Text(
                       service.deliveryTypeLabel,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w800,
-                      ),
+                      style: CampusTextStyles.labelSM(color: Colors.white),
                     ),
                   ),
                 ),
@@ -165,7 +146,7 @@ class ServiceCard extends StatelessWidget {
 
             // ── Service Details & Provider Info ──
             Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(CampusSpacing.lg),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -177,49 +158,38 @@ class ServiceCard extends StatelessWidget {
                         radius: 14,
                         isVerified: service.isProviderVerified,
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: CampusSpacing.sm),
                       Expanded(
                         child: Text(
                           service.providerName,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: plaza.textSecondary,
-                          ),
+                          style: CampusTextStyles.labelMD(color: textSecondary),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
                       if (service.isProviderVerified)
-                        const Icon(Icons.verified_rounded, size: 14, color: Colors.blue),
+                        const Icon(Icons.verified_rounded, size: 14, color: CampusColors.amber),
                     ],
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: CampusSpacing.sm),
 
                   Text(
                     service.title,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w900,
-                      fontSize: 15,
-                      height: 1.25,
-                    ),
+                    style: CampusTextStyles.headingSM(color: textPrimary),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: CampusSpacing.xs),
 
                   Text(
                     service.location,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: plaza.textSecondary,
-                    ),
+                    style: CampusTextStyles.bodySM(color: textSecondary),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: CampusSpacing.md),
 
-                  // Price Row & View Profile Action
+                  // Price Row & View Action
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -228,36 +198,28 @@ class ServiceCard extends StatelessWidget {
                         children: [
                           Text(
                             'Starting from',
-                            style: TextStyle(fontSize: 10, color: plaza.textSecondary),
+                            style: CampusTextStyles.labelSM(color: textSecondary),
                           ),
                           Text(
                             PlazaCurrency.format(service.startingPrice),
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w900,
-                              color: isDark ? Colors.white : Colors.black87,
-                            ),
+                            style: CampusTextStyles.price(color: CampusColors.amber),
                           ),
                         ],
                       ),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                        padding: const EdgeInsets.symmetric(horizontal: CampusSpacing.md, vertical: CampusSpacing.sm),
                         decoration: BoxDecoration(
-                          color: plaza.accent.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(12),
+                          color: CampusColors.amber.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(CampusRadius.md),
                         ),
                         child: Row(
                           children: [
                             Text(
                               'Book / View',
-                              style: TextStyle(
-                                color: plaza.accent,
-                                fontWeight: FontWeight.w900,
-                                fontSize: 12,
-                              ),
+                              style: CampusTextStyles.labelMD(color: CampusColors.amber),
                             ),
                             const SizedBox(width: 4),
-                            Icon(Icons.arrow_forward_ios_rounded, size: 11, color: plaza.accent),
+                            const Icon(Icons.arrow_forward_ios_rounded, size: 11, color: CampusColors.amber),
                           ],
                         ),
                       ),
