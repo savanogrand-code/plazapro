@@ -121,15 +121,20 @@ class _HeroImage extends StatelessWidget {
         fit: StackFit.expand,
         children: [
           // Photo
-          CachedNetworkImage(
-            imageUrl: imageUrl,
-            fit: BoxFit.cover,
-            placeholder: (context, url) => const CampusSkeleton(),
-            errorWidget: (context, url, error) => Container(
-              color: CampusColors.surfaceVariant,
-              child: const Icon(Icons.image_outlined, size: 40, color: CampusColors.textDisabled),
-            ),
-          ),
+          imageUrl.isNotEmpty
+              ? CachedNetworkImage(
+                  imageUrl: imageUrl,
+                  fit: BoxFit.cover,
+                  placeholder: (context, url) => const CampusSkeleton(),
+                  errorWidget: (context, url, error) => Container(
+                    color: isDark ? CampusColors.surfaceDark : CampusColors.surfaceVariant,
+                    child: const Icon(Icons.image_outlined, size: 40, color: CampusColors.textDisabled),
+                  ),
+                )
+              : Container(
+                  color: isDark ? CampusColors.surfaceDark : CampusColors.surfaceVariant,
+                  child: const Icon(Icons.image_outlined, size: 40, color: CampusColors.textDisabled),
+                ),
 
           // Bottom gradient
           const Positioned.fill(

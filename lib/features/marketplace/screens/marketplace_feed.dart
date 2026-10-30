@@ -1,22 +1,21 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import '../../../shared/widgets/plaza_image.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:plaza/core/theme/app_theme.dart';
-import 'package:plaza/core/theme/app_spacing.dart';
-import 'package:plaza/core/theme/app_colors.dart';
-import 'package:plaza/features/favorites/providers/favorites_provider.dart';
+import '../../../core/theme/campus_colors.dart';
+import '../../../core/theme/campus_typography.dart';
+import '../../../core/theme/campus_spacing.dart';
+import '../../../core/theme/campus_shadows.dart';
 import '../../../core/utils/currency_helper.dart';
-import 'package:plaza/shared/widgets/plaza_empty_state.dart';
-import 'package:plaza/shared/widgets/plaza_error_view.dart';
-import 'package:plaza/shared/widgets/plaza_skeleton.dart';
-import 'package:plaza/shared/widgets/plaza_badge.dart';
-import 'package:plaza/features/favorites/widgets/save_to_collection_sheet.dart';
-import '../providers/marketplace_provider.dart';
+import '../../../shared/widgets/campus_listing_card.dart';
+import '../../../shared/widgets/campus_skeleton.dart';
+import '../../../shared/widgets/campus_empty_state.dart';
+import '../../favorites/providers/favorites_provider.dart';
+import '../../favorites/widgets/save_to_collection_sheet.dart';
 import '../models/marketplace_listing.dart';
+import '../providers/marketplace_provider.dart';
 
 class MarketplaceFeed extends ConsumerStatefulWidget {
   const MarketplaceFeed({super.key});
@@ -55,7 +54,7 @@ class _MarketplaceFeedState extends ConsumerState<MarketplaceFeed> {
   final List<Map<String, dynamic>> _categories = [
     {'label': 'All', 'id': 'All', 'icon': Icons.grid_view_rounded},
     {'label': 'Electronics', 'id': 'electronics', 'icon': Icons.devices_rounded},
-    {'label': 'Home Appliances', 'id': 'appliances', 'icon': Icons.kitchen_rounded},
+    {'label': 'Appliances', 'id': 'appliances', 'icon': Icons.kitchen_rounded},
     {'label': 'Textbooks', 'id': 'books', 'icon': Icons.menu_book_rounded},
     {'label': 'Fashion', 'id': 'fashion', 'icon': Icons.checkroom_rounded},
     {'label': 'Furniture', 'id': 'furniture', 'icon': Icons.chair_rounded},
@@ -63,72 +62,52 @@ class _MarketplaceFeedState extends ConsumerState<MarketplaceFeed> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final plaza = context.plaza;
-    final isDark = theme.brightness == Brightness.dark;
-
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final selectedCategory = ref.watch(marketplaceSelectedCategoryProvider);
     final searchQuery = ref.watch(marketplaceSearchQueryProvider);
     final paginatedState = ref.watch(paginatedMarketplaceProvider);
+
+    final bg = isDark ? CampusColors.backgroundDark : CampusColors.background;
+    final surface = isDark ? CampusColors.surfaceDark : CampusColors.surface;
+    final border = isDark ? CampusColors.borderDark : CampusColors.border;
+    final textPrimary = isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary;
+    final textSecondary = isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary;
 
     return Column(
       children: [
         // ── Search & Filter Header ──
         Container(
-          color: plaza.bg,
+          color: bg,
           child: Column(
             children: [
-              // Search Bar
+              // Search Input
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.xl,
-                    vertical: 14,
-                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   decoration: BoxDecoration(
-                    color: isDark
-                        ? Colors.white.withValues(alpha: 0.08)
-                        : Colors.white,
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(
-                      color: isDark
-                          ? Colors.white12
-                          : Colors.black.withValues(alpha: 0.08),
-                    ),
-                    boxShadow: isDark
-                        ? []
-                        : [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.08),
-                              blurRadius: 16,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
+                    color: surface,
+                    borderRadius: BorderRadius.circular(CampusRadius.xl),
+                    border: Border.all(color: border),
+                    boxShadow: isDark ? CampusShadows.none : CampusShadows.cardLight,
                   ),
                   child: Row(
                     children: [
-                      Icon(Icons.search_rounded, color: plaza.accent, size: 22),
-                      const SizedBox(width: AppSpacing.md),
+                      const Icon(Icons.search_rounded, color: CampusColors.amber, size: 20),
+                      const SizedBox(width: 10),
                       Expanded(
                         child: TextField(
                           controller: _searchController,
                           onChanged: (val) {
                             _debounce?.cancel();
-                            _debounce = Timer(
-                              const Duration(milliseconds: 300),
-                              () {
-                                ref.read(marketplaceSearchQueryProvider.notifier).state = val.trim().toLowerCase();
-                              },
-                            );
+                            _debounce = Timer(const Duration(milliseconds: 300), () {
+                              ref.read(marketplaceSearchQueryProvider.notifier).state = val.trim().toLowerCase();
+                            });
                           },
-                          style: const TextStyle(fontSize: 16),
+                          style: CampusTextStyles.bodyMD(color: textPrimary),
                           decoration: InputDecoration(
                             hintText: 'Search laptops, textbooks, furniture...',
-                            hintStyle: TextStyle(
-                              color: isDark ? Colors.white38 : Colors.black38,
-                              fontWeight: FontWeight.w600,
-                            ),
+                            hintStyle: CampusTextStyles.bodyMD(color: textSecondary),
                             border: InputBorder.none,
                             isDense: true,
                             contentPadding: EdgeInsets.zero,
@@ -141,85 +120,69 @@ class _MarketplaceFeedState extends ConsumerState<MarketplaceFeed> {
                             _searchController.clear();
                             ref.read(marketplaceSearchQueryProvider.notifier).state = '';
                           },
-                          child: Icon(
-                            Icons.close_rounded,
-                            size: 18,
-                            color: isDark ? Colors.white54 : Colors.black54,
-                          ),
+                          child: Icon(Icons.close_rounded, size: 18, color: textSecondary),
                         ),
                     ],
                   ),
                 ),
               ),
 
-              // Category Tabs
+              // Category Tabs (Horizontal Pill Badges)
               SizedBox(
-                height: 64,
+                height: 44,
                 child: ListView.builder(
                   scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.xl,
-                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
                   itemCount: _categories.length,
                   itemBuilder: (context, index) {
                     final cat = _categories[index];
                     final isSelected = selectedCategory == cat['id'];
-                    return GestureDetector(
-                      onTap: () {
-                        HapticFeedback.selectionClick();
-                        ref.read(marketplaceSelectedCategoryProvider.notifier).state = cat['id'] as String;
-                      },
-                      child: Container(
-                        margin: const EdgeInsets.only(right: AppSpacing.xxl),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              cat['icon'] as IconData,
-                              size: 22,
-                              color: isSelected
-                                  ? plaza.accent
-                                  : plaza.textSecondary,
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: GestureDetector(
+                        onTap: () {
+                          HapticFeedback.selectionClick();
+                          ref.read(marketplaceSelectedCategoryProvider.notifier).state = cat['id'] as String;
+                        },
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 180),
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? CampusColors.amber
+                                : (isDark ? CampusColors.surfaceDark : CampusColors.surface),
+                            borderRadius: BorderRadius.circular(CampusRadius.full),
+                            border: Border.all(
+                              color: isSelected ? CampusColors.amber : border,
                             ),
-                            const SizedBox(height: AppSpacing.xs),
-                            Text(
-                              cat['label'] as String,
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: isSelected
-                                    ? FontWeight.w800
-                                    : FontWeight.w600,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                cat['icon'] as IconData,
+                                size: 16,
                                 color: isSelected
-                                    ? plaza.accent
-                                    : plaza.textSecondary,
+                                    ? CampusColors.onAmber
+                                    : (isSelected ? textPrimary : textSecondary),
                               ),
-                            ),
-                            const SizedBox(height: AppSpacing.xs),
-                            AnimatedContainer(
-                              duration: const Duration(milliseconds: 200),
-                              height: 2,
-                              width: isSelected ? 24 : 0,
-                              decoration: BoxDecoration(
-                                color: isSelected
-                                    ? plaza.accent
-                                    : Colors.transparent,
-                                borderRadius: BorderRadius.circular(1),
+                              const SizedBox(width: 6),
+                              Text(
+                                cat['label'] as String,
+                                style: CampusTextStyles.labelMD(
+                                  color: isSelected ? CampusColors.onAmber : textSecondary,
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     );
                   },
                 ),
               ),
-              const SizedBox(height: AppSpacing.sm),
-              Divider(
-                height: 1,
-                color: isDark
-                    ? Colors.white10
-                    : Colors.black.withValues(alpha: 0.06),
-              ),
+              const SizedBox(height: 10),
+              Divider(height: 1, color: border),
             ],
           ),
         ),
@@ -227,7 +190,7 @@ class _MarketplaceFeedState extends ConsumerState<MarketplaceFeed> {
         // ── Grid Feed ──
         Expanded(
           child: RefreshIndicator(
-            color: plaza.accent,
+            color: CampusColors.amber,
             onRefresh: () async {
               await ref.read(paginatedMarketplaceProvider.notifier).refresh();
             },
@@ -235,7 +198,7 @@ class _MarketplaceFeedState extends ConsumerState<MarketplaceFeed> {
               builder: (context) {
                 final screenWidth = MediaQuery.of(context).size.width;
                 final crossAxisCount = screenWidth > 900 ? 4 : (screenWidth > 600 ? 3 : 2);
-                final childAspectRatio = screenWidth > 900 ? 0.72 : (screenWidth > 600 ? 0.68 : 0.60);
+                final childAspectRatio = screenWidth > 900 ? 0.76 : (screenWidth > 600 ? 0.72 : 0.67);
 
                 if (paginatedState.isLoadingInitial) {
                   return GridView.builder(
@@ -247,12 +210,12 @@ class _MarketplaceFeedState extends ConsumerState<MarketplaceFeed> {
                       childAspectRatio: childAspectRatio,
                     ),
                     itemCount: 6,
-                    itemBuilder: (context, index) => const PlazaSkeletonCard(imageHeight: 140),
+                    itemBuilder: (context, index) => const CampusListingCardSkeleton(),
                   );
                 }
 
                 if (paginatedState.error != null && paginatedState.listings.isEmpty) {
-                  return PlazaErrorView(
+                  return CampusErrorView(
                     message: paginatedState.error!,
                     onRetry: () => ref.read(paginatedMarketplaceProvider.notifier).refresh(),
                   );
@@ -264,17 +227,16 @@ class _MarketplaceFeedState extends ConsumerState<MarketplaceFeed> {
                   return ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
                     children: [
-                      SizedBox(
-                        height: MediaQuery.of(context).size.height * 0.55,
-                        child: PlazaEmptyState(
+                      Padding(
+                        padding: const EdgeInsets.only(top: 48),
+                        child: CampusEmptyState(
                           title: isFiltered ? 'No listings found' : 'No items listed yet',
-                          subtitle: isFiltered
-                              ? 'No items matched "$searchQuery" in $selectedCategory. Try searching for something else or be the first to sell!'
+                          body: isFiltered
+                              ? 'No items matched "$searchQuery" in $selectedCategory. Try resetting filters or post the first listing!'
                               : 'Turn your unused gadgets, textbooks, fans, or appliances into cash on campus.',
                           icon: isFiltered ? Icons.search_off_rounded : Icons.storefront_rounded,
-                          actionLabel: isFiltered ? 'Reset Filters' : 'Post the First Item',
-                          actionIcon: isFiltered ? Icons.refresh_rounded : Icons.add_rounded,
-                          onAction: () {
+                          ctaLabel: isFiltered ? 'Reset Filters' : 'Post the First Item',
+                          onCta: () {
                             HapticFeedback.lightImpact();
                             if (isFiltered) {
                               _searchController.clear();
@@ -284,13 +246,6 @@ class _MarketplaceFeedState extends ConsumerState<MarketplaceFeed> {
                               context.push('/create-marketplace-listing');
                             }
                           },
-                          secondaryActionLabel: isFiltered ? 'Sell an Item Instead' : null,
-                          onSecondaryAction: isFiltered
-                              ? () {
-                                  HapticFeedback.lightImpact();
-                                  context.push('/create-marketplace-listing');
-                                }
-                              : null,
                         ),
                       ),
                     ],
@@ -318,12 +273,15 @@ class _MarketplaceFeedState extends ConsumerState<MarketplaceFeed> {
                           child: SizedBox(
                             width: 24,
                             height: 24,
-                            child: CircularProgressIndicator(strokeWidth: 2),
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: CampusColors.amber,
+                            ),
                           ),
                         ),
                       );
                     }
-                    return _ModernMarketplaceCard(listing: items[index]);
+                    return _MarketplaceCardItem(listing: items[index]);
                   },
                 );
               },
@@ -335,295 +293,50 @@ class _MarketplaceFeedState extends ConsumerState<MarketplaceFeed> {
   }
 }
 
-class _ModernMarketplaceCard extends ConsumerStatefulWidget {
+class _MarketplaceCardItem extends ConsumerWidget {
   final MarketplaceListing listing;
+  const _MarketplaceCardItem({required this.listing});
 
-  const _ModernMarketplaceCard({required this.listing});
-
-  @override
-  ConsumerState<_ModernMarketplaceCard> createState() =>
-      _ModernMarketplaceCardState();
-}
-
-class _ModernMarketplaceCardState extends ConsumerState<_ModernMarketplaceCard>
-    with SingleTickerProviderStateMixin {
-  bool _showHeart = false;
-  late AnimationController _heartAnimController;
-  late Animation<double> _scaleAnimation;
-
-  @override
-  void initState() {
-    super.initState();
-    _heartAnimController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 300),
-    );
-    _scaleAnimation =
-        TweenSequence<double>([
-          TweenSequenceItem(tween: Tween(begin: 0.0, end: 1.3), weight: 50),
-          TweenSequenceItem(tween: Tween(begin: 1.3, end: 1.0), weight: 50),
-        ]).animate(
-          CurvedAnimation(
-            parent: _heartAnimController,
-            curve: Curves.easeInOut,
-          ),
-        );
-  }
-
-  @override
-  void dispose() {
-    _heartAnimController.dispose();
-    super.dispose();
-  }
-
-  void _triggerHeart() {
-    HapticFeedback.mediumImpact();
-    setState(() => _showHeart = true);
-    _heartAnimController.forward().then((_) {
-      Future.delayed(const Duration(milliseconds: 400), () {
-        if (mounted) {
-          _heartAnimController.reverse().then((_) {
-            if (mounted) setState(() => _showHeart = false);
-          });
-        }
-      });
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final listing = widget.listing;
-
-    Color conditionColor;
-    String conditionLabel;
-    switch (listing.condition.toLowerCase()) {
+  String _formatCondition(String raw) {
+    switch (raw.toLowerCase()) {
       case 'new':
-        conditionColor = AppColors.success;
-        conditionLabel = 'Brand New';
-        break;
+        return 'Brand New';
       case 'like_new':
-        conditionColor = AppColors.info;
-        conditionLabel = 'Like New';
-        break;
+        return 'Like New';
       case 'fair':
-        conditionColor = Colors.amber.shade700;
-        conditionLabel = 'Fair';
-        break;
+        return 'Fair';
+      case 'good':
+        return 'Good';
       default:
-        conditionColor = Colors.grey;
-        conditionLabel = listing.condition.replaceAll('_', ' ').toUpperCase();
+        return raw.replaceAll('_', ' ');
     }
+  }
 
-    return GestureDetector(
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isSaved = ref.watch(isFavoriteProvider(listing.id));
+    final conditionLabel = _formatCondition(listing.condition);
+    final isSold = listing.status == 'sold';
+
+    return CampusListingCard(
+      imageUrl: listing.photos.isNotEmpty ? listing.photos.first : '',
+      title: listing.title,
+      price: PlazaCurrency.format(listing.price),
+      location: listing.locationText ?? 'FULAFIA Environs',
+      badge: isSold ? null : conditionLabel,
+      isSold: isSold,
+      isSaved: isSaved,
+      isVerified: listing.isFeatured,
+      aspectRatio: 1.25,
       onTap: () => context.push('/marketplace/${listing.id}', extra: listing),
-      onDoubleTap: () {
-        _triggerHeart();
-        ref
-            .read(toggleFavoriteControllerProvider.notifier)
-            .toggleSimple(listing.id, 'marketplace');
+      onSave: () {
+        HapticFeedback.lightImpact();
+        if (isSaved) {
+          ref.read(toggleFavoriteControllerProvider.notifier).toggle(listing.id, 'marketplace', true);
+        } else {
+          SaveToCollectionSheet.show(context, listing.id, 'marketplace');
+        }
       },
-      child: Container(
-        decoration: BoxDecoration(
-          color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: isDark
-                ? Colors.white.withValues(alpha: 0.08)
-                : Colors.black.withValues(alpha: 0.06),
-          ),
-          boxShadow: isDark
-              ? []
-              : [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.04),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // ── Photo with floating badge & favorite button ──
-            Expanded(
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  PlazaImage(
-                    imageUrl: listing.photos.isNotEmpty ? listing.photos.first : null,
-                    width: double.infinity,
-                    height: double.infinity,
-                    category: PlazaImageCategory.marketplace,
-                    fallbackLabel: listing.title,
-                  ),
-
-                  // Condition tag (top-left)
-                  Positioned(
-                    top: 8,
-                    left: 8,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.sm,
-                        vertical: AppSpacing.xs,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.65),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: 6,
-                            height: 6,
-                            decoration: BoxDecoration(
-                              color: conditionColor,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          const SizedBox(width: 5),
-                          Text(
-                            conditionLabel,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w800,
-                              fontSize: 10,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ), // Favorite Button (top-right)
-                  Positioned(
-                    top: 8,
-                    right: 8,
-                    child: Consumer(
-                      builder: (context, ref, child) {
-                        final isFav = ref.watch(isFavoriteProvider(listing.id));
-                        return GestureDetector(
-                          onTap: () {
-                            HapticFeedback.lightImpact();
-                            if (isFav) {
-                              ref
-                                  .read(
-                                    toggleFavoriteControllerProvider.notifier,
-                                  )
-                                  .toggle(listing.id, 'marketplace', true);
-                            } else {
-                              SaveToCollectionSheet.show(
-                                context,
-                                listing.id,
-                                'marketplace',
-                              );
-                            }
-                          },
-                          child: Container(
-                            padding: const EdgeInsets.all(6),
-                            decoration: BoxDecoration(
-                              color: Colors.black.withValues(alpha: 0.35),
-                              shape: BoxShape.circle,
-                            ),
-                            child: Icon(
-                              isFav
-                                  ? Icons.favorite_rounded
-                                  : Icons.favorite_border_rounded,
-                              color: isFav ? AppColors.error : Colors.white,
-                              size: 16,
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-
-                  // Double-tap heart animation
-                  if (_showHeart)
-                    Center(
-                      child: ScaleTransition(
-                        scale: _scaleAnimation,
-                        child: Icon(
-                          Icons.favorite_rounded,
-                          color: AppColors.error,
-                          size: 56,
-                          shadows: [
-                            Shadow(color: Colors.black38, blurRadius: 12),
-                          ],
-                        ),
-                      ),
-                    ),
-
-                  // SOLD Overlay Banner
-                  if (listing.status == 'sold')
-                    Positioned.fill(
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.60),
-                        ),
-                        child: Center(
-                          child: PlazaBadge(
-                            label: 'SOLD',
-                            style: PlazaBadgeStyle.error,
-                            onSurface: true,
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-
-            // ── Info Section ──
-            Padding(
-              padding: const EdgeInsets.all(10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Title
-                  Text(
-                    listing.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 14,
-                      color: isDark ? Colors.white : Colors.black87,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-
-                  // Price
-                  Text(
-                    PlazaCurrency.format(listing.price),
-                    style: TextStyle(
-                      fontWeight: FontWeight.w900,
-                      fontSize: 15,
-                      color: isDark ? Colors.white : Colors.black,
-                    ),
-                  ),
-
-                  // Location / Campus info
-                  if (listing.locationText != null &&
-                      listing.locationText!.isNotEmpty) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      listing.locationText!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: isDark ? Colors.white54 : Colors.black54,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }
