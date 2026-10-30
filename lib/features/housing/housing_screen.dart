@@ -9,6 +9,11 @@ import 'package:intl/intl.dart';
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
 import 'package:plaza/core/theme/app_colors.dart';
+import 'package:plaza/core/theme/campus_colors.dart';
+import 'package:plaza/core/theme/campus_typography.dart';
+import 'package:plaza/core/theme/campus_spacing.dart';
+import 'package:plaza/core/theme/campus_shadows.dart';
+import 'package:plaza/shared/widgets/campus_badge.dart';
 import 'package:plaza/core/utils/location_service.dart';
 import '../../core/utils/currency_helper.dart';
 import '../../core/providers/campus_provider.dart';
@@ -94,15 +99,18 @@ class _HousingScreenState extends ConsumerState<HousingScreen> {
         scrolledUnderElevation: 0,
         leading: context.canPop()
             ? IconButton(
-                icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+                icon: Icon(
+                  Icons.arrow_back_ios_new_rounded,
+                  size: 18,
+                  color: isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary,
+                ),
                 onPressed: () => context.pop(),
               )
             : null,
         title: Text(
-          'Housing',
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w900,
-            letterSpacing: -0.3,
+          'Campus Housing',
+          style: CampusTextStyles.headingLG(
+            color: isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary,
           ),
         ),
         actions: [
@@ -147,34 +155,22 @@ class _HousingScreenState extends ConsumerState<HousingScreen> {
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 10),
                   child: Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.lg,
-                      vertical: AppSpacing.xs,
+                      horizontal: 16,
+                      vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      color: isDark
-                          ? Colors.white.withValues(alpha: 0.06)
-                          : Colors.white,
-                      borderRadius: BorderRadius.circular(24),
+                      color: isDark ? CampusColors.surfaceDark : CampusColors.surface,
+                      borderRadius: BorderRadius.circular(CampusRadius.xl),
                       border: Border.all(
-                        color: isDark
-                            ? Colors.white12
-                            : Colors.black.withValues(alpha: 0.08),
+                        color: isDark ? CampusColors.borderDark : CampusColors.border,
                       ),
-                      boxShadow: isDark
-                          ? []
-                          : [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.04),
-                                blurRadius: 10,
-                                offset: const Offset(0, 3),
-                              ),
-                            ],
+                      boxShadow: isDark ? CampusShadows.none : CampusShadows.cardLight,
                     ),
                     child: Row(
                       children: [
-                        Icon(
+                        const Icon(
                           Icons.search_rounded,
-                          color: plaza.accent,
+                          color: CampusColors.amber,
                           size: 20,
                         ),
                         const SizedBox(width: 10),
@@ -463,36 +459,31 @@ class _CategoryTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final plaza = context.plaza;
+    final border = isDark ? CampusColors.borderDark : CampusColors.border;
+    final surface = isDark ? CampusColors.surfaceDark : CampusColors.surface;
+    final textSecondary = isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary;
+
     return GestureDetector(
       onTap: () {
         HapticFeedback.selectionClick();
         onTap();
       },
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
+        duration: const Duration(milliseconds: 180),
         margin: const EdgeInsets.only(right: 8),
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected
-              ? plaza.accent
-              : (isDark ? Colors.white.withValues(alpha: 0.06) : Colors.white),
-          borderRadius: BorderRadius.circular(20),
+          color: isSelected ? CampusColors.amber : surface,
+          borderRadius: BorderRadius.circular(CampusRadius.full),
           border: Border.all(
-            color: isSelected
-                ? plaza.accent
-                : (isDark ? Colors.white12 : const Color(0xFFE9E1D5)),
+            color: isSelected ? CampusColors.amber : border,
           ),
         ),
         child: Center(
           child: Text(
             label,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-              color: isSelected
-                  ? Colors.white
-                  : (isDark ? Colors.white70 : const Color(0xFF1C1917)),
+            style: CampusTextStyles.labelMD(
+              color: isSelected ? CampusColors.onAmber : textSecondary,
             ),
           ),
         ),
@@ -528,25 +519,15 @@ class _AirbnbListingCardState extends ConsumerState<_AirbnbListingCard> {
     return InkWell(
       onTap: () =>
           context.push('/listing/${widget.listing.id}', extra: widget.listing),
-      borderRadius: BorderRadius.circular(24),
+      borderRadius: BorderRadius.circular(CampusRadius.xl),
       child: Container(
         decoration: BoxDecoration(
-          color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
-          borderRadius: BorderRadius.circular(24),
+          color: isDark ? CampusColors.surfaceDark : CampusColors.surface,
+          borderRadius: BorderRadius.circular(CampusRadius.xl),
           border: Border.all(
-            color: isDark
-                ? Colors.white10
-                : Colors.black.withValues(alpha: 0.06),
+            color: isDark ? CampusColors.borderDark : CampusColors.border,
           ),
-          boxShadow: isDark
-              ? []
-              : [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.04),
-                    blurRadius: 16,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
+          boxShadow: isDark ? CampusShadows.none : CampusShadows.cardLight,
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(
@@ -590,35 +571,7 @@ class _AirbnbListingCardState extends ConsumerState<_AirbnbListingCard> {
                   child: Row(
                     children: [
                       if (widget.listing.isVerified)
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF107C41),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: const Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.check_rounded,
-                                color: Colors.white,
-                                size: 13,
-                              ),
-                              SizedBox(width: 4),
-                              Text(
-                                'Verified',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+                        const CampusBadge.verified(),
                       if (widget.listing.noSuddenIncrement) ...[
                         const SizedBox(width: 6),
                         const PlazaBadge(
@@ -717,18 +670,15 @@ class _AirbnbListingCardState extends ConsumerState<_AirbnbListingCard> {
                                 widget.listing.rentAmount,
                                 period: widget.listing.rentPeriod,
                               ),
-                              style: TextStyle(
-                                color: isDark ? Colors.white : const Color(0xFF1A1A1A),
-                                fontWeight: FontWeight.w900,
-                                fontSize: 17,
+                              style: CampusTextStyles.price(
+                                color: isDark ? CampusColors.amberLight : CampusColors.amber,
                               ),
                             ),
                             const SizedBox(height: 3),
                             Text(
                               widget.listing.title,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w800,
-                                fontSize: 14,
+                              style: CampusTextStyles.headingMD(
+                                color: isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -736,18 +686,17 @@ class _AirbnbListingCardState extends ConsumerState<_AirbnbListingCard> {
                             const SizedBox(height: 3),
                             Row(
                               children: [
-                                Icon(
+                                const Icon(
                                   Icons.location_on_rounded,
                                   size: 13,
-                                  color: plaza.accent,
+                                  color: CampusColors.amber,
                                 ),
                                 const SizedBox(width: 3),
                                 Expanded(
                                   child: Text(
                                     widget.listing.address ?? 'FULAFIA Environs',
-                                    style: TextStyle(
-                                      color: plaza.textSecondary,
-                                      fontSize: 12,
+                                    style: CampusTextStyles.bodySM(
+                                      color: isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary,
                                     ),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
@@ -805,36 +754,30 @@ class _AirbnbListingCardState extends ConsumerState<_AirbnbListingCard> {
                             );
                           }
                         },
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(CampusRadius.md),
                         child: Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 14,
                             vertical: 8,
                           ),
                           decoration: BoxDecoration(
-                            color: plaza.accent,
-                            borderRadius: BorderRadius.circular(10),
-                            boxShadow: [
-                              BoxShadow(
-                                color: plaza.accent.withValues(alpha: 0.3),
-                                blurRadius: 6,
-                                offset: const Offset(0, 2),
-                              ),
-                            ],
+                            color: CampusColors.amber,
+                            borderRadius: BorderRadius.circular(CampusRadius.md),
+                            boxShadow: isDark ? CampusShadows.none : CampusShadows.cardLight,
                           ),
                           child: const Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Icon(
                                 Icons.chat_bubble_rounded,
-                                color: Colors.white,
+                                color: CampusColors.onAmber,
                                 size: 14,
                               ),
                               SizedBox(width: 5),
                               Text(
                                 'Chat',
                                 style: TextStyle(
-                                  color: Colors.white,
+                                  color: CampusColors.onAmber,
                                   fontWeight: FontWeight.bold,
                                   fontSize: 12,
                                 ),
