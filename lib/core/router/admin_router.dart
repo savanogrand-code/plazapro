@@ -25,41 +25,56 @@ import '../../features/admin/screens/admin_access_denied_screen.dart';
 import '../../features/admin/widgets/admin_shell.dart';
 import '../../features/auth/providers/auth_provider.dart';
 
-final adminRouterProvider = Provider<GoRouter>((ref) {
-  final authState = ref.watch(authUserProvider);
-  final profileState = ref.watch(userProfileProvider);
+// ─── Auth refresh notifier ────────────────────────────────────────────────────
+/// Listens to Riverpod auth providers and calls notifyListeners() so that
+/// GoRouter's refreshListenable re-evaluates the redirect without recreating
+/// the entire GoRouter instance.
+class _AdminAuthNotifier extends ChangeNotifier {
+  _AdminAuthNotifier(Ref ref) {
+    ref.listen<AsyncValue<dynamic>>(authUserProvider, (prev, next) {
+      notifyListeners();
+    });
+    ref.listen<AsyncValue<dynamic>>(userProfileProvider, (prev, next) {
+      notifyListeners();
+    });
+  }
+}
 
-  return GoRouter(
-    initialLocation: '/signin',
+// ─── Admin Router ─────────────────────────────────────────────────────────────
+final adminRouterProvider = Provider<GoRouter>((ref) {
+  final notifier = _AdminAuthNotifier(ref);
+
+  final router = GoRouter(
+    initialLocation: '/splash',
     debugLogDiagnostics: false,
+    refreshListenable: notifier,
     redirect: (context, state) {
+      // Read current auth state (not watch — router is not rebuilt)
+      final authState = ref.read(authUserProvider);
+      final profileState = ref.read(userProfileProvider);
+
       final isAuthLoading = authState.isLoading || profileState.isLoading;
-      // While loading, show the admin splash (loading) screen
+      final currentLocation = state.matchedLocation;
+      final isSplash = currentLocation == '/splash';
+
+      // While Supabase is still resolving — stay on /splash
       if (isAuthLoading) {
-        return state.matchedLocation == '/splash' ? null : '/splash';
+        return isSplash ? null : '/splash';
       }
 
+      // Auth resolved — leave splash
       final user = authState.value;
       final profile = profileState.value;
-      final isSigningIn = state.matchedLocation == '/signin';
-      final isAccessDenied = state.matchedLocation == '/access-denied';
-      final isSplash = state.matchedLocation == '/splash';
+      final isSigningIn = currentLocation == '/signin';
+      final isAccessDenied = currentLocation == '/access-denied';
 
-      // Once auth resolves, leave the splash
-      if (isSplash) {
-        if (user == null) return '/signin';
-        final role = profile?.role;
-        final isStaff =
-            role == 'admin' || role == 'super_admin' || role == 'moderator';
-        return isStaff ? '/' : '/access-denied';
-      }
-
-      if (user == null) {
+      if (isSplash || user == null) {
         return isSigningIn ? null : '/signin';
       }
 
       final role = profile?.role;
-      final isStaff = role == 'admin' || role == 'super_admin' || role == 'moderator';
+      final isStaff =
+          role == 'admin' || role == 'super_admin' || role == 'moderator';
 
       if (!isStaff) {
         return isAccessDenied ? null : '/access-denied';
@@ -221,6 +236,13 @@ final adminRouterProvider = Provider<GoRouter>((ref) {
       ),
     ],
   );
+
+  ref.onDispose(() {
+    notifier.dispose();
+    router.dispose();
+  });
+
+  return router;
 });
 
 // ─── Admin Loading Screen ────────────────────────────────────────────────────
