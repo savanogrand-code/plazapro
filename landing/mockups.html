@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Plaza v2 — Pick Your Design Direction</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #0a0a0a;
+    color: #fff;
+    min-height: 100vh;
+    padding: 48px 16px 80px;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 52px;
+  }
+
+  .tag {
+    display: inline-block;
+    background: #B86B00;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    padding: 5px 16px;
+    border-radius: 99px;
+    margin-bottom: 18px;
+  }
+
+  header h1 {
+    font-size: clamp(26px, 6vw, 52px);
+    font-weight: 800;
+    letter-spacing: -1.5px;
+    line-height: 1.1;
+    margin-bottom: 12px;
+  }
+
+  header h1 span { color: #B86B00; }
+
+  header p {
+    color: #666;
+    font-size: 15px;
+    max-width: 480px;
+    margin: 0 auto;
+    line-height: 1.6;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 24px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .card {
+    background: #161616;
+    border-radius: 20px;
+    overflow: hidden;
+    border: 1.5px solid #222;
+    cursor: pointer;
+    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .card:hover {
+    transform: translateY(-6px);
+    border-color: #B86B00;
+    box-shadow: 0 24px 60px rgba(184,107,0,0.15);
+  }
+
+  .img-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 9/18;
+    overflow: hidden;
+    background: #222;
+  }
+
+  .img-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.3s ease;
+  }
+
+  .card:hover .img-wrap img {
+    transform: scale(1.03);
+  }
+
+  .option-pill {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 4px 12px;
+    border-radius: 99px;
+    backdrop-filter: blur(10px);
+  }
+
+  .pill-a { background: rgba(250,248,243,0.9); color: #B86B00; }
+  .pill-b { background: rgba(255,255,255,0.9); color: #111; }
+  .pill-c { background: rgba(245,166,35,0.9);  color: #000; }
+  .pill-d { background: rgba(26,92,46,0.9);    color: #D4A017; }
+
+  .zoom-hint {
+    position: absolute;
+    bottom: 12px;
+    right: 12px;
+    background: rgba(0,0,0,0.6);
+    color: #fff;
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 99px;
+    backdrop-filter: blur(6px);
+  }
+
+  .card-body {
+    padding: 18px 18px 22px;
+  }
+
+  .card-title {
+    font-size: 18px;
+    font-weight: 800;
+    margin-bottom: 6px;
+    letter-spacing: -0.3px;
+  }
+
+  .card-desc {
+    font-size: 12.5px;
+    color: #777;
+    line-height: 1.6;
+    margin-bottom: 14px;
+  }
+
+  .palette {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+
+  .swatch {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10.5px;
+    color: #555;
+  }
+
+  .dot {
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .stats {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding-top: 14px;
+    border-top: 1px solid #222;
+    margin-bottom: 16px;
+  }
+
+  .stat {
+    font-size: 10px;
+    color: #555;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .stat span { color: #F5A623; }
+
+  .pick {
+    display: block;
+    width: 100%;
+    padding: 12px;
+    background: #1e1e1e;
+    border: 1.5px solid #2a2a2a;
+    border-radius: 12px;
+    color: #aaa;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .pick:hover {
+    background: #B86B00;
+    border-color: #B86B00;
+    color: #fff;
+  }
+
+  /* Lightbox */
+  #lb {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.95);
+    z-index: 999;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  #lb.open { display: flex; }
+
+  #lb img {
+    max-height: 85vh;
+    max-width: 400px;
+    width: 100%;
+    border-radius: 20px;
+    object-fit: contain;
+    box-shadow: 0 40px 80px rgba(0,0,0,0.8);
+  }
+
+  #lb-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #B86B00;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+  }
+
+  #lb-close {
+    position: fixed;
+    top: 16px;
+    right: 20px;
+    font-size: 28px;
+    color: #fff;
+    cursor: pointer;
+    background: rgba(255,255,255,0.1);
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    z-index: 1000;
+  }
+
+  #lb-close:hover { background: rgba(255,255,255,0.2); }
+
+  footer {
+    text-align: center;
+    margin-top: 64px;
+    color: #333;
+    font-size: 11px;
+    letter-spacing: 0.5px;
+  }
+
+  @media (max-width: 600px) {
+    .grid { grid-template-columns: 1fr 1fr; gap: 14px; }
+    .card-body { padding: 12px 12px 16px; }
+    .card-title { font-size: 14px; }
+    .card-desc { display: none; }
+    .stats { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="tag">Plaza v2.0 Rebuild</div>
+  <h1>Pick Your<br/><span>Design Direction</span></h1>
+  <p>Tap any mockup to zoom in. These are real home screen designs for the Plaza rebuild. Choose what feels right.</p>
+</header>
+
+<div class="grid">
+
+  <!-- A -->
+  <div class="card" onclick="zoom('mockups/option-a-verdant.jpg','A — Verdant Refined · Warm & Editorial')">
+    <div class="img-wrap">
+      <img src="mockups/option-a-verdant.jpg" alt="Verdant Refined" loading="eager"/>
+      <div class="option-pill pill-a">Option A</div>
+      <div class="zoom-hint">Tap to zoom</div>
+    </div>
+    <div class="card-body">
+      <div class="card-title">Verdant Refined</div>
+      <div class="card-desc">Warm cream, amber accents, editorial serif headings. Cozy, trusted, premium campus feel. Cleaner version of the current look.</div>
+      <div class="palette">
+        <div class="swatch"><div class="dot" style="background:#FAF8F3;border:1px solid #555;"></div> Cream</div>
+        <div class="swatch"><div class="dot" style="background:#B86B00;"></div> Amber</div>
+        <div class="swatch"><div class="dot" style="background:#1A1A1A;"></div> Dark</div>
+      </div>
+      <div class="stats">
+        <div class="stat">Warm <span>★★★★★</span></div>
+        <div class="stat">Bold <span>★★★</span></div>
+      </div>
+      <button class="pick" onclick="event.stopPropagation(); pick('A')">👆 Pick A</button>
+    </div>
+  </div>
+
+  <!-- B -->
+  <div class="card" onclick="zoom('mockups/option-b-mono.jpg','B — Minimal Monochrome · Clean & Sharp')">
+    <div class="img-wrap">
+      <img src="mockups/option-b-mono.jpg" alt="Minimal Monochrome" loading="eager"/>
+      <div class="option-pill pill-b">Option B</div>
+      <div class="zoom-hint">Tap to zoom</div>
+    </div>
+    <div class="card-body">
+      <div class="card-title">Minimal Monochrome</div>
+      <div class="card-desc">Pure white, black text, zero decoration. Ultra-lightweight and fast-feeling. Like Notion or Linear. Maximum clarity.</div>
+      <div class="palette">
+        <div class="swatch"><div class="dot" style="background:#FFFFFF;border:1px solid #555;"></div> White</div>
+        <div class="swatch"><div class="dot" style="background:#000;"></div> Black</div>
+        <div class="swatch"><div class="dot" style="background:#F0F0F0;border:1px solid #444;"></div> Grey</div>
+      </div>
+      <div class="stats">
+        <div class="stat">Clean <span>★★★★★</span></div>
+        <div class="stat">Bold <span>★★★</span></div>
+      </div>
+      <button class="pick" onclick="event.stopPropagation(); pick('B')">👆 Pick B</button>
+    </div>
+  </div>
+
+  <!-- C -->
+  <div class="card" onclick="zoom('mockups/option-c-dark.jpg','C — Dark Premium · Cinematic & Bold')">
+    <div class="img-wrap">
+      <img src="mockups/option-c-dark.jpg" alt="Dark Premium" loading="eager"/>
+      <div class="option-pill pill-c">Option C</div>
+      <div class="zoom-hint">Tap to zoom</div>
+    </div>
+    <div class="card-body">
+      <div class="card-title">Dark Premium</div>
+      <div class="card-desc">Deep charcoal blacks with glowing amber. Premium, cinematic, OLED-optimised. Most striking and exclusive of the four.</div>
+      <div class="palette">
+        <div class="swatch"><div class="dot" style="background:#0C0B0A;"></div> Black</div>
+        <div class="swatch"><div class="dot" style="background:#F5A623;"></div> Amber glow</div>
+        <div class="swatch"><div class="dot" style="background:#1A1818;"></div> Surface</div>
+      </div>
+      <div class="stats">
+        <div class="stat">Prominent <span>★★★★★</span></div>
+        <div class="stat">Bold <span>★★★★★</span></div>
+      </div>
+      <button class="pick" onclick="event.stopPropagation(); pick('C')">👆 Pick C</button>
+    </div>
+  </div>
+
+  <!-- D -->
+  <div class="card" onclick="zoom('mockups/option-d-vibrant.jpg','D — Bold Vibrant · Nigerian Campus Energy')">
+    <div class="img-wrap">
+      <img src="mockups/option-d-vibrant.jpg" alt="Bold Vibrant" loading="eager"/>
+      <div class="option-pill pill-d">Option D</div>
+      <div class="zoom-hint">Tap to zoom</div>
+    </div>
+    <div class="card-body">
+      <div class="card-title">Bold Vibrant</div>
+      <div class="card-desc">Deep forest green + gold. Proud Nigerian identity — green & gold campus colours. Energetic, Gen-Z, community-driven.</div>
+      <div class="palette">
+        <div class="swatch"><div class="dot" style="background:#F4FAF4;border:1px solid #555;"></div> Cream</div>
+        <div class="swatch"><div class="dot" style="background:#1A5C2E;"></div> Green</div>
+        <div class="swatch"><div class="dot" style="background:#D4A017;"></div> Gold</div>
+      </div>
+      <div class="stats">
+        <div class="stat">Nigerian <span>★★★★★</span></div>
+        <div class="stat">Energy <span>★★★★★</span></div>
+      </div>
+      <button class="pick" onclick="event.stopPropagation(); pick('D')">👆 Pick D</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- Lightbox -->
+<div id="lb" onclick="closeLb()">
+  <div id="lb-close" onclick="closeLb()">✕</div>
+  <div id="lb-title"></div>
+  <img id="lb-img" src="" alt="" onclick="event.stopPropagation()"/>
+</div>
+
+<footer>Plaza v2.0 Visual Direction — BT-LINKS CYBER VENTURES · plazapro.shop</footer>
+
+<script>
+function zoom(src, title) {
+  document.getElementById('lb-img').src = src;
+  document.getElementById('lb-title').textContent = title;
+  document.getElementById('lb').classList.add('open');
+}
+function closeLb() {
+  document.getElementById('lb').classList.remove('open');
+}
+document.addEventListener('keydown', e => { if(e.key==='Escape') closeLb(); });
+
+function pick(option) {
+  const labels = {
+    A: 'Verdant Refined — Warm cream + Amber + Serif headings',
+    B: 'Minimal Monochrome — Pure white + Black + Clean sans-serif',
+    C: 'Dark Premium — Deep charcoal + Glowing amber',
+    D: 'Bold Vibrant — Forest green + Gold (Nigerian campus colours)'
+  };
+  alert('✅ You picked Option ' + option + '!\n\n' + labels[option] + '\n\nTell the AI agent: "I pick option ' + option + '" to lock this direction and start the rebuild.');
+}
+</script>
+
+</body>
+</html>
