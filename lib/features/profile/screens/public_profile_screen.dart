@@ -1,13 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../../../shared/widgets/plaza_image.dart';
-import '../../../shared/widgets/plaza_avatar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:intl/intl.dart';
 
-import 'package:plaza/core/theme/app_theme.dart';
+import 'package:plaza/core/theme/campus_colors.dart';
+import 'package:plaza/core/theme/campus_typography.dart';
+import 'package:plaza/core/theme/campus_spacing.dart';
+import 'package:plaza/shared/widgets/campus_card.dart';
+import 'package:plaza/shared/widgets/campus_button.dart';
+import 'package:plaza/shared/widgets/campus_empty_state.dart';
+import '../../../shared/widgets/plaza_image.dart';
+import '../../../shared/widgets/plaza_avatar.dart';
 import 'package:plaza/features/auth/providers/auth_provider.dart';
 import 'package:plaza/features/housing/models/housing_listing.dart';
 import 'package:plaza/features/marketplace/models/marketplace_listing.dart';
@@ -47,9 +52,13 @@ class PublicProfileScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final plaza = context.plaza;
-    final isDark = theme.brightness == Brightness.dark;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgColor = isDark ? CampusColors.backgroundDark : CampusColors.background;
+    final textPrimary = isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary;
+    final textSecondary = isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary;
+    final surfaceColor = isDark ? CampusColors.surfaceDark : CampusColors.surface;
+    final borderColor = isDark ? CampusColors.borderDark : CampusColors.border;
+
     final currentUser = ref.watch(authUserProvider).value;
     final profileAsync = ref.watch(userProfileByIdProvider(userId));
     final housingAsync = ref.watch(publicHousingProvider(userId));
@@ -59,19 +68,22 @@ class PublicProfileScreen extends ConsumerWidget {
     final unlockedBadgeIds = achievementsAsync.value ?? [];
 
     return Scaffold(
-      backgroundColor: plaza.bg,
+      backgroundColor: bgColor,
       appBar: AppBar(
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+          icon: Icon(Icons.arrow_back_ios_new_rounded, size: 18, color: textPrimary),
           onPressed: () => context.canPop() ? context.pop() : context.go('/explore'),
         ),
-        title: const Text('Campus Profile',
-            style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
+        title: Text(
+          'Campus Profile',
+          style: CampusTextStyles.headingMD(color: textPrimary),
+        ),
         elevation: 0,
-        backgroundColor: plaza.bg,
+        scrolledUnderElevation: 0,
+        backgroundColor: bgColor,
         actions: [
           IconButton(
-            icon: const Icon(Icons.qr_code_rounded),
+            icon: Icon(Icons.qr_code_rounded, color: textPrimary),
             tooltip: 'Share Profile / QR Code',
             onPressed: () {
               final p = profileAsync.value;
@@ -79,7 +91,7 @@ class PublicProfileScreen extends ConsumerWidget {
             },
           ),
           IconButton(
-            icon: const Icon(Icons.report_gmailerrorred_rounded, color: Colors.redAccent),
+            icon: const Icon(Icons.report_gmailerrorred_rounded, color: CampusColors.error),
             tooltip: 'Report User',
             onPressed: () {
               ReportBottomSheet.show(
@@ -91,7 +103,9 @@ class PublicProfileScreen extends ConsumerWidget {
             },
           ),
           PopupMenuButton<String>(
-            icon: const Icon(Icons.more_vert_rounded),
+            icon: Icon(Icons.more_vert_rounded, color: textSecondary),
+            color: surfaceColor,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CampusRadius.md)),
             tooltip: 'More actions',
             onSelected: (val) {
               if (val == 'block') {
@@ -105,13 +119,13 @@ class PublicProfileScreen extends ConsumerWidget {
               }
             },
             itemBuilder: (context) => [
-              const PopupMenuItem(
+              PopupMenuItem(
                 value: 'block',
                 child: Row(
                   children: [
-                    Icon(Icons.block_rounded, size: 18, color: Colors.redAccent),
-                    SizedBox(width: 8),
-                    Text('Block User', style: TextStyle(color: Colors.redAccent)),
+                    const Icon(Icons.block_rounded, size: 18, color: CampusColors.error),
+                    const SizedBox(width: 8),
+                    Text('Block User', style: CampusTextStyles.bodyMD(color: CampusColors.error)),
                   ],
                 ),
               ),
@@ -122,7 +136,12 @@ class PublicProfileScreen extends ConsumerWidget {
       body: profileAsync.when(
         data: (profile) {
           if (profile == null) {
-            return const Center(child: Text('User not found'));
+            return Center(
+              child: Text(
+                'User not found',
+                style: CampusTextStyles.bodyMD(color: textSecondary),
+              ),
+            );
           }
 
           final isVerified = profile.isVerified;
@@ -137,26 +156,13 @@ class PublicProfileScreen extends ConsumerWidget {
             children: [
               // ── Header Card ──
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                child: Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.white,
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(
-                      color: isDark
-                          ? Colors.white.withValues(alpha: 0.08)
-                          : Colors.black.withValues(alpha: 0.06),
-                    ),
-                    boxShadow: isDark
-                        ? []
-                        : [
-                            BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.04),
-                                blurRadius: 16,
-                                offset: const Offset(0, 4)),
-                          ],
-                  ),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: CampusSpacing.lg,
+                  vertical: CampusSpacing.sm,
+                ),
+                child: CampusCard(
+                  accentTop: isVerified,
+                  padding: const EdgeInsets.all(CampusSpacing.lg),
                   child: Column(
                     children: [
                       Row(
@@ -167,7 +173,7 @@ class PublicProfileScreen extends ConsumerWidget {
                             radius: 36,
                             isVerified: profile.isVerified,
                           ),
-                          const SizedBox(width: 16),
+                          const SizedBox(width: CampusSpacing.md),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -177,8 +183,7 @@ class PublicProfileScreen extends ConsumerWidget {
                                     Expanded(
                                       child: Text(
                                         profile.fullName ?? 'Verified Member',
-                                        style: const TextStyle(
-                                            fontWeight: FontWeight.w900, fontSize: 18),
+                                        style: CampusTextStyles.headingMD(color: textPrimary),
                                         maxLines: 2,
                                         overflow: TextOverflow.ellipsis,
                                       ),
@@ -190,23 +195,20 @@ class PublicProfileScreen extends ConsumerWidget {
                                         child: Container(
                                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                           decoration: BoxDecoration(
-                                            color: const Color(0xFF10B981).withValues(alpha: 0.12),
-                                            borderRadius: BorderRadius.circular(12),
-                                            border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.3)),
+                                            color: CampusColors.success.withValues(alpha: 0.12),
+                                            borderRadius: BorderRadius.circular(CampusRadius.full),
+                                            border: Border.all(
+                                              color: CampusColors.success.withValues(alpha: 0.35),
+                                            ),
                                           ),
                                           child: Row(
                                             mainAxisSize: MainAxisSize.min,
-                                            children: const [
-                                              Icon(Icons.verified_rounded, color: Color(0xFF10B981), size: 14),
-                                              SizedBox(width: 3),
+                                            children: [
+                                              const Icon(Icons.verified_rounded, color: CampusColors.success, size: 13),
+                                              const SizedBox(width: 3),
                                               Text(
                                                 'VERIFIED',
-                                                style: TextStyle(
-                                                  color: Color(0xFF10B981),
-                                                  fontSize: 9,
-                                                  fontWeight: FontWeight.w900,
-                                                  letterSpacing: 0.4,
-                                                ),
+                                                style: CampusTextStyles.labelSM(color: CampusColors.success),
                                               ),
                                             ],
                                           ),
@@ -218,28 +220,24 @@ class PublicProfileScreen extends ConsumerWidget {
                                 const SizedBox(height: 4),
                                 Row(
                                   children: [
-                                    Icon(Icons.star_rounded,
-                                        color: Colors.amber.shade500, size: 16),
+                                    const Icon(Icons.star_rounded,
+                                        color: CampusColors.amber, size: 16),
                                     const SizedBox(width: 3),
                                     Text(
                                       reviewCount > 0 ? avgRating.toStringAsFixed(1) : 'New',
-                                      style: const TextStyle(
-                                          fontWeight: FontWeight.bold, fontSize: 13),
+                                      style: CampusTextStyles.labelMD(color: textPrimary),
                                     ),
                                     const SizedBox(width: 4),
                                     Text(
-                                      reviewCount > 0
-                                          ? '($reviewCount)'
-                                          : '· New',
-                                      style: TextStyle(
-                                          color: plaza.textSecondary, fontSize: 12),
+                                      reviewCount > 0 ? '($reviewCount)' : '· New',
+                                      style: CampusTextStyles.bodySM(color: textSecondary),
                                     ),
                                     const SizedBox(width: 8),
                                     Container(
                                       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                                       decoration: BoxDecoration(
-                                        color: Colors.amber.withValues(alpha: 0.15),
-                                        borderRadius: BorderRadius.circular(6),
+                                        color: CampusColors.amberContainer,
+                                        borderRadius: BorderRadius.circular(CampusRadius.xs),
                                       ),
                                       child: Row(
                                         mainAxisSize: MainAxisSize.min,
@@ -248,11 +246,7 @@ class PublicProfileScreen extends ConsumerWidget {
                                           const SizedBox(width: 2),
                                           Text(
                                             '${profile.campusPoints} pts',
-                                            style: const TextStyle(
-                                              fontSize: 11,
-                                              fontWeight: FontWeight.w800,
-                                              color: Color(0xFFB45309),
-                                            ),
+                                            style: CampusTextStyles.labelSM(color: CampusColors.amber),
                                           ),
                                         ],
                                       ),
@@ -261,16 +255,15 @@ class PublicProfileScreen extends ConsumerWidget {
                                 ),
                                 const SizedBox(height: 6),
                                 Container(
-                                  padding:
-                                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                   decoration: BoxDecoration(
                                     color: (isLandlord
-                                            ? Colors.green
+                                            ? CampusColors.success
                                             : profile.role == 'guest'
-                                                ? Colors.orange
-                                                : Colors.blue)
+                                                ? CampusColors.amber
+                                                : CampusColors.info)
                                         .withValues(alpha: 0.12),
-                                    borderRadius: BorderRadius.circular(8),
+                                    borderRadius: BorderRadius.circular(CampusRadius.xs),
                                   ),
                                   child: Text(
                                     isLandlord
@@ -280,14 +273,12 @@ class PublicProfileScreen extends ConsumerWidget {
                                             : (profile.department != null && profile.department!.isNotEmpty)
                                                 ? '${profile.department!}${profile.level != null && profile.level!.isNotEmpty ? " (${profile.level})" : ""}'
                                                 : 'Student Member',
-                                    style: TextStyle(
+                                    style: CampusTextStyles.labelSM(
                                       color: isLandlord
-                                          ? Colors.green
+                                          ? CampusColors.success
                                           : profile.role == 'guest'
-                                              ? Colors.orange.shade800
-                                              : Colors.blue,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 11,
+                                              ? CampusColors.amber
+                                              : CampusColors.info,
                                     ),
                                   ),
                                 ),
@@ -296,49 +287,49 @@ class PublicProfileScreen extends ConsumerWidget {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 12),
                       // Badges Row
                       _buildPublicBadgesRow(context, profile, unlockedBadgeIds, isDark),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 10),
                       // Trust Score Quick Badge
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: (isVerified ? const Color(0xFF10B981) : Colors.amber).withValues(alpha: 0.08),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: (isVerified ? const Color(0xFF10B981) : Colors.amber).withValues(alpha: 0.25),
+                      GestureDetector(
+                        onTap: () => VerifiedBadgeSheet.show(context, profile: profile),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: (isVerified ? CampusColors.success : CampusColors.amber)
+                                .withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(CampusRadius.md),
+                            border: Border.all(
+                              color: (isVerified ? CampusColors.success : CampusColors.amber)
+                                  .withValues(alpha: 0.25),
+                            ),
                           ),
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(
-                              isVerified ? Icons.verified_user_rounded : Icons.shield_outlined,
-                              size: 16,
-                              color: isVerified ? const Color(0xFF10B981) : Colors.amber.shade800,
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              isVerified ? '100% Student Trust Score' : '65% Trust Score (Unverified)',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w800,
-                                color: isVerified ? const Color(0xFF10B981) : Colors.amber.shade800,
+                          child: Row(
+                            children: [
+                              Icon(
+                                isVerified ? Icons.verified_user_rounded : Icons.shield_outlined,
+                                size: 16,
+                                color: isVerified ? CampusColors.success : CampusColors.amber,
                               ),
-                            ),
-                            const Spacer(),
-                            GestureDetector(
-                              onTap: () => VerifiedBadgeSheet.show(context, profile: profile),
-                              child: Text(
-                                'View proof >',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
-                                  color: isVerified ? const Color(0xFF10B981) : Colors.amber.shade800,
+                              const SizedBox(width: 8),
+                              Text(
+                                isVerified
+                                    ? '100% Student Trust Score'
+                                    : '65% Trust Score (Unverified)',
+                                style: CampusTextStyles.labelMD(
+                                  color: isVerified ? CampusColors.success : CampusColors.amber,
                                 ),
                               ),
-                            ),
-                          ],
+                              const Spacer(),
+                              Text(
+                                'View proof >',
+                                style: CampusTextStyles.labelSM(
+                                  color: isVerified ? CampusColors.success : CampusColors.amber,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ],
@@ -353,25 +344,22 @@ class PublicProfileScreen extends ConsumerWidget {
                   child: Column(
                     children: [
                       Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        padding: const EdgeInsets.symmetric(horizontal: CampusSpacing.lg),
                         child: Container(
-                          height: 44,
+                          height: 42,
                           decoration: BoxDecoration(
-                            color: isDark
-                                ? Colors.white.withValues(alpha: 0.06)
-                                : Colors.black.withValues(alpha: 0.04),
-                            borderRadius: BorderRadius.circular(22),
+                            color: isDark ? CampusColors.surfaceDark : CampusColors.surfaceVariant,
+                            borderRadius: BorderRadius.circular(CampusRadius.full),
                           ),
                           child: TabBar(
                             indicator: BoxDecoration(
-                              color: isDark ? Colors.white : Colors.black,
-                              borderRadius: BorderRadius.circular(22),
+                              color: CampusColors.amber,
+                              borderRadius: BorderRadius.circular(CampusRadius.full),
                             ),
-                            labelColor: isDark ? Colors.black : Colors.white,
-                            unselectedLabelColor:
-                                isDark ? Colors.white60 : Colors.black54,
-                            labelStyle: const TextStyle(
-                                fontWeight: FontWeight.bold, fontSize: 12),
+                            labelColor: Colors.white,
+                            unselectedLabelColor: textSecondary,
+                            labelStyle: CampusTextStyles.labelMD(color: Colors.white),
+                            unselectedLabelStyle: CampusTextStyles.labelMD(color: textSecondary),
                             dividerColor: Colors.transparent,
                             indicatorSize: TabBarIndicatorSize.tab,
                             tabs: [
@@ -382,7 +370,7 @@ class PublicProfileScreen extends ConsumerWidget {
                           ),
                         ),
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: CampusSpacing.sm),
                       Expanded(
                         child: TabBarView(
                           children: [
@@ -399,48 +387,39 @@ class PublicProfileScreen extends ConsumerWidget {
             ],
           );
         },
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(child: Text('Error: $err')),
+        loading: () => const Center(child: CircularProgressIndicator(color: CampusColors.amber)),
+        error: (err, _) => Center(
+          child: Text('Error loading profile: $err',
+              style: CampusTextStyles.bodyMD(color: textSecondary)),
+        ),
       ),
       bottomNavigationBar: (currentUser == null || currentUser.id != userId)
           ? Container(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              padding: const EdgeInsets.symmetric(
+                horizontal: CampusSpacing.lg,
+                vertical: CampusSpacing.md,
+              ),
               decoration: BoxDecoration(
-                color: plaza.surfaceColor,
-                border: Border(top: BorderSide(color: plaza.borderColor)),
+                color: surfaceColor,
+                border: Border(top: BorderSide(color: borderColor)),
               ),
               child: SafeArea(
                 top: false,
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: ElevatedButton.icon(
-                        onPressed: () {
-                          HapticFeedback.lightImpact();
-                          if (currentUser == null) {
-                            GuestPromptSheet.show(
-                              context,
-                              actionTitle: 'Sign in to Message Member',
-                              message: 'Connect directly with verified students and property hosts on Plaza.',
-                            );
-                          } else {
-                            context.push('/chat?recipientId=$userId');
-                          }
-                        },
-                        icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
-                        label: Text(
-                          currentUser == null ? 'Sign In to Message Member' : 'Send Message',
-                          style: const TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: plaza.accent,
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                        ),
-                      ),
-                    ),
-                  ],
+                child: CampusButton(
+                  label: currentUser == null ? 'Sign In to Message Member' : 'Send Message',
+                  icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18, color: Colors.white),
+                  onTap: () {
+                    HapticFeedback.lightImpact();
+                    if (currentUser == null) {
+                      GuestPromptSheet.show(
+                        context,
+                        actionTitle: 'Sign in to Message Member',
+                        message: 'Connect directly with verified students and property hosts on Plaza.',
+                      );
+                    } else {
+                      context.push('/chat?recipientId=$userId');
+                    }
+                  },
                 ),
               ),
             )
@@ -449,210 +428,198 @@ class PublicProfileScreen extends ConsumerWidget {
   }
 
   Widget _buildHousingTab(
-      BuildContext context, AsyncValue<List<HousingListing>> state, bool isDark) {
+    BuildContext context,
+    AsyncValue<List<HousingListing>> state,
+    bool isDark,
+  ) {
+    final textPrimary = isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary;
+    final textSecondary = isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary;
     final currencyFormatter = NumberFormat.currency(symbol: '₦', decimalDigits: 0);
 
     return state.when(
       data: (listings) {
         if (listings.isEmpty) {
-          return const Center(child: Text('No active housing listings.'));
-        }
-        return ListView.builder(
-          physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
-          itemCount: listings.length,
-          itemBuilder: (context, index) {
-            final listing = listings[index];
-            return GestureDetector(
-              onTap: () => context.push('/listing/${listing.id}', extra: listing),
-              child: Container(
-                margin: const EdgeInsets.only(bottom: 14),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.white,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(
-                    color: isDark
-                        ? Colors.white.withValues(alpha: 0.08)
-                        : Colors.black.withValues(alpha: 0.06),
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    PlazaImage(
-                      imageUrl: listing.photos.isNotEmpty ? listing.photos.first : null,
-                      width: 72,
-                      height: 72,
-                      borderRadius: BorderRadius.circular(14),
-                      category: PlazaImageCategory.housing,
-                      fallbackLabel: listing.title,
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            listing.title,
-                            style: const TextStyle(
-                                fontWeight: FontWeight.bold, fontSize: 15),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            listing.category,
-                            style: TextStyle(
-                                color: Colors.grey.shade500,
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            '${currencyFormatter.format(listing.rentAmount)} / ${listing.rentPeriod}',
-                            style: TextStyle(
-                                color: Theme.of(context).colorScheme.primary,
-                                fontWeight: FontWeight.w900,
-                                fontSize: 14),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const Icon(Icons.chevron_right_rounded, color: Colors.grey),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      },
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (e, _) => Center(child: Text('Error: $e')),
-    );
-  }
-
-  Widget _buildMarketplaceTab(
-      BuildContext context, AsyncValue<List<MarketplaceListing>> state, bool isDark) {
-    final currencyFormatter = NumberFormat.currency(symbol: '₦', decimalDigits: 0);
-
-    return state.when(
-      data: (listings) {
-        if (listings.isEmpty) {
-          return const Center(child: Text('No active marketplace items.'));
-        }
-        return ListView.builder(
-          physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
-          itemCount: listings.length,
-          itemBuilder: (context, index) {
-            final listing = listings[index];
-            return GestureDetector(
-              onTap: () => context.push('/marketplace/${listing.id}', extra: listing),
-              child: Container(
-                margin: const EdgeInsets.only(bottom: 14),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.white,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(
-                    color: isDark
-                        ? Colors.white.withValues(alpha: 0.08)
-                        : Colors.black.withValues(alpha: 0.06),
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    PlazaImage(
-                      imageUrl: listing.photos.isNotEmpty ? listing.photos.first : null,
-                      width: 72,
-                      height: 72,
-                      borderRadius: BorderRadius.circular(14),
-                      category: PlazaImageCategory.marketplace,
-                      fallbackLabel: listing.title,
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            listing.title,
-                            style: const TextStyle(
-                                fontWeight: FontWeight.bold, fontSize: 15),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            listing.condition.replaceAll('_', ' ').toUpperCase(),
-                            style: TextStyle(
-                                color: Colors.grey.shade500,
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            currencyFormatter.format(listing.price),
-                            style: const TextStyle(
-                                color: Colors.orange,
-                                fontWeight: FontWeight.w900,
-                                fontSize: 14),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const Icon(Icons.chevron_right_rounded, color: Colors.grey),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      },
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (e, _) => Center(child: Text('Error: $e')),
-    );
-  }
-
-  Widget _buildReviewsTab(
-      BuildContext context, AsyncValue<List<ReviewModel>> state, bool isDark) {
-    final theme = Theme.of(context);
-    final plaza = context.plaza;
-
-    return state.when(
-      data: (reviews) {
-        if (reviews.isEmpty) {
-          return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.rate_review_outlined, size: 48, color: plaza.textSecondary),
-                const SizedBox(height: 12),
-                Text('No reviews yet for this user.',
-                    style: TextStyle(
-                        color: plaza.textSecondary, fontWeight: FontWeight.bold)),
-              ],
-            ),
+          return const CampusEmptyState(
+            icon: Icons.home_work_outlined,
+            title: 'No active housing listings',
+            body: 'This member does not have any active accommodation or bedspace listings currently.',
           );
         }
         return ListView.builder(
           physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
+          padding: const EdgeInsets.fromLTRB(
+            CampusSpacing.lg,
+            CampusSpacing.xs,
+            CampusSpacing.lg,
+            CampusSpacing.xxxl,
+          ),
+          itemCount: listings.length,
+          itemBuilder: (context, index) {
+            final listing = listings[index];
+            return CampusCard(
+              margin: const EdgeInsets.only(bottom: CampusSpacing.sm),
+              padding: const EdgeInsets.all(CampusSpacing.md),
+              onTap: () => context.push('/listing/${listing.id}', extra: listing),
+              child: Row(
+                children: [
+                  PlazaImage(
+                    imageUrl: listing.photos.isNotEmpty ? listing.photos.first : null,
+                    width: 72,
+                    height: 72,
+                    borderRadius: BorderRadius.circular(CampusRadius.md),
+                    category: PlazaImageCategory.housing,
+                    fallbackLabel: listing.title,
+                  ),
+                  const SizedBox(width: CampusSpacing.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          listing.title,
+                          style: CampusTextStyles.headingSM(color: textPrimary),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          listing.category,
+                          style: CampusTextStyles.labelSM(color: textSecondary),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '${currencyFormatter.format(listing.rentAmount)} / ${listing.rentPeriod}',
+                          style: CampusTextStyles.headingSM(color: CampusColors.amber),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(Icons.chevron_right_rounded, color: textSecondary),
+                ],
+              ),
+            );
+          },
+        );
+      },
+      loading: () => const Center(child: CircularProgressIndicator(color: CampusColors.amber)),
+      error: (e, _) => Center(
+        child: Text('Error: $e', style: CampusTextStyles.bodyMD(color: textSecondary)),
+      ),
+    );
+  }
+
+  Widget _buildMarketplaceTab(
+    BuildContext context,
+    AsyncValue<List<MarketplaceListing>> state,
+    bool isDark,
+  ) {
+    final textPrimary = isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary;
+    final textSecondary = isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary;
+    final currencyFormatter = NumberFormat.currency(symbol: '₦', decimalDigits: 0);
+
+    return state.when(
+      data: (listings) {
+        if (listings.isEmpty) {
+          return const CampusEmptyState(
+            icon: Icons.storefront_outlined,
+            title: 'No active marketplace items',
+            body: 'This member has no items listed for sale in the campus market right now.',
+          );
+        }
+        return ListView.builder(
+          physics: const BouncingScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(
+            CampusSpacing.lg,
+            CampusSpacing.xs,
+            CampusSpacing.lg,
+            CampusSpacing.xxxl,
+          ),
+          itemCount: listings.length,
+          itemBuilder: (context, index) {
+            final listing = listings[index];
+            return CampusCard(
+              margin: const EdgeInsets.only(bottom: CampusSpacing.sm),
+              padding: const EdgeInsets.all(CampusSpacing.md),
+              onTap: () => context.push('/marketplace/${listing.id}', extra: listing),
+              child: Row(
+                children: [
+                  PlazaImage(
+                    imageUrl: listing.photos.isNotEmpty ? listing.photos.first : null,
+                    width: 72,
+                    height: 72,
+                    borderRadius: BorderRadius.circular(CampusRadius.md),
+                    category: PlazaImageCategory.marketplace,
+                    fallbackLabel: listing.title,
+                  ),
+                  const SizedBox(width: CampusSpacing.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          listing.title,
+                          style: CampusTextStyles.headingSM(color: textPrimary),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          listing.condition.replaceAll('_', ' ').toUpperCase(),
+                          style: CampusTextStyles.labelSM(color: textSecondary),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          currencyFormatter.format(listing.price),
+                          style: CampusTextStyles.headingSM(color: CampusColors.amber),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(Icons.chevron_right_rounded, color: textSecondary),
+                ],
+              ),
+            );
+          },
+        );
+      },
+      loading: () => const Center(child: CircularProgressIndicator(color: CampusColors.amber)),
+      error: (e, _) => Center(
+        child: Text('Error: $e', style: CampusTextStyles.bodyMD(color: textSecondary)),
+      ),
+    );
+  }
+
+  Widget _buildReviewsTab(
+    BuildContext context,
+    AsyncValue<List<ReviewModel>> state,
+    bool isDark,
+  ) {
+    final textPrimary = isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary;
+    final textSecondary = isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary;
+
+    return state.when(
+      data: (reviews) {
+        if (reviews.isEmpty) {
+          return const CampusEmptyState(
+            icon: Icons.rate_review_outlined,
+            title: 'No reviews yet',
+            body: 'Reviews from verified roommates and buyers will show up after completed deals.',
+          );
+        }
+        return ListView.builder(
+          physics: const BouncingScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(
+            CampusSpacing.lg,
+            CampusSpacing.xs,
+            CampusSpacing.lg,
+            CampusSpacing.xxxl,
+          ),
           itemCount: reviews.length,
           itemBuilder: (context, index) {
             final review = reviews[index];
-            return Container(
-              margin: const EdgeInsets.only(bottom: 12),
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: isDark
-                      ? Colors.white.withValues(alpha: 0.08)
-                      : Colors.black.withValues(alpha: 0.06),
-                ),
-              ),
+            return CampusCard(
+              margin: const EdgeInsets.only(bottom: CampusSpacing.sm),
+              padding: const EdgeInsets.all(CampusSpacing.lg),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -662,10 +629,8 @@ class PublicProfileScreen extends ConsumerWidget {
                         children: List.generate(
                           5,
                           (i) => Icon(
-                            i < review.rating
-                                ? Icons.star_rounded
-                                : Icons.star_border_rounded,
-                            color: Colors.amber.shade500,
+                            i < review.rating ? Icons.star_rounded : Icons.star_border_rounded,
+                            color: CampusColors.amber,
                             size: 18,
                           ),
                         ),
@@ -673,15 +638,15 @@ class PublicProfileScreen extends ConsumerWidget {
                       const Spacer(),
                       Text(
                         DateFormat.yMMMd().format(review.createdAt),
-                        style: TextStyle(color: plaza.textSecondary, fontSize: 12),
+                        style: CampusTextStyles.meta(color: textSecondary),
                       ),
                     ],
                   ),
                   if (review.comment != null && review.comment!.isNotEmpty) ...[
-                    const SizedBox(height: 10),
+                    const SizedBox(height: CampusSpacing.sm),
                     Text(
                       review.comment!,
-                      style: theme.textTheme.bodyMedium?.copyWith(height: 1.4),
+                      style: CampusTextStyles.bodyMD(color: textPrimary),
                     ),
                   ],
                 ],
@@ -690,8 +655,10 @@ class PublicProfileScreen extends ConsumerWidget {
           },
         );
       },
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (e, _) => Center(child: Text('Error: $e')),
+      loading: () => const Center(child: CircularProgressIndicator(color: CampusColors.amber)),
+      error: (e, _) => Center(
+        child: Text('Error: $e', style: CampusTextStyles.bodyMD(color: textSecondary)),
+      ),
     );
   }
 
@@ -714,7 +681,7 @@ class PublicProfileScreen extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           decoration: BoxDecoration(
             color: badge.color.withValues(alpha: isDark ? 0.18 : 0.1),
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(CampusRadius.xs),
             border: Border.all(color: badge.color.withValues(alpha: 0.3)),
           ),
           child: Row(
@@ -724,11 +691,7 @@ class PublicProfileScreen extends ConsumerWidget {
               const SizedBox(width: 4),
               Text(
                 badge.title,
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 11,
-                  color: badge.color,
-                ),
+                style: CampusTextStyles.labelSM(color: badge.color),
               ),
             ],
           ),

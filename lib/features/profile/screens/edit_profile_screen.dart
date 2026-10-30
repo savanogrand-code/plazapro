@@ -7,14 +7,17 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path/path.dart' as path;
+import 'package:cached_network_image/cached_network_image.dart';
 
-import 'package:plaza/core/theme/app_theme.dart';
-import 'package:plaza/core/theme/app_spacing.dart';
+import 'package:plaza/core/theme/campus_colors.dart';
+import 'package:plaza/core/theme/campus_typography.dart';
+import 'package:plaza/core/theme/campus_spacing.dart';
 import 'package:plaza/core/providers/campus_provider.dart';
 import 'package:plaza/features/auth/providers/auth_provider.dart';
+import 'package:plaza/shared/widgets/campus_button.dart';
+import 'package:plaza/shared/widgets/campus_card.dart';
 import '../../../core/services/cloudinary_service.dart';
 import '../../../core/utils/cloudinary_url_helper.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 
 class EditProfileScreen extends ConsumerStatefulWidget {
   const EditProfileScreen({super.key});
@@ -44,7 +47,14 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   String _role = 'student';
   String _verificationStatus = 'unverified';
 
-  final List<String> _levels = ['100 Level', '200 Level', '300 Level', '400 Level', '500 Level', 'Postgraduate'];
+  final List<String> _levels = [
+    '100 Level',
+    '200 Level',
+    '300 Level',
+    '400 Level',
+    '500 Level',
+    'Postgraduate'
+  ];
 
   @override
   void initState() {
@@ -134,7 +144,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
           if (cloudinaryUrl != null) {
             uploadedUrl = cloudinaryUrl;
           }
-        } catch (e) {
+        } catch (_) {
           // Fallback to Supabase
         }
 
@@ -200,7 +210,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       if (mounted) {
         HapticFeedback.lightImpact();
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('✅ Profile updated successfully!'),
+          content: Text('Profile updated successfully!'),
           behavior: SnackBarBehavior.floating,
         ));
         Navigator.pop(context);
@@ -216,121 +226,219 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     }
   }
 
+  InputDecoration _buildInputDecoration({
+    required String labelText,
+    required bool isDark,
+    Widget? prefixIcon,
+    Widget? suffixIcon,
+    String? prefixText,
+    String? helperText,
+    Color? helperColor,
+  }) {
+    final textColor = isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary;
+    final subColor = isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary;
+    final borderColor = isDark ? CampusColors.borderDark : CampusColors.border;
+    final fillColor = isDark ? CampusColors.surfaceDark : CampusColors.surfaceVariant;
+
+    return InputDecoration(
+      labelText: labelText,
+      labelStyle: CampusTextStyles.bodyMD(color: subColor),
+      prefixText: prefixText,
+      prefixStyle: CampusTextStyles.headingMD(color: textColor),
+      prefixIcon: prefixIcon,
+      suffixIcon: suffixIcon,
+      helperText: helperText,
+      helperMaxLines: 2,
+      helperStyle: CampusTextStyles.bodySM(color: helperColor ?? subColor),
+      filled: true,
+      fillColor: fillColor,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(CampusRadius.md),
+        borderSide: BorderSide(color: borderColor),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(CampusRadius.md),
+        borderSide: BorderSide(color: borderColor),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(CampusRadius.md),
+        borderSide: const BorderSide(color: CampusColors.amber, width: 1.8),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(CampusRadius.md),
+        borderSide: const BorderSide(color: CampusColors.error),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(CampusRadius.md),
+        borderSide: const BorderSide(color: CampusColors.error, width: 1.8),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final plaza = context.plaza;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final activeCampus = ref.watch(activeCampusProvider);
+    final bgColor = isDark ? CampusColors.backgroundDark : CampusColors.background;
+    final textPrimary = isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary;
+    final textSecondary = isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary;
+    final isVerified = _verificationStatus == 'verified';
 
     return Scaffold(
-      backgroundColor: plaza.bg,
+      backgroundColor: bgColor,
       appBar: AppBar(
-        title: const Text('Edit Profile & Campus Info',
-            style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
-        backgroundColor: plaza.bg,
+        title: Text(
+          'Edit Campus Profile',
+          style: CampusTextStyles.headingMD(color: textPrimary),
+        ),
+        backgroundColor: bgColor,
         elevation: 0,
+        scrolledUnderElevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+          icon: Icon(
+            Icons.arrow_back_ios_new_rounded,
+            size: 18,
+            color: textPrimary,
+          ),
           onPressed: () => context.canPop() ? context.pop() : context.go('/profile'),
         ),
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: CircularProgressIndicator(color: CampusColors.amber))
           : Form(
               key: _formKey,
               child: ListView(
-                padding: const EdgeInsets.all(AppSpacing.lg),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: CampusSpacing.lg,
+                  vertical: CampusSpacing.md,
+                ),
                 children: [
-                  // Avatar Section
+                  // ── Avatar Section ──
                   Center(
                     child: Stack(
                       children: [
-                        CircleAvatar(
-                          radius: 54,
-                          backgroundColor: plaza.accent.withValues(alpha: 0.15),
-                          backgroundImage: _selectedImage != null
-                              ? (kIsWeb
-                                  ? NetworkImage(_selectedImage!.path)
-                                  : FileImage(File(_selectedImage!.path))
-                                      as ImageProvider)
-                              : (_avatarUrl != null
-                                  ? CachedNetworkImageProvider(CloudinaryUrl.avatar(_avatarUrl!))
-                                  : null),
-                          child: _selectedImage == null && _avatarUrl == null
-                              ? Icon(Icons.person, size: 54, color: plaza.accent)
-                              : null,
+                        Container(
+                          padding: const EdgeInsets.all(4),
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: CampusColors.amber.withValues(alpha: 0.5),
+                              width: 2.5,
+                            ),
+                          ),
+                          child: CircleAvatar(
+                            radius: 54,
+                            backgroundColor: CampusColors.amber.withValues(alpha: 0.12),
+                            backgroundImage: _selectedImage != null
+                                ? (kIsWeb
+                                    ? NetworkImage(_selectedImage!.path)
+                                    : FileImage(File(_selectedImage!.path))
+                                        as ImageProvider)
+                                : (_avatarUrl != null
+                                    ? CachedNetworkImageProvider(CloudinaryUrl.avatar(_avatarUrl!))
+                                    : null),
+                            child: _selectedImage == null && _avatarUrl == null
+                                ? const Icon(
+                                    Icons.person_rounded,
+                                    size: 54,
+                                    color: CampusColors.amber,
+                                  )
+                                : null,
+                          ),
                         ),
                         Positioned(
-                          bottom: 0,
-                          right: 0,
+                          bottom: 2,
+                          right: 2,
                           child: GestureDetector(
                             onTap: _pickImage,
                             child: Container(
                               padding: const EdgeInsets.all(8),
                               decoration: BoxDecoration(
-                                color: plaza.accent,
+                                color: CampusColors.amber,
                                 shape: BoxShape.circle,
-                                border: Border.all(color: plaza.bg, width: 2),
+                                border: Border.all(
+                                  color: bgColor,
+                                  width: 2.5,
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: CampusColors.amber.withValues(alpha: 0.35),
+                                    blurRadius: 8,
+                                    offset: const Offset(0, 3),
+                                  ),
+                                ],
                               ),
-                              child: const Icon(Icons.camera_alt_rounded,
-                                  color: Colors.white, size: 18),
+                              child: const Icon(
+                                Icons.camera_alt_rounded,
+                                color: Colors.white,
+                                size: 18,
+                              ),
                             ),
                           ),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: AppSpacing.xl),
+                  const SizedBox(height: CampusSpacing.xl),
 
-                  // Personal Info Section
-                  Text('Personal Details',
-                      style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                          color: plaza.accent)),
-                  const SizedBox(height: AppSpacing.sm),
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: isDark
-                          ? Colors.white.withValues(alpha: 0.04)
-                          : Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                          color: isDark
-                              ? Colors.white10
-                              : Colors.black.withValues(alpha: 0.06)),
-                    ),
+                  // ── Personal Info Section Header ──
+                  Row(
+                    children: [
+                      const Icon(Icons.person_outline_rounded,
+                          size: 18, color: CampusColors.amber),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Personal Details',
+                        style: CampusTextStyles.headingSM(color: textPrimary),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: CampusSpacing.sm),
+
+                  CampusCard(
+                    padding: const EdgeInsets.all(CampusSpacing.lg),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         // Role & Institution (Locked)
                         TextFormField(
                           key: ValueKey('role_${activeCampus.id}_$_role'),
-                          initialValue: '${_role.toUpperCase()} • ${activeCampus.name} (${activeCampus.shortName})',
+                          initialValue:
+                              '${_role.toUpperCase()} • ${activeCampus.name} (${activeCampus.shortName})',
                           readOnly: true,
-                          decoration: const InputDecoration(
+                          style: CampusTextStyles.bodyMD(color: textPrimary),
+                          decoration: _buildInputDecoration(
                             labelText: 'Role & Institution',
-                            prefixIcon: Icon(Icons.verified_user_outlined),
-                            suffixIcon: Icon(Icons.lock_rounded, size: 16, color: Colors.grey),
-                            helperText: 'Locked to registration & verification documents.',
+                            isDark: isDark,
+                            prefixIcon: const Icon(Icons.verified_user_outlined,
+                                size: 20, color: CampusColors.amber),
+                            suffixIcon: Icon(Icons.lock_rounded,
+                                size: 16, color: textSecondary),
+                            helperText: 'Locked to registration & campus verification records.',
                           ),
                         ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: CampusSpacing.md),
 
                         // Full Name (Editable before verification, locked after)
                         TextFormField(
                           controller: _nameController,
-                          readOnly: _verificationStatus == 'verified',
-                          decoration: InputDecoration(
+                          readOnly: isVerified,
+                          style: CampusTextStyles.bodyMD(color: textPrimary),
+                          decoration: _buildInputDecoration(
                             labelText: 'Full Legal Name',
-                            prefixIcon: const Icon(Icons.badge_outlined),
-                            suffixIcon: _verificationStatus == 'verified'
-                                ? const Icon(Icons.lock_rounded, size: 16, color: Colors.grey)
-                                : const Icon(Icons.edit_outlined, size: 16),
-                            helperText: _verificationStatus == 'verified'
+                            isDark: isDark,
+                            prefixIcon: const Icon(Icons.badge_outlined,
+                                size: 20, color: CampusColors.amber),
+                            suffixIcon: isVerified
+                                ? const Icon(Icons.lock_rounded,
+                                    size: 16, color: CampusColors.success)
+                                : Icon(Icons.edit_outlined,
+                                    size: 16, color: textSecondary),
+                            helperText: isVerified
                                 ? 'Identity verified. Locked to your verified student document.'
                                 : 'Enter your full legal name as it appears on your student ID.',
+                            helperColor: isVerified ? CampusColors.success : null,
                           ),
                           validator: (val) {
                             if (val == null || val.trim().isEmpty) {
@@ -339,143 +447,164 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                             return null;
                           },
                         ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: CampusSpacing.md),
 
                         // Username (30-day cooldown)
                         TextFormField(
                           controller: _usernameController,
                           readOnly: !_canChangeUsername,
-                          decoration: InputDecoration(
-                            labelText: 'Username',
+                          style: CampusTextStyles.bodyMD(color: textPrimary),
+                          decoration: _buildInputDecoration(
+                            labelText: 'Campus Handle / Username',
                             prefixText: '@',
-                            prefixIcon: const Icon(Icons.alternate_email_rounded),
+                            isDark: isDark,
+                            prefixIcon: const Icon(Icons.alternate_email_rounded,
+                                size: 20, color: CampusColors.amber),
                             suffixIcon: _canChangeUsername
-                                ? const Icon(Icons.edit_outlined, size: 16)
-                                : const Icon(Icons.lock_clock_rounded, size: 16, color: Colors.amber),
+                                ? Icon(Icons.edit_outlined,
+                                    size: 16, color: textSecondary)
+                                : const Icon(Icons.lock_clock_rounded,
+                                    size: 16, color: CampusColors.amber),
                             helperText: _canChangeUsername
-                                ? 'Can be changed once every 30 days.'
-                                : 'Cooldown active. Can change in $_daysUntilUsernameChange days.',
-                            helperStyle: TextStyle(
-                              color: _canChangeUsername ? null : Colors.amber.shade800,
-                              fontWeight: _canChangeUsername ? null : FontWeight.w600,
-                            ),
+                                ? 'Can be updated once every 30 days.'
+                                : 'Cooldown active: can update again in $_daysUntilUsernameChange days.',
+                            helperColor: _canChangeUsername ? null : CampusColors.amber,
                           ),
                           validator: (val) {
-                            if (val == null || val.trim().isEmpty) return 'Username cannot be empty';
+                            if (val == null || val.trim().isEmpty) {
+                              return 'Username cannot be empty';
+                            }
                             if (!RegExp(r'^[a-zA-Z0-9_]{3,20}$').hasMatch(val.trim())) {
                               return '3-20 characters: letters, numbers, underscores only';
                             }
                             return null;
                           },
                         ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: CampusSpacing.md),
 
                         // Phone Number
                         TextFormField(
                           controller: _phoneController,
                           keyboardType: TextInputType.phone,
-                          decoration: const InputDecoration(
+                          style: CampusTextStyles.bodyMD(color: textPrimary),
+                          decoration: _buildInputDecoration(
                             labelText: 'Phone Number (WhatsApp)',
-                            prefixIcon: Icon(Icons.phone_outlined),
+                            isDark: isDark,
+                            prefixIcon: const Icon(Icons.phone_outlined,
+                                size: 20, color: CampusColors.amber),
+                            helperText: 'Used by students & sellers for deal coordination.',
                           ),
                         ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: CampusSpacing.md),
 
                         // Bio
                         TextFormField(
                           controller: _bioController,
                           maxLines: 2,
-                          decoration: const InputDecoration(
+                          style: CampusTextStyles.bodyMD(color: textPrimary),
+                          decoration: _buildInputDecoration(
                             labelText: 'Short Bio / About You',
-                            prefixIcon: Icon(Icons.info_outline_rounded),
+                            isDark: isDark,
+                            prefixIcon: const Icon(Icons.info_outline_rounded,
+                                size: 20, color: CampusColors.amber),
+                            helperText: 'A quick sentence introducing yourself to campus.',
                           ),
                         ),
                       ],
                     ),
                   ),
 
-                  const SizedBox(height: AppSpacing.xl),
+                  const SizedBox(height: CampusSpacing.xl),
 
-                  // Campus Academic Details
-                  Text('Campus & Academic Info',
-                      style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                          color: plaza.accent)),
-                  const SizedBox(height: AppSpacing.sm),
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: isDark
-                          ? Colors.white.withValues(alpha: 0.04)
-                          : Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                          color: isDark
-                              ? Colors.white10
-                              : Colors.black.withValues(alpha: 0.06)),
-                    ),
+                  // ── Campus Academic Details Header ──
+                  Row(
+                    children: [
+                      const Icon(Icons.school_outlined,
+                          size: 18, color: CampusColors.amber),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Campus & Academic Info',
+                        style: CampusTextStyles.headingSM(color: textPrimary),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: CampusSpacing.sm),
+
+                  CampusCard(
+                    padding: const EdgeInsets.all(CampusSpacing.lg),
                     child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         TextFormField(
                           controller: _facultyController,
-                          decoration: const InputDecoration(
-                            labelText: 'Faculty (e.g. Science, Arts)',
-                            prefixIcon: Icon(Icons.school_outlined),
+                          style: CampusTextStyles.bodyMD(color: textPrimary),
+                          decoration: _buildInputDecoration(
+                            labelText: 'Faculty (e.g. Science, Computing)',
+                            isDark: isDark,
+                            prefixIcon: const Icon(Icons.account_balance_outlined,
+                                size: 20, color: CampusColors.amber),
                           ),
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: CampusSpacing.md),
                         TextFormField(
                           controller: _departmentController,
-                          decoration: const InputDecoration(
+                          style: CampusTextStyles.bodyMD(color: textPrimary),
+                          decoration: _buildInputDecoration(
                             labelText: 'Department (e.g. Computer Science)',
-                            prefixIcon: Icon(Icons.menu_book_rounded),
+                            isDark: isDark,
+                            prefixIcon: const Icon(Icons.menu_book_rounded,
+                                size: 20, color: CampusColors.amber),
                           ),
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: CampusSpacing.md),
                         DropdownButtonFormField<String>(
                           initialValue: _selectedLevel,
-                          decoration: const InputDecoration(
+                          dropdownColor: isDark
+                              ? CampusColors.surfaceDark
+                              : CampusColors.surface,
+                          style: CampusTextStyles.bodyMD(color: textPrimary),
+                          decoration: _buildInputDecoration(
                             labelText: 'Current Level',
-                            prefixIcon: Icon(Icons.stairs_rounded),
+                            isDark: isDark,
+                            prefixIcon: const Icon(Icons.stairs_rounded,
+                                size: 20, color: CampusColors.amber),
                           ),
                           items: _levels
                               .map((lvl) => DropdownMenuItem(
                                     value: lvl,
-                                    child: Text(lvl),
+                                    child: Text(
+                                      lvl,
+                                      style: CampusTextStyles.bodyMD(color: textPrimary),
+                                    ),
                                   ))
                               .toList(),
                           onChanged: (val) =>
                               setState(() => _selectedLevel = val),
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: CampusSpacing.md),
                         TextFormField(
                           controller: _matricController,
-                          decoration: const InputDecoration(
+                          style: CampusTextStyles.bodyMD(color: textPrimary),
+                          decoration: _buildInputDecoration(
                             labelText: 'Matriculation / Student ID Number',
-                            prefixIcon: Icon(Icons.pin_outlined),
+                            isDark: isDark,
+                            prefixIcon: const Icon(Icons.pin_outlined,
+                                size: 20, color: CampusColors.amber),
+                            helperText: 'Confidential. Only used to cross-verify campus identity.',
                           ),
                         ),
                       ],
                     ),
                   ),
 
-                  const SizedBox(height: AppSpacing.xxl),
-                  ElevatedButton(
-                    onPressed: _saveProfile,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: plaza.accent,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
-                    child: const Text('Save Profile Changes',
-                        style: TextStyle(
-                            fontWeight: FontWeight.w800, fontSize: 16)),
+                  const SizedBox(height: CampusSpacing.xxl),
+
+                  CampusButton(
+                    label: 'Save Profile Changes',
+                    isLoading: _isLoading,
+                    onTap: _saveProfile,
                   ),
-                  const SizedBox(height: 40),
+                  const SizedBox(height: CampusSpacing.xxl),
                 ],
               ),
             ),

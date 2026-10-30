@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
-import '../../../shared/widgets/plaza_image.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:intl/intl.dart';
 
-import 'package:plaza/core/theme/app_theme.dart';
+import 'package:plaza/core/theme/campus_colors.dart';
+import 'package:plaza/core/theme/campus_typography.dart';
+import 'package:plaza/core/theme/campus_spacing.dart';
+import 'package:plaza/shared/widgets/campus_card.dart';
+import 'package:plaza/shared/widgets/campus_empty_state.dart';
+import '../../../shared/widgets/plaza_image.dart';
 import '../../housing/models/housing_listing.dart';
 import '../../housing/providers/housing_provider.dart';
 import '../../housing/repositories/housing_repository.dart';
@@ -42,34 +46,61 @@ class MyListingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final plaza = context.plaza;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgColor = isDark ? CampusColors.backgroundDark : CampusColors.background;
+    final textPrimary = isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary;
+    final textSecondary = isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary;
+
     final housingAsync = ref.watch(myHousingProvider);
     final marketplaceAsync = ref.watch(myMarketplaceProvider);
 
     return DefaultTabController(
       length: 2,
       child: Scaffold(
-        backgroundColor: plaza.bg,
+        backgroundColor: bgColor,
         appBar: AppBar(
-          title: const Text('My Listings & Properties',
-              style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: -0.3)),
-          backgroundColor: plaza.bg,
+          title: Text(
+            'My Listings & Inventory',
+            style: CampusTextStyles.headingMD(color: textPrimary),
+          ),
+          backgroundColor: bgColor,
           elevation: 0,
+          scrolledUnderElevation: 0,
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+            icon: Icon(Icons.arrow_back_ios_new_rounded, size: 18, color: textPrimary),
             onPressed: () => context.canPop() ? context.pop() : context.go('/profile'),
           ),
-          bottom: const TabBar(
-            tabs: [
-              Tab(text: 'Housing & Hostels'),
-              Tab(text: 'Marketplace Items'),
-            ],
+          bottom: PreferredSize(
+            preferredSize: const Size.fromHeight(48),
+            child: Container(
+              margin: const EdgeInsets.symmetric(horizontal: CampusSpacing.lg, vertical: CampusSpacing.xs),
+              decoration: BoxDecoration(
+                color: isDark ? CampusColors.surfaceDark : CampusColors.surfaceVariant,
+                borderRadius: BorderRadius.circular(CampusRadius.full),
+              ),
+              child: TabBar(
+                indicator: BoxDecoration(
+                  color: CampusColors.amber,
+                  borderRadius: BorderRadius.circular(CampusRadius.full),
+                ),
+                indicatorSize: TabBarIndicatorSize.tab,
+                labelColor: Colors.white,
+                unselectedLabelColor: textSecondary,
+                labelStyle: CampusTextStyles.labelMD(color: Colors.white),
+                unselectedLabelStyle: CampusTextStyles.labelMD(color: textSecondary),
+                dividerColor: Colors.transparent,
+                tabs: const [
+                  Tab(text: 'Housing & Hostels'),
+                  Tab(text: 'Marketplace Items'),
+                ],
+              ),
+            ),
           ),
         ),
         body: TabBarView(
           children: [
-            _buildHousingTab(context, ref, housingAsync),
-            _buildMarketplaceTab(context, ref, marketplaceAsync),
+            _buildHousingTab(context, ref, housingAsync, isDark),
+            _buildMarketplaceTab(context, ref, marketplaceAsync, isDark),
           ],
         ),
       ),
@@ -77,61 +108,53 @@ class MyListingsScreen extends ConsumerWidget {
   }
 
   Widget _buildHousingTab(
-      BuildContext context, WidgetRef ref, AsyncValue<List<HousingListing>> state) {
-    final plaza = context.plaza;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    BuildContext context,
+    WidgetRef ref,
+    AsyncValue<List<HousingListing>> state,
+    bool isDark,
+  ) {
+    final textPrimary = isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary;
+    final textSecondary = isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary;
     final currencyFormatter = NumberFormat.currency(symbol: '₦', decimalDigits: 0);
 
     return state.when(
       data: (listings) {
         if (listings.isEmpty) {
-          return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.house_outlined, size: 56, color: plaza.textSecondary),
-                const SizedBox(height: 12),
-                Text('No housing properties posted yet.',
-                    style: TextStyle(color: plaza.textSecondary, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 16),
-                ElevatedButton.icon(
-                  onPressed: () => context.push('/create-listing'),
-                  icon: const Icon(Icons.add_home_rounded),
-                  label: const Text('Post Accommodation'),
-                ),
-              ],
-            ),
+          return CampusEmptyState(
+            icon: Icons.home_work_outlined,
+            title: 'No properties posted yet',
+            body: 'Have a hostel room, self-contain, or shared bedspace to rent? List it for FULAFIA students.',
+            ctaLabel: 'Post Accommodation',
+            onCta: () => context.push('/create-listing'),
           );
         }
         return RefreshIndicator(
+          color: CampusColors.amber,
           onRefresh: () async => ref.refresh(myHousingProvider),
           child: ListView.builder(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.symmetric(
+              horizontal: CampusSpacing.lg,
+              vertical: CampusSpacing.md,
+            ),
             itemCount: listings.length,
             itemBuilder: (context, index) {
               final listing = listings[index];
               final isRented = listing.status == 'rented';
 
-              return Container(
-                margin: const EdgeInsets.only(bottom: 14),
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                      color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06)),
-                ),
+              return CampusCard(
+                margin: const EdgeInsets.only(bottom: CampusSpacing.md),
+                padding: const EdgeInsets.all(CampusSpacing.md),
                 child: Row(
                   children: [
                     PlazaImage(
                       imageUrl: listing.photos.isNotEmpty ? listing.photos.first : null,
                       width: 76,
                       height: 76,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(CampusRadius.md),
                       category: PlazaImageCategory.housing,
                       fallbackLabel: listing.title,
                     ),
-                    const SizedBox(width: 14),
+                    const SizedBox(width: CampusSpacing.md),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -142,16 +165,14 @@ class MyListingsScreen extends ConsumerWidget {
                                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                 decoration: BoxDecoration(
                                   color: isRented
-                                      ? Colors.teal.withValues(alpha: 0.15)
-                                      : Colors.green.withValues(alpha: 0.15),
-                                  borderRadius: BorderRadius.circular(6),
+                                      ? CampusColors.textSecondary.withValues(alpha: 0.15)
+                                      : CampusColors.success.withValues(alpha: 0.15),
+                                  borderRadius: BorderRadius.circular(CampusRadius.xs),
                                 ),
                                 child: Text(
                                   isRented ? 'RENTED' : 'ACTIVE',
-                                  style: TextStyle(
-                                    color: isRented ? Colors.teal : Colors.green,
-                                    fontWeight: FontWeight.w900,
-                                    fontSize: 10,
+                                  style: CampusTextStyles.labelSM(
+                                    color: isRented ? textSecondary : CampusColors.success,
                                   ),
                                 ),
                               ),
@@ -160,21 +181,17 @@ class MyListingsScreen extends ConsumerWidget {
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                                   decoration: BoxDecoration(
-                                    color: plaza.accent.withValues(alpha: 0.15),
-                                    borderRadius: BorderRadius.circular(6),
+                                    color: CampusColors.amberContainer,
+                                    borderRadius: BorderRadius.circular(CampusRadius.xs),
                                   ),
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Icon(Icons.bolt_rounded, size: 12, color: plaza.accent),
+                                      const Icon(Icons.bolt_rounded, size: 12, color: CampusColors.amber),
                                       const SizedBox(width: 2),
                                       Text(
                                         'BOOSTED',
-                                        style: TextStyle(
-                                          color: plaza.accent,
-                                          fontWeight: FontWeight.w900,
-                                          fontSize: 9,
-                                        ),
+                                        style: CampusTextStyles.labelSM(color: CampusColors.amber),
                                       ),
                                     ],
                                   ),
@@ -185,21 +202,24 @@ class MyListingsScreen extends ConsumerWidget {
                           const SizedBox(height: 4),
                           Text(
                             listing.title,
-                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                            style: CampusTextStyles.headingSM(color: textPrimary),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
                           const SizedBox(height: 2),
                           Text(
                             '${currencyFormatter.format(listing.rentAmount)} / ${listing.rentPeriod}',
-                            style: TextStyle(
-                                color: plaza.accent, fontWeight: FontWeight.w900, fontSize: 14),
+                            style: CampusTextStyles.headingSM(color: CampusColors.amber),
                           ),
                         ],
                       ),
                     ),
                     PopupMenuButton<String>(
-                      icon: const Icon(Icons.more_vert_rounded),
+                      icon: Icon(Icons.more_vert_rounded, color: textSecondary),
+                      color: isDark ? CampusColors.surfaceDark : CampusColors.surface,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(CampusRadius.md),
+                      ),
                       onSelected: (action) =>
                           _handleHousingAction(context, ref, listing, action),
                       itemBuilder: (context) => [
@@ -207,20 +227,22 @@ class MyListingsScreen extends ConsumerWidget {
                           value: 'boost',
                           child: Row(
                             children: [
-                              Icon(Icons.bolt_rounded, size: 18, color: plaza.accent),
+                              const Icon(Icons.bolt_rounded, size: 18, color: CampusColors.amber),
                               const SizedBox(width: 10),
-                              Text('Boost Listing',
-                                  style: TextStyle(color: plaza.accent, fontWeight: FontWeight.bold)),
+                              Text(
+                                'Boost Listing',
+                                style: CampusTextStyles.labelMD(color: CampusColors.amber),
+                              ),
                             ],
                           ),
                         ),
                         PopupMenuItem(
                           value: 'view',
-                          child: const Row(
+                          child: Row(
                             children: [
-                              Icon(Icons.visibility_outlined, size: 18),
-                              SizedBox(width: 10),
-                              Text('View Details'),
+                              Icon(Icons.visibility_outlined, size: 18, color: textPrimary),
+                              const SizedBox(width: 10),
+                              Text('View Details', style: CampusTextStyles.bodyMD(color: textPrimary)),
                             ],
                           ),
                         ),
@@ -229,34 +251,36 @@ class MyListingsScreen extends ConsumerWidget {
                           child: Row(
                             children: [
                               Icon(
-                                  isRented
-                                      ? Icons.check_circle_outline_rounded
-                                      : Icons.handshake_outlined,
-                                  size: 18,
-                                  color: isRented ? Colors.green : Colors.teal),
+                                isRented ? Icons.check_circle_outline_rounded : Icons.handshake_outlined,
+                                size: 18,
+                                color: isRented ? CampusColors.success : textSecondary,
+                              ),
                               const SizedBox(width: 10),
-                              Text(isRented ? 'Mark as Available' : 'Mark as Rented'),
+                              Text(
+                                isRented ? 'Mark as Available' : 'Mark as Rented',
+                                style: CampusTextStyles.bodyMD(color: textPrimary),
+                              ),
                             ],
                           ),
                         ),
                         PopupMenuItem(
                           value: 'edit',
-                          child: const Row(
+                          child: Row(
                             children: [
-                              Icon(Icons.edit_outlined, size: 18),
-                              SizedBox(width: 10),
-                              Text('Edit Rent/Title'),
+                              Icon(Icons.edit_outlined, size: 18, color: textPrimary),
+                              const SizedBox(width: 10),
+                              Text('Edit Rent/Title', style: CampusTextStyles.bodyMD(color: textPrimary)),
                             ],
                           ),
                         ),
                         const PopupMenuDivider(),
-                        const PopupMenuItem(
+                        PopupMenuItem(
                           value: 'delete',
                           child: Row(
                             children: [
-                              Icon(Icons.delete_outline_rounded, size: 18, color: Colors.red),
-                              SizedBox(width: 10),
-                              Text('Delete Listing', style: TextStyle(color: Colors.red)),
+                              const Icon(Icons.delete_outline_rounded, size: 18, color: CampusColors.error),
+                              const SizedBox(width: 10),
+                              Text('Delete Listing', style: CampusTextStyles.bodyMD(color: CampusColors.error)),
                             ],
                           ),
                         ),
@@ -269,67 +293,62 @@ class MyListingsScreen extends ConsumerWidget {
           ),
         );
       },
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (e, _) => Center(child: Text('Error: $e')),
+      loading: () => const Center(child: CircularProgressIndicator(color: CampusColors.amber)),
+      error: (e, _) => Center(
+        child: Text('Error loading housing listings: $e',
+            style: CampusTextStyles.bodyMD(color: textSecondary)),
+      ),
     );
   }
 
   Widget _buildMarketplaceTab(
-      BuildContext context, WidgetRef ref, AsyncValue<List<MarketplaceListing>> state) {
-    final plaza = context.plaza;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    BuildContext context,
+    WidgetRef ref,
+    AsyncValue<List<MarketplaceListing>> state,
+    bool isDark,
+  ) {
+    final textPrimary = isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary;
+    final textSecondary = isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary;
     final currencyFormatter = NumberFormat.currency(symbol: '₦', decimalDigits: 0);
 
     return state.when(
       data: (listings) {
         if (listings.isEmpty) {
-          return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.shopping_bag_outlined, size: 56, color: plaza.textSecondary),
-                const SizedBox(height: 12),
-                Text('No items listed for sale yet.',
-                    style: TextStyle(color: plaza.textSecondary, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 16),
-                ElevatedButton.icon(
-                  onPressed: () => context.push('/create-marketplace-listing'),
-                  icon: const Icon(Icons.add_shopping_cart_rounded),
-                  label: const Text('Sell an Item'),
-                ),
-              ],
-            ),
+          return CampusEmptyState(
+            icon: Icons.storefront_outlined,
+            title: 'No items listed for sale',
+            body: 'Got textbooks, electronics, gadgets or room essentials? Sell quickly to campus coursemates.',
+            ctaLabel: 'Sell an Item',
+            onCta: () => context.push('/create-marketplace-listing'),
           );
         }
         return RefreshIndicator(
+          color: CampusColors.amber,
           onRefresh: () async => ref.refresh(myMarketplaceProvider),
           child: ListView.builder(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.symmetric(
+              horizontal: CampusSpacing.lg,
+              vertical: CampusSpacing.md,
+            ),
             itemCount: listings.length,
             itemBuilder: (context, index) {
               final listing = listings[index];
               final isSold = listing.status == 'sold';
 
-              return Container(
-                margin: const EdgeInsets.only(bottom: 14),
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                      color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06)),
-                ),
+              return CampusCard(
+                margin: const EdgeInsets.only(bottom: CampusSpacing.md),
+                padding: const EdgeInsets.all(CampusSpacing.md),
                 child: Row(
                   children: [
                     PlazaImage(
                       imageUrl: listing.photos.isNotEmpty ? listing.photos.first : null,
                       width: 76,
                       height: 76,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(CampusRadius.md),
                       category: PlazaImageCategory.marketplace,
                       fallbackLabel: listing.title,
                     ),
-                    const SizedBox(width: 14),
+                    const SizedBox(width: CampusSpacing.md),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -340,16 +359,14 @@ class MyListingsScreen extends ConsumerWidget {
                                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                 decoration: BoxDecoration(
                                   color: isSold
-                                      ? Colors.red.withValues(alpha: 0.15)
-                                      : Colors.green.withValues(alpha: 0.15),
-                                  borderRadius: BorderRadius.circular(6),
+                                      ? CampusColors.textSecondary.withValues(alpha: 0.15)
+                                      : CampusColors.success.withValues(alpha: 0.15),
+                                  borderRadius: BorderRadius.circular(CampusRadius.xs),
                                 ),
                                 child: Text(
                                   isSold ? 'SOLD' : 'ACTIVE',
-                                  style: TextStyle(
-                                    color: isSold ? Colors.red : Colors.green,
-                                    fontWeight: FontWeight.w900,
-                                    fontSize: 10,
+                                  style: CampusTextStyles.labelSM(
+                                    color: isSold ? textSecondary : CampusColors.success,
                                   ),
                                 ),
                               ),
@@ -358,21 +375,17 @@ class MyListingsScreen extends ConsumerWidget {
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                                   decoration: BoxDecoration(
-                                    color: plaza.accent.withValues(alpha: 0.15),
-                                    borderRadius: BorderRadius.circular(6),
+                                    color: CampusColors.amberContainer,
+                                    borderRadius: BorderRadius.circular(CampusRadius.xs),
                                   ),
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Icon(Icons.bolt_rounded, size: 12, color: plaza.accent),
+                                      const Icon(Icons.bolt_rounded, size: 12, color: CampusColors.amber),
                                       const SizedBox(width: 2),
                                       Text(
                                         'BOOSTED',
-                                        style: TextStyle(
-                                          color: plaza.accent,
-                                          fontWeight: FontWeight.w900,
-                                          fontSize: 9,
-                                        ),
+                                        style: CampusTextStyles.labelSM(color: CampusColors.amber),
                                       ),
                                     ],
                                   ),
@@ -383,23 +396,24 @@ class MyListingsScreen extends ConsumerWidget {
                           const SizedBox(height: 4),
                           Text(
                             listing.title,
-                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                            style: CampusTextStyles.headingSM(color: textPrimary),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
                           const SizedBox(height: 2),
                           Text(
                             currencyFormatter.format(listing.price),
-                            style: TextStyle(
-                                color: Colors.orange.shade600,
-                                fontWeight: FontWeight.w900,
-                                fontSize: 14),
+                            style: CampusTextStyles.headingSM(color: CampusColors.amber),
                           ),
                         ],
                       ),
                     ),
                     PopupMenuButton<String>(
-                      icon: const Icon(Icons.more_vert_rounded),
+                      icon: Icon(Icons.more_vert_rounded, color: textSecondary),
+                      color: isDark ? CampusColors.surfaceDark : CampusColors.surface,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(CampusRadius.md),
+                      ),
                       onSelected: (action) =>
                           _handleMarketplaceAction(context, ref, listing, action),
                       itemBuilder: (context) => [
@@ -407,20 +421,22 @@ class MyListingsScreen extends ConsumerWidget {
                           value: 'boost',
                           child: Row(
                             children: [
-                              Icon(Icons.bolt_rounded, size: 18, color: plaza.accent),
+                              const Icon(Icons.bolt_rounded, size: 18, color: CampusColors.amber),
                               const SizedBox(width: 10),
-                              Text('Boost Listing',
-                                  style: TextStyle(color: plaza.accent, fontWeight: FontWeight.bold)),
+                              Text(
+                                'Boost Listing',
+                                style: CampusTextStyles.labelMD(color: CampusColors.amber),
+                              ),
                             ],
                           ),
                         ),
                         PopupMenuItem(
                           value: 'view',
-                          child: const Row(
+                          child: Row(
                             children: [
-                              Icon(Icons.visibility_outlined, size: 18),
-                              SizedBox(width: 10),
-                              Text('View Item'),
+                              Icon(Icons.visibility_outlined, size: 18, color: textPrimary),
+                              const SizedBox(width: 10),
+                              Text('View Item', style: CampusTextStyles.bodyMD(color: textPrimary)),
                             ],
                           ),
                         ),
@@ -429,34 +445,36 @@ class MyListingsScreen extends ConsumerWidget {
                           child: Row(
                             children: [
                               Icon(
-                                  isSold
-                                      ? Icons.check_circle_outline_rounded
-                                      : Icons.monetization_on_outlined,
-                                  size: 18,
-                                  color: isSold ? Colors.green : Colors.red),
+                                isSold ? Icons.check_circle_outline_rounded : Icons.monetization_on_outlined,
+                                size: 18,
+                                color: isSold ? CampusColors.success : CampusColors.amber,
+                              ),
                               const SizedBox(width: 10),
-                              Text(isSold ? 'Mark as Active' : 'Mark as Sold'),
+                              Text(
+                                isSold ? 'Mark as Active' : 'Mark as Sold',
+                                style: CampusTextStyles.bodyMD(color: textPrimary),
+                              ),
                             ],
                           ),
                         ),
                         PopupMenuItem(
                           value: 'edit',
-                          child: const Row(
+                          child: Row(
                             children: [
-                              Icon(Icons.edit_outlined, size: 18),
-                              SizedBox(width: 10),
-                              Text('Edit Price/Title'),
+                              Icon(Icons.edit_outlined, size: 18, color: textPrimary),
+                              const SizedBox(width: 10),
+                              Text('Edit Price/Title', style: CampusTextStyles.bodyMD(color: textPrimary)),
                             ],
                           ),
                         ),
                         const PopupMenuDivider(),
-                        const PopupMenuItem(
+                        PopupMenuItem(
                           value: 'delete',
                           child: Row(
                             children: [
-                              Icon(Icons.delete_outline_rounded, size: 18, color: Colors.red),
-                              SizedBox(width: 10),
-                              Text('Delete Listing', style: TextStyle(color: Colors.red)),
+                              const Icon(Icons.delete_outline_rounded, size: 18, color: CampusColors.error),
+                              const SizedBox(width: 10),
+                              Text('Delete Listing', style: CampusTextStyles.bodyMD(color: CampusColors.error)),
                             ],
                           ),
                         ),
@@ -469,8 +487,11 @@ class MyListingsScreen extends ConsumerWidget {
           ),
         );
       },
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (e, _) => Center(child: Text('Error: $e')),
+      loading: () => const Center(child: CircularProgressIndicator(color: CampusColors.amber)),
+      error: (e, _) => Center(
+        child: Text('Error loading marketplace listings: $e',
+            style: CampusTextStyles.bodyMD(color: textSecondary)),
+      ),
     );
   }
 
@@ -574,6 +595,8 @@ class MyListingsScreen extends ConsumerWidget {
 
   void _showEditHousingDialog(
       BuildContext context, WidgetRef ref, HousingListing listing) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textPrimary = isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary;
     final titleController = TextEditingController(text: listing.title);
     final rentController = TextEditingController(text: listing.rentAmount.toString());
     final descController = TextEditingController(text: listing.description ?? '');
@@ -581,26 +604,41 @@ class MyListingsScreen extends ConsumerWidget {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Edit Accommodation'),
+        backgroundColor: isDark ? CampusColors.surfaceDark : CampusColors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CampusRadius.lg)),
+        title: Text('Edit Accommodation', style: CampusTextStyles.headingMD(color: textPrimary)),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               TextField(
                 controller: titleController,
-                decoration: const InputDecoration(labelText: 'Title'),
+                style: CampusTextStyles.bodyMD(color: textPrimary),
+                decoration: InputDecoration(
+                  labelText: 'Title',
+                  labelStyle: CampusTextStyles.bodySM(color: CampusColors.textSecondary),
+                ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: CampusSpacing.md),
               TextField(
                 controller: rentController,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Rent Amount (₦)', prefixText: '₦'),
+                style: CampusTextStyles.bodyMD(color: textPrimary),
+                decoration: InputDecoration(
+                  labelText: 'Rent Amount (₦)',
+                  prefixText: '₦ ',
+                  labelStyle: CampusTextStyles.bodySM(color: CampusColors.textSecondary),
+                ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: CampusSpacing.md),
               TextField(
                 controller: descController,
                 maxLines: 3,
-                decoration: const InputDecoration(labelText: 'Description'),
+                style: CampusTextStyles.bodyMD(color: textPrimary),
+                decoration: InputDecoration(
+                  labelText: 'Description',
+                  labelStyle: CampusTextStyles.bodySM(color: CampusColors.textSecondary),
+                ),
               ),
             ],
           ),
@@ -608,9 +646,14 @@ class MyListingsScreen extends ConsumerWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
+            child: Text('Cancel', style: CampusTextStyles.labelMD(color: CampusColors.textSecondary)),
           ),
           ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: CampusColors.amber,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CampusRadius.md)),
+            ),
             onPressed: () async {
               final clean = rentController.text.replaceAll(RegExp(r'[^0-9]'), '');
               final newRent = int.tryParse(clean) ?? listing.rentAmount;
@@ -637,6 +680,8 @@ class MyListingsScreen extends ConsumerWidget {
 
   void _showEditMarketplaceDialog(
       BuildContext context, WidgetRef ref, MarketplaceListing listing) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textPrimary = isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary;
     final titleController = TextEditingController(text: listing.title);
     final priceController = TextEditingController(text: listing.price.toString());
     final descController = TextEditingController(text: listing.description ?? '');
@@ -644,26 +689,41 @@ class MyListingsScreen extends ConsumerWidget {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Edit Marketplace Item'),
+        backgroundColor: isDark ? CampusColors.surfaceDark : CampusColors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CampusRadius.lg)),
+        title: Text('Edit Marketplace Item', style: CampusTextStyles.headingMD(color: textPrimary)),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               TextField(
                 controller: titleController,
-                decoration: const InputDecoration(labelText: 'Title'),
+                style: CampusTextStyles.bodyMD(color: textPrimary),
+                decoration: InputDecoration(
+                  labelText: 'Title',
+                  labelStyle: CampusTextStyles.bodySM(color: CampusColors.textSecondary),
+                ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: CampusSpacing.md),
               TextField(
                 controller: priceController,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Price (₦)', prefixText: '₦'),
+                style: CampusTextStyles.bodyMD(color: textPrimary),
+                decoration: InputDecoration(
+                  labelText: 'Price (₦)',
+                  prefixText: '₦ ',
+                  labelStyle: CampusTextStyles.bodySM(color: CampusColors.textSecondary),
+                ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: CampusSpacing.md),
               TextField(
                 controller: descController,
                 maxLines: 3,
-                decoration: const InputDecoration(labelText: 'Description'),
+                style: CampusTextStyles.bodyMD(color: textPrimary),
+                decoration: InputDecoration(
+                  labelText: 'Description',
+                  labelStyle: CampusTextStyles.bodySM(color: CampusColors.textSecondary),
+                ),
               ),
             ],
           ),
@@ -671,9 +731,14 @@ class MyListingsScreen extends ConsumerWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
+            child: Text('Cancel', style: CampusTextStyles.labelMD(color: CampusColors.textSecondary)),
           ),
           ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: CampusColors.amber,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CampusRadius.md)),
+            ),
             onPressed: () async {
               final clean = priceController.text.replaceAll(RegExp(r'[^0-9]'), '');
               final newPrice = int.tryParse(clean) ?? listing.price;
@@ -700,18 +765,27 @@ class MyListingsScreen extends ConsumerWidget {
 
   void _showDeleteConfirmation(BuildContext context,
       {required String title, required String message, required VoidCallback onConfirm}) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textPrimary = isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary;
+
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
-        content: Text(message),
+        backgroundColor: isDark ? CampusColors.surfaceDark : CampusColors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CampusRadius.lg)),
+        title: Text(title, style: CampusTextStyles.headingMD(color: textPrimary)),
+        content: Text(message, style: CampusTextStyles.bodyMD(color: isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
+            child: Text('Cancel', style: CampusTextStyles.labelMD(color: CampusColors.textSecondary)),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: CampusColors.error,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CampusRadius.md)),
+            ),
             onPressed: () {
               Navigator.pop(ctx);
               onConfirm();
