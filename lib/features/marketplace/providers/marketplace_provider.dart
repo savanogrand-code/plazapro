@@ -1,5 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:latlong2/latlong.dart';
+import '../../../core/providers/campus_provider.dart';
+import '../../../core/config/campus_config.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../models/marketplace_listing.dart';
 import '../repositories/marketplace_repository.dart';
@@ -183,6 +186,9 @@ class CreateMarketplaceListingController
     required List<XFile> photos,
     String? description,
     String? locationText,
+    double? latitude,
+    double? longitude,
+    String? campusId,
   }) async {
     state = const AsyncValue.loading();
     final user = _ref.read(authUserProvider).value;
@@ -199,6 +205,13 @@ class CreateMarketplaceListingController
         photoUrls.add(url);
       }
 
+      // Resolve coordinates and campus
+      final activeCampus = _ref.read(activeCampusProvider);
+      final finalCampusId = campusId ?? activeCampus.id;
+      final coords = (latitude != null && longitude != null)
+          ? LatLng(latitude, longitude)
+          : CampusConfig.resolveCoordinatesForText(locationText ?? '', campus: activeCampus);
+
       final data = {
         'seller_id': user.id,
         'title': title,
@@ -210,6 +223,9 @@ class CreateMarketplaceListingController
           'description': description,
         if (locationText != null && locationText.isNotEmpty)
           'location_text': locationText,
+        'latitude': coords.latitude,
+        'longitude': coords.longitude,
+        'campus_id': finalCampusId,
         'status': 'active',
       };
 

@@ -1,5 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:latlong2/latlong.dart';
+import '../../../core/providers/campus_provider.dart';
+import '../../../core/config/campus_config.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../models/housing_listing.dart';
 import '../repositories/housing_repository.dart';
@@ -72,6 +75,9 @@ class CreateListingController extends StateNotifier<AsyncValue<void>> {
     String? videoUrl,
     String? description,
     String? houseRules,
+    double? latitude,
+    double? longitude,
+    String? campusId,
   }) async {
     state = const AsyncValue.loading();
     final user = _ref.read(authUserProvider).value;
@@ -88,6 +94,13 @@ class CreateListingController extends StateNotifier<AsyncValue<void>> {
         final url = await _repository.uploadPhoto(user.id, photo);
         photoUrls.add(url);
       }
+
+      // Resolve coordinates and campus
+      final activeCampus = _ref.read(activeCampusProvider);
+      final finalCampusId = campusId ?? activeCampus.id;
+      final coords = (latitude != null && longitude != null)
+          ? LatLng(latitude, longitude)
+          : CampusConfig.resolveCoordinatesForText(address, campus: activeCampus);
 
       // 2. Create listing
       final data = {
@@ -106,6 +119,9 @@ class CreateListingController extends StateNotifier<AsyncValue<void>> {
           'description': description,
         if (houseRules != null && houseRules.isNotEmpty)
           'house_rules': houseRules,
+        'latitude': coords.latitude,
+        'longitude': coords.longitude,
+        'campus_id': finalCampusId,
         'status': 'active',
       };
 

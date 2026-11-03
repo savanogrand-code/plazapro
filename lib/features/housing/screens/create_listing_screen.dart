@@ -8,6 +8,8 @@ import 'package:image_picker/image_picker.dart';
 
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/services/cloudinary_service.dart';
+import 'package:plaza/core/providers/campus_provider.dart';
+import 'package:plaza/core/config/campus_config.dart';
 import 'package:plaza/features/auth/providers/auth_provider.dart';
 import '../repositories/housing_repository.dart';
 import '../providers/housing_provider.dart';
@@ -35,6 +37,9 @@ class _CreateListingScreenState extends ConsumerState<CreateListingScreen> {
   String _category = 'single_room';
   String _rentPeriod = 'yearly';
   bool _noSuddenIncrement = false;
+  double? _selectedLat;
+  double? _selectedLng;
+  String? _selectedZoneName;
   final List<String> _amenities = [];
   final List<XFile> _photos = [];
   XFile? _videoFile;
@@ -167,6 +172,7 @@ class _CreateListingScreenState extends ConsumerState<CreateListingScreen> {
       }
     }
 
+    final activeCampus = ref.read(activeCampusProvider);
     ref.read(createListingControllerProvider.notifier).submitListing(
       title: _titleController.text.trim(),
       category: _category,
@@ -179,6 +185,9 @@ class _CreateListingScreenState extends ConsumerState<CreateListingScreen> {
       videoUrl: uploadedVideoUrl,
       description: _descController.text.trim(),
       houseRules: _rulesController.text.trim(),
+      latitude: _selectedLat,
+      longitude: _selectedLng,
+      campusId: activeCampus.id,
     );
   }
 
@@ -424,7 +433,35 @@ class _CreateListingScreenState extends ConsumerState<CreateListingScreen> {
           ),
           const SizedBox(height: 32),
           const Text('Where is it located?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 6),
+          Text('Pick your campus zone for instant map placement, or type below:', style: TextStyle(color: isDark ? Colors.white60 : Colors.black54, fontSize: 13)),
           const SizedBox(height: 12),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: CampusConfig.getZonesForCampus(ref.watch(activeCampusProvider)).map((zone) {
+                final isSelected = _selectedZoneName == zone.name;
+                return Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: ChoiceChip(
+                    label: Text(zone.name, style: TextStyle(fontWeight: isSelected ? FontWeight.bold : FontWeight.normal, fontSize: 13)),
+                    selected: isSelected,
+                    onSelected: (selected) {
+                      setState(() {
+                        _selectedZoneName = selected ? zone.name : null;
+                        if (selected) {
+                          _selectedLat = zone.latitude;
+                          _selectedLng = zone.longitude;
+                          _addressController.text = zone.name;
+                        }
+                      });
+                    },
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+          const SizedBox(height: 14),
           TextFormField(
             controller: _addressController,
             style: const TextStyle(fontSize: 18),

@@ -8,6 +8,8 @@ import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 
 import 'package:plaza/core/theme/app_theme.dart';
+import 'package:plaza/core/config/campus_config.dart';
+import 'package:plaza/core/providers/campus_provider.dart';
 import '../providers/marketplace_provider.dart';
 
 class CreateMarketplaceListingScreen extends ConsumerStatefulWidget {
@@ -29,6 +31,10 @@ class _CreateMarketplaceListingScreenState
   final _descController = TextEditingController();
   final _locationController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
+
+  String? _selectedZoneName;
+  double? _selectedLat;
+  double? _selectedLng;
 
   String _category = 'electronics';
   String _condition = 'like_new';
@@ -162,6 +168,8 @@ class _CreateMarketplaceListingScreenState
           photos: _photos,
           description: _descController.text.trim(),
           locationText: _locationController.text.trim(),
+          latitude: _selectedLat,
+          longitude: _selectedLng,
         );
   }
 
@@ -648,6 +656,45 @@ class _CreateMarketplaceListingScreenState
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const SizedBox(height: 20),
+          const Text('Campus Neighborhood / Zone', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 6),
+          Text(
+            'Tap your zone for instant campus map placement:',
+            style: TextStyle(color: isDark ? Colors.white60 : Colors.black54, fontSize: 13),
+          ),
+          const SizedBox(height: 12),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: CampusConfig.getZonesForCampus(ref.watch(activeCampusProvider)).map((zone) {
+                final isSelected = _selectedZoneName == zone.name;
+                return Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: ChoiceChip(
+                    label: Text(
+                      zone.name,
+                      style: TextStyle(
+                        fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                        fontSize: 13,
+                      ),
+                    ),
+                    selected: isSelected,
+                    onSelected: (selected) {
+                      setState(() {
+                        _selectedZoneName = selected ? zone.name : null;
+                        if (selected) {
+                          _selectedLat = zone.latitude;
+                          _selectedLng = zone.longitude;
+                          _locationController.text = zone.name;
+                        }
+                      });
+                    },
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+          const SizedBox(height: 18),
           const Text('Pickup Location / Landmark', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
           const SizedBox(height: 10),
           TextFormField(

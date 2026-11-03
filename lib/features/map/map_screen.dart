@@ -15,6 +15,7 @@ import 'package:plaza/core/constants/app_constants.dart';
 import 'package:plaza/core/providers/campus_provider.dart';
 import 'package:plaza/core/models/campus_model.dart';
 import 'package:plaza/core/config/campus_config.dart';
+import 'package:plaza/core/utils/location_service.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../shared/widgets/plaza_image.dart';
@@ -25,13 +26,14 @@ import '../marketplace/models/marketplace_listing.dart';
 
 String _getTileUrl(bool isDark) {
   final token = AppConstants.mapboxToken;
-  if (token.isEmpty) {
-    return isDark
-        ? 'https://cartodb-basemaps-a.global.ssl.fastly.net/dark_all/{z}/{x}/{y}.png'
-        : 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+  if (token.isNotEmpty) {
+    final styleId = isDark ? 'dark-v11' : 'outdoors-v12';
+    return 'https://api.mapbox.com/styles/v1/mapbox/$styleId/tiles/{z}/{x}/{y}@2x?access_token=$token';
   }
-  final styleId = isDark ? 'dark-v11' : 'outdoors-v12';
-  return 'https://api.mapbox.com/styles/v1/mapbox/$styleId/tiles/{z}/{x}/{y}@2x?access_token=$token';
+  // High-performance CartoDB Voyager & Dark (@2x Retina, 512px, zero-token requirement)
+  return isDark
+      ? 'https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png'
+      : 'https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png';
 }
 
 enum MapFilter { all, housing, marketplace, landmarks }
@@ -109,7 +111,12 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
   }
 
   LatLng _getListingPosition(dynamic listing, int index) {
-    return LatLng(listing.latitude!, listing.longitude!);
+    if (listing.latitude != null && listing.longitude != null) {
+      return LatLng((listing.latitude as num).toDouble(), (listing.longitude as num).toDouble());
+    }
+    final activeCampus = ref.read(activeCampusProvider);
+    final text = '${listing.address ?? ''} ${listing.locationText ?? ''} ${listing.title ?? ''}';
+    return CampusConfig.resolveCoordinatesForText(text, campus: activeCampus, seed: index);
   }
 
   void _selectItem(dynamic item, String type, [LatLng? pos]) {
@@ -219,18 +226,12 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
     final housingAsync = ref.watch(listingsProvider);
     final marketplaceState = ref.watch(marketplaceListingsProvider((query: '', category: 'All')));
     
-    // Map filters by campus coordinates and campusId
+    // Map items filtered by campus (null coordinates dynamically resolved to campus zones)
     final housingList = (housingAsync.valueOrNull ?? [])
-        .where((item) => 
-            item.latitude != null && 
-            item.longitude != null && 
-            (item.campusId == activeCampus.id || item.campusId.isEmpty))
+        .where((item) => (item.campusId == activeCampus.id || item.campusId.isEmpty))
         .toList();
     final marketList = (marketplaceState.valueOrNull ?? [])
-        .where((item) => 
-            item.latitude != null && 
-            item.longitude != null && 
-            (item.campusId == activeCampus.id || item.campusId.isEmpty))
+        .where((item) => (item.campusId == activeCampus.id || item.campusId.isEmpty))
         .toList();
     final landmarkList = _computeMeetupSpots(activeCampus);
     final plaza = context.plaza;
@@ -251,8 +252,9 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
             children: [
               TileLayer(
                 urlTemplate: _getTileUrl(isDark),
-                userAgentPackageName: 'com.plaza.app',
-                maxZoom: 19,
+                subdomains: const ['a', 'b', 'c', 'd'],
+                userAgentPackageName: 'shop.plazapro.app',
+                maxZoom: 20,
                 tileSize: 512,
                 zoomOffset: -1,
                 retinaMode: true,
@@ -1016,7 +1018,58 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
               decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(20)),
               child: Center(child: Icon(isHousing ? Icons.house_rounded : Icons.shopping_bag_rounded, size: 48, color: color)),
             ),
-          const SizedBox(height: AppSpacing.xl),
+          const SizedBox(height: AppSpacing.md),
+          // Commute guidance & walking directions
+          Builder(builder: (context) {
+            final activeCampus = ref.read(activeCampusProvider);
+            final itemPos = _getListingPosition(_selectedItem, 0);
+            final distKm = LocationUtils.distanceToCampusInKm(
+              lat: itemPos.latitude,
+              lng: itemPos.longitude,
+              campus: activeCampus,
+            );
+            final commute = LocationUtils.formatCommuteGuidance(distKm);
+
+            return Container(
+              margin: const EdgeInsets.only(bottom: AppSpacing.md),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.04),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: isDark ? Colors.white12 : Colors.black.withValues(alpha: 0.06)),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.directions_walk_rounded, color: color, size: 20),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      commute,
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                        color: isDark ? Colors.white70 : Colors.black87,
+                      ),
+                    ),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () => LocationUtils.openWalkingDirections(itemPos.latitude, itemPos.longitude),
+                    icon: const Icon(Icons.navigation_rounded, size: 14),
+                    label: const Text('Directions', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: color,
+                      side: BorderSide(color: color.withValues(alpha: 0.5)),
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }),
+
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
