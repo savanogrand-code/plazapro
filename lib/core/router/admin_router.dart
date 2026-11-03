@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../features/admin/screens/admin_dashboard_screen.dart';
 import '../../features/admin/screens/admin_verifications_screen.dart';
@@ -43,36 +45,43 @@ class _AdminAuthNotifier extends ChangeNotifier {
 // ─── Admin Router ─────────────────────────────────────────────────────────────
 final adminRouterProvider = Provider<GoRouter>((ref) {
   final notifier = _AdminAuthNotifier(ref);
+  final initialUser = Supabase.instance.client.auth.currentUser;
+  final initialLoc = initialUser != null ? '/' : '/signin';
 
   final router = GoRouter(
-    initialLocation: '/splash',
+    initialLocation: initialLoc,
     debugLogDiagnostics: false,
     refreshListenable: notifier,
     redirect: (context, state) {
-      // Read current auth state (not watch — router is not rebuilt)
       final authState = ref.read(authUserProvider);
       final profileState = ref.read(userProfileProvider);
-
-      final isAuthLoading = authState.isLoading || profileState.isLoading;
       final currentLocation = state.matchedLocation;
       final isSplash = currentLocation == '/splash';
-
-      // While Supabase is still resolving — stay on /splash
-      if (isAuthLoading) {
-        return isSplash ? null : '/splash';
-      }
-
-      // Auth resolved — leave splash
-      final user = authState.value;
-      final profile = profileState.value;
       final isSigningIn = currentLocation == '/signin';
       final isAccessDenied = currentLocation == '/access-denied';
 
-      if (isSplash || user == null) {
+      // 1. Resolve user
+      final user = authState.value ?? Supabase.instance.client.auth.currentUser;
+
+      // Not authenticated -> immediately route to /signin (skip splash)
+      if (user == null && !authState.isLoading) {
         return isSigningIn ? null : '/signin';
       }
 
+      // Auth state still resolving on first startup with no cached user
+      if (user == null && authState.isLoading) {
+        return isSplash ? null : '/splash';
+      }
+
+      // 2. User is authenticated -> check staff role
+      final profile = profileState.value;
       final role = profile?.role;
+
+      // If staff profile is still loading from database, wait briefly on splash
+      if (role == null && profileState.isLoading) {
+        return isSplash ? null : '/splash';
+      }
+
       final isStaff =
           role == 'admin' || role == 'super_admin' || role == 'moderator';
 
@@ -80,7 +89,8 @@ final adminRouterProvider = Provider<GoRouter>((ref) {
         return isAccessDenied ? null : '/access-denied';
       }
 
-      if (isSigningIn || isAccessDenied) {
+      // Authenticated staff member -> navigate to dashboard
+      if (isSplash || isSigningIn || isAccessDenied) {
         return '/';
       }
 
@@ -248,68 +258,130 @@ final adminRouterProvider = Provider<GoRouter>((ref) {
 // ─── Admin Loading Screen ────────────────────────────────────────────────────
 /// Shown only during the brief Supabase auth-resolution window.
 /// Replaces the student-app SplashScreen for the admin portal.
-class _AdminLoadingScreen extends StatelessWidget {
+class _AdminLoadingScreen extends ConsumerStatefulWidget {
   const _AdminLoadingScreen();
+
+  @override
+  ConsumerState<_AdminLoadingScreen> createState() => _AdminLoadingScreenState();
+}
+
+class _AdminLoadingScreenState extends ConsumerState<_AdminLoadingScreen> {
+  bool _showTimeoutAction = false;
+  Timer? _timeoutTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timeoutTimer = Timer(const Duration(seconds: 4), () {
+      if (mounted) setState(() => _showTimeoutAction = true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timeoutTimer?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFF0C0B0A),
       body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Logo box
-            Container(
-              width: 96,
-              height: 96,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(24),
-                gradient: const LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [Color(0xFFB86B00), Color(0xFFE08600)],
-                ),
-              ),
-              padding: const EdgeInsets.all(2),
-              child: Container(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Logo box
+              Container(
+                width: 96,
+                height: 96,
                 decoration: BoxDecoration(
-                  color: const Color(0xFF1C1917),
-                  borderRadius: BorderRadius.circular(22),
+                  borderRadius: BorderRadius.circular(24),
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0xFFB86B00), Color(0xFFE08600)],
+                  ),
                 ),
-                clipBehavior: Clip.antiAlias,
-                padding: const EdgeInsets.all(12),
-                child: Image.asset(
-                  'assets/images/app_icon.png',
-                  fit: BoxFit.contain,
+                padding: const EdgeInsets.all(2),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF1C1917),
+                    borderRadius: BorderRadius.circular(22),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  padding: const EdgeInsets.all(12),
+                  child: Image.asset(
+                    'assets/images/app_icon.png',
+                    fit: BoxFit.contain,
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 20),
-            // App name
-            const Text(
-              'Plaza',
-              style: TextStyle(
-                fontFamily: 'InstrumentSerif',
-                fontSize: 32,
-                fontWeight: FontWeight.w400,
-                color: Colors.white,
-                letterSpacing: 0.5,
+              const SizedBox(height: 20),
+              // App name
+              const Text(
+                'Plaza',
+                style: TextStyle(
+                  fontFamily: 'InstrumentSerif',
+                  fontSize: 32,
+                  fontWeight: FontWeight.w400,
+                  color: Colors.white,
+                  letterSpacing: 0.5,
+                ),
               ),
-            ),
-            const SizedBox(height: 6),
-            const Text(
-              'Admin Command Center',
-              style: TextStyle(
-                fontSize: 13,
-                color: Color(0xFF9CA3AF),
-                letterSpacing: 1.2,
+              const SizedBox(height: 6),
+              const Text(
+                'Admin Command Center',
+                style: TextStyle(
+                  fontSize: 13,
+                  color: Color(0xFF9CA3AF),
+                  letterSpacing: 1.2,
+                ),
               ),
-            ),
-            const SizedBox(height: 40),
-            // Amber dot loader
-            const _AdminDotLoader(),
-          ],
+              const SizedBox(height: 36),
+              // Amber dot loader
+              const _AdminDotLoader(),
+
+              if (_showTimeoutAction) ...[
+                const SizedBox(height: 28),
+                const Text(
+                  'Connection is taking longer than usual...',
+                  style: TextStyle(color: Color(0xFF9CA3AF), fontSize: 13),
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: () {
+                        ref.invalidate(authUserProvider);
+                        ref.invalidate(userProfileProvider);
+                        context.go('/');
+                      },
+                      icon: const Icon(Icons.refresh_rounded, size: 16),
+                      label: const Text('Retry'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.white,
+                        side: const BorderSide(color: Color(0xFFB86B00)),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    ElevatedButton.icon(
+                      onPressed: () => context.go('/signin'),
+                      icon: const Icon(Icons.login_rounded, size: 16),
+                      label: const Text('Sign In'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFFB86B00),
+                        foregroundColor: Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ],
+          ),
         ),
       ),
     );

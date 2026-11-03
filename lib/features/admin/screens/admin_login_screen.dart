@@ -44,24 +44,37 @@ class _AdminLoginScreenState extends ConsumerState<AdminLoginScreen> {
     });
 
     try {
-      await ref.read(authControllerProvider.notifier).signIn(
-            _emailController.text.trim(),
-            _passwordController.text,
-          );
+      final authRepo = ref.read(authRepositoryProvider);
+      final response = await authRepo.signInWithEmail(
+        email: _emailController.text.trim(),
+        password: _passwordController.text,
+      );
 
-      // Verify role after sign in
-      final profile = ref.read(userProfileProvider).value;
+      final user = response.user ?? authRepo.currentUser;
+      if (user == null) {
+        throw Exception('Sign in failed: No active session returned.');
+      }
+
+      // Immediately fetch profile directly from Supabase for instant staff verification
+      final profile = await authRepo.getProfile(user.id);
       final role = profile?.role;
       final isStaff = role == 'admin' || role == 'super_admin' || role == 'moderator';
 
-      if (!isStaff && mounted) {
-        setState(() {
-          _isLoading = false;
-          _errorMessage =
-              'Access denied: This account (${profile?.fullName ?? _emailController.text}) is not granted administrative permissions.';
-        });
+      if (!isStaff) {
+        await authRepo.signOut();
+        if (mounted) {
+          setState(() {
+            _isLoading = false;
+            _errorMessage =
+                'Access denied: This account (${profile?.fullName ?? user.email}) is not granted administrative permissions.';
+          });
+        }
         return;
       }
+
+      // Refresh Riverpod providers with the verified staff session
+      ref.invalidate(userProfileProvider);
+      ref.invalidate(authUserProvider);
 
       if (mounted) {
         context.go('/');
@@ -70,7 +83,10 @@ class _AdminLoginScreenState extends ConsumerState<AdminLoginScreen> {
       if (mounted) {
         setState(() {
           _isLoading = false;
-          _errorMessage = e.toString().replaceAll('Exception: ', '');
+          _errorMessage = e
+              .toString()
+              .replaceAll('Exception: ', '')
+              .replaceAll('AuthException: ', '');
         });
       }
     } finally {
