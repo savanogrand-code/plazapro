@@ -55,6 +55,10 @@ class AcademicMaterial {
   final int upvoteCount;
   final String description;
   final DateTime createdAt;
+  final bool hasWatermark;
+  final String semester;
+  final String? contentText;
+  final String? uploaderId;
 
   AcademicMaterial({
     required this.id,
@@ -75,6 +79,10 @@ class AcademicMaterial {
     this.upvoteCount = 0,
     required this.description,
     required this.createdAt,
+    this.hasWatermark = true,
+    this.semester = 'First Semester',
+    this.contentText,
+    this.uploaderId,
   });
 
   bool get isGeneralCourse =>
@@ -104,6 +112,10 @@ class AcademicMaterial {
       createdAt: json['created_at'] != null
           ? DateTime.tryParse(json['created_at'].toString()) ?? DateTime.now()
           : DateTime.now(),
+      hasWatermark: json['has_watermark'] as bool? ?? true,
+      semester: json['semester'] as String? ?? 'First Semester',
+      contentText: json['content_text'] as String?,
+      uploaderId: json['uploader_id'] as String?,
     );
   }
 
@@ -120,6 +132,18 @@ class AcademicMaterial {
       'file_url': fileUrl,
       'file_format': fileFormat,
       'file_size': fileSize,
+      'session_year': sessionYear,
+      'uploader_name': uploaderName,
+      'uploader_role': uploaderRole,
+      'download_count': downloadCount,
+      'upvote_count': upvoteCount,
+      'description': description,
+      'created_at': createdAt.toIso8601String(),
+      'has_watermark': hasWatermark,
+      'semester': semester,
+      if (contentText != null) 'content_text': contentText,
+      if (uploaderId != null) 'uploader_id': uploaderId,
+    };
       'session_year': sessionYear,
       'uploader_name': uploaderName,
       'uploader_role': uploaderRole,

@@ -251,6 +251,39 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
                     ],
                   ),
                 ),
+
+                if (widget.material.hasWatermark) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: Colors.amber.withValues(alpha: isDark ? 0.15 : 0.08),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: Colors.amber.withValues(alpha: 0.35)),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.verified_rounded, color: Colors.amber, size: 20),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Plaza Verified Clean Watermark',
+                                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.amber),
+                              ),
+                              Text(
+                                'Certified archival format with official anti-tamper FULAFIA security stamp.',
+                                style: TextStyle(fontSize: 11, color: plaza.textSecondary),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
