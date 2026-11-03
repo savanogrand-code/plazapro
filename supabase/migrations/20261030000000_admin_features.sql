@@ -7,7 +7,7 @@
 -- 1. Admin Audit Logs
 create table if not exists public.admin_audit_logs (
   id uuid primary key default gen_random_uuid(),
-  admin_id uuid references auth.users(id) on delete set null,
+  admin_id uuid references public.profiles(id) on delete set null,
   admin_name text not null,
   action text not null,
   target text not null,
@@ -49,9 +49,9 @@ create table if not exists public.transactions (
   currency text not null default 'NGN',
   status text not null default 'pending' check (status in ('success', 'pending', 'failed', 'reversed', 'abandoned')),
   type text not null check (type in ('escrow_hold', 'escrow_release', 'escrow_refund', 'listing_boost', 'ambassador_payout', 'food_order', 'event_ticket')),
-  buyer_id uuid references auth.users(id) on delete set null,
+  buyer_id uuid references public.profiles(id) on delete set null,
   buyer_name text,
-  seller_id uuid references auth.users(id) on delete set null,
+  seller_id uuid references public.profiles(id) on delete set null,
   seller_name text,
   reference text unique not null,
   channel text not null default 'card',
@@ -83,10 +83,14 @@ create policy "Users can view own transactions" on public.transactions
     auth.uid() = buyer_id or auth.uid() = seller_id
   );
 
+do $$ begin
+  execute 'alter publication supabase_realtime add table public.transactions';
+exception when others then null; end $$;
+
 -- 3. Campus Ambassadors Program
 create table if not exists public.campus_ambassadors (
   id uuid primary key default gen_random_uuid(),
-  user_id uuid unique not null references auth.users(id) on delete cascade,
+  user_id uuid unique not null references public.profiles(id) on delete cascade,
   campus_id text not null references public.campuses(id) on delete cascade default 'fulafia',
   referral_code text unique not null,
   commission_rate numeric not null default 0.10 check (commission_rate >= 0 and commission_rate <= 1.0),
@@ -123,7 +127,7 @@ create table if not exists public.admin_invitations (
   id uuid primary key default gen_random_uuid(),
   email text not null,
   role text not null check (role in ('admin', 'moderator')),
-  invited_by uuid references auth.users(id) on delete set null,
+  invited_by uuid references public.profiles(id) on delete set null,
   token text unique not null,
   status text not null default 'pending' check (status in ('pending', 'accepted', 'expired', 'revoked')),
   expires_at timestamptz not null default (now() + interval '7 days'),
