@@ -29,6 +29,17 @@
         {
           "type": "host",
           "value": "(?:www\\.)?plazapro\\.shop"
+        }
+      ],
+      "source": "/payment/:path*",
+      "destination": "https://app.plazapro.shop/payment/:path*",
+      "permanent": false
+    },
+    {
+      "has": [
+        {
+          "type": "host",
+          "value": "(?:www\\.)?plazapro\\.shop"
         },
         {
           "type": "query",

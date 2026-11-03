@@ -70,6 +70,7 @@ import '../../features/food/models/food_model.dart';
 import '../../features/food/repositories/food_repository.dart';
 import '../../features/housing/screens/edit_housing_screen.dart';
 import '../../features/marketplace/screens/edit_marketplace_screen.dart';
+import '../../features/monetization/screens/payment_callback_screen.dart';
 import '../../shared/widgets/app_shell.dart';
 import '../../shared/widgets/plaza_empty_state.dart';
 import 'router_notifier.dart';
@@ -98,6 +99,7 @@ bool _isPublicRoute(String location) {
       location.startsWith('/material/') ||
       location.startsWith('/material-reader/') ||
       location.startsWith('/academics') ||
+      location.startsWith('/payment/callback') ||
       location.startsWith('/public-profile/') ||
       location.startsWith('/u/') ||
       location.startsWith('/service/') ||
@@ -927,6 +929,17 @@ final routerProvider = Provider<GoRouter>((ref) {
             );
           }
           return EditMarketplaceScreen(listing: listing);
+        },
+      ),
+
+      GoRoute(
+        path: '/payment/callback',
+        name: 'payment-callback',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) {
+          final reference = state.uri.queryParameters['reference'] ??
+              state.uri.queryParameters['trxref'];
+          return PaymentCallbackScreen(reference: reference);
         },
       ),
 
