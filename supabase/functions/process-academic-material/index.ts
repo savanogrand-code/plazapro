@@ -7,7 +7,7 @@
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.8";
-import { PDFDocument, rgb, StandardFonts, degrees } from "npm:pdf-lib@^1.17.9";
+import { PDFDocument, rgb, StandardFonts, degrees } from "https://esm.sh/pdf-lib";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "https://uroekdmwwuqfllalhbma.supabase.co";
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVyb2VrZG13d3VxZmxsYWxoYm1hIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc4NTgxMzA5MywiZXhwIjoyMTAxMzg5MDkzfQ.dTsuICIFWUy8qSZDYVwCeuMOhuzHU5BqSZLuGZ1ikDE";
