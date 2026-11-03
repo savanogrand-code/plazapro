@@ -86,6 +86,11 @@ class UploadMaterialController extends StateNotifier<AsyncValue<void>> {
     String fileFormat = 'PDF',
     String fileSize = '2.4 MB',
     String sessionYear = '2024/2025',
+    String? uploaderId,
+    String? contentText,
+    String? semester,
+    bool hasWatermark = true,
+    String? fileHash,
   }) async {
     state = const AsyncValue.loading();
     try {
@@ -106,6 +111,11 @@ class UploadMaterialController extends StateNotifier<AsyncValue<void>> {
         'session_year': sessionYear,
         'uploader_name': profile?.fullName ?? 'Course Rep',
         'uploader_role': profile?.isAdmin == true ? 'Admin' : 'Course Rep',
+        if (uploaderId != null) 'uploader_id': uploaderId,
+        if (contentText != null) 'content_text': contentText,
+        if (semester != null) 'semester': semester,
+        'has_watermark': hasWatermark,
+        if (fileHash != null) 'file_hash': fileHash,
         'download_count': 0,
         'upvote_count': 0,
         'description': description,

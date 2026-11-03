@@ -3,9 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
+import 'package:plaza/core/theme/campus_colors.dart';
 import 'package:plaza/features/auth/providers/auth_provider.dart';
 import '../models/academic_material.dart';
 import '../providers/academic_provider.dart';
@@ -23,7 +25,7 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
   final _codeController = TextEditingController();
   final _titleController = TextEditingController();
   final _departmentController = TextEditingController();
-  final _yearController = TextEditingController(text: '2024/2025 Session');
+  final _yearController = TextEditingController(text: '2024/2025 First Semester');
   final _descController = TextEditingController();
 
   String _faculty = 'Science';
@@ -31,13 +33,18 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
   StudyMaterialType _materialType = StudyMaterialType.pastQuestion;
   bool _isSubmitting = false;
   bool _isScanning = false;
+  bool _isWatermarkedCleanPaper = false;
   String? _scannedMessage;
 
-  // Picked Document Data
-  PlatformFile? _pickedFile;
+  // Processed Document Attributes
+  String? _pickedFileName;
   Uint8List? _fileBytes;
   String _fileFormat = 'PDF';
   String _fileSize = '0 KB';
+  String? _processedFileUrl;
+  String? _fileHash;
+  String? _contentQuestions;
+  String _semester = 'First Semester';
 
   final List<String> _faculties = [
     'Science',
@@ -66,31 +73,25 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
     super.dispose();
   }
 
+  // ── 1. Pick PDF / Document File ──
   Future<void> _pickDocument() async {
     HapticFeedback.lightImpact();
-    setState(() {
-      _isScanning = true;
-      _scannedMessage = null;
-    });
-
     try {
       final files = await FilePicker.pickFiles(
         type: FileType.custom,
-        allowedExtensions: ['pdf', 'doc', 'docx', 'ppt', 'pptx', 'txt', 'png', 'jpg', 'jpeg'],
+        allowedExtensions: ['pdf', 'doc', 'docx', 'ppt', 'pptx', 'png', 'jpg', 'jpeg'],
       );
 
       if (files.isNotEmpty) {
         final file = files.first;
         final fileSizeNum = await file.length();
 
-        // 25MB Maximum upload threshold to prevent out-of-memory errors
         if (fileSizeNum > 25 * 1024 * 1024) {
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
-                content: Text('⚠️ File exceeds the maximum allowed size of 25MB. Please compress or choose a smaller file.'),
+                content: Text('⚠️ File exceeds 25MB limit. Please compress or select a smaller file.'),
                 backgroundColor: Colors.orange,
-                behavior: SnackBarBehavior.floating,
               ),
             );
           }
@@ -99,24 +100,13 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
 
         final bytes = await file.readAsBytes();
         final ext = (file.name.contains('.') ? file.name.split('.').last : 'PDF').toUpperCase();
-        
-        // Calculate human readable file size
-        String sizeText = '1.0 MB';
-        if (fileSizeNum < 1024 * 1024) {
-          sizeText = '${(fileSizeNum / 1024).toStringAsFixed(1)} KB';
-        } else {
-          sizeText = '${(fileSizeNum / (1024 * 1024)).toStringAsFixed(1)} MB';
-        }
 
-        setState(() {
-          _pickedFile = file;
-          _fileBytes = bytes;
-          _fileFormat = ext;
-          _fileSize = sizeText;
-        });
-
-        // ── Smart File Scanner: Auto-detect course code & metadata from filename ──
-        _smartScanFilename(file.name);
+        await _processDocumentWithPlazaAI(
+          fileName: file.name,
+          bytes: bytes,
+          fileType: ext == 'PDF' ? 'application/pdf' : 'image/jpeg',
+          fileFormat: ext,
+        );
       }
     } catch (e) {
       if (mounted) {
@@ -124,8 +114,216 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
           SnackBar(content: Text('Error selecting file: $e'), backgroundColor: Colors.red),
         );
       }
-    } finally {
-      if (mounted) setState(() => _isScanning = false);
+    }
+  }
+
+  // ── 2. Snap Exam Paper via Camera ──
+  Future<void> _snapExamPaper() async {
+    HapticFeedback.lightImpact();
+    try {
+      final picker = ImagePicker();
+      final image = await picker.pickImage(
+        source: ImageSource.camera,
+        imageQuality: 92,
+        maxWidth: 2048,
+      );
+
+      if (image != null) {
+        final bytes = await image.readAsBytes();
+        final fileName = 'FULAFIA_Exam_${DateTime.now().millisecondsSinceEpoch}.jpg';
+
+        await _processDocumentWithPlazaAI(
+          fileName: fileName,
+          bytes: bytes,
+          fileType: 'image/jpeg',
+          fileFormat: 'PDF',
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Camera error: $e'), backgroundColor: Colors.red),
+        );
+      }
+    }
+  }
+
+  // ── 3. Hybrid Two-Stage AI Processing & Watermarking Engine ──
+  Future<void> _processDocumentWithPlazaAI({
+    required String fileName,
+    required Uint8List bytes,
+    required String fileType,
+    required String fileFormat,
+  }) async {
+    final user = ref.read(authUserProvider).value;
+    final uploaderName = user?.userMetadata?['full_name'] as String? ?? 'FULAFIA Student';
+
+    // Stage 1: Instant Local Heuristic Preview
+    setState(() {
+      _pickedFileName = fileName;
+      _fileBytes = bytes;
+      _fileFormat = fileFormat;
+      _isScanning = true;
+      _isWatermarkedCleanPaper = false;
+      _processedFileUrl = null;
+      _scannedMessage = '⚡ Scanning paper & generating official Plaza clean watermark...';
+    });
+
+    _smartScanFilename(fileName);
+
+    // Stage 2: Background Cloud Processing via Edge Function
+    try {
+      final repo = ref.read(academicRepositoryProvider);
+      final result = await repo.processAcademicMaterial(
+        fileName: fileName,
+        fileBytes: bytes,
+        fileType: fileType,
+        uploaderName: uploaderName,
+        uploaderId: user?.id,
+        campusId: 'fulafia',
+      );
+
+      if (!mounted) return;
+
+      // Case A: Reject if existing Plaza watermark is detected
+      if (result['isWatermarkedByPlaza'] == true) {
+        HapticFeedback.heavyImpact();
+        setState(() {
+          _isScanning = false;
+          _pickedFileName = null;
+          _fileBytes = null;
+          _scannedMessage = null;
+        });
+
+        await showDialog(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            title: const Row(
+              children: [
+                Icon(Icons.shield_rounded, color: Colors.red, size: 28),
+                SizedBox(width: 10),
+                Expanded(child: Text('Plaza Watermark Detected', style: TextStyle(fontWeight: FontWeight.bold))),
+              ],
+            ),
+            content: const Text(
+              'This document already bears the official Plaza Academic Watermark.\n\nTo preserve academic integrity and prevent duplicate archives, re-uploading existing Plaza documents is prohibited.',
+              style: TextStyle(height: 1.4),
+            ),
+            actions: [
+              ElevatedButton(
+                onPressed: () => Navigator.pop(ctx),
+                style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+                child: const Text('Understood'),
+              ),
+            ],
+          ),
+        );
+        return;
+      }
+
+      // Case B: Reject if exact duplicate file or session exists
+      if (result['isDuplicate'] == true) {
+        HapticFeedback.mediumImpact();
+        final existing = result['existingMaterial'] as Map<String, dynamic>?;
+        setState(() {
+          _isScanning = false;
+          _pickedFileName = null;
+          _fileBytes = null;
+          _scannedMessage = null;
+        });
+
+        await showDialog(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            title: const Row(
+              children: [
+                Icon(Icons.copy_rounded, color: Colors.amber, size: 28),
+                SizedBox(width: 10),
+                Expanded(child: Text('Already in Plaza Library', style: TextStyle(fontWeight: FontWeight.bold))),
+              ],
+            ),
+            content: Text(
+              result['message'] as String? ?? 'This exact academic paper is already available in the Plaza library.',
+              style: const TextStyle(height: 1.4),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Cancel'),
+              ),
+              if (existing != null && existing['id'] != null)
+                ElevatedButton.icon(
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    context.push('/material/${existing['id']}');
+                  },
+                  icon: const Icon(Icons.open_in_new_rounded, size: 16),
+                  label: const Text('View Existing Paper'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: CampusColors.amber,
+                    foregroundColor: Colors.black,
+                  ),
+                ),
+            ],
+          ),
+        );
+        return;
+      }
+
+      // Case C: Success - Cloud Clean Paper Created & Metadata Extracted
+      if (result['success'] == true) {
+        HapticFeedback.mediumImpact();
+        final meta = result['extractedMetadata'] as Map<String, dynamic>? ?? {};
+
+        setState(() {
+          _isScanning = false;
+          _isWatermarkedCleanPaper = true;
+          _processedFileUrl = result['processedFileUrl'] as String?;
+          _fileHash = result['fileHash'] as String?;
+          _fileSize = result['fileSize'] as String? ?? _fileSize;
+          _fileFormat = 'PDF';
+          _semester = meta['semester'] as String? ?? _semester;
+          _contentQuestions = meta['transcribedQuestions'] as String?;
+
+          // Auto-fill fields with AI extracted metadata
+          if (meta['courseCode'] != null && (meta['courseCode'] as String).isNotEmpty) {
+            _codeController.text = meta['courseCode'] as String;
+          }
+          if (meta['courseTitle'] != null && (meta['courseTitle'] as String).isNotEmpty) {
+            _titleController.text = meta['courseTitle'] as String;
+          }
+          if (meta['department'] != null && (meta['department'] as String).isNotEmpty) {
+            _departmentController.text = meta['department'] as String;
+          }
+          if (meta['sessionYear'] != null) {
+            _yearController.text = '${meta['sessionYear']} $_semester';
+          }
+          if (meta['summary'] != null && (meta['summary'] as String).isNotEmpty) {
+            _descController.text = meta['summary'] as String;
+          }
+          if (meta['faculty'] != null && _faculties.contains(meta['faculty'])) {
+            _faculty = meta['faculty'] as String;
+          }
+          if (meta['level'] != null && _levels.contains(meta['level'])) {
+            _level = meta['level'] as String;
+          }
+          if (meta['materialType'] != null) {
+            _materialType = StudyMaterialTypeX.fromString(meta['materialType'] as String);
+          }
+
+          _scannedMessage = '✨ Plaza Verified Clean Paper Created: Official Watermark & Header Applied';
+        });
+      }
+    } catch (e) {
+      debugPrint('Cloud AI processing error, maintaining local preview: $e');
+      if (mounted) {
+        setState(() {
+          _isScanning = false;
+          _scannedMessage = '⚡ Local Scan Complete: Ready for review & upload';
+        });
+      }
     }
   }
 
@@ -133,7 +331,6 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
     final nameWithoutExt = rawName.replaceAll(RegExp(r'\.[a-zA-Z0-9]+$'), '');
     final nameFormatted = nameWithoutExt.replaceAll('_', ' ').replaceAll('-', ' ');
 
-    // 1. Detect Course Code Pattern (e.g., GST 111, CSC 201, BIO 102, CHM101, MTH 111)
     final codeRegex = RegExp(r'([A-Za-z]{2,4})\s*(\d{3})', caseSensitive: false);
     final match = codeRegex.firstMatch(nameFormatted);
 
@@ -144,7 +341,6 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
       detectedCode = '$prefix $num';
       _codeController.text = detectedCode;
 
-      // Auto-detect level based on 100, 200, etc.
       if (num.startsWith('1')) _level = '100 Level';
       if (num.startsWith('2')) _level = '200 Level';
       if (num.startsWith('3')) _level = '300 Level';
@@ -152,19 +348,17 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
       if (num.startsWith('5')) _level = '500 Level';
     }
 
-    // 2. Detect Material Type Keywords
     final lower = nameFormatted.toLowerCase();
     if (lower.contains('pq') || lower.contains('past question') || lower.contains('exam') || lower.contains('test')) {
       _materialType = StudyMaterialType.pastQuestion;
     } else if (lower.contains('handout') || lower.contains('lecture') || lower.contains('note') || lower.contains('module')) {
       _materialType = StudyMaterialType.handout;
-    } else if (lower.contains('summary') || lower.contains('revision') || lower.contains('jamb') || lower.contains('guide')) {
+    } else if (lower.contains('summary') || lower.contains('revision') || lower.contains('guide')) {
       _materialType = StudyMaterialType.summary;
     } else if (lower.contains('textbook') || lower.contains('book')) {
       _materialType = StudyMaterialType.textbook;
     }
 
-    // 3. Auto-populate Course Title
     if (_titleController.text.trim().isEmpty) {
       if (detectedCode.isNotEmpty) {
         final remaining = nameFormatted.replaceAll(RegExp(r'([A-Za-z]{2,4})\s*(\d{3})', caseSensitive: false), '').trim();
@@ -174,23 +368,16 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
       }
     }
 
-    // 4. Auto-populate Summary/Description if empty
     if (_descController.text.trim().isEmpty) {
-      _descController.text = 'Complete ${_materialType.displayName} for ${detectedCode.isNotEmpty ? detectedCode : nameFormatted}. Clean, well-formatted reference for study & revision.';
+      _descController.text = 'Complete ${_materialType.displayName} for ${detectedCode.isNotEmpty ? detectedCode : nameFormatted}. Clean, watermarked reference for FULAFIA students.';
     }
-
-    setState(() {
-      _scannedMessage = detectedCode.isNotEmpty 
-          ? '⚡ Smart Scan: Auto-filled course details from "$rawName"' 
-          : '⚡ Smart Scan: Loaded "$rawName"';
-    });
   }
 
   Future<void> _submit() async {
-    if (_pickedFile == null || _fileBytes == null) {
+    if (_fileBytes == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('⚠️ Please select a document to upload.'),
+          content: Text('⚠️ Please select or photograph an exam paper first.'),
           backgroundColor: Colors.orange,
         ),
       );
@@ -211,14 +398,18 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
     HapticFeedback.mediumImpact();
 
     try {
-      // 1. Upload the physical document to Supabase Storage
-      final fileUrl = await ref.read(academicRepositoryProvider).uploadDocumentFile(
-            user.id,
-            _pickedFile!.name,
-            _fileBytes!,
-          );
+      String finalUrl = _processedFileUrl ?? '';
 
-      // 2. Publish record to academic_materials
+      // Fallback: If edge function processing did not pre-upload, upload raw file
+      if (finalUrl.isEmpty) {
+        finalUrl = await ref.read(academicRepositoryProvider).uploadDocumentFile(
+              user.id,
+              _pickedFileName ?? 'material.pdf',
+              _fileBytes!,
+            );
+      }
+
+      // Publish record to academic_materials
       final result = await ref.read(uploadMaterialControllerProvider.notifier).upload(
             courseCode: _codeController.text.trim(),
             courseTitle: _titleController.text.trim(),
@@ -226,17 +417,23 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
             department: _departmentController.text.trim(),
             level: _level,
             materialType: _materialType,
-            fileUrl: fileUrl,
+            fileUrl: finalUrl,
             fileFormat: _fileFormat,
             fileSize: _fileSize,
             description: _descController.text.trim(),
             sessionYear: _yearController.text.trim(),
+            uploaderId: user.id,
+            contentText: _contentQuestions,
+            semester: _semester,
+            hasWatermark: _isWatermarkedCleanPaper,
+            fileHash: _fileHash,
           );
 
       if (result != null && mounted) {
+        HapticFeedback.heavyImpact();
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('🎉 Academic material uploaded successfully to Plaza!'),
+            content: Text('🎉 Verified Material Published! Clean paper watermark & contributor badge credited.'),
             backgroundColor: Colors.green,
             behavior: SnackBarBehavior.floating,
           ),
@@ -278,149 +475,204 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
         child: ListView(
           padding: const EdgeInsets.all(AppSpacing.lg),
           children: [
-            // Rep Permission Banner
+            // Contributor Recognition Banner
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: Colors.blue.withValues(alpha: 0.1),
+                color: CampusColors.amber.withValues(alpha: isDark ? 0.15 : 0.1),
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Colors.blue.withValues(alpha: 0.2)),
+                border: Border.all(color: CampusColors.amber.withValues(alpha: 0.3)),
               ),
               child: const Row(
                 children: [
-                  Icon(Icons.verified_user_rounded, color: Colors.blue, size: 22),
+                  Icon(Icons.workspace_premium_rounded, color: CampusColors.amber, size: 22),
                   SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      'Course Rep & Academic Contributor Portal. Upload past questions, lecture handouts, and exam summaries.',
-                      style: TextStyle(fontSize: 12, color: Colors.blue, height: 1.3),
+                      'Plaza Verified Academic Archive: Documents are auto-cleaned, stamped with official anti-tamper watermark, and credited with your Verified Contributor badge.',
+                      style: TextStyle(fontSize: 12, height: 1.35),
                     ),
                   ),
                 ],
               ),
             ),
+            const SizedBox(height: AppSpacing.lg),
+
             // ── DOCUMENT PICKER & SCANNER ──
             Text(
-              '1. Select Document / Past Question',
+              '1. Scan or Select Document',
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: plaza.accent),
             ),
             const SizedBox(height: 8),
 
-            GestureDetector(
-              onTap: _isScanning || _isSubmitting ? null : _pickDocument,
-              child: Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: _pickedFile != null ? Colors.green.withValues(alpha: 0.6) : (isDark ? Colors.white12 : Colors.black.withValues(alpha: 0.08)),
-                    width: _pickedFile != null ? 1.5 : 1,
-                  ),
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: _isWatermarkedCleanPaper
+                      ? Colors.green.withValues(alpha: 0.6)
+                      : (isDark ? Colors.white12 : Colors.black.withValues(alpha: 0.08)),
+                  width: _isWatermarkedCleanPaper ? 1.5 : 1,
                 ),
-                child: _pickedFile == null
-                    ? Column(
-                        children: [
-                          Icon(Icons.upload_file_rounded, size: 48, color: plaza.accent),
-                          const SizedBox(height: 12),
-                          const Text(
-                            'Tap to Select PDF, Word, or Document',
-                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Supports PDF, DOCX, PPTX, TXT, Images (Max 25MB)',
-                            style: TextStyle(color: plaza.textSecondary, fontSize: 12),
-                          ),
-                          if (_isScanning) ...[
-                            const SizedBox(height: 14),
-                            const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
+              ),
+              child: _pickedFileName == null
+                  ? Column(
+                      children: [
+                        Icon(Icons.document_scanner_rounded, size: 44, color: plaza.accent),
+                        const SizedBox(height: 12),
+                        const Text(
+                          'Upload Past Question, Handout, or Notes',
+                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Plaza AI scans the paper, extracts course details, and stamps clean watermark',
+                          style: TextStyle(color: plaza.textSecondary, fontSize: 12),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 16),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: _isScanning || _isSubmitting ? null : _snapExamPaper,
+                                icon: const Icon(Icons.camera_alt_rounded, size: 18),
+                                label: const Text('Snap Paper'),
+                                style: OutlinedButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(vertical: 12),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: ElevatedButton.icon(
+                                onPressed: _isScanning || _isSubmitting ? null : _pickDocument,
+                                icon: const Icon(Icons.upload_file_rounded, size: 18),
+                                label: const Text('Select PDF/Doc'),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: plaza.accent,
+                                  foregroundColor: Colors.white,
+                                  padding: const EdgeInsets.symmetric(vertical: 12),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                ),
+                              ),
+                            ),
                           ],
-                        ],
-                      )
-                    : Column(
-                        children: [
-                          Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(12),
-                                decoration: BoxDecoration(
-                                  color: Colors.green.withValues(alpha: 0.15),
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                                child: Icon(
-                                  _fileFormat == 'PDF' ? Icons.picture_as_pdf_rounded : Icons.description_rounded,
-                                  color: Colors.green,
-                                  size: 28,
-                                ),
-                              ),
-                              const SizedBox(width: 14),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      _pickedFile!.name,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Row(
-                                      children: [
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                          decoration: BoxDecoration(
-                                            color: Colors.green.withValues(alpha: 0.2),
-                                            borderRadius: BorderRadius.circular(6),
-                                          ),
-                                          child: Text(
-                                            _fileFormat,
-                                            style: const TextStyle(color: Colors.green, fontWeight: FontWeight.w900, fontSize: 10),
-                                          ),
-                                        ),
-                                        const SizedBox(width: 8),
-                                        Text(
-                                          _fileSize,
-                                          style: TextStyle(color: plaza.textSecondary, fontSize: 12, fontWeight: FontWeight.w600),
-                                        ),
-                                      ],
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              IconButton(
-                                icon: const Icon(Icons.change_circle_outlined, color: Colors.blue),
-                                tooltip: 'Choose another file',
-                                onPressed: _pickDocument,
-                              ),
-                            ],
+                        ),
+                        if (_isScanning) ...[
+                          const SizedBox(height: 16),
+                          const LinearProgressIndicator(),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Scanning paper content & checking watermarks...',
+                            style: TextStyle(fontSize: 11, color: plaza.textSecondary),
                           ),
-                          if (_scannedMessage != null) ...[
-                            const SizedBox(height: 12),
+                        ],
+                      ],
+                    )
+                  : Column(
+                      children: [
+                        Row(
+                          children: [
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                              padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
-                                color: Colors.blue.withValues(alpha: 0.1),
-                                borderRadius: BorderRadius.circular(8),
+                                color: (_isWatermarkedCleanPaper ? Colors.green : CampusColors.amber).withValues(alpha: 0.15),
+                                borderRadius: BorderRadius.circular(14),
                               ),
-                              child: Row(
+                              child: Icon(
+                                _isWatermarkedCleanPaper
+                                    ? Icons.verified_rounded
+                                    : Icons.picture_as_pdf_rounded,
+                                color: _isWatermarkedCleanPaper ? Colors.green : CampusColors.amber,
+                                size: 28,
+                              ),
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Icon(Icons.auto_awesome_rounded, color: Colors.blue, size: 14),
-                                  const SizedBox(width: 6),
-                                  Expanded(
-                                    child: Text(
-                                      _scannedMessage!,
-                                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.blue),
-                                    ),
+                                  Text(
+                                    _pickedFileName!,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Row(
+                                    children: [
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                        decoration: BoxDecoration(
+                                          color: Colors.green.withValues(alpha: 0.2),
+                                          borderRadius: BorderRadius.circular(6),
+                                        ),
+                                        child: Text(
+                                          _fileFormat,
+                                          style: const TextStyle(color: Colors.green, fontWeight: FontWeight.w900, fontSize: 10),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        _fileSize,
+                                        style: TextStyle(color: plaza.textSecondary, fontSize: 12, fontWeight: FontWeight.w600),
+                                      ),
+                                    ],
                                   ),
                                 ],
                               ),
                             ),
+                            IconButton(
+                              icon: const Icon(Icons.change_circle_outlined, color: Colors.blue),
+                              tooltip: 'Select another file',
+                              onPressed: _pickDocument,
+                            ),
                           ],
+                        ),
+                        if (_isScanning) ...[
+                          const SizedBox(height: 14),
+                          const LinearProgressIndicator(),
+                          const SizedBox(height: 6),
+                          Text(
+                            'Processing clean paper format...',
+                            style: TextStyle(fontSize: 11, color: plaza.textSecondary),
+                          ),
+                        ] else if (_scannedMessage != null) ...[
+                          const SizedBox(height: 12),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                            decoration: BoxDecoration(
+                              color: (_isWatermarkedCleanPaper ? Colors.green : Colors.blue).withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  _isWatermarkedCleanPaper ? Icons.verified_user_rounded : Icons.auto_awesome_rounded,
+                                  color: _isWatermarkedCleanPaper ? Colors.green : Colors.blue,
+                                  size: 16,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    _scannedMessage!,
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                      color: _isWatermarkedCleanPaper ? Colors.green : Colors.blue,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ],
-                      ),
-              ),
+                      ],
+                    ),
             ),
             const SizedBox(height: AppSpacing.xl),
 
@@ -443,9 +695,10 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
                 children: [
                   TextFormField(
                     controller: _codeController,
+                    textCapitalization: TextCapitalization.characters,
                     decoration: const InputDecoration(
                       labelText: 'Course Code',
-                      hintText: 'e.g. GST 111, CSC 201, MTH 111',
+                      hintText: 'e.g. GST 111, CMP 201, MTH 111',
                       prefixIcon: Icon(Icons.code_rounded),
                     ),
                     validator: (val) => val == null || val.trim().isEmpty ? 'Required' : null,
@@ -455,7 +708,7 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
                     controller: _titleController,
                     decoration: const InputDecoration(
                       labelText: 'Course Title',
-                      hintText: 'e.g. Communication in English I',
+                      hintText: 'e.g. Introduction to Computer Science',
                       prefixIcon: Icon(Icons.menu_book_rounded),
                     ),
                     validator: (val) => val == null || val.trim().isEmpty ? 'Required' : null,
@@ -542,8 +795,8 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
                   TextFormField(
                     controller: _yearController,
                     decoration: const InputDecoration(
-                      labelText: 'Session / Exam Year',
-                      hintText: 'e.g. 2024/2025 Semester 1',
+                      labelText: 'Session & Semester',
+                      hintText: 'e.g. 2023/2024 First Semester',
                       prefixIcon: Icon(Icons.calendar_today_rounded),
                     ),
                   ),
@@ -554,7 +807,7 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
 
             // Description / Scope
             Text(
-              '4. Description & Scope',
+              '4. Description & Overview',
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: plaza.accent),
             ),
             const SizedBox(height: 8),
@@ -563,7 +816,7 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
               maxLines: 3,
               decoration: const InputDecoration(
                 labelText: 'Material Summary',
-                hintText: 'Describe key topics covered, exam tips, answer key availability...',
+                hintText: 'Describe key topics covered, exam structure, answer key availability...',
               ),
               validator: (val) => val == null || val.trim().isEmpty ? 'Required' : null,
             ),
@@ -582,9 +835,11 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
                         borderRadius: BorderRadius.circular(14),
                       ),
                     ),
-                    child: const Text(
-                      'Publish Material to Academic Hub',
-                      style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
+                    child: Text(
+                      _isWatermarkedCleanPaper
+                          ? 'Publish Plaza Watermarked Paper'
+                          : 'Publish Material to Academic Hub',
+                      style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
                     ),
                   ),
             const SizedBox(height: 40),

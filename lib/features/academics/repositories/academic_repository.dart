@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -155,6 +156,37 @@ class AcademicRepository {
           );
 
       return client.storage.from('marketplace-photos').getPublicUrl(storagePath);
+    }
+  }
+
+  Future<Map<String, dynamic>> processAcademicMaterial({
+    required String fileName,
+    required Uint8List fileBytes,
+    required String fileType,
+    required String uploaderName,
+    String? uploaderId,
+    String campusId = 'fulafia',
+  }) async {
+    final client = _safeClient;
+    final base64String = base64Encode(fileBytes);
+
+    try {
+      final res = await client.functions.invoke(
+        'process-academic-material',
+        body: {
+          'fileName': fileName,
+          'fileBase64': base64String,
+          'fileType': fileType,
+          'uploaderName': uploaderName,
+          'uploaderId': uploaderId,
+          'campusId': campusId,
+        },
+      );
+
+      final data = res.data is Map ? (res.data as Map<String, dynamic>) : <String, dynamic>{};
+      return data;
+    } catch (e) {
+      rethrow;
     }
   }
 

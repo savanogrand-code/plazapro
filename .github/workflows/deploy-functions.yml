@@ -36,3 +36,4 @@ jobs:
           supabase functions deploy send-push --no-verify-jwt --yes
           supabase functions deploy broadcast-launch --no-verify-jwt --yes
           supabase functions deploy paystack-checkout --no-verify-jwt --yes
+          supabase functions deploy process-academic-material --no-verify-jwt --yes
