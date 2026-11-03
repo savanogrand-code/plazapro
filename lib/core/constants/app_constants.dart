@@ -38,11 +38,11 @@ class AppConstants {
   static const String termiiApiKey = String.fromEnvironment('TERMII_API_KEY');
   static const String termiiDefaultSenderId = String.fromEnvironment(
     'TERMII_DEFAULT_SENDER_ID',
-    defaultValue: 'N-Alert', // Termii generic sender — carrier-whitelisted
+    defaultValue: 'OE Alert', // Approved active sender ID on BT-Links Termii account
   );
   static const String termiiCustomSenderId = String.fromEnvironment(
     'TERMII_CUSTOM_SENDER_ID',
-    defaultValue: 'OE Alert', // Fallback custom sender
+    defaultValue: 'OE Alert',
   );
   // 'generic' channel required — 'dnd' is not activated on this Termii account (returns 400 Country Inactive)
   static const String termiiChannel = String.fromEnvironment(

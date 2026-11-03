@@ -13,9 +13,9 @@ const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "https://uroekdmwwuqfllalhb
 const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVyb2VrZG13d3VxZmxsYWxoYm1hIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU4MTMwOTMsImV4cCI6MjEwMTM4OTA5M30.JdxGFWjr3JV4vV-tb6zuTpXiaoTz1xg1QAu5NH4PBSs";
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVyb2VrZG13d3VxZmxsYWxoYm1hIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc4NTgxMzA5MywiZXhwIjoyMTAxMzg5MDkzfQ.dTsuICIFWUy8qSZDYVwCeuMOhuzHU5BqSZLuGZ1ikDE";
 const BASE_URL = "https://api.ng.termii.com/api";
-const DEFAULT_SENDER = "N-Alert";   // Termii generic — carrier-whitelisted across all NG networks
-const FALLBACK_SENDER = "OE Alert"; // Custom sender — may be silently dropped by carriers
-const CHANNEL = "generic";          // 'dnd' not activated on this account — causes 400 Country Inactive
+const DEFAULT_SENDER = "OE Alert";   // Verified active sender on Termii account
+const FALLBACK_SENDER = "OE Alert";  // Verified active sender on Termii account
+const CHANNEL = "generic";           // Active channel on Termii account
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
