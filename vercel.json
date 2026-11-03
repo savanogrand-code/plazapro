@@ -184,7 +184,7 @@
       "has": [
         {
           "type": "host",
-          "value": "(?:www\\.)?admin\\.plazapro\\.shop"
+          "value": "(admin\\.plazapro\\.shop|www\\.admin\\.plazapro\\.shop)"
         }
       ],
       "source": "/",
@@ -194,7 +194,7 @@
       "has": [
         {
           "type": "host",
-          "value": "(?:www\\.)?admin\\.plazapro\\.shop"
+          "value": "(admin\\.plazapro\\.shop|www\\.admin\\.plazapro\\.shop)"
         }
       ],
       "source": "/((?!.*\\.).*)",
@@ -204,7 +204,7 @@
       "has": [
         {
           "type": "host",
-          "value": "(?:www\\.)?admin\\.plazapro\\.shop"
+          "value": "(admin\\.plazapro\\.shop|www\\.admin\\.plazapro\\.shop)"
         }
       ],
       "source": "/:path*",
@@ -214,7 +214,7 @@
       "has": [
         {
           "type": "host",
-          "value": "(?:www\\.)?app\\.plazapro\\.shop"
+          "value": "(app\\.plazapro\\.shop|www\\.app\\.plazapro\\.shop)"
         }
       ],
       "source": "/",
@@ -224,7 +224,7 @@
       "has": [
         {
           "type": "host",
-          "value": "(?:www\\.)?app\\.plazapro\\.shop"
+          "value": "(app\\.plazapro\\.shop|www\\.app\\.plazapro\\.shop)"
         }
       ],
       "source": "/((?!.*\\.).*)",
@@ -234,7 +234,7 @@
       "has": [
         {
           "type": "host",
-          "value": "(?:www\\.)?app\\.plazapro\\.shop"
+          "value": "(app\\.plazapro\\.shop|www\\.app\\.plazapro\\.shop)"
         }
       ],
       "source": "/:path*",
