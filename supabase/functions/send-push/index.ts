@@ -29,9 +29,16 @@ serve(async (req: Request) => {
     const authHeader = req.headers.get("Authorization");
     const apiKeyHeader = req.headers.get("apikey");
 
+const VALID_ANON_KEYS = new Set([
+  Deno.env.get("SUPABASE_ANON_KEY") || "",
+  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVyb2VrZG13d3VxZmxsYWxoYm1hIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU4MTMwOTMsImV4cCI6MjEwMTM4OTA5M30.JdxGFWjr3JV4vV-tb6zuTpXiaoTz1xg1QAu5NH4PBSs",
+  "sb_publishable_MjiUCxoPRe5rcLm2c5RELw_pxsLwBha",
+  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVyb2VrZG13d3VxZmxsYWxoYm1hIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc4NTgxMzA5MywiZXhwIjoyMTAxMzg5MDkzfQ.dTsuICIFWUy8qSZDYVwCeuMOhuzHU5BqSZLuGZ1ikDE",
+]);
+
     const isAnonKeyValid =
-      (apiKeyHeader && apiKeyHeader === SUPABASE_ANON_KEY) ||
-      (authHeader && authHeader.replace("Bearer ", "").trim() === SUPABASE_ANON_KEY);
+      (apiKeyHeader && VALID_ANON_KEYS.has(apiKeyHeader)) ||
+      (authHeader && VALID_ANON_KEYS.has(authHeader.replace(/Bearer /i, "").trim()));
 
     let isUserAuthenticated = false;
     let authenticatedUserId: string | null = null;
