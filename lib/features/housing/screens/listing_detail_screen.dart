@@ -1076,10 +1076,11 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                         Consumer(
                           builder: (context, ref, _) {
                             final activeCampus = ref.watch(activeCampusProvider);
+                            final addressText = widget.listing.address ?? 'Campus Area';
                             final lat = widget.listing.latitude ??
-                                CampusConfig.resolveCoordinatesForText(widget.listing.address, campus: activeCampus).latitude;
+                                CampusConfig.resolveCoordinatesForText(addressText, campus: activeCampus).latitude;
                             final lng = widget.listing.longitude ??
-                                CampusConfig.resolveCoordinatesForText(widget.listing.address, campus: activeCampus).longitude;
+                                CampusConfig.resolveCoordinatesForText(addressText, campus: activeCampus).longitude;
                             final km = LocationUtils.distanceToCampusInKm(lat: lat, lng: lng, campus: activeCampus);
                             final commuteText = LocationUtils.formatCommuteGuidance(km);
 
@@ -1114,7 +1115,7 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                                               style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
                                             ),
                                             Text(
-                                              widget.listing.address,
+                                              addressText,
                                               style: TextStyle(
                                                 color: plaza.textSecondary,
                                                 fontSize: 13,

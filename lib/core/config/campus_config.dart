@@ -114,11 +114,11 @@ class CampusConfig {
 
   /// Resolves coordinates from text (Gandu, Maraba, North Gate) with deterministic natural jitter
   static LatLng resolveCoordinatesForText(
-    String text, {
+    String? text, {
     required CampusModel campus,
     int seed = 0,
   }) {
-    final lower = text.toLowerCase();
+    final lower = (text ?? '').toLowerCase();
     double baseLat = campus.latitude;
     double baseLng = campus.longitude;
 
