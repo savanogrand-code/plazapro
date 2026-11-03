@@ -173,7 +173,17 @@
       "has": [
         {
           "type": "host",
-          "value": "admin\\.plazapro\\.shop"
+          "value": "(?:www\\.)?admin\\.plazapro\\.shop"
+        }
+      ],
+      "source": "/",
+      "destination": "/admin/index.html"
+    },
+    {
+      "has": [
+        {
+          "type": "host",
+          "value": "(?:www\\.)?admin\\.plazapro\\.shop"
         }
       ],
       "source": "/((?!.*\\.).*)",
@@ -183,7 +193,7 @@
       "has": [
         {
           "type": "host",
-          "value": "admin\\.plazapro\\.shop"
+          "value": "(?:www\\.)?admin\\.plazapro\\.shop"
         }
       ],
       "source": "/:path*",
@@ -193,7 +203,17 @@
       "has": [
         {
           "type": "host",
-          "value": "app\\.plazapro\\.shop"
+          "value": "(?:www\\.)?app\\.plazapro\\.shop"
+        }
+      ],
+      "source": "/",
+      "destination": "/app/index.html"
+    },
+    {
+      "has": [
+        {
+          "type": "host",
+          "value": "(?:www\\.)?app\\.plazapro\\.shop"
         }
       ],
       "source": "/((?!.*\\.).*)",
@@ -203,7 +223,7 @@
       "has": [
         {
           "type": "host",
-          "value": "app\\.plazapro\\.shop"
+          "value": "(?:www\\.)?app\\.plazapro\\.shop"
         }
       ],
       "source": "/:path*",
