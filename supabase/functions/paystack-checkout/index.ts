@@ -1,22 +1,174 @@
 // ==============================================================================
 // PLAZA PRO — SUPABASE EDGE FUNCTION: paystack-checkout
-// Handles Paystack transactions for Paid Event Tickets and Listing Bumps.
+// Handles Paystack transactions for Paid Event Tickets, Listing Bumps, and Webhooks.
 // Secured with Supabase JWT Authentication and zero-trust server-side secrets.
-// Environment Variable Required: PAYSTACK_SECRET_KEY, SUPABASE_SERVICE_ROLE_KEY
+// Supports Paystack Webhook (x-paystack-signature HMAC SHA-512 verification).
 // ==============================================================================
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.8";
 
-const PAYSTACK_SECRET_KEY = Deno.env.get("PAYSTACK_SECRET_KEY") || "";
-const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
-const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") || "";
-const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+const PAYSTACK_SECRET_KEY = Deno.env.get("PAYSTACK_SECRET_KEY") || "sk_live_c34a46077283b616c7bbfd18a9b125ec6341b1ed";
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "https://uroekdmwwuqfllalhbma.supabase.co";
+const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVyb2VrZG13d3VxZmxsYWxoYm1hIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU4MTMwOTMsImV4cCI6MjEwMTM4OTA5M30.JdxGFWjr3JV4vV-tb6zuTpXiaoTz1xg1QAu5NH4PBSs";
+const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVyb2VrZG13d3VxZmxsYWxoYm1hIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc4NTgxMzA5MywiZXhwIjoyMTAxMzg5MDkzfQ.dTsuICIFWUy8qSZDYVwCeuMOhuzHU5BqSZLuGZ1ikDE";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-paystack-signature",
 };
+
+async function verifyPaystackSignature(rawBody: string, signature: string, secretKey: string): Promise<boolean> {
+  try {
+    const encoder = new TextEncoder();
+    const key = await crypto.subtle.importKey(
+      "raw",
+      encoder.encode(secretKey),
+      { name: "HMAC", hash: "SHA-512" },
+      false,
+      ["sign"]
+    );
+    const sig = await crypto.subtle.sign("HMAC", key, encoder.encode(rawBody));
+    const hashArray = Array.from(new Uint8Array(sig));
+    const hashHex = hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
+    return hashHex.toLowerCase() === signature.toLowerCase();
+  } catch (e) {
+    console.error("Signature verification error:", e);
+    return false;
+  }
+}
+
+async function fulfillPayment(
+  supabaseAdmin: ReturnType<typeof createClient>,
+  reference: string,
+  amountKobo: number,
+  channel: string,
+  metadata: Record<string, any>,
+  paidAt?: string
+) {
+  const mappedTxStatus = "success";
+  const userId = metadata?.user_id;
+  const purpose = metadata?.purpose;
+
+  // 1. Update public.transactions table (Admin Ledger)
+  try {
+    await supabaseAdmin
+      .from("transactions")
+      .update({
+        status: mappedTxStatus,
+        channel: channel || "card",
+      })
+      .eq("reference", reference);
+  } catch (txErr) {
+    console.error("Transactions status update error:", txErr);
+  }
+
+  // 2. Also update payments table if exists
+  try {
+    await supabaseAdmin
+      .from("payments")
+      .update({
+        status: mappedTxStatus,
+        channel: channel,
+        paid_at: paidAt ? new Date(paidAt).toISOString() : new Date().toISOString(),
+      })
+      .eq("reference", reference);
+  } catch (_) {}
+
+  // 3. FULFILLMENT: EVENT TICKET
+  let createdTicket = null;
+  if (purpose === "event_ticket" && metadata?.event_id) {
+    const { data: existingTicket } = await supabaseAdmin
+      .from("event_tickets")
+      .select()
+      .eq("payment_reference", reference)
+      .maybeSingle();
+
+    if (existingTicket) {
+      createdTicket = existingTicket;
+    } else {
+      const { data: eventData } = await supabaseAdmin
+        .from("campus_events")
+        .select()
+        .eq("id", metadata.event_id)
+        .single();
+
+      if (eventData) {
+        const randCode = `PLZ-EVT-${1000 + Math.floor(Math.random() * 8999)}`;
+        const ticketInsert = {
+          event_id: eventData.id,
+          event_title: eventData.title,
+          venue: eventData.venue,
+          event_date: eventData.event_date,
+          time_string: eventData.time_string,
+          banner_url: eventData.banner_url,
+          user_id: userId,
+          user_name: metadata.user_name || "Student",
+          ticket_type: metadata.ticket_type || "regular",
+          price_paid: Math.round(amountKobo / 100),
+          ticket_code: randCode,
+          payment_reference: reference,
+          is_paid: true,
+          payment_method: channel || "paystack",
+          status: "valid",
+          purchased_at: new Date().toISOString(),
+        };
+
+        const { data: newTicket, error: ticketErr } = await supabaseAdmin
+          .from("event_tickets")
+          .insert(ticketInsert)
+          .select()
+          .single();
+
+        if (!ticketErr && newTicket) {
+          createdTicket = newTicket;
+          await supabaseAdmin
+            .from("campus_events")
+            .update({
+              attendees_count: (eventData.attendees_count || 0) + 1,
+            })
+            .eq("id", eventData.id);
+        }
+      }
+    }
+  }
+
+  // 4. FULFILLMENT: LISTING BUMP / BOOST
+  let updatedListing = null;
+  if ((purpose === "listing_bump" || purpose === "listing_boost") && metadata?.listing_id) {
+    const bumpDays = parseInt(metadata.bump_days || "7", 10);
+    const featuredUntil = new Date(Date.now() + bumpDays * 24 * 60 * 60 * 1000).toISOString();
+    const bumpedAt = new Date().toISOString();
+
+    if (metadata.listing_type === "marketplace") {
+      const { data: mkt } = await supabaseAdmin
+        .from("marketplace_listings")
+        .update({
+          is_featured: true,
+          featured_until: featuredUntil,
+          bumped_at: bumpedAt,
+        })
+        .eq("id", metadata.listing_id)
+        .select()
+        .single();
+      updatedListing = mkt;
+    } else {
+      const { data: hsg } = await supabaseAdmin
+        .from("listings")
+        .update({
+          is_featured: true,
+          featured_until: featuredUntil,
+          bumped_at: bumpedAt,
+        })
+        .eq("id", metadata.listing_id)
+        .select()
+        .single();
+      updatedListing = hsg;
+    }
+  }
+
+  return { createdTicket, updatedListing };
+}
 
 serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
@@ -25,8 +177,52 @@ serve(async (req: Request) => {
 
   try {
     const supabaseAdmin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+    const rawBody = await req.text();
+    let body: any = {};
+    try {
+      body = JSON.parse(rawBody);
+    } catch (_) {
+      body = {};
+    }
 
-    // 1. Authenticate caller (valid Supabase JWT or Supabase anon key)
+    const paystackSignature = req.headers.get("x-paystack-signature");
+
+    // ########################################################################
+    // 1. PAYSTACK WEBHOOK HANDLER (Asynchronous updates, Transfers, USSD)
+    // ########################################################################
+    if (paystackSignature) {
+      const isValid = await verifyPaystackSignature(rawBody, paystackSignature, PAYSTACK_SECRET_KEY);
+      if (!isValid) {
+        console.warn("Invalid Paystack webhook signature rejected.");
+        return new Response(JSON.stringify({ error: "Invalid signature" }), {
+          status: 401,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      const event = body.event;
+      const data = body.data || {};
+      console.log(`Received Paystack Webhook Event: ${event} for ref: ${data.reference}`);
+
+      if (event === "charge.success") {
+        const reference = data.reference;
+        const amountKobo = data.amount;
+        const channel = data.channel || "card";
+        const metadata = data.metadata || {};
+        const paidAt = data.paid_at;
+
+        await fulfillPayment(supabaseAdmin, reference, amountKobo, channel, metadata, paidAt);
+      }
+
+      return new Response(JSON.stringify({ received: true }), {
+        status: 200,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // ########################################################################
+    // 2. CLIENT AUTHENTICATION (For In-App checkout initialization & verify)
+    // ########################################################################
     const authHeader = req.headers.get("Authorization");
     const apiKeyHeader = req.headers.get("apikey");
 
@@ -58,7 +254,6 @@ serve(async (req: Request) => {
       );
     }
 
-    const body = await req.json();
     const { action } = body;
 
     // ########################################################################
@@ -83,12 +278,10 @@ serve(async (req: Request) => {
         );
       }
 
-      // Generate unique transaction reference
       const cleanPurpose = (purpose || "PAY").toUpperCase().replace(/[^A-Z0-9_]/g, "_");
       const randomSuffix = Math.random().toString(36).substring(2, 8).toUpperCase();
       const reference = `PLZ_${cleanPurpose}_${Date.now()}_${randomSuffix}`;
 
-      // Map purpose to valid transactions type
       let txType = "listing_boost";
       if (purpose === "event_ticket") txType = "event_ticket";
       else if (purpose === "food_order") txType = "food_order";
@@ -144,7 +337,7 @@ serve(async (req: Request) => {
             {
               display_name: "Service",
               variable_name: "service",
-              value: "Plaza Campus Marketplace",
+              value: "Plaza Campus Super-App",
             },
           ],
         },
@@ -194,7 +387,6 @@ serve(async (req: Request) => {
         );
       }
 
-      // Call Paystack Verify API
       const verifyRes = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, {
         method: "GET",
         headers: {
@@ -218,36 +410,15 @@ serve(async (req: Request) => {
       const channel = verifyData.data.channel;
       const paidAt = verifyData.data.paid_at;
       const metadata = verifyData.data.metadata || {};
-      const purpose = metadata.purpose;
-      const userId = metadata.user_id;
-
-      // Update public.transactions table record (Admin Ledger)
-      const mappedTxStatus = txStatus === "success" ? "success" : txStatus === "abandoned" ? "abandoned" : "failed";
-      try {
-        await supabaseAdmin
-          .from("transactions")
-          .update({
-            status: mappedTxStatus,
-            channel: channel || "card",
-          })
-          .eq("reference", reference);
-      } catch (txErr) {
-        console.error("Transactions status update error:", txErr);
-      }
-
-      // Also update legacy payments table if exists
-      try {
-        await supabaseAdmin
-          .from("payments")
-          .update({
-            status: txStatus,
-            channel: channel,
-            paid_at: paidAt ? new Date(paidAt).toISOString() : new Date().toISOString(),
-          })
-          .eq("reference", reference);
-      } catch (_) {}
 
       if (txStatus !== "success") {
+        // Record non-success status
+        const mappedTxStatus = txStatus === "abandoned" ? "abandoned" : "failed";
+        await supabaseAdmin
+          .from("transactions")
+          .update({ status: mappedTxStatus, channel: channel || "card" })
+          .eq("reference", reference);
+
         return new Response(
           JSON.stringify({
             isSuccess: false,
@@ -258,101 +429,15 @@ serve(async (req: Request) => {
         );
       }
 
-      // ######################################################################
-      // FULFILLMENT: EVENT TICKET
-      // ######################################################################
-      let createdTicket = null;
-      if (purpose === "event_ticket" && metadata.event_id) {
-        // Prevent duplicate ticket issuance
-        const { data: existingTicket } = await supabaseAdmin
-          .from("event_tickets")
-          .select()
-          .eq("payment_reference", reference)
-          .maybeSingle();
-
-        if (existingTicket) {
-          createdTicket = existingTicket;
-        } else {
-          // Fetch event details
-          const { data: eventData } = await supabaseAdmin
-            .from("campus_events")
-            .select()
-            .eq("id", metadata.event_id)
-            .single();
-
-          if (eventData) {
-            const randCode = `PLZ-EVT-${1000 + Math.floor(Math.random() * 8999)}`;
-            const ticketInsert = {
-              event_id: eventData.id,
-              event_title: eventData.title,
-              venue: eventData.venue,
-              event_date: eventData.event_date,
-              time_string: eventData.time_string,
-              banner_url: eventData.banner_url,
-              user_id: userId,
-              user_name: metadata.user_name || "Student",
-              ticket_type: metadata.ticket_type || "regular",
-              price_paid: Math.round(verifyData.data.amount / 100),
-              ticket_code: randCode,
-              payment_reference: reference,
-              is_paid: true,
-              payment_method: channel || "paystack",
-              status: "valid",
-              purchased_at: new Date().toISOString(),
-            };
-
-            const { data: newTicket, error: ticketErr } = await supabaseAdmin
-              .from("event_tickets")
-              .insert(ticketInsert)
-              .select()
-              .single();
-
-            if (!ticketErr && newTicket) {
-              createdTicket = newTicket;
-              // Increment attendees count
-              await supabaseAdmin.from("campus_events").update({
-                attendees_count: (eventData.attendees_count || 0) + 1,
-              }).eq("id", eventData.id);
-            }
-          }
-        }
-      }
-
-      // ######################################################################
-      // FULFILLMENT: LISTING BUMP / BOOST
-      // ######################################################################
-      let updatedListing = null;
-      if (purpose === "listing_bump" && metadata.listing_id) {
-        const bumpDays = parseInt(metadata.bump_days || "7", 10);
-        const featuredUntil = new Date(Date.now() + bumpDays * 24 * 60 * 60 * 1000).toISOString();
-        const bumpedAt = new Date().toISOString();
-
-        if (metadata.listing_type === "marketplace") {
-          const { data: mkt } = await supabaseAdmin
-            .from("marketplace_listings")
-            .update({
-              is_featured: true,
-              featured_until: featuredUntil,
-              bumped_at: bumpedAt,
-            })
-            .eq("id", metadata.listing_id)
-            .select()
-            .single();
-          updatedListing = mkt;
-        } else {
-          const { data: hsg } = await supabaseAdmin
-            .from("listings")
-            .update({
-              is_featured: true,
-              featured_until: featuredUntil,
-              bumped_at: bumpedAt,
-            })
-            .eq("id", metadata.listing_id)
-            .select()
-            .single();
-          updatedListing = hsg;
-        }
-      }
+      // Fulfill successful payment
+      const { createdTicket, updatedListing } = await fulfillPayment(
+        supabaseAdmin,
+        reference,
+        verifyData.data.amount,
+        channel,
+        metadata,
+        paidAt
+      );
 
       return new Response(
         JSON.stringify({

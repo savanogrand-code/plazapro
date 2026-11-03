@@ -17,6 +17,9 @@ create table if not exists public.admin_audit_logs (
   created_at timestamptz not null default now()
 );
 
+alter table public.admin_audit_logs add column if not exists details text;
+alter table public.admin_audit_logs add column if not exists campus_id text references public.campuses(id) on delete set default default 'fulafia';
+
 alter table public.admin_audit_logs enable row level security;
 
 create index if not exists idx_admin_audit_logs_campus on public.admin_audit_logs(campus_id);
