@@ -31,8 +31,8 @@ jobs:
             TERMII_API_KEY="${{ secrets.TERMII_API_KEY }}" \
             FCM_SERVER_KEY="${{ secrets.FCM_SERVER_KEY }}" \
             PAYSTACK_SECRET_KEY="${{ secrets.PAYSTACK_SECRET_KEY }}"
-          supabase functions deploy send-sms --no-verify-jwt
-          supabase functions deploy send-email --no-verify-jwt
-          supabase functions deploy send-push --no-verify-jwt
-          supabase functions deploy broadcast-launch --no-verify-jwt
-          supabase functions deploy paystack-checkout --no-verify-jwt
+          supabase functions deploy send-sms --no-verify-jwt --yes
+          supabase functions deploy send-email --no-verify-jwt --yes
+          supabase functions deploy send-push --no-verify-jwt --yes
+          supabase functions deploy broadcast-launch --no-verify-jwt --yes
+          supabase functions deploy paystack-checkout --no-verify-jwt --yes
