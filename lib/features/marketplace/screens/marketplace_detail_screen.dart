@@ -8,6 +8,9 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
+import '../../../core/utils/location_service.dart';
+import '../../../core/config/campus_config.dart';
+import '../../../core/providers/campus_provider.dart';
 import '../../../core/theme/campus_colors.dart';
 import '../../../core/theme/campus_typography.dart';
 import '../../../shared/widgets/campus_badge.dart';
@@ -560,20 +563,67 @@ class _MarketplaceDetailScreenState extends ConsumerState<MarketplaceDetailScree
                         ),
                         const SizedBox(height: AppSpacing.md),
 
-                        // Location
-                        if (widget.listing.locationText != null)
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Icon(Icons.location_on_rounded, color: plaza.accent, size: 18),
-                              const SizedBox(width: 6),
-                              Expanded(
-                                child: Text(
-                                  widget.listing.locationText!,
-                                  style: theme.textTheme.bodyMedium?.copyWith(color: plaza.textSecondary),
+                        // Location & Pickup Spot Card
+                        if (widget.listing.locationText != null && widget.listing.locationText!.isNotEmpty)
+                          Consumer(
+                            builder: (context, ref, _) {
+                              final activeCampus = ref.watch(activeCampusProvider);
+                              final lat = widget.listing.latitude ??
+                                  CampusConfig.resolveCoordinatesForText(widget.listing.locationText!, campus: activeCampus).latitude;
+                              final lng = widget.listing.longitude ??
+                                  CampusConfig.resolveCoordinatesForText(widget.listing.locationText!, campus: activeCampus).longitude;
+                              final km = LocationUtils.distanceToCampusInKm(lat: lat, lng: lng, campus: activeCampus);
+                              final commuteText = LocationUtils.formatCommuteGuidance(km);
+
+                              return Container(
+                                margin: const EdgeInsets.only(top: 4, bottom: AppSpacing.sm),
+                                padding: const EdgeInsets.all(14),
+                                decoration: BoxDecoration(
+                                  color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.grey.shade50,
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(color: isDark ? Colors.white10 : Colors.black12),
                                 ),
-                              ),
-                            ],
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Icon(Icons.location_on_rounded, color: plaza.accent, size: 18),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Text(
+                                            widget.listing.locationText!,
+                                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Row(
+                                      children: [
+                                        const Icon(Icons.directions_walk_rounded, color: Colors.blue, size: 16),
+                                        const SizedBox(width: 6),
+                                        Text(
+                                          commuteText,
+                                          style: const TextStyle(color: Colors.blue, fontWeight: FontWeight.w600, fontSize: 12),
+                                        ),
+                                        const Spacer(),
+                                        TextButton(
+                                          onPressed: () => context.go('/map'),
+                                          style: TextButton.styleFrom(
+                                            visualDensity: VisualDensity.compact,
+                                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                                          ),
+                                          child: const Text('View on Map', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
                           ),
                         const SizedBox(height: AppSpacing.lg),
 

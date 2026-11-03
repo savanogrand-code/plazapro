@@ -11,6 +11,7 @@ import 'dart:ui';
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
 import 'package:plaza/core/utils/location_service.dart';
+import 'package:plaza/core/config/campus_config.dart';
 import '../../../core/providers/campus_provider.dart';
 import 'package:plaza/features/chat/providers/chat_provider.dart';
 import 'package:plaza/features/chat/repositories/chat_repository.dart';
@@ -1068,6 +1069,129 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                           ),
                         ),
                         const SizedBox(height: AppSpacing.xl),
+                        const Divider(height: 1),
+                        const SizedBox(height: AppSpacing.xl),
+
+                        // Campus Location & Commute Card
+                        Consumer(
+                          builder: (context, ref, _) {
+                            final activeCampus = ref.watch(activeCampusProvider);
+                            final lat = widget.listing.latitude ??
+                                CampusConfig.resolveCoordinatesForText(widget.listing.address, campus: activeCampus).latitude;
+                            final lng = widget.listing.longitude ??
+                                CampusConfig.resolveCoordinatesForText(widget.listing.address, campus: activeCampus).longitude;
+                            final km = LocationUtils.distanceToCampusInKm(lat: lat, lng: lng, campus: activeCampus);
+                            final commuteText = LocationUtils.formatCommuteGuidance(km);
+
+                            return Container(
+                              margin: const EdgeInsets.only(bottom: AppSpacing.xl),
+                              padding: const EdgeInsets.all(18),
+                              decoration: BoxDecoration(
+                                color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.grey.shade50,
+                                borderRadius: BorderRadius.circular(18),
+                                border: Border.all(color: isDark ? Colors.white10 : Colors.black12),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Container(
+                                        padding: const EdgeInsets.all(8),
+                                        decoration: BoxDecoration(
+                                          color: plaza.accent.withValues(alpha: 0.12),
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: Icon(Icons.location_on_rounded, color: plaza.accent, size: 20),
+                                      ),
+                                      const SizedBox(width: 10),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            const Text(
+                                              'Campus Location & Commute',
+                                              style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
+                                            ),
+                                            Text(
+                                              widget.listing.address,
+                                              style: TextStyle(
+                                                color: plaza.textSecondary,
+                                                fontSize: 13,
+                                                fontWeight: FontWeight.w500,
+                                              ),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 14),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                    decoration: BoxDecoration(
+                                      color: Colors.blue.withValues(alpha: isDark ? 0.15 : 0.08),
+                                      borderRadius: BorderRadius.circular(10),
+                                      border: Border.all(color: Colors.blue.withValues(alpha: 0.2)),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        const Icon(Icons.directions_walk_rounded, color: Colors.blue, size: 18),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Text(
+                                            commuteText,
+                                            style: const TextStyle(
+                                              color: Colors.blue,
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 12,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(height: 14),
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: OutlinedButton.icon(
+                                          onPressed: () => context.go('/map'),
+                                          icon: const Icon(Icons.map_outlined, size: 16),
+                                          label: const Text('View on Map', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                                          style: OutlinedButton.styleFrom(
+                                            padding: const EdgeInsets.symmetric(vertical: 10),
+                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 10),
+                                      Expanded(
+                                        child: ElevatedButton.icon(
+                                          onPressed: () {
+                                            HapticFeedback.lightImpact();
+                                            LocationUtils.openWalkingDirections(lat, lng);
+                                          },
+                                          icon: const Icon(Icons.turn_right_rounded, size: 16),
+                                          label: const Text('Directions', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor: plaza.accent,
+                                            foregroundColor: Colors.white,
+                                            padding: const EdgeInsets.symmetric(vertical: 10),
+                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                            elevation: 0,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
                         const Divider(height: 1),
                         const SizedBox(height: AppSpacing.xl),
 
