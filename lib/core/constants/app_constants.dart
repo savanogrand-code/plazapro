@@ -44,10 +44,10 @@ class AppConstants {
     'TERMII_CUSTOM_SENDER_ID',
     defaultValue: 'OE Alert',
   );
-  // 'generic' channel required — 'dnd' is not activated on this Termii account (returns 400 Country Inactive)
+  // 'dnd' channel bypasses Nigerian carrier DND filters across MTN, Airtel, Glo, 9mobile
   static const String termiiChannel = String.fromEnvironment(
     'TERMII_CHANNEL',
-    defaultValue: 'generic',
+    defaultValue: 'dnd',
   );
 
   // Mapbox Interactive Map (Loaded securely via .env)

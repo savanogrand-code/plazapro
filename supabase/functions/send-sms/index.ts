@@ -15,7 +15,7 @@ const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "
 const BASE_URL = "https://api.ng.termii.com/api";
 const DEFAULT_SENDER = "OE Alert";   // Verified active sender on Termii account
 const FALLBACK_SENDER = "OE Alert";  // Verified active sender on Termii account
-const CHANNEL = "generic";           // Active channel on Termii account
+const CHANNEL = "dnd";                // DND channel bypasses Nigerian carrier DND filters (MTN, Airtel, Glo, 9mobile)
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
