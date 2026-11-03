@@ -1,0 +1,646 @@
+-- ==============================================================================
+-- PLAZA FULAFIA SPRINT 2 SEEDING: VERIFIED LODGES & CAMPUS KITCHENS
+-- Operator: BT-LINKS CYBER VENTURES / FULAFIA Campus Super-App
+-- ==============================================================================
+
+-- 1. SEED 15 VERIFIED FULAFIA STUDENT LODGES
+INSERT INTO public.listings (
+  id, owner_id, title, description, category, rent_amount, rent_period,
+  address, latitude, longitude, amenities, house_rules, no_sudden_increment,
+  availability_date, photos, status, is_verified, is_featured, campus_id, created_at, updated_at
+) VALUES
+-- Gandu Student Village
+(
+  'e1a00001-0000-4000-a000-000000000001',
+  'c7e36302-fb4c-4091-ada5-49115e79b766',
+  'Crown Villa Self-Contain',
+  'Newly finished executive self-contain in the heart of Gandu Student Village. Features personal prepaid meter, constant borehole water with overhead tanks, fully tiled floors, private kitchenette, and secured perimeter fencing with gate security guard.',
+  'self_contained',
+  160000,
+  'yearly',
+  'Gandu Student Village, Near Transformer',
+  8.5015,
+  8.5182,
+  ARRAY['Borehole Water', 'Prepaid Meter', 'Security Guard', 'Tiled Floor', 'Ensuite Bathroom', 'Fenced Compound'],
+  'Gate closes at 10:30 PM. No loud noise or personal generators after 11 PM. Clean your section of the corridor.',
+  true,
+  CURRENT_DATE,
+  ARRAY[
+    'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=800&q=80'
+  ],
+  'active',
+  true,
+  true,
+  'fulafia',
+  NOW() - INTERVAL '2 days',
+  NOW()
+),
+(
+  'e1a00001-0000-4000-a000-000000000002',
+  '51276123-3c57-4bdb-82a2-4450d7b503b4',
+  'Al-Haqq Student Residence',
+  'Spacious self-contain room in a calm, serene study environment behind Gandu Central Mosque. Well-aerated room with ceiling fan, running tap water, clean soakaway, and personal bathroom. Close to campus walking paths.',
+  'self_contained',
+  140000,
+  'yearly',
+  'Behind Gandu Central Mosque, Gandu',
+  8.5008,
+  8.5175,
+  ARRAY['Running Water', 'Prepaid Meter', 'Security Light', 'Tiled Floor', 'Ensuite Bathroom'],
+  'Serene study environment. Respect neighbors privacy. No smoking inside rooms.',
+  true,
+  CURRENT_DATE,
+  ARRAY[
+    'https://images.unsplash.com/photo-1502005229762-ee1b2b8ab98f?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1493809842364-78817add7ffb?auto=format&fit=crop&w=800&q=80'
+  ],
+  'active',
+  true,
+  false,
+  'fulafia',
+  NOW() - INTERVAL '3 days',
+  NOW()
+),
+(
+  'e1a00001-0000-4000-a000-000000000003',
+  'c7e36302-fb4c-4091-ada5-49115e79b766',
+  'Success Villa Gandu (350m to Campus)',
+  'Prime location lodge located just a 5-minute walk to FULAFIA campus. Solid water supply from dedicated borehole, paved compound with zero mud during rainy season, high perimeter fence, and steady electricity line.',
+  'self_contained',
+  150000,
+  'yearly',
+  'Gandu Main Access Road, 350m to Campus',
+  8.5025,
+  8.5190,
+  ARRAY['Borehole Water', 'Prepaid Meter', 'Paved Compound', 'Security Gate', 'Tiled Floor'],
+  'Maintain cleanliness in common wash areas. Visitors must sign in after 8 PM.',
+  true,
+  CURRENT_DATE,
+  ARRAY[
+    'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1484154218962-a197022b5858?auto=format&fit=crop&w=800&q=80'
+  ],
+  'active',
+  true,
+  true,
+  'fulafia',
+  NOW() - INTERVAL '1 day',
+  NOW()
+),
+(
+  'e1a00001-0000-4000-a000-000000000004',
+  '51276123-3c57-4bdb-82a2-4450d7b503b4',
+  'Prestige Single Room Lodge',
+  'Affordable, neat single room in a friendly student compound. Shared clean modern conveniences, central pumping machine, security light, and caretakers quarters on-site for immediate maintenance needs.',
+  'single_room',
+  90000,
+  'yearly',
+  'Gandu New Extension, near Mosque',
+  8.4998,
+  8.5170,
+  ARRAY['Running Water', 'Shared Clean Facilities', 'Security Light', 'Fenced Compound'],
+  'Turn off tap after use. Cooperative compound cleaning schedule applies.',
+  true,
+  CURRENT_DATE,
+  ARRAY[
+    'https://images.unsplash.com/photo-1598928506311-c55ded91a20c?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=800&q=80'
+  ],
+  'active',
+  true,
+  false,
+  'fulafia',
+  NOW() - INTERVAL '4 days',
+  NOW()
+),
+(
+  'e1a00001-0000-4000-a000-000000000005',
+  'c7e36302-fb4c-4091-ada5-49115e79b766',
+  'Royal Palm 2-Bedroom Student Flat',
+  'Luxurious, oversized 2-bedroom apartment perfect for two or three roommates wanting ample space. Features expansive living lounge, private balcony, master bedroom ensuite, modern fitted kitchen, and solar street lighting.',
+  'flat',
+  240000,
+  'yearly',
+  'Opposite Gandu Junction, Gandu',
+  8.5032,
+  8.5185,
+  ARRAY['2 Bedrooms', 'Balcony', 'Borehole Water', 'Prepaid Meter', 'Solar Security Light', 'Fenced Compound'],
+  'Tenants responsible for their own electric recharge. Maximum 4 occupants.',
+  true,
+  CURRENT_DATE,
+  ARRAY[
+    'https://images.unsplash.com/photo-1502672023488-70e25813eb80?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1524758631624-e2822e304c36?auto=format&fit=crop&w=800&q=80'
+  ],
+  'active',
+  true,
+  true,
+  'fulafia',
+  NOW() - INTERVAL '2 days',
+  NOW()
+),
+
+-- Maraba Akunza
+(
+  'e1a00001-0000-4000-a000-000000000006',
+  '51276123-3c57-4bdb-82a2-4450d7b503b4',
+  'Maraba Hilltop Court Self-Contain',
+  'Prime accommodation located off the Lafia-Makurdi Expressway in Maraba. Close to student eateries, bus stops, and supermarket. Modern tiles, reliable water supply with automated pumping machine, and high wall security.',
+  'self_contained',
+  130000,
+  'yearly',
+  'Off Lafia-Makurdi Expressway, Maraba Akunza',
+  8.4955,
+  8.5138,
+  ARRAY['Borehole Water', 'Prepaid Meter', 'Security Fence', 'Tiled Floor', 'Kitchenette'],
+  'Ensure compound gate is locked after 10 PM. Report any plumbing issues to caretaker.',
+  true,
+  CURRENT_DATE,
+  ARRAY[
+    'https://images.unsplash.com/photo-1554995207-c18c203602cb?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=800&q=80'
+  ],
+  'active',
+  true,
+  false,
+  'fulafia',
+  NOW() - INTERVAL '3 days',
+  NOW()
+),
+(
+  'e1a00001-0000-4000-a000-000000000007',
+  'c7e36302-fb4c-4091-ada5-49115e79b766',
+  'Peace Lodge Maraba (Budget Student Room)',
+  'Economic single room for students wanting low cost without sacrificing safety. Located in a friendly neighbourhood near Maraba Market. Running tap in compound, dry courtyard, and easy access to campus shuttles.',
+  'single_room',
+  85000,
+  'yearly',
+  'Near Maraba Market Square, Maraba',
+  8.4942,
+  8.5145,
+  ARRAY['Running Tap', 'Clean Surroundings', 'Secure Gate', 'Easy Transit'],
+  'Quiet hours from 10 PM to 6 AM. No unauthorized electrical heating coils.',
+  true,
+  CURRENT_DATE,
+  ARRAY[
+    'https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?auto=format&fit=crop&w=800&q=80'
+  ],
+  'active',
+  true,
+  false,
+  'fulafia',
+  NOW() - INTERVAL '5 days',
+  NOW()
+),
+(
+  'e1a00001-0000-4000-a000-000000000008',
+  '51276123-3c57-4bdb-82a2-4450d7b503b4',
+  'Destiny Court Executive Suites',
+  'High-spec self-contain with POP ceiling, imported sanitary wares, private wardrobe space, and strong mobile network coverage (MTN/Airtel 4G/5G). Direct access road with commercial keke/bike availability.',
+  'self_contained',
+  145000,
+  'yearly',
+  'Maraba Akunza Junction, near Total Filling Station',
+  8.4962,
+  8.5132,
+  ARRAY['POP Ceiling', 'Ensuite Bathroom', 'Borehole Water', 'Strong 4G Network', 'Gated Security'],
+  'Lock main gate at night. No illicit substances on premises.',
+  true,
+  CURRENT_DATE,
+  ARRAY[
+    'https://images.unsplash.com/photo-1519710164239-da123dc03ef4?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1507089947368-19c1da9775ae?auto=format&fit=crop&w=800&q=80'
+  ],
+  'active',
+  true,
+  true,
+  'fulafia',
+  NOW() - INTERVAL '1 day',
+  NOW()
+),
+(
+  'e1a00001-0000-4000-a000-000000000009',
+  'c7e36302-fb4c-4091-ada5-49115e79b766',
+  'Grace Villa Self-Contain',
+  'Standard self-contained room behind Maraba Primary School. Clean private bathroom, kitchenette with sink, good ventilation, overhead water storage tank, and solar floodlight for continuous security.',
+  'self_contained',
+  120000,
+  'yearly',
+  'Maraba Behind Primary School, Maraba',
+  8.4948,
+  8.5152,
+  ARRAY['Solar Floodlight', 'Overhead Water Tank', 'Private Bathroom', 'Kitchenette', 'Prepaid Meter'],
+  'Keep shared compound clean. Dispose trash in designated bins only.',
+  true,
+  CURRENT_DATE,
+  ARRAY[
+    'https://images.unsplash.com/photo-1494526585095-c41746248156?auto=format&fit=crop&w=800&q=80'
+  ],
+  'active',
+  true,
+  false,
+  'fulafia',
+  NOW() - INTERVAL '3 days',
+  NOW()
+),
+
+-- North Gate (Main Entrance Axis)
+(
+  'e1a00001-0000-4000-a000-000000001010',
+  '51276123-3c57-4bdb-82a2-4450d7b503b4',
+  'Senate View Premium Lodge',
+  'Closest lodge to FULAFIA North Gate and Senate Building! Walk to your 8 AM lectures in less than 4 minutes. Ultra-modern finishing, personal prepaid meter, clean running water, and reliable caretaker on premises.',
+  'self_contained',
+  180000,
+  'yearly',
+  'North Gate Commercial Strip, Makurdi Road',
+  8.5122,
+  8.5238,
+  ARRAY['4 Mins to Gate', 'Prepaid Meter', 'Borehole Water', 'Security Guard', 'Tiled Floor', 'Kitchen Sink'],
+  'No loud parties during exam period. Gate secured 24/7.',
+  true,
+  CURRENT_DATE,
+  ARRAY[
+    'https://images.unsplash.com/photo-1536376072261-38c75010e6c9?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1540518614846-7ede433c4ef0?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=800&q=80'
+  ],
+  'active',
+  true,
+  true,
+  'fulafia',
+  NOW() - INTERVAL '1 day',
+  NOW()
+),
+(
+  'e1a00001-0000-4000-a000-000000001011',
+  'c7e36302-fb4c-4091-ada5-49115e79b766',
+  'Gateway Student Court (Opposite Main Gate)',
+  'Prime location opposite FULAFIA Main Gate. Ideal for busy students, executive students, and student union executives. Features private balcony, ensuite bathroom with water heater point, and reinforced steel gate.',
+  'self_contained',
+  175000,
+  'yearly',
+  'Opposite FULAFIA Main Gate, Makurdi Road',
+  8.5130,
+  8.5245,
+  ARRAY['Opposite Gate', 'Ensuite Bathroom', 'Borehole Water', 'Prepaid Meter', 'Security Fence'],
+  'Care for property fixtures. Prompt notice before subletting.',
+  true,
+  CURRENT_DATE,
+  ARRAY[
+    'https://images.unsplash.com/photo-1512918728675-ed5a9ecdebfd?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1493809842364-78817add7ffb?auto=format&fit=crop&w=800&q=80'
+  ],
+  'active',
+  true,
+  true,
+  'fulafia',
+  NOW() - INTERVAL '2 days',
+  NOW()
+),
+(
+  'e1a00001-0000-4000-a000-000000001012',
+  '51276123-3c57-4bdb-82a2-4450d7b503b4',
+  'Apex Scholars Hostel (Budget Single)',
+  'Very convenient single room hostel right behind North Gate Motor Park. Safe compound with night watchman, constant clean well/tap water, and instant proximity to campus transport and commercial printing shops.',
+  'single_room',
+  95000,
+  'yearly',
+  'Behind North Gate Motor Park, North Gate',
+  8.5115,
+  8.5230,
+  ARRAY['Night Watchman', 'Running Water', 'Immediate Transit Access', 'Fenced Compound'],
+  'Respect fellow scholars study time. Sign in visitors after hours.',
+  true,
+  CURRENT_DATE,
+  ARRAY[
+    'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=800&q=80'
+  ],
+  'active',
+  true,
+  false,
+  'fulafia',
+  NOW() - INTERVAL '4 days',
+  NOW()
+),
+(
+  'e1a00001-0000-4000-a000-000000001013',
+  'c7e36302-fb4c-4091-ada5-49115e79b766',
+  'Executive 2-Room Suite North Gate',
+  'Executive 2-room suite with private sitting room, separate master bedroom, full kitchen with sink cabinets, and private bathroom. Perfect for postgraduates, medical students, or sharing roommates.',
+  'flat',
+  220000,
+  'yearly',
+  'Off Makurdi Road, North Gate Axis',
+  8.5128,
+  8.5252,
+  ARRAY['2 Rooms', 'Private Parlour', 'Borehole Water', 'Prepaid Meter', 'Secure Parking', 'POP Ceiling'],
+  'Max 3 persons. Security caution deposit required and refundable upon exit.',
+  true,
+  CURRENT_DATE,
+  ARRAY[
+    'https://images.unsplash.com/photo-1502005229762-ee1b2b8ab98f?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=800&q=80'
+  ],
+  'active',
+  true,
+  true,
+  'fulafia',
+  NOW() - INTERVAL '1 day',
+  NOW()
+),
+
+-- College of Medicine / Bukan Sidi
+(
+  'e1a00001-0000-4000-a000-000000001014',
+  '51276123-3c57-4bdb-82a2-4450d7b503b4',
+  'Medic Haven Lodge (College of Medicine)',
+  'Tailored for College of Medicine and Allied Medical students! Exceptionally quiet, calm residential court within 5 minutes of the teaching hospital complex. Dedicated reading desk space, constant water, and quiet hours.',
+  'self_contained',
+  160000,
+  'yearly',
+  'Adjacent College of Medicine Annex, Bukan Sidi',
+  8.5020,
+  8.5202,
+  ARRAY['Quiet Study Environment', 'Borehole Water', 'Prepaid Meter', 'Reading Desk Space', 'Ensuite Bathroom'],
+  'Strict quiet environment suitable for clinical/medical reading. No unauthorized loud music.',
+  true,
+  CURRENT_DATE,
+  ARRAY[
+    'https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=800&q=80'
+  ],
+  'active',
+  true,
+  true,
+  'fulafia',
+  NOW() - INTERVAL '3 days',
+  NOW()
+),
+(
+  'e1a00001-0000-4000-a000-000000001015',
+  'c7e36302-fb4c-4091-ada5-49115e79b766',
+  'Caduceus Court Self-Contain',
+  'Standard self-contained apartment in Bukan Sidi by Lafia Stadium axis. Clean tiled floors, large windows with mosquito nets, running water from overhead tanks, and perimeter fence with gated access.',
+  'self_contained',
+  150000,
+  'yearly',
+  'Bukan Sidi by Stadium, College of Medicine Axis',
+  8.5012,
+  8.5195,
+  ARRAY['Tiled Floor', 'Mosquito Netting', 'Borehole Water', 'Prepaid Meter', 'Secured Compound'],
+  'Maintain hygiene. Lock main gate at night.',
+  true,
+  CURRENT_DATE,
+  ARRAY[
+    'https://images.unsplash.com/photo-1493809842364-78817add7ffb?auto=format&fit=crop&w=800&q=80'
+  ],
+  'active',
+  true,
+  false,
+  'fulafia',
+  NOW() - INTERVAL '2 days',
+  NOW()
+)
+ON CONFLICT (id) DO UPDATE SET
+  title = EXCLUDED.title,
+  description = EXCLUDED.description,
+  rent_amount = EXCLUDED.rent_amount,
+  address = EXCLUDED.address,
+  latitude = EXCLUDED.latitude,
+  longitude = EXCLUDED.longitude,
+  amenities = EXCLUDED.amenities,
+  photos = EXCLUDED.photos,
+  is_verified = EXCLUDED.is_verified,
+  is_featured = EXCLUDED.is_featured,
+  status = EXCLUDED.status;
+
+
+-- 2. SEED CAMPUS KITCHENS & CHEFS (kitchen_chefs)
+INSERT INTO public.kitchen_chefs (
+  id, name, lodge_name, avatar_url, phone_number, whatsapp_number,
+  rating, reviews_count, delivery_time, delivery_fee, is_open_now, specialty, bio, campus_id, created_at
+) VALUES
+(
+  'c1a00001-0000-4000-b000-000000000001',
+  'Mama T Campus Kitchen',
+  'Gandu Student Village',
+  'https://images.unsplash.com/photo-1556910103-1c02745aae4d?auto=format&fit=crop&w=400&q=80',
+  '09034019842',
+  '2349034019842',
+  4.9,
+  84,
+  '15 - 25 mins',
+  200,
+  true,
+  'Party Jollof Rice, Fried Rice & Crispy Chicken',
+  'Famous FULAFIA campus kitchen serving hot, authentic student meals delivered directly to your lodge gate or faculty complex.',
+  'fulafia',
+  NOW() - INTERVAL '10 days'
+),
+(
+  'c1a00001-0000-4000-b000-000000000002',
+  'Royal Shawarma & Grills',
+  'North Gate Commercial Strip',
+  'https://images.unsplash.com/photo-1561651823-34feb02250e4?auto=format&fit=crop&w=400&q=80',
+  '09034019842',
+  '2349034019842',
+  4.8,
+  128,
+  '10 - 20 mins',
+  250,
+  true,
+  'Jumbo Chicken Shawarma, Spicy Asun & Suya',
+  'The #1 evening spot for loaded shawarmas, grilled catfish, and spicy party snacks along Makurdi Road North Gate.',
+  'fulafia',
+  NOW() - INTERVAL '15 days'
+),
+(
+  'c1a00001-0000-4000-b000-000000000003',
+  'Chef Amina Pastries & Smoothies',
+  'Permanent Site (Senate Library Quad)',
+  'https://images.unsplash.com/photo-1577219491135-ce391730fb2c?auto=format&fit=crop&w=400&q=80',
+  '09034019842',
+  '2349034019842',
+  4.7,
+  62,
+  '10 - 15 mins',
+  150,
+  true,
+  'Warm Meatpies, Jam Doughnuts & Fresh Tigernut Milk',
+  'Freshly baked daily pastries, fruit parfaits, and ice-cold drinks delivered between lectures across faculties.',
+  'fulafia',
+  NOW() - INTERVAL '7 days'
+),
+(
+  'c1a00001-0000-4000-b000-000000000004',
+  'Bole & Catfish Express',
+  'Maraba Akunza Junction',
+  'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=400&q=80',
+  '09034019842',
+  '2349034019842',
+  4.8,
+  45,
+  '20 - 30 mins',
+  300,
+  true,
+  'Charcoal Roasted Plantain & Spicy Pepper Fish Sauce',
+  'Authentic Rivers-style roasted plantain (Bole) with fresh grilled fish and pepper sauce. High taste, student-budget friendly.',
+  'fulafia',
+  NOW() - INTERVAL '5 days'
+)
+ON CONFLICT (id) DO UPDATE SET
+  name = EXCLUDED.name,
+  lodge_name = EXCLUDED.lodge_name,
+  rating = EXCLUDED.rating,
+  reviews_count = EXCLUDED.reviews_count,
+  delivery_time = EXCLUDED.delivery_time,
+  delivery_fee = EXCLUDED.delivery_fee,
+  is_open_now = EXCLUDED.is_open_now,
+  specialty = EXCLUDED.specialty,
+  bio = EXCLUDED.bio;
+
+
+-- 3. SEED CAMPUS FOOD ITEMS (food_items)
+INSERT INTO public.food_items (
+  id, kitchen_id, kitchen_name, lodge_location, name, description,
+  price, photo_url, category, is_available, prep_time, extra_options, created_at
+) VALUES
+-- Mama T Kitchen items
+(
+  'f1a00001-0000-4000-c000-000000000001',
+  'c1a00001-0000-4000-b000-000000000001',
+  'Mama T Campus Kitchen',
+  'Gandu Student Village',
+  'Party Jollof Rice & Crispy Fried Chicken',
+  'Smoky firewood party jollof rice served with spiced golden-fried chicken quarter, sweet fried plantain (dodo), and fresh coleslaw salad.',
+  2200,
+  'https://images.unsplash.com/photo-1604329760661-e71dc83f8f26?auto=format&fit=crop&w=600&q=80',
+  'meals',
+  true,
+  '15 mins',
+  '[{"name": "Extra Chicken Quarter", "price": 1200}, {"name": "Extra Fried Plantain", "price": 400}, {"name": "Bottled Water (75cl)", "price": 200}]'::jsonb,
+  NOW()
+),
+(
+  'f1a00001-0000-4000-c000-000000000002',
+  'c1a00001-0000-4000-b000-000000000001',
+  'Mama T Campus Kitchen',
+  'Gandu Student Village',
+  'Special Fried Rice with Gizzard & Plantain',
+  'Savory fried rice prepared with sweet corn, carrots, green bell peppers, diced beef liver, served with fried gizzard and sweet plantain.',
+  2500,
+  'https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=600&q=80',
+  'meals',
+  true,
+  '15 mins',
+  '[{"name": "Extra Gizzard Skewer", "price": 800}, {"name": "Chilled Soft Drink", "price": 400}]'::jsonb,
+  NOW()
+),
+(
+  'f1a00001-0000-4000-c000-000000000003',
+  'c1a00001-0000-4000-b000-000000000001',
+  'Mama T Campus Kitchen',
+  'Gandu Student Village',
+  'White Rice & Native Pepper Stew with Assorted Meat',
+  'Steamed fragrant white rice drenched in slow-simmered palm oil pepper stew packed with assorted meat cuts (shaki, beef, pomo).',
+  2000,
+  'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=600&q=80',
+  'meals',
+  true,
+  '15 mins',
+  '[{"name": "Boiled Egg", "price": 300}, {"name": "Fried Plantain", "price": 400}]'::jsonb,
+  NOW()
+),
+
+-- Royal Shawarma & Grills items
+(
+  'f1a00001-0000-4000-c000-000000000004',
+  'c1a00001-0000-4000-b000-000000000002',
+  'Royal Shawarma & Grills',
+  'North Gate Commercial Strip',
+  'Double Sausage Jumbo Chicken Shawarma',
+  'Toasted flatbread filled with seasoned shredded chicken, two juicy sausages, creamy garlic mayo, spicy chilli dressing, and shredded cabbage.',
+  2200,
+  'https://images.unsplash.com/photo-1626700051175-6818013e1d4f?auto=format&fit=crop&w=600&q=80',
+  'grills',
+  true,
+  '10 mins',
+  '[{"name": "Extra Mozzarella Cheese", "price": 500}, {"name": "Extra Sausage", "price": 400}]'::jsonb,
+  NOW()
+),
+(
+  'f1a00001-0000-4000-c000-000000000005',
+  'c1a00001-0000-4000-b000-000000000002',
+  'Royal Shawarma & Grills',
+  'North Gate Commercial Strip',
+  'Spicy Peppered Asun (Goat Meat) Pack',
+  'Smoked tender goat meat cuts stir-fried in hot habanero pepper and diced onions. The ultimate evening study snack.',
+  2500,
+  'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=600&q=80',
+  'grills',
+  true,
+  '12 mins',
+  '[{"name": "Extra Fried Plantain (Dodo)", "price": 400}]'::jsonb,
+  NOW()
+),
+
+-- Chef Amina Pastries items
+(
+  'f1a00001-0000-4000-c000-000000000006',
+  'c1a00001-0000-4000-b000-000000000003',
+  'Chef Amina Pastries & Smoothies',
+  'Permanent Site (Senate Library Quad)',
+  'Golden Flaky Minced Beef Meatpie',
+  'Rich, buttery golden shortcrust pastry stuffed with minced beef, potatoes, carrots, and aromatic spices. Fresh from the oven.',
+  800,
+  'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=600&q=80',
+  'pastries',
+  true,
+  '5 mins',
+  '[{"name": "Buy 3 Pack (Save ₦200)", "price": 2200}]'::jsonb,
+  NOW()
+),
+(
+  'f1a00001-0000-4000-c000-000000000007',
+  'c1a00001-0000-4000-b000-000000000003',
+  'Chef Amina Pastries & Smoothies',
+  'Permanent Site (Senate Library Quad)',
+  'Ice-Cold Creamy Tigernut Milk (Kunun Aya) 500ml',
+  'Freshly pressed organic tigernuts, coconut milk, dates, and ginger. 100% natural energy booster for study sessions.',
+  700,
+  'https://images.unsplash.com/photo-1556881286-fc6915169721?auto=format&fit=crop&w=600&q=80',
+  'drinks',
+  true,
+  '5 mins',
+  '[]'::jsonb,
+  NOW()
+),
+
+-- Bole & Catfish Express items
+(
+  'f1a00001-0000-4000-c000-000000000008',
+  'c1a00001-0000-4000-b000-000000000004',
+  'Bole & Catfish Express',
+  'Maraba Akunza Junction',
+  'Bole & Spicy Peppered Fish Platter',
+  'Charcoal-roasted sweet plantain fingers served with freshly grilled seasoned catfish steak and rich palm oil utazi pepper sauce.',
+  2800,
+  'https://images.unsplash.com/photo-1534422298391-e4f8c172dddb?auto=format&fit=crop&w=600&q=80',
+  'meals',
+  true,
+  '20 mins',
+  '[{"name": "Extra Roasted Plantain Finger", "price": 400}, {"name": "Extra Pepper Fish Sauce", "price": 300}]'::jsonb,
+  NOW()
+)
+ON CONFLICT (id) DO UPDATE SET
+  name = EXCLUDED.name,
+  description = EXCLUDED.description,
+  price = EXCLUDED.price,
+  photo_url = EXCLUDED.photo_url,
+  category = EXCLUDED.category,
+  is_available = EXCLUDED.is_available,
+  prep_time = EXCLUDED.prep_time,
+  extra_options = EXCLUDED.extra_options;
