@@ -144,14 +144,6 @@ class AcademicMaterial {
       if (contentText != null) 'content_text': contentText,
       if (uploaderId != null) 'uploader_id': uploaderId,
     };
-      'session_year': sessionYear,
-      'uploader_name': uploaderName,
-      'uploader_role': uploaderRole,
-      'download_count': downloadCount,
-      'upvote_count': upvoteCount,
-      'description': description,
-      'created_at': createdAt.toIso8601String(),
-    };
   }
 
   AcademicMaterial copyWith({

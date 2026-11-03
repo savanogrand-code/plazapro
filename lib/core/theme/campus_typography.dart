@@ -110,6 +110,9 @@ abstract class CampusTextStyles {
         color: color,
       );
 
+  /// Alias for captions / helper text
+  static TextStyle caption({Color? color}) => bodySM(color: color);
+
   // ── Labels & Buttons ───────────────────────────────────────────────────────
 
   /// 16sp · Sans · SemiBold — Primary button text
