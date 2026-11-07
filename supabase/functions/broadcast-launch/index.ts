@@ -8,11 +8,11 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.8";
 
-const TERMII_API_KEY = Deno.env.get("TERMII_API_KEY") || "TLOPQWKyqjNVlolJhfctEczNgrQcLrCXeomzfKtYkzgrnnEmwpqsLqqnqjLtcI";
-const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "https://uroekdmwwuqfllalhbma.supabase.co";
-const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVyb2VrZG13d3VxZmxsYWxoYm1hIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc4NTgxMzA5MywiZXhwIjoyMTAxMzg5MDkzfQ.dTsuICIFWUy8qSZDYVwCeuMOhuzHU5BqSZLuGZ1ikDE";
+const TERMII_API_KEY = Deno.env.get("TERMII_API_KEY");
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
+const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 const BASE_URL = "https://api.ng.termii.com/api";
-const DEFAULT_SENDER = "OE Alert";
+const DEFAULT_SENDER = Deno.env.get("TERMII_DEFAULT_SENDER_ID") || "OE Alert";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -33,6 +33,13 @@ function formatNigerianPhone(phone: string): string {
 serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
+  }
+
+  if (!TERMII_API_KEY || !SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
+    return new Response(
+      JSON.stringify({ error: "Server configuration error: missing required environment secrets." }),
+      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
   }
 
   try {

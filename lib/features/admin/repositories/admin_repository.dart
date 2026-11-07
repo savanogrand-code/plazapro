@@ -6,45 +6,66 @@ class AdminRepository {
 
   AdminRepository(this._supabase);
 
-  // Stats
+  // Stats — Optimized using Postgres COUNT aggregations with head: true (Zero payload)
   Future<Map<String, int>> getDashboardStats() async {
-    final pendingVerifications = await _supabase
-        .from('profiles')
-        .select('id')
-        .eq('verification_status', 'pending');
-
-    final openReports = await _supabase
-        .from('reports')
-        .select('id')
-        .eq('status', 'pending');
-
-    final totalUsers = await _supabase.from('profiles').select('id');
-
-    final housingListings = await _supabase.from('listings').select('id');
-    
-    int marketListingsCount = 0;
     try {
-      final marketListings = await _supabase.from('marketplace_listings').select('id');
-      marketListingsCount = marketListings.length;
-    } catch (_) {}
+      final results = await Future.wait([
+        _supabase
+            .from('profiles')
+            .select('id', const FetchOptions(count: CountOption.exact, head: true))
+            .eq('verification_status', 'pending'),
+        _supabase
+            .from('reports')
+            .select('id', const FetchOptions(count: CountOption.exact, head: true))
+            .eq('status', 'pending'),
+        _supabase
+            .from('profiles')
+            .select('id', const FetchOptions(count: CountOption.exact, head: true)),
+        _supabase
+            .from('listings')
+            .select('id', const FetchOptions(count: CountOption.exact, head: true)),
+        _supabase
+            .from('marketplace_listings')
+            .select('id', const FetchOptions(count: CountOption.exact, head: true)),
+      ]);
 
-    return {
-      'pending_verifications': pendingVerifications.length,
-      'open_reports': openReports.length,
-      'total_users': totalUsers.length,
-      'total_listings': housingListings.length + marketListingsCount,
-    };
+      return {
+        'pending_verifications': results[0].count ?? 0,
+        'open_reports': results[1].count ?? 0,
+        'total_users': results[2].count ?? 0,
+        'total_listings': (results[3].count ?? 0) + (results[4].count ?? 0),
+      };
+    } catch (_) {
+      // Fallback
+      return {
+        'pending_verifications': 0,
+        'open_reports': 0,
+        'total_users': 0,
+        'total_listings': 0,
+      };
+    }
   }
 
-  // Verifications
+  // Verifications — Joins user_kyc isolated table for staff review
   Future<List<UserProfile>> getPendingVerifications() async {
     final response = await _supabase
         .from('profiles')
-        .select()
+        .select('*, user_kyc(*)')
         .eq('verification_status', 'pending')
         .order('created_at', ascending: false);
 
-    return response.map((json) => UserProfile.fromJson(json)).toList();
+    return (response as List).map((raw) {
+      final json = Map<String, dynamic>.from(raw as Map);
+      final kyc = json['user_kyc'] is Map ? (json['user_kyc'] as Map<String, dynamic>) : null;
+      if (kyc != null) {
+        json['student_id_url'] = kyc['student_id_url'];
+        json['selfie_with_id_url'] = kyc['selfie_with_id_url'];
+        json['matric_number'] = kyc['matric_number'];
+        json['nin_url'] = kyc['nin_url'];
+        json['property_doc_url'] = kyc['property_doc_url'];
+      }
+      return UserProfile.fromJson(json);
+    }).toList();
   }
 
   Future<void> updateVerificationStatus(

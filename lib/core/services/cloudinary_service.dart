@@ -12,6 +12,12 @@ class CloudinaryService {
   /// Uploads a video file to Cloudinary and returns the secure streaming/download URL
   static Future<String?> uploadVideo(XFile videoFile) async {
     try {
+      final fileSize = await videoFile.length();
+      const maxVideoBytes = 80 * 1024 * 1024; // 80 MB limit
+      if (fileSize > maxVideoBytes) {
+        throw Exception('Video tour exceeds the 80MB limit. Please record a shorter tour or compress the video.');
+      }
+
       final uri = Uri.parse('https://api.cloudinary.com/v1_1/$cloudName/video/upload');
       final request = http.MultipartRequest('POST', uri);
 
@@ -107,6 +113,12 @@ class CloudinaryService {
   /// Uploads an image file to Cloudinary and returns the secure URL
   static Future<String?> uploadImage(XFile imageFile) async {
     try {
+      final fileSize = await imageFile.length();
+      if (fileSize > 15 * 1024 * 1024) {
+        debugPrint('Cloudinary: Image exceeds 15MB limit.');
+        return null;
+      }
+
       final uri = Uri.parse('https://api.cloudinary.com/v1_1/$cloudName/image/upload');
       final request = http.MultipartRequest('POST', uri);
 

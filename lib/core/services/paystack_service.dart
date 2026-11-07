@@ -25,13 +25,10 @@ class PaystackService {
     String? callbackUrl,
   }) async {
     if (_client == null) {
-      debugPrint('PaystackService: Supabase uninitialized, mock success returned.');
-      final ref = 'PLZ_MOCK_${DateTime.now().millisecondsSinceEpoch}';
+      debugPrint('PaystackService: Supabase uninitialized. Payment cannot proceed.');
       return PaystackInitializeResult(
-        isSuccess: true,
-        reference: ref,
-        authorizationUrl: 'https://checkout.paystack.com/mock/$ref',
-        accessCode: 'mock_access_code',
+        isSuccess: false,
+        message: 'Payment gateway service is currently unavailable. Please reload the app.',
       );
     }
 
@@ -75,13 +72,13 @@ class PaystackService {
   /// Verifies a Paystack transaction status via the Supabase Edge Function
   Future<PaystackVerifyResult> verifyPayment(String reference) async {
     if (_client == null) {
-      debugPrint('PaystackService: Supabase uninitialized, mock verified returned.');
+      debugPrint('PaystackService: Supabase uninitialized. Verification failed closed.');
       return PaystackVerifyResult(
-        isSuccess: true,
-        status: 'success',
+        isSuccess: false,
+        status: 'error',
         reference: reference,
         channel: 'card',
-        message: 'Mock verification successful',
+        message: 'Unable to verify payment securely with server.',
       );
     }
 

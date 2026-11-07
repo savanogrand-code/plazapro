@@ -73,6 +73,7 @@ final enrichedConversationsProvider = FutureProvider<List<EnrichedConversation>>
           .select()
           .inFilter('conversation_id', missingMessageConvIds)
           .order('created_at', ascending: false)
+          .limit(missingMessageConvIds.length * 5)
       : Future.value(<dynamic>[]);
 
   final housingFuture = housingIds.isNotEmpty

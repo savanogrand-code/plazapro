@@ -18,9 +18,86 @@ import '../../profile/models/campus_badge.dart';
 import '../../profile/providers/achievement_provider.dart';
 import '../providers/admin_audit_provider.dart';
 
+class AdminUsersFilter {
+  final String query;
+  final String role;
+  final String campusId;
+  final int page;
+  final int pageSize;
+
+  const AdminUsersFilter({
+    this.query = '',
+    this.role = 'all',
+    this.campusId = 'all',
+    this.page = 0,
+    this.pageSize = 50,
+  });
+
+  AdminUsersFilter copyWith({
+    String? query,
+    String? role,
+    String? campusId,
+    int? page,
+    int? pageSize,
+  }) {
+    return AdminUsersFilter(
+      query: query ?? this.query,
+      role: role ?? this.role,
+      campusId: campusId ?? this.campusId,
+      page: page ?? this.page,
+      pageSize: pageSize ?? this.pageSize,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AdminUsersFilter &&
+          runtimeType == other.runtimeType &&
+          query == other.query &&
+          role == other.role &&
+          campusId == other.campusId &&
+          page == other.page &&
+          pageSize == other.pageSize;
+
+  @override
+  int get hashCode =>
+      query.hashCode ^
+      role.hashCode ^
+      campusId.hashCode ^
+      page.hashCode ^
+      pageSize.hashCode;
+}
+
+final adminUsersFilterProvider = StateProvider.autoDispose<AdminUsersFilter>((ref) {
+  return const AdminUsersFilter();
+});
+
 final adminUsersListProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
+  final filter = ref.watch(adminUsersFilterProvider);
   final supabase = Supabase.instance.client;
-  final res = await supabase.from('profiles').select().order('created_at', ascending: false).limit(150);
+  var req = supabase.from('profiles').select('*, user_kyc(matric_number)');
+
+  if (filter.query.isNotEmpty) {
+    req = req.or('full_name.ilike.%${filter.query}%,email.ilike.%${filter.query}%');
+  }
+
+  if (filter.role == 'suspended') {
+    req = req.eq('is_suspended', true);
+  } else if (filter.role == 'admin') {
+    req = req.or('role.eq.admin,role.eq.super_admin,is_admin.eq.true');
+  } else if (filter.role != 'all') {
+    req = req.eq('role', filter.role);
+  }
+
+  if (filter.campusId != 'all') {
+    req = req.eq('campus_id', filter.campusId);
+  }
+
+  final from = filter.page * filter.pageSize;
+  final to = from + filter.pageSize - 1;
+
+  final res = await req.order('created_at', ascending: false).range(from, to);
   return List<Map<String, dynamic>>.from(res);
 });
 
@@ -35,6 +112,18 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
   String _searchQuery = '';
   String _selectedRoleFilter = 'all'; // 'all', 'student', 'landlord', 'admin', 'suspended'
   String _selectedCampusFilter = 'all'; // 'all' or campus_id
+  int _page = 0;
+
+  void _applyFilter({int? page}) {
+    if (page != null) _page = page;
+    ref.read(adminUsersFilterProvider.notifier).state = AdminUsersFilter(
+      query: _searchQuery,
+      role: _selectedRoleFilter,
+      campusId: _selectedCampusFilter,
+      page: _page,
+      pageSize: 50,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -99,7 +188,10 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
                   border: InputBorder.none,
                   contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 ),
-                onChanged: (val) => setState(() => _searchQuery = val.toLowerCase().trim()),
+                onChanged: (val) {
+                  setState(() => _searchQuery = val.toLowerCase().trim());
+                  _applyFilter(page: 0);
+                },
               ),
             ),
           ),
@@ -333,6 +425,42 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
               ),
             ),
           ),
+
+          // Server-Side Pagination Controls
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: CampusSpacing.pagePadding, vertical: 10),
+            decoration: BoxDecoration(
+              color: surface,
+              border: Border(top: BorderSide(color: border)),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: _page > 0 ? () => _applyFilter(page: _page - 1) : null,
+                  icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 14),
+                  label: const Text('Previous'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: textPrimary,
+                    side: BorderSide(color: border),
+                  ),
+                ),
+                Text(
+                  'Page ${_page + 1}',
+                  style: CampusTextStyles.labelMD(color: textSecondary),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () => _applyFilter(page: _page + 1),
+                  icon: const Icon(Icons.arrow_forward_ios_rounded, size: 14),
+                  label: const Text('Next'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: textPrimary,
+                    side: BorderSide(color: border),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -346,6 +474,7 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
       onTap: () {
         HapticFeedback.selectionClick();
         setState(() => _selectedCampusFilter = key);
+        _applyFilter(page: 0);
       },
       borderRadius: BorderRadius.circular(CampusRadius.full),
       child: Container(
@@ -377,6 +506,7 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
       onTap: () {
         HapticFeedback.selectionClick();
         setState(() => _selectedRoleFilter = key);
+        _applyFilter(page: 0);
       },
       borderRadius: BorderRadius.circular(CampusRadius.full),
       child: Container(

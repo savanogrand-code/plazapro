@@ -68,5 +68,26 @@
 		</array>
 		<key>UIStatusBarHidden</key>
 		<false/>
+		<!-- Deep Linking URL Scheme for OAuth & Universal Navigation -->
+		<key>CFBundleURLTypes</key>
+		<array>
+			<dict>
+				<key>CFBundleTypeRole</key>
+				<string>Editor</string>
+				<key>CFBundleURLSchemes</key>
+				<array>
+					<string>io.supabase.plazapro</string>
+				</array>
+			</dict>
+		</array>
+		<!-- Privacy Permission Usage Descriptions -->
+		<key>NSCameraUsageDescription</key>
+		<string>Plaza requires access to your camera to take hostel tour photos, marketplace item pictures, and student verification IDs.</string>
+		<key>NSPhotoLibraryUsageDescription</key>
+		<string>Plaza requires access to your photo library to select listing images, KYC verification documents, and profile avatars.</string>
+		<key>NSMicrophoneUsageDescription</key>
+		<string>Plaza requires access to your microphone to record audio voice notes in student deal negotiations and chats.</string>
+		<key>NSLocationWhenInUseUsageDescription</key>
+		<string>Plaza requires your location to display nearby hostels and calculate walking distance to campus gates.</string>
 	</dict>
 </plist>

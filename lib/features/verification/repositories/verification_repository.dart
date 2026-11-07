@@ -87,19 +87,25 @@ class VerificationRepository {
     String? ninUrl,
     String? propertyDocUrl,
   }) async {
-    final updates = <String, dynamic>{
-      'verification_status': 'pending',
+    final kycData = <String, dynamic>{
+      'user_id': userId,
+      'submitted_at': DateTime.now().toUtc().toIso8601String(),
     };
 
-    if (studentIdUrl != null) updates['student_id_url'] = studentIdUrl;
-    if (selfieWithIdUrl != null) updates['selfie_with_id_url'] = selfieWithIdUrl;
-    if (matricNumber != null) updates['matric_number'] = matricNumber;
-    if (ninUrl != null) updates['nin_url'] = ninUrl;
-    if (propertyDocUrl != null) updates['property_doc_url'] = propertyDocUrl;
+    if (studentIdUrl != null) kycData['student_id_url'] = studentIdUrl;
+    if (selfieWithIdUrl != null) kycData['selfie_with_id_url'] = selfieWithIdUrl;
+    if (matricNumber != null) kycData['matric_number'] = matricNumber;
+    if (ninUrl != null) kycData['nin_url'] = ninUrl;
+    if (propertyDocUrl != null) kycData['property_doc_url'] = propertyDocUrl;
 
     try {
       if (_client != null) {
-        await _client.from('profiles').update(updates).eq('id', userId);
+        // Upsert into isolated user_kyc table protected by strict RLS
+        await _client.from('user_kyc').upsert(kycData);
+        // Mark profile status as pending
+        await _client.from('profiles').update({
+          'verification_status': 'pending',
+        }).eq('id', userId);
         debugPrint('VERIFICATION SUBMIT: Success!');
       }
     } catch (e) {
