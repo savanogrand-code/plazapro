@@ -1,11 +1,14 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../constants/app_constants.dart';
 import '../../features/admin/screens/admin_dashboard_screen.dart';
 import '../../features/admin/screens/admin_verifications_screen.dart';
 import '../../features/admin/screens/admin_reports_screen.dart';
@@ -46,7 +49,7 @@ class _AdminAuthNotifier extends ChangeNotifier {
 final adminRouterProvider = Provider<GoRouter>((ref) {
   final notifier = _AdminAuthNotifier(ref);
   final initialUser = Supabase.instance.client.auth.currentUser;
-  final initialLoc = initialUser != null ? '/' : '/signin';
+  final initialLoc = initialUser != null ? '/' : '/splash';
 
   final router = GoRouter(
     initialLocation: initialLoc,
@@ -57,18 +60,26 @@ final adminRouterProvider = Provider<GoRouter>((ref) {
       final profileState = ref.read(userProfileProvider);
       final currentLocation = state.matchedLocation;
       final isSplash = currentLocation == '/splash';
-      final isSigningIn = currentLocation == '/signin';
-      final isAccessDenied = currentLocation == '/access-denied';
+      final isOpsDispatch = currentLocation == '/auth/ops-dispatch';
+      final isStealthExit = currentLocation == '/exit-stealth';
 
       // 1. Resolve user
       final user = authState.value ?? Supabase.instance.client.auth.currentUser;
 
-      // Not authenticated -> immediately route to /signin (skip splash)
+      // Handle unauthenticated visitors
       if (user == null && !authState.isLoading) {
-        return isSigningIn ? null : '/signin';
+        if (isOpsDispatch) {
+          final providedKey = state.uri.queryParameters['key'];
+          if (providedKey == AppConstants.adminGatewayKey) {
+            return null; // Valid secret key — unlock ops dispatch gateway
+          }
+        }
+        // Unauthenticated visitor trying to access root, signin, or with missing/wrong key
+        // Immediately stealth redirect to the public marketing site
+        return isStealthExit ? null : '/exit-stealth';
       }
 
-      // Auth state still resolving on first startup with no cached user
+      // Auth state still resolving on first startup (e.g. processing Magic Link token in URL)
       if (user == null && authState.isLoading) {
         return isSplash ? null : '/splash';
       }
@@ -83,32 +94,45 @@ final adminRouterProvider = Provider<GoRouter>((ref) {
       }
 
       final isStaff =
-          role == 'admin' || role == 'super_admin' || role == 'moderator';
+          (role == 'admin' || role == 'super_admin' || role == 'moderator') &&
+          profile?.isSuspended != true;
 
       if (!isStaff) {
-        return isAccessDenied ? null : '/access-denied';
+        // Unauthorized non-staff user -> terminate session and stealth exit
+        Supabase.instance.client.auth.signOut();
+        return isStealthExit ? null : '/exit-stealth';
       }
 
       // Authenticated staff member -> navigate to dashboard
-      if (isSplash || isSigningIn || isAccessDenied) {
+      if (isSplash || isOpsDispatch || isStealthExit || currentLocation == '/signin' || currentLocation == '/access-denied') {
         return '/';
       }
 
       return null;
     },
     routes: [
-      // Admin splash — shown only during initial auth loading
+      // Admin splash — shown only during initial auth/magic-link loading
       GoRoute(
         path: '/splash',
         builder: (context, state) => const _AdminLoadingScreen(),
       ),
+      // Secret Ops Dispatch Gateway — guarded by AppConstants.adminGatewayKey
+      GoRoute(
+        path: '/auth/ops-dispatch',
+        builder: (context, state) => const AdminLoginScreen(),
+      ),
+      // Stealth Exit — immediately bounces browser window to public landing site
+      GoRoute(
+        path: '/exit-stealth',
+        builder: (context, state) => const _AdminStealthExitScreen(),
+      ),
       GoRoute(
         path: '/signin',
-        builder: (context, state) => const AdminLoginScreen(),
+        builder: (context, state) => const _AdminStealthExitScreen(),
       ),
       GoRoute(
         path: '/access-denied',
-        builder: (context, state) => const AdminAccessDeniedScreen(),
+        builder: (context, state) => const _AdminStealthExitScreen(),
       ),
       ShellRoute(
         builder: (context, state, child) => AdminShell(child: child),
@@ -441,6 +465,40 @@ class _AdminDotLoaderState extends State<_AdminDotLoader>
           }),
         );
       },
+    );
+  }
+}
+
+/// Stealth Exit Screen
+/// Automatically redirects unauthorized browsers to the public landing page
+class _AdminStealthExitScreen extends StatefulWidget {
+  const _AdminStealthExitScreen();
+
+  @override
+  State<_AdminStealthExitScreen> createState() => _AdminStealthExitScreenState();
+}
+
+class _AdminStealthExitScreenState extends State<_AdminStealthExitScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (kIsWeb) {
+        launchUrl(
+          Uri.parse(AppConstants.landingUrl),
+          webOnlyWindowName: '_self',
+        );
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return const Scaffold(
+      backgroundColor: Color(0xFF0C0B0A),
+      body: Center(
+        child: SizedBox.shrink(),
+      ),
     );
   }
 }

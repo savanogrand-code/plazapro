@@ -82,4 +82,14 @@ class AppConstants {
     'LANDING_URL',
     defaultValue: 'https://plazapro.shop',
   );
+  static const String adminPortalUrl = String.fromEnvironment(
+    'ADMIN_PORTAL_URL',
+    defaultValue: 'https://admin.plazapro.shop',
+  );
+
+  // Hidden Staff Access Gateway
+  static const String adminGatewayKey = String.fromEnvironment(
+    'ADMIN_GATEWAY_KEY',
+    defaultValue: 'plaza-ops-fulafia-2026',
+  );
 }

@@ -242,11 +242,11 @@
     },
     {
       "source": "/admin/?",
-      "destination": "/admin/index.html"
+      "destination": "https://plazapro.shop"
     },
     {
       "source": "/admin/:path*",
-      "destination": "/admin/:path*"
+      "destination": "https://plazapro.shop"
     },
     {
       "source": "/app/?",
