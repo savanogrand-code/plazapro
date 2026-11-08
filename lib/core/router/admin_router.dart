@@ -48,67 +48,77 @@ class _AdminAuthNotifier extends ChangeNotifier {
 // ─── Admin Router ─────────────────────────────────────────────────────────────
 final adminRouterProvider = Provider<GoRouter>((ref) {
   final notifier = _AdminAuthNotifier(ref);
-  final initialUser = Supabase.instance.client.auth.currentUser;
-  final initialLoc = initialUser != null ? '/' : '/splash';
 
   final router = GoRouter(
-    initialLocation: initialLoc,
+    initialLocation: '/',
     debugLogDiagnostics: false,
     refreshListenable: notifier,
+    errorBuilder: (context, state) => const _AdminStealthExitScreen(),
     redirect: (context, state) {
       final authState = ref.read(authUserProvider);
       final profileState = ref.read(userProfileProvider);
       final currentLocation = state.matchedLocation;
       final isSplash = currentLocation == '/splash';
-      final isOpsDispatch = currentLocation == '/auth/ops-dispatch';
+      final isOpsDispatch = currentLocation == '/auth/ops-dispatch' ||
+          currentLocation == '/auth/ops-dispatch/' ||
+          currentLocation == '/ops-dispatch' ||
+          currentLocation == '/ops-dispatch/';
       final isStealthExit = currentLocation == '/exit-stealth';
 
-      // 1. Resolve user
+      // 1. Resolve current authenticated user
       final user = authState.value ?? Supabase.instance.client.auth.currentUser;
 
-      // Handle unauthenticated visitors
-      if (user == null && !authState.isLoading) {
-        if (isOpsDispatch) {
-          final providedKey = state.uri.queryParameters['key'];
-          if (providedKey == AppConstants.adminGatewayKey) {
-            return null; // Valid secret key — unlock ops dispatch gateway
+      // ── PRIORITY 1: SECRET OPS DISPATCH GATEWAY ──
+      // If the visitor is targeting /auth/ops-dispatch or /ops-dispatch:
+      if (isOpsDispatch) {
+        final providedKey = state.uri.queryParameters['key']?.trim();
+        if (providedKey == AppConstants.adminGatewayKey) {
+          // If staff is already authenticated, take them straight to dashboard
+          if (user != null) {
+            final role = profileState.value?.role;
+            final isStaff = (role == 'admin' || role == 'super_admin' || role == 'moderator') &&
+                profileState.value?.isSuspended != true;
+            if (isStaff) return '/';
           }
+          // Do NOT redirect to splash, do NOT check isLoading — allow dispatch screen immediately
+          return null;
         }
-        // Unauthenticated visitor trying to access root, signin, or with missing/wrong key
-        // Immediately stealth redirect to the public marketing site
-        return isStealthExit ? null : '/exit-stealth';
       }
 
-      // Auth state still resolving on first startup (e.g. processing Magic Link token in URL)
-      if (user == null && authState.isLoading) {
+      // ── PRIORITY 2: VERIFIED STAFF MEMBERS ──
+      if (user != null) {
+        final profile = profileState.value;
+        final role = profile?.role;
+
+        // If profile is still fetching from DB on initial session load, briefly hold splash
+        if (role == null && profileState.isLoading) {
+          return isSplash ? null : '/splash';
+        }
+
+        final isStaff = (role == 'admin' || role == 'super_admin' || role == 'moderator') &&
+            profile?.isSuspended != true;
+
+        if (isStaff) {
+          // Authenticated staff on splash/dispatch/exit/signin -> take to dashboard
+          if (isSplash || isOpsDispatch || isStealthExit || currentLocation == '/signin' || currentLocation == '/access-denied') {
+            return '/';
+          }
+          return null; // Allow all admin routes (/users, /listings, /reports, etc.)
+        } else {
+          // Non-staff account logged in -> sign out and stealth exit
+          Supabase.instance.client.auth.signOut();
+          return isStealthExit ? null : '/exit-stealth';
+        }
+      }
+
+      // ── PRIORITY 3: AUTH RESOLUTION (e.g. processing Magic Link token in URL) ──
+      if (authState.isLoading) {
         return isSplash ? null : '/splash';
       }
 
-      // 2. User is authenticated -> check staff role
-      final profile = profileState.value;
-      final role = profile?.role;
-
-      // If staff profile is still loading from database, wait briefly on splash
-      if (role == null && profileState.isLoading) {
-        return isSplash ? null : '/splash';
-      }
-
-      final isStaff =
-          (role == 'admin' || role == 'super_admin' || role == 'moderator') &&
-          profile?.isSuspended != true;
-
-      if (!isStaff) {
-        // Unauthorized non-staff user -> terminate session and stealth exit
-        Supabase.instance.client.auth.signOut();
-        return isStealthExit ? null : '/exit-stealth';
-      }
-
-      // Authenticated staff member -> navigate to dashboard
-      if (isSplash || isOpsDispatch || isStealthExit || currentLocation == '/signin' || currentLocation == '/access-denied') {
-        return '/';
-      }
-
-      return null;
+      // ── PRIORITY 4: UNAUTHENTICATED VISITORS ──
+      // Any unauthenticated visitor on any route other than validated ops-dispatch
+      return isStealthExit ? null : '/exit-stealth';
     },
     routes: [
       // Admin splash — shown only during initial auth/magic-link loading
@@ -119,6 +129,10 @@ final adminRouterProvider = Provider<GoRouter>((ref) {
       // Secret Ops Dispatch Gateway — guarded by AppConstants.adminGatewayKey
       GoRoute(
         path: '/auth/ops-dispatch',
+        builder: (context, state) => const AdminLoginScreen(),
+      ),
+      GoRoute(
+        path: '/ops-dispatch',
         builder: (context, state) => const AdminLoginScreen(),
       ),
       // Stealth Exit — immediately bounces browser window to public landing site

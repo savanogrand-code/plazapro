@@ -184,7 +184,7 @@
       "has": [
         {
           "type": "host",
-          "value": "(admin\\.plazapro\\.shop|www\\.admin\\.plazapro\\.shop)"
+          "value": "(?:www\\.)?admin\\.plazapro\\.shop"
         }
       ],
       "source": "/",
@@ -194,7 +194,7 @@
       "has": [
         {
           "type": "host",
-          "value": "(admin\\.plazapro\\.shop|www\\.admin\\.plazapro\\.shop)"
+          "value": "(?:www\\.)?admin\\.plazapro\\.shop"
         }
       ],
       "source": "/((?!.*\\.).*)",
@@ -204,7 +204,7 @@
       "has": [
         {
           "type": "host",
-          "value": "(admin\\.plazapro\\.shop|www\\.admin\\.plazapro\\.shop)"
+          "value": "(?:www\\.)?admin\\.plazapro\\.shop"
         }
       ],
       "source": "/:path*",
@@ -214,7 +214,7 @@
       "has": [
         {
           "type": "host",
-          "value": "(app\\.plazapro\\.shop|www\\.app\\.plazapro\\.shop)"
+          "value": "(?:www\\.)?app\\.plazapro\\.shop"
         }
       ],
       "source": "/",
@@ -224,7 +224,7 @@
       "has": [
         {
           "type": "host",
-          "value": "(app\\.plazapro\\.shop|www\\.app\\.plazapro\\.shop)"
+          "value": "(?:www\\.)?app\\.plazapro\\.shop"
         }
       ],
       "source": "/((?!.*\\.).*)",
@@ -234,17 +234,29 @@
       "has": [
         {
           "type": "host",
-          "value": "(app\\.plazapro\\.shop|www\\.app\\.plazapro\\.shop)"
+          "value": "(?:www\\.)?app\\.plazapro\\.shop"
         }
       ],
       "source": "/:path*",
       "destination": "/app/:path*"
     },
     {
+      "has": [
+        {
+          "type": "host",
+          "value": "(?:www\\.)?plazapro\\.shop"
+        }
+      ],
       "source": "/admin/?",
       "destination": "https://plazapro.shop"
     },
     {
+      "has": [
+        {
+          "type": "host",
+          "value": "(?:www\\.)?plazapro\\.shop"
+        }
+      ],
       "source": "/admin/:path*",
       "destination": "https://plazapro.shop"
     },
@@ -291,12 +303,12 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://checkout.paystack.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co https://res.cloudinary.com https://app.plazapro.shop https://plazapro.shop; media-src 'self' blob: https://*.supabase.co https://res.cloudinary.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.paystack.co https://checkout.paystack.com https://api.cloudinary.com https://api.mapbox.com; frame-src 'self' https://checkout.paystack.com; object-src 'none';"
+          "value": "default-src 'self' blob: data:; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: https://checkout.paystack.com https://cdn.jsdelivr.net https://www.gstatic.com https://unpkg.com; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com https://fonts.googleapis.com; img-src 'self' data: blob: https://*.supabase.co https://res.cloudinary.com https://app.plazapro.shop https://plazapro.shop https://admin.plazapro.shop; media-src 'self' blob: https://*.supabase.co https://res.cloudinary.com; connect-src 'self' blob: data: https://*.supabase.co wss://*.supabase.co https://api.paystack.co https://checkout.paystack.com https://api.cloudinary.com https://api.mapbox.com https://fonts.gstatic.com https://fonts.googleapis.com https://www.gstatic.com https://unpkg.com; frame-src 'self' https://checkout.paystack.com; object-src 'none';"
         }
       ]
     },
     {
-      "source": "/(index.html|admin/index.html|app/index.html|landing/index.html|landing/preview.html|landing/privacy.html|landing/terms.html|landing/contact.html|flutter_service_worker.js|admin/flutter_service_worker.js|app/flutter_service_worker.js|flutter_bootstrap.js|admin/flutter_bootstrap.js|app/flutter_bootstrap.js|manifest.json|admin/manifest.json|app/manifest.json)",
+      "source": "/(index.html|admin/index.html|app/index.html|landing/index.html|landing/preview.html|landing/privacy.html|landing/terms.html|landing/contact.html|flutter_service_worker.js|admin/flutter_service_worker.js|app/flutter_service_worker.js|flutter_bootstrap.js|admin/flutter_bootstrap.js|app/flutter_bootstrap.js|manifest.json|admin/manifest.json|app/manifest.json|main.dart.js|admin/main.dart.js|app/main.dart.js)",
       "headers": [
         {
           "key": "Cache-Control",

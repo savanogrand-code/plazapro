@@ -35,6 +35,7 @@
       margin: 0;
       min-height: 100%;
       background-color: #0C0B0A;
+      overflow: hidden;
     }
     .center {
       margin: 0;
@@ -44,14 +45,49 @@
       -ms-transform: translate(-50%, -50%);
       transform: translate(-50%, -50%);
     }
+    @keyframes adminPulse {
+      0% { opacity: 0.3; transform: scale(0.85); }
+      50% { opacity: 1; transform: scale(1.15); }
+      100% { opacity: 0.3; transform: scale(0.85); }
+    }
   </style>
   <script id="splash-screen-script">
+    // Purge any stale PWA / student-app service workers from admin domain
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then(function(registrations) {
+        for (var reg of registrations) {
+          reg.unregister();
+        }
+      });
+    }
     function removeSplashFromWeb() {
-      document.getElementById("splash")?.remove();
+      var splash = document.getElementById("splash");
+      if (splash) {
+        splash.style.transition = "opacity 0.3s ease-out";
+        splash.style.opacity = "0";
+        setTimeout(function() {
+          splash.remove();
+        }, 300);
+      }
       document.body.style.background = "transparent";
     }
   </script>
 </head>
 <body>
+  <div id="splash" class="center" style="display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;user-select:none;text-align:center;">
+    <div style="width:68px;height:68px;border-radius:20px;background:linear-gradient(135deg, #1C1917 0%, #0C0B0A 100%);border:1px solid rgba(212,175,55,0.35);display:flex;align-items:center;justify-content:center;box-shadow:0 12px 32px rgba(0,0,0,0.6);">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#D4AF37" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect>
+        <path d="m7 11V7a5 5 0 0 1 10 0v4"></path>
+      </svg>
+    </div>
+    <div style="margin-top:20px;font-size:19px;font-weight:700;color:#FFFFFF;letter-spacing:0.5px;">Plaza Command Center</div>
+    <div style="margin-top:6px;font-size:12px;color:#D4AF37;letter-spacing:1.2px;text-transform:uppercase;font-weight:600;">Secure Operations Gateway</div>
+    <div style="margin-top:28px;display:flex;gap:8px;">
+      <div style="width:8px;height:8px;border-radius:50%;background:#D4AF37;animation:adminPulse 1.2s infinite ease-in-out;"></div>
+      <div style="width:8px;height:8px;border-radius:50%;background:#D4AF37;animation:adminPulse 1.2s infinite ease-in-out;animation-delay:0.2s;"></div>
+      <div style="width:8px;height:8px;border-radius:50%;background:#D4AF37;animation:adminPulse 1.2s infinite ease-in-out;animation-delay:0.4s;"></div>
+    </div>
+  </div>
   <script src="flutter_bootstrap.js" async=""></script>
 </body></html>
