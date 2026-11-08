@@ -17,10 +17,44 @@ const DEFAULT_SENDER = "OE Alert";   // Verified active sender on Termii account
 const FALLBACK_SENDER = "OE Alert";  // Verified active sender on Termii account
 const CHANNEL = "dnd";                // DND channel bypasses Nigerian carrier DND filters (MTN, Airtel, Glo, 9mobile)
 
+// F17: Rate limiting constants
+const RATE_LIMIT_MAX = 3;   // max OTP send attempts per window
+const RATE_WINDOW_MS = 300; // 5-minute window in seconds
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
+
+// F17: Rate limit check using the rate_limits table (key TEXT PK, count INT, window_start BIGINT)
+async function checkRateLimit(
+  supabaseAdmin: ReturnType<typeof createClient>,
+  identifier: string
+): Promise<boolean> {
+  const key = `otp:${identifier}`;
+  const now = Math.floor(Date.now() / 1000);
+
+  const { data: existing } = await supabaseAdmin
+    .from("rate_limits")
+    .select("count, window_start")
+    .eq("key", key)
+    .single();
+
+  if (existing && (now - existing.window_start) < RATE_WINDOW_MS) {
+    // Within the current window
+    if (existing.count >= RATE_LIMIT_MAX) return false;
+    await supabaseAdmin
+      .from("rate_limits")
+      .update({ count: existing.count + 1 })
+      .eq("key", key);
+  } else {
+    // Window expired or first request — reset/create
+    await supabaseAdmin
+      .from("rate_limits")
+      .upsert({ key, count: 1, window_start: now });
+  }
+  return true;
+}
 
 serve(async (req: Request) => {
   // Handle CORS preflight
@@ -81,6 +115,16 @@ serve(async (req: Request) => {
           status: 400,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
+      }
+
+      // F17: Enforce rate limit before sending SMS OTP
+      const supabaseAdminForRL = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+      const allowed = await checkRateLimit(supabaseAdminForRL, phone);
+      if (!allowed) {
+        return new Response(
+          JSON.stringify({ error: "Too many OTP requests. Please wait 5 minutes." }),
+          { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
       }
 
       const payload = {

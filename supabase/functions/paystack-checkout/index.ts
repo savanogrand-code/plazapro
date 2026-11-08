@@ -271,14 +271,49 @@ serve(async (req: Request) => {
     // ACTION: INITIALIZE TRANSACTION
     // ########################################################################
     if (action === "initialize") {
-      const { amount, email, purpose, metadata, callback_url } = body;
+      // F7: Do NOT trust client-provided amount — fetch authoritative price from DB
+      const { eventId, listingId, ticketTierId, quantity = 1, email, purpose, metadata, callback_url } = body;
 
-      if (!amount || amount <= 0) {
+      let unitPriceKobo: number;
+
+      if (eventId && ticketTierId) {
+        // Fetch authoritative ticket tier price from DB
+        const { data: tier, error: tierError } = await supabaseAdmin
+          .from("campus_event_ticket_tiers")
+          .select("price")
+          .eq("id", ticketTierId)
+          .eq("event_id", eventId)
+          .single();
+        if (tierError || !tier) {
+          return new Response(
+            JSON.stringify({ error: "Invalid ticket tier" }),
+            { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          );
+        }
+        unitPriceKobo = tier.price * 100; // convert naira to kobo
+      } else if (listingId) {
+        // Fetch authoritative listing price from DB
+        const { data: listing, error: listingError } = await supabaseAdmin
+          .from("listings")
+          .select("price")
+          .eq("id", listingId)
+          .single();
+        if (listingError || !listing) {
+          return new Response(
+            JSON.stringify({ error: "Invalid listing" }),
+            { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          );
+        }
+        unitPriceKobo = listing.price * 100; // convert naira to kobo
+      } else {
         return new Response(
-          JSON.stringify({ error: "Invalid payment amount." }),
+          JSON.stringify({ error: "Must provide eventId+ticketTierId or listingId" }),
           { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
+
+      // Server-side authoritative amount — never from client body
+      const amount = unitPriceKobo * quantity;
 
       const userEmail = email || authenticatedUserEmail || "student@plaza.app";
       const userId = authenticatedUserId || metadata?.user_id;
@@ -302,7 +337,7 @@ serve(async (req: Request) => {
       try {
         await supabaseAdmin.from("transactions").insert({
           id: reference,
-          amount: Math.round(amount),
+          amount: Math.round(amount / 100), // store in naira
           currency: "NGN",
           status: "pending",
           type: txType,
@@ -314,6 +349,10 @@ serve(async (req: Request) => {
             ...(metadata || {}),
             user_email: userEmail,
             purpose: purpose || "general",
+            event_id: eventId,
+            ticket_tier_id: ticketTierId,
+            listing_id: listingId,
+            quantity: quantity,
           },
           campus_id: metadata?.campus_id || "fulafia",
         });
@@ -326,7 +365,7 @@ serve(async (req: Request) => {
         await supabaseAdmin.from("payments").insert({
           user_id: userId,
           reference: reference,
-          amount: Math.round(amount),
+          amount: Math.round(amount / 100), // store in naira
           purpose: purpose || "general",
           metadata: metadata || {},
           status: "pending",
@@ -336,7 +375,7 @@ serve(async (req: Request) => {
       // Call Paystack Initialize REST API
       const paystackPayload = {
         email: userEmail,
-        amount: Math.round(amount * 100), // In kobo
+        amount: Math.round(amount), // already in kobo
         reference: reference,
         callback_url: callback_url || "https://plazapro.shop/payment/callback",
         channels: ["card", "bank", "ussd", "qr", "bank_transfer"],
@@ -344,6 +383,10 @@ serve(async (req: Request) => {
           ...(metadata || {}),
           user_id: userId,
           purpose: purpose,
+          event_id: eventId,
+          ticket_tier_id: ticketTierId,
+          listing_id: listingId,
+          quantity: quantity,
           custom_fields: [
             {
               display_name: "Service",

@@ -42,17 +42,21 @@ class CampusAmbassadorItem {
   });
 
   factory CampusAmbassadorItem.fromJson(Map<String, dynamic> json) {
+    final profile = json['profiles'] as Map<String, dynamic>?;
+    final rawCommission = (json['commission_rate'] as num?)?.toDouble() ?? 0.10;
+    final commission = rawCommission <= 1.0 ? rawCommission * 100 : rawCommission;
+
     return CampusAmbassadorItem(
       id: json['id']?.toString() ?? '',
-      studentName: json['student_name']?.toString() ?? json['full_name']?.toString() ?? 'Student Rep',
-      studentEmail: json['student_email']?.toString() ?? json['email']?.toString() ?? 'rep@fulafia.edu.ng',
-      avatarUrl: json['avatar_url']?.toString(),
+      studentName: profile?['full_name']?.toString() ?? json['student_name']?.toString() ?? json['full_name']?.toString() ?? 'Student Rep',
+      studentEmail: profile?['email']?.toString() ?? json['student_email']?.toString() ?? json['email']?.toString() ?? 'rep@fulafia.edu.ng',
+      avatarUrl: profile?['avatar_url']?.toString() ?? json['avatar_url']?.toString(),
       referralCode: json['referral_code']?.toString() ?? 'CAMPUS-REP',
-      campus: json['campus']?.toString() ?? 'FULAFIA',
-      referralCount: (json['referral_count'] as num?)?.toInt() ?? 0,
-      totalEarned: (json['total_earned'] as num?)?.toDouble() ?? 0.0,
-      commissionRate: (json['commission_rate'] as num?)?.toDouble() ?? 10.0,
-      isActive: json['is_active'] as bool? ?? true,
+      campus: json['campus_id']?.toString() ?? json['campus']?.toString() ?? 'FULAFIA',
+      referralCount: (json['total_referrals'] as num?)?.toInt() ?? (json['referral_count'] as num?)?.toInt() ?? 0,
+      totalEarned: (json['total_earnings'] as num?)?.toDouble() ?? (json['total_earned'] as num?)?.toDouble() ?? 0.0,
+      commissionRate: commission,
+      isActive: json['status'] != null ? json['status'] == 'active' : (json['is_active'] as bool? ?? true),
       joinedAt: json['created_at'] != null
           ? DateTime.tryParse(json['created_at'].toString()) ?? DateTime.now()
           : DateTime.now(),
@@ -66,12 +70,14 @@ final adminAmbassadorsProvider = FutureProvider.autoDispose<List<CampusAmbassado
   try {
     final res = await supabase
         .from('campus_ambassadors')
-        .select()
-        .order('referral_count', ascending: false);
+        .select('*, profiles(full_name, email, avatar_url)')
+        .order('total_referrals', ascending: false);
 
     final list = (res as List).map((e) => CampusAmbassadorItem.fromJson(e)).toList();
     if (list.isNotEmpty) return list;
-  } catch (_) {}
+  } catch (e) {
+    debugPrint('Error loading campus ambassadors from database: $e');
+  }
 
   // Fallback initial campus ambassador seed data for FULAFIA launch
   final now = DateTime.now();

@@ -70,21 +70,39 @@ class _AdminPushScreenState extends ConsumerState<AdminPushScreen> {
           data: route.isNotEmpty ? {'route': route} : null,
         );
 
-    // If Resend email broadcast is enabled
+    // If Resend email broadcast is enabled — query audience segment
     if (_sendEmailAlso) {
       try {
-        final adminEmail = ref.read(authUserProvider).value?.email;
-        if (adminEmail != null && adminEmail.isNotEmpty) {
-          ResendService.sendBroadcastAnnouncementEmail(
-            toEmail: adminEmail,
-            userName: 'Campus Member',
-            title: title,
-            message: body,
-            category: _getSegmentName(_selectedSegment),
-            actionUrl: route.isNotEmpty ? route : null,
-          );
+        final client = Supabase.instance.client;
+        var query = client.from('profiles').select('email, full_name').not('email', 'is', null);
+        if (_selectedSegment == 'students') {
+          query = query.eq('role', 'user');
+        } else if (_selectedSegment == 'landlords') {
+          query = query.eq('role', 'vendor');
+        } else if (_selectedSegment == 'verified') {
+          query = query.eq('is_verified', true);
         }
-      } catch (_) {}
+
+        final users = await query;
+        if (users is List) {
+          for (final u in users) {
+            final email = u['email']?.toString();
+            final name = u['full_name']?.toString() ?? 'Campus Member';
+            if (email != null && email.isNotEmpty) {
+              ResendService.sendBroadcastAnnouncementEmail(
+                toEmail: email,
+                userName: name,
+                title: title,
+                message: body,
+                category: _getSegmentName(_selectedSegment),
+                actionUrl: route.isNotEmpty ? route : null,
+              );
+            }
+          }
+        }
+      } catch (e) {
+        debugPrint('Email broadcast error: $e');
+      }
     }
 
     _titleController.clear();

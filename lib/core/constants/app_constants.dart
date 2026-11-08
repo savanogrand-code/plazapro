@@ -88,8 +88,5 @@ class AppConstants {
   );
 
   // Hidden Staff Access Gateway
-  static const String adminGatewayKey = String.fromEnvironment(
-    'ADMIN_GATEWAY_KEY',
-    defaultValue: 'plaza-ops-fulafia-2026',
-  );
+  static const String adminGatewayKey = String.fromEnvironment('ADMIN_GATEWAY_KEY');
 }

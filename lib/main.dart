@@ -15,11 +15,11 @@ void main() async {
   usePathUrlStrategy();
 
   // ── Image cache tuning ───────────────────────────────────────────────────
-  // Default Flutter limits (1,000 images / 100 MB) are too small for a feed
-  // app with many listing photos. Increase so images don't disappear after
-  // scrolling through the Discover / Housing / Marketplace pages.
-  PaintingBinding.instance.imageCache.maximumSize = 300;             // 300 images
-  PaintingBinding.instance.imageCache.maximumSizeBytes = 300 << 20;  // 300 MB
+  // Reduced from 300 MB / 300 images to 100 MB / 150 images (FIX F21) to
+  // prevent excessive memory pressure on mid-range Android devices while still
+  // keeping enough room for a typical feed-browsing session.
+  PaintingBinding.instance.imageCache.maximumSizeBytes = 100 * 1024 * 1024; // 100 MB
+  PaintingBinding.instance.imageCache.maximumSize = 150;             // 150 images
 
   // Configure GoogleFonts to allow runtime fetching of fonts (DM Sans, Instrument Serif)
   GoogleFonts.config.allowRuntimeFetching = true;

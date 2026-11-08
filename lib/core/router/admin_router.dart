@@ -105,8 +105,9 @@ final adminRouterProvider = Provider<GoRouter>((ref) {
           }
           return null; // Allow all admin routes (/users, /listings, /reports, etc.)
         } else {
-          // Non-staff account logged in -> sign out and stealth exit
-          Supabase.instance.client.auth.signOut();
+          // Non-staff account logged in — do NOT call signOut() inside the redirect
+          // callback (causes infinite redirect loops). Simply route to stealth exit;
+          // the _AdminStealthExitScreen will handle sign-out as a side-effect.
           return isStealthExit ? null : '/exit-stealth';
         }
       }
@@ -497,6 +498,9 @@ class _AdminStealthExitScreenState extends State<_AdminStealthExitScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      // Sign out any non-staff session that landed here via the redirect guard.
+      // Doing this here (outside the redirect callback) avoids infinite redirect loops.
+      Supabase.instance.client.auth.signOut();
       if (kIsWeb) {
         launchUrl(
           Uri.parse(AppConstants.landingUrl),

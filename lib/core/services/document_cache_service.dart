@@ -40,23 +40,28 @@ class DocumentCacheService {
     return path != null;
   }
 
-  /// Downloads and caches a document file locally for offline reading
+  /// Downloads and caches a document file locally for offline reading using chunked streaming
   static Future<String?> downloadAndCacheDocument(String materialId, String fileUrl) async {
     if (kIsWeb || fileUrl.isEmpty) return null;
 
+    final client = http.Client();
     try {
       final uri = Uri.parse(fileUrl);
-      final response = await http.get(uri).timeout(const Duration(seconds: 25));
+      final request = http.Request('GET', uri);
+      final streamedResponse = await client.send(request).timeout(const Duration(seconds: 45));
 
-      if (response.statusCode == 200 && response.bodyBytes.isNotEmpty) {
+      if (streamedResponse.statusCode == 200) {
         final dir = await _cacheDirectory;
         if (dir == null) return null;
         final file = File('${dir.path}/$materialId.pdf');
-        await file.writeAsBytes(response.bodyBytes);
+        final sink = file.openWrite();
+        await streamedResponse.stream.pipe(sink);
         return file.path;
       }
     } catch (e) {
       debugPrint('Error downloading and caching document $materialId: $e');
+    } finally {
+      client.close();
     }
     return null;
   }

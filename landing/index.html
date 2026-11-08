@@ -401,6 +401,14 @@
     </div>
   </footer>
 
+  <!-- Plaza Runtime Config — placeholders replaced at deploy time by Vercel env injection or build script -->
+  <script>
+    window.__PLAZA_CONFIG__ = {
+      supabaseUrl: '%%SUPABASE_URL%%',         // replaced by build/deploy script at Vercel deploy time
+      supabaseAnonKey: '%%SUPABASE_ANON_KEY%%' // replaced by build/deploy script at Vercel deploy time
+    };
+  </script>
+
   <!-- Precision Countdown & VIP Engine Script -->
   <script src="js/countdown.js"></script>
 </body>

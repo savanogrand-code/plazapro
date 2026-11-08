@@ -150,8 +150,8 @@
 
       // 1. Try to record to Supabase waitlist endpoint
       try {
-        const supabaseUrl = 'https://uroekdmwwuqfllalhbma.supabase.co';
-        const anonKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVyb2VrZG13d3VxZmxsYWxoYm1hIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU4MTMwOTMsImV4cCI6MjEwMTM4OTA5M30.JdxGFWjr3JV4vV-tb6zuTpXiaoTz1xg1QAu5NH4PBSs';
+        const supabaseUrl = window.__PLAZA_CONFIG__?.supabaseUrl ?? '';
+        const anonKey = window.__PLAZA_CONFIG__?.supabaseAnonKey ?? '';
 
         await fetch(`${supabaseUrl}/rest/v1/campus_waitlist`, {
           method: 'POST',

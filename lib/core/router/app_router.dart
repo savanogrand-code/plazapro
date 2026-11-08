@@ -81,7 +81,6 @@ bool _isPublicRoute(String location) {
   if (location == '/welcome' ||
       location == '/signin' ||
       location == '/signup' ||
-      location == '/splash' ||
       location == '/explore') {
     return true;
   }
@@ -141,6 +140,13 @@ final routerProvider = Provider<GoRouter>((ref) {
 
       final isGoingToSplash = state.matchedLocation == '/splash';
       final isGoingToRoot = state.matchedLocation == '/';
+
+      // FIX F1: Unauthenticated users on /splash must be redirected once auth resolves.
+      // If auth has finished loading and there's no user, /splash is not a safe refuge —
+      // send them to /welcome immediately.
+      if (user == null && !isAuthLoading && isGoingToSplash) {
+        return '/welcome';
+      }
 
       // Only hold splash on genuine first-time uninitialized state
       if (user == null && isAuthLoading) {
@@ -280,34 +286,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/roommates/:id',
-        builder: (context, state) {
-          final extra = state.extra as RoommateRequest?;
-          if (extra != null) {
-            return RoommateDetailScreen(request: extra);
-          }
-          final id = state.pathParameters['id'] ?? '';
-          return Consumer(
-            builder: (context, ref, _) {
-              return FutureBuilder<RoommateRequest?>(
-                future: ref.read(roommateRepositoryProvider).getRequestById(id),
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const Scaffold(
-                      body: Center(child: CircularProgressIndicator()),
-                    );
-                  }
-                  if (snapshot.hasError || snapshot.data == null) {
-                    return Scaffold(
-                      appBar: AppBar(),
-                      body: const Center(child: Text('Roommate request not found.')),
-                    );
-                  }
-                  return RoommateDetailScreen(request: snapshot.data!);
-                },
-              );
-            },
-          );
-        },
+        redirect: (context, state) => '/roommate/${state.pathParameters['id']}',
       ),
       GoRoute(
         path: '/events',
@@ -354,34 +333,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/events/:id',
-        builder: (context, state) {
-          final extra = state.extra as CampusEvent?;
-          if (extra != null) {
-            return EventDetailScreen(event: extra);
-          }
-          final id = state.pathParameters['id'] ?? '';
-          return Consumer(
-            builder: (context, ref, _) {
-              return FutureBuilder<CampusEvent?>(
-                future: ref.read(eventRepositoryProvider).getEventById(id),
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const Scaffold(
-                      body: Center(child: CircularProgressIndicator()),
-                    );
-                  }
-                  if (snapshot.hasError || snapshot.data == null) {
-                    return Scaffold(
-                      appBar: AppBar(),
-                      body: const Center(child: Text('Event not found.')),
-                    );
-                  }
-                  return EventDetailScreen(event: snapshot.data!);
-                },
-              );
-            },
-          );
-        },
+        redirect: (context, state) => '/event/${state.pathParameters['id']}',
       ),
       GoRoute(
         path: '/my-hosted-events',
@@ -448,34 +400,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/academics/:id',
-        builder: (context, state) {
-          final extra = state.extra as AcademicMaterial?;
-          if (extra != null) {
-            return MaterialDetailScreen(material: extra);
-          }
-          final id = state.pathParameters['id'] ?? '';
-          return Consumer(
-            builder: (context, ref, _) {
-              return FutureBuilder<AcademicMaterial?>(
-                future: ref.read(academicRepositoryProvider).getMaterialById(id),
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const Scaffold(
-                      body: Center(child: CircularProgressIndicator()),
-                    );
-                  }
-                  if (snapshot.hasError || snapshot.data == null) {
-                    return Scaffold(
-                      appBar: AppBar(),
-                      body: const Center(child: Text('Study material not found.')),
-                    );
-                  }
-                  return MaterialDetailScreen(material: snapshot.data!);
-                },
-              );
-            },
-          );
-        },
+        redirect: (context, state) => '/material/${state.pathParameters['id']}',
       ),
       GoRoute(
         path: '/material-reader/:id',
@@ -559,34 +484,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/housing/:id',
-        builder: (context, state) {
-          final extra = state.extra as HousingListing?;
-          if (extra != null) {
-            return ListingDetailScreen(listing: extra);
-          }
-          final id = state.pathParameters['id'] ?? '';
-          return Consumer(
-            builder: (context, ref, _) {
-              return FutureBuilder<HousingListing>(
-                future: ref.read(housingRepositoryProvider).getListingById(id),
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const Scaffold(
-                      body: Center(child: CircularProgressIndicator()),
-                    );
-                  }
-                  if (snapshot.hasError || !snapshot.hasData) {
-                    return Scaffold(
-                      appBar: AppBar(),
-                      body: const Center(child: Text('Lodge listing not found or has been removed.')),
-                    );
-                  }
-                  return ListingDetailScreen(listing: snapshot.data!);
-                },
-              );
-            },
-          );
-        },
+        redirect: (context, state) => '/listing/${state.pathParameters['id']}',
       ),
       GoRoute(
         path: '/create',
@@ -636,34 +534,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/item/:id',
-        builder: (context, state) {
-          final extra = state.extra as MarketplaceListing?;
-          if (extra != null) {
-            return MarketplaceDetailScreen(listing: extra);
-          }
-          final id = state.pathParameters['id'] ?? '';
-          return Consumer(
-            builder: (context, ref, _) {
-              return FutureBuilder<MarketplaceListing?>(
-                future: ref.read(marketplaceRepositoryProvider).getListingById(id),
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const Scaffold(
-                      body: Center(child: CircularProgressIndicator()),
-                    );
-                  }
-                  if (snapshot.hasError || snapshot.data == null) {
-                    return Scaffold(
-                      appBar: AppBar(),
-                      body: const Center(child: Text('Marketplace item not found or has been sold.')),
-                    );
-                  }
-                  return MarketplaceDetailScreen(listing: snapshot.data!);
-                },
-              );
-            },
-          );
-        },
+        redirect: (context, state) => '/marketplace/${state.pathParameters['id']}',
       ),
       GoRoute(
         path: '/chat/:id',
@@ -737,21 +608,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/profile/:id',
-        name: 'profile-view',
-        parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) {
-          final id = state.pathParameters['id']!;
-          return PublicProfileScreen(userId: id);
-        },
+        redirect: (context, state) => '/public-profile/${state.pathParameters['id']}',
       ),
       GoRoute(
         path: '/u/:id',
-        name: 'user-public-profile',
-        parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) {
-          final id = state.pathParameters['id']!;
-          return PublicProfileScreen(userId: id);
-        },
+        redirect: (context, state) => '/public-profile/${state.pathParameters['id']}',
       ),
       GoRoute(
         path: '/services',
@@ -799,35 +660,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/services/:id',
-        parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) {
-          final extra = state.extra as CampusService?;
-          if (extra != null) {
-            return ServiceDetailScreen(service: extra);
-          }
-          final id = state.pathParameters['id'] ?? '';
-          return Consumer(
-            builder: (context, ref, _) {
-              return FutureBuilder<CampusService?>(
-                future: ref.read(serviceRepositoryProvider).getServiceById(id),
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const Scaffold(
-                      body: Center(child: CircularProgressIndicator()),
-                    );
-                  }
-                  if (snapshot.hasError || snapshot.data == null) {
-                    return Scaffold(
-                      appBar: AppBar(),
-                      body: const Center(child: Text('Campus service not found.')),
-                    );
-                  }
-                  return ServiceDetailScreen(service: snapshot.data!);
-                },
-              );
-            },
-          );
-        },
+        redirect: (context, state) => '/service/${state.pathParameters['id']}',
       ),
       GoRoute(
         path: '/food',
