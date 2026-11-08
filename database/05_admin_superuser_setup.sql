@@ -12,7 +12,7 @@
 
 DO $$
 DECLARE
-  target_email TEXT := 'YOUR_REGISTERED_EMAIL_HERE'; -- <-- REPLACE WITH YOUR EMAIL
+  target_email TEXT := 'savanogrand@gmail.com'; -- <-- REPLACE WITH YOUR EMAIL
   target_id UUID;
 BEGIN
   -- 1. Locate user in auth.users
