@@ -2,20 +2,20 @@
 -- PLAZA SUPER-APP — COMPLETE ALL-IN-ONE DATABASE SETUP
 -- Description: Master Schema + Security Definer Functions + Triggers +
 --              Zero-Trust Row Level Security + FULAFIA Seed Data.
--- Execution: Copy and paste this ENTIRE file into the Supabase SQL Editor and click RUN.
--- Target: Supabase / PostgreSQL 15+
+-- Target: Fresh Blank Database.
+-- NOTE: If applying to an EXISTING project, use 00_LIVE_MIGRATION_AND_SYNC.sql instead!
 -- ==============================================================================
 
 -- ==============================================================================
 -- PLAZA SUPER-APP — 01: MASTER SCHEMA DEFINITION
 -- Description: Extensions, Core Tables, Foreign Keys, Constraints, and Indexes.
--- Run Order: 1 of 4 (or run 00_COMPLETE_ALL_IN_ONE.sql)
+-- Run Order: 1 of 4 (or run 00_LIVE_MIGRATION_AND_SYNC.sql for existing databases)
 -- Target: Supabase / PostgreSQL 15+
 -- ==============================================================================
 
 -- 1. EXTENSIONS
-CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
-CREATE EXTENSION IF NOT EXISTS "pgcrypto";
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp" WITH SCHEMA extensions;
+CREATE EXTENSION IF NOT EXISTS "pgcrypto" WITH SCHEMA extensions;
 
 -- ==============================================================================
 -- 2. CAMPUSES & MULTI-CAMPUS ROUTING
@@ -29,6 +29,18 @@ CREATE TABLE IF NOT EXISTS public.campuses (
   is_active   BOOLEAN DEFAULT true,
   created_at  TIMESTAMPTZ DEFAULT NOW() NOT NULL
 );
+ALTER TABLE public.campuses ENABLE ROW LEVEL SECURITY;
+
+-- Seed FULAFIA campus immediately so default foreign keys never fail
+INSERT INTO public.campuses (id, name, code, state, city, is_active)
+VALUES
+  ('fulafia', 'Federal University of Lafia', 'FULAFIA', 'Nasarawa', 'Lafia', true),
+  ('unilag', 'University of Lagos', 'UNILAG', 'Lagos', 'Akoka', false),
+  ('futo', 'Federal University of Technology Owerri', 'FUTO', 'Imo', 'Owerri', false)
+ON CONFLICT (id) DO UPDATE SET
+  name = EXCLUDED.name,
+  code = EXCLUDED.code,
+  is_active = EXCLUDED.is_active;
 
 CREATE TABLE IF NOT EXISTS public.campus_requests (
   id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -38,6 +50,7 @@ CREATE TABLE IF NOT EXISTS public.campus_requests (
   status       TEXT DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
   created_at   TIMESTAMPTZ DEFAULT NOW() NOT NULL
 );
+ALTER TABLE public.campus_requests ENABLE ROW LEVEL SECURITY;
 
 -- ==============================================================================
 -- 3. PROFILES & USER ROLES
@@ -48,19 +61,20 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   email                TEXT,
   phone                TEXT,
   phone_number         TEXT,
-  role                 TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'vendor', 'moderator', 'admin', 'super_admin')),
+  role                 TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('student', 'landlord', 'both', 'guest', 'user', 'vendor', 'moderator', 'admin', 'super_admin')),
   user_type            TEXT DEFAULT 'user',
   is_verified          BOOLEAN NOT NULL DEFAULT false,
-  verification_status  TEXT NOT NULL DEFAULT 'unverified' CHECK (verification_status IN ('unverified', 'pending', 'approved', 'rejected')),
+  verification_status  TEXT NOT NULL DEFAULT 'unverified' CHECK (verification_status IN ('unverified', 'pending', 'verified', 'approved', 'rejected')),
   avatar_url           TEXT,
   bio                  TEXT DEFAULT '',
   department           TEXT DEFAULT '',
   faculty              TEXT DEFAULT '',
   level                TEXT DEFAULT '100 Level',
-  campus_id            TEXT REFERENCES public.campuses(id) ON DELETE SET NULL DEFAULT 'fulafia',
+  campus_id            TEXT REFERENCES public.campuses(id) ON DELETE SET DEFAULT DEFAULT 'fulafia',
   created_at           TIMESTAMPTZ DEFAULT NOW() NOT NULL,
   updated_at           TIMESTAMPTZ DEFAULT NOW() NOT NULL
 );
+ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 
 -- ==============================================================================
 -- 4. PRIVATE KYC VERIFICATION VAULT (F9 FIX - ISOLATED FROM PUBLIC PROFILES)
@@ -73,11 +87,12 @@ CREATE TABLE IF NOT EXISTS public.user_kyc (
   selfie_with_id_url  TEXT,
   property_doc_url    TEXT,
   matric_number       TEXT,
-  status              TEXT DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected', 'unverified')),
+  status              TEXT DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'verified', 'rejected', 'unverified')),
   rejection_reason    TEXT,
   created_at          TIMESTAMPTZ DEFAULT NOW() NOT NULL,
   updated_at          TIMESTAMPTZ DEFAULT NOW() NOT NULL
 );
+ALTER TABLE public.user_kyc ENABLE ROW LEVEL SECURITY;
 
 -- ==============================================================================
 -- 5. HOUSING & LODGES
@@ -116,6 +131,7 @@ CREATE TABLE IF NOT EXISTS public.listings (
   created_at            TIMESTAMPTZ DEFAULT NOW() NOT NULL,
   updated_at            TIMESTAMPTZ DEFAULT NOW() NOT NULL
 );
+ALTER TABLE public.listings ENABLE ROW LEVEL SECURITY;
 
 -- ==============================================================================
 -- 6. STUDENT MARKETPLACE LISTINGS
@@ -141,6 +157,7 @@ CREATE TABLE IF NOT EXISTS public.marketplace_listings (
   created_at        TIMESTAMPTZ DEFAULT NOW() NOT NULL,
   updated_at        TIMESTAMPTZ DEFAULT NOW() NOT NULL
 );
+ALTER TABLE public.marketplace_listings ENABLE ROW LEVEL SECURITY;
 
 -- ==============================================================================
 -- 7. CONVERSATIONS & CHAT MESSAGES
@@ -155,6 +172,7 @@ CREATE TABLE IF NOT EXISTS public.conversations (
   last_message_at TIMESTAMPTZ DEFAULT NOW(),
   created_at      TIMESTAMPTZ DEFAULT NOW() NOT NULL
 );
+ALTER TABLE public.conversations ENABLE ROW LEVEL SECURITY;
 
 CREATE TABLE IF NOT EXISTS public.messages (
   id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -166,36 +184,47 @@ CREATE TABLE IF NOT EXISTS public.messages (
   is_read         BOOLEAN DEFAULT false,
   created_at      TIMESTAMPTZ DEFAULT NOW() NOT NULL
 );
+ALTER TABLE public.messages ENABLE ROW LEVEL SECURITY;
 
 -- ==============================================================================
 -- 8. OFFERS & DEAL NEGOTIATIONS
 -- ==============================================================================
 CREATE TABLE IF NOT EXISTS public.offers (
-  id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  conversation_id  UUID REFERENCES public.conversations(id) ON DELETE CASCADE NOT NULL,
-  listing_id       TEXT NOT NULL,
-  listing_type     TEXT NOT NULL DEFAULT 'marketplace',
-  buyer_id         UUID REFERENCES public.profiles(id) ON DELETE CASCADE NOT NULL,
-  seller_id        UUID REFERENCES public.profiles(id) ON DELETE CASCADE NOT NULL,
-  offer_amount     INTEGER NOT NULL,
-  original_price   INTEGER NOT NULL DEFAULT 0,
-  status           TEXT DEFAULT 'pending' CHECK (status IN ('pending', 'accepted', 'rejected', 'countered', 'completed')),
-  created_at       TIMESTAMPTZ DEFAULT NOW() NOT NULL,
-  updated_at       TIMESTAMPTZ DEFAULT NOW() NOT NULL
+  id                   UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  conversation_id      UUID REFERENCES public.conversations(id) ON DELETE CASCADE NOT NULL,
+  listing_id           TEXT NOT NULL,
+  listing_type         TEXT NOT NULL DEFAULT 'marketplace',
+  buyer_id             UUID REFERENCES public.profiles(id) ON DELETE CASCADE NOT NULL,
+  seller_id            UUID REFERENCES public.profiles(id) ON DELETE CASCADE NOT NULL,
+  amount               NUMERIC NOT NULL,
+  offer_amount         NUMERIC,
+  original_price       INTEGER NOT NULL DEFAULT 0,
+  counter_amount       NUMERIC,
+  handover_code        TEXT,
+  seller_confirmed_at  TIMESTAMPTZ,
+  buyer_confirmed_at   TIMESTAMPTZ,
+  status               TEXT DEFAULT 'pending' CHECK (status IN ('pending', 'accepted', 'rejected', 'countered', 'completed', 'seller_confirmed', 'buyer_confirmed')),
+  created_at           TIMESTAMPTZ DEFAULT NOW() NOT NULL,
+  updated_at           TIMESTAMPTZ DEFAULT NOW() NOT NULL
 );
+ALTER TABLE public.offers ENABLE ROW LEVEL SECURITY;
 
 -- ==============================================================================
--- 9. USER REVIEWS & RATINGS
+-- 9. USER REVIEWS & RATINGS (reviewee_id and target_user_id both supported)
 -- ==============================================================================
 CREATE TABLE IF NOT EXISTS public.reviews (
   id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  listing_id      TEXT NOT NULL,
+  deal_id         UUID REFERENCES public.offers(id) ON DELETE SET NULL,
+  listing_id      TEXT,
+  listing_type    TEXT DEFAULT 'marketplace',
   reviewer_id     UUID REFERENCES public.profiles(id) ON DELETE CASCADE NOT NULL,
-  target_user_id  UUID REFERENCES public.profiles(id) ON DELETE CASCADE NOT NULL,
+  reviewee_id     UUID REFERENCES public.profiles(id) ON DELETE CASCADE NOT NULL,
+  target_user_id  UUID REFERENCES public.profiles(id) ON DELETE CASCADE,
   rating          INTEGER NOT NULL CHECK (rating >= 1 AND rating <= 5),
   comment         TEXT DEFAULT '',
   created_at      TIMESTAMPTZ DEFAULT NOW() NOT NULL
 );
+ALTER TABLE public.reviews ENABLE ROW LEVEL SECURITY;
 
 -- ==============================================================================
 -- 10. CAMPUS EVENTS & TICKETING
@@ -223,6 +252,7 @@ CREATE TABLE IF NOT EXISTS public.campus_events (
   campus_id              TEXT REFERENCES public.campuses(id) ON DELETE CASCADE DEFAULT 'fulafia',
   created_at             TIMESTAMPTZ DEFAULT NOW() NOT NULL
 );
+ALTER TABLE public.campus_events ENABLE ROW LEVEL SECURITY;
 
 CREATE TABLE IF NOT EXISTS public.campus_event_ticket_tiers (
   id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -234,6 +264,7 @@ CREATE TABLE IF NOT EXISTS public.campus_event_ticket_tiers (
   perks       TEXT[] DEFAULT '{}',
   created_at  TIMESTAMPTZ DEFAULT NOW()
 );
+ALTER TABLE public.campus_event_ticket_tiers ENABLE ROW LEVEL SECURITY;
 
 CREATE TABLE IF NOT EXISTS public.event_tickets (
   id                 UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -255,6 +286,7 @@ CREATE TABLE IF NOT EXISTS public.event_tickets (
   status             TEXT NOT NULL DEFAULT 'valid' CHECK (status IN ('valid', 'used', 'cancelled')),
   purchased_at       TIMESTAMPTZ DEFAULT NOW() NOT NULL
 );
+ALTER TABLE public.event_tickets ENABLE ROW LEVEL SECURITY;
 
 -- ==============================================================================
 -- 11. ROOMMATE MATCHMAKING
@@ -279,6 +311,7 @@ CREATE TABLE IF NOT EXISTS public.roommate_requests (
   status              TEXT DEFAULT 'active',
   created_at          TIMESTAMPTZ DEFAULT NOW() NOT NULL
 );
+ALTER TABLE public.roommate_requests ENABLE ROW LEVEL SECURITY;
 
 -- ==============================================================================
 -- 12. ACADEMIC MATERIALS VAULT & PAST QUESTIONS
@@ -309,6 +342,7 @@ CREATE TABLE IF NOT EXISTS public.academic_materials (
   is_verified     BOOLEAN DEFAULT false,
   created_at      TIMESTAMPTZ DEFAULT NOW() NOT NULL
 );
+ALTER TABLE public.academic_materials ENABLE ROW LEVEL SECURITY;
 
 -- ==============================================================================
 -- 13. USER BOOKMARKS, FAVORITES & ACHIEVEMENTS
@@ -321,6 +355,7 @@ CREATE TABLE IF NOT EXISTS public.collections (
   is_private  BOOLEAN DEFAULT false,
   created_at  TIMESTAMPTZ DEFAULT NOW() NOT NULL
 );
+ALTER TABLE public.collections ENABLE ROW LEVEL SECURITY;
 
 CREATE TABLE IF NOT EXISTS public.favorites (
   id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -330,6 +365,7 @@ CREATE TABLE IF NOT EXISTS public.favorites (
   created_at    TIMESTAMPTZ DEFAULT NOW() NOT NULL,
   UNIQUE(user_id, listing_id)
 );
+ALTER TABLE public.favorites ENABLE ROW LEVEL SECURITY;
 
 CREATE TABLE IF NOT EXISTS public.user_achievements (
   id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -340,6 +376,7 @@ CREATE TABLE IF NOT EXISTS public.user_achievements (
   icon_name    TEXT NOT NULL,
   unlocked_at  TIMESTAMPTZ DEFAULT NOW() NOT NULL
 );
+ALTER TABLE public.user_achievements ENABLE ROW LEVEL SECURITY;
 
 -- ==============================================================================
 -- 14. CAMPUS SERVICES & STUDENT SKILLS
@@ -361,6 +398,7 @@ CREATE TABLE IF NOT EXISTS public.campus_services (
   rating            DOUBLE PRECISION DEFAULT 5.0,
   created_at        TIMESTAMPTZ DEFAULT NOW() NOT NULL
 );
+ALTER TABLE public.campus_services ENABLE ROW LEVEL SECURITY;
 
 -- ==============================================================================
 -- 15. CAMPUS DINING, KITCHENS & FOOD MENUS
@@ -389,6 +427,7 @@ CREATE TABLE IF NOT EXISTS public.kitchen_chefs (
   total_orders     INTEGER DEFAULT 0,
   created_at       TIMESTAMPTZ DEFAULT NOW() NOT NULL
 );
+ALTER TABLE public.kitchen_chefs ENABLE ROW LEVEL SECURITY;
 
 CREATE TABLE IF NOT EXISTS public.food_items (
   id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -407,6 +446,7 @@ CREATE TABLE IF NOT EXISTS public.food_items (
   extra_options   JSONB DEFAULT '[]',
   created_at      TIMESTAMPTZ DEFAULT NOW() NOT NULL
 );
+ALTER TABLE public.food_items ENABLE ROW LEVEL SECURITY;
 
 -- ==============================================================================
 -- 16. MODERATION, REPORTS & BLOCKLIST
@@ -425,6 +465,7 @@ CREATE TABLE IF NOT EXISTS public.reports (
   created_at        TIMESTAMPTZ DEFAULT NOW() NOT NULL,
   resolved_at       TIMESTAMPTZ
 );
+ALTER TABLE public.reports ENABLE ROW LEVEL SECURITY;
 
 CREATE TABLE IF NOT EXISTS public.blocked_users (
   id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -433,6 +474,7 @@ CREATE TABLE IF NOT EXISTS public.blocked_users (
   created_at  TIMESTAMPTZ DEFAULT NOW() NOT NULL,
   UNIQUE(blocker_id, blocked_id)
 );
+ALTER TABLE public.blocked_users ENABLE ROW LEVEL SECURITY;
 
 -- ==============================================================================
 -- 17. CAMPUS ANNOUNCEMENTS (F27 FIX)
@@ -450,6 +492,7 @@ CREATE TABLE IF NOT EXISTS public.campus_announcements (
   created_at       TIMESTAMPTZ DEFAULT NOW() NOT NULL,
   expires_at       TIMESTAMPTZ
 );
+ALTER TABLE public.campus_announcements ENABLE ROW LEVEL SECURITY;
 
 -- ==============================================================================
 -- 18. AUDIT LOGS & STAFF INVITATIONS
@@ -463,34 +506,40 @@ CREATE TABLE IF NOT EXISTS public.admin_audit_logs (
   ip_address      TEXT,
   created_at      TIMESTAMPTZ DEFAULT NOW() NOT NULL
 );
+ALTER TABLE public.admin_audit_logs ENABLE ROW LEVEL SECURITY;
 
 CREATE TABLE IF NOT EXISTS public.admin_invitations (
   id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   email       TEXT UNIQUE NOT NULL,
   role        TEXT NOT NULL DEFAULT 'moderator' CHECK (role IN ('moderator', 'admin', 'super_admin')),
   invited_by  UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
-  token       TEXT UNIQUE NOT NULL DEFAULT encode(gen_random_bytes(24), 'hex'),
+  token       TEXT UNIQUE NOT NULL DEFAULT encode(extensions.gen_random_bytes(24), 'hex'),
   is_used     BOOLEAN DEFAULT false,
   expires_at  TIMESTAMPTZ DEFAULT NOW() + INTERVAL '7 days',
   created_at  TIMESTAMPTZ DEFAULT NOW() NOT NULL
 );
+ALTER TABLE public.admin_invitations ENABLE ROW LEVEL SECURITY;
 
 -- ==============================================================================
--- 19. FINANCIAL TRANSACTIONS & PAYMENTS (F18 IMMUTABLE LEDGER)
+-- 19. FINANCIAL TRANSACTIONS & PAYMENTS (F18 IMMUTABLE LEDGER - ON DELETE SET NULL)
 -- ==============================================================================
 CREATE TABLE IF NOT EXISTS public.transactions (
   id          TEXT PRIMARY KEY, -- Reference string e.g. PLZ-TX-1234
-  user_id     UUID REFERENCES public.profiles(id) ON DELETE CASCADE NOT NULL,
+  user_id     UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
+  buyer_id    UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
+  seller_id   UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
   amount      NUMERIC NOT NULL,
   currency    TEXT DEFAULT 'NGN',
-  status      TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'success', 'failed', 'reversed')),
+  status      TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'success', 'failed', 'reversed', 'abandoned')),
   type        TEXT NOT NULL DEFAULT 'payment',
   channel     TEXT DEFAULT 'card',
   reference   TEXT UNIQUE,
   metadata    JSONB DEFAULT '{}',
+  campus_id   TEXT REFERENCES public.campuses(id) ON DELETE SET DEFAULT DEFAULT 'fulafia',
   created_at  TIMESTAMPTZ DEFAULT NOW() NOT NULL,
   updated_at  TIMESTAMPTZ DEFAULT NOW() NOT NULL
 );
+ALTER TABLE public.transactions ENABLE ROW LEVEL SECURITY;
 
 CREATE TABLE IF NOT EXISTS public.payments (
   id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -503,6 +552,7 @@ CREATE TABLE IF NOT EXISTS public.payments (
   metadata    JSONB DEFAULT '{}',
   created_at  TIMESTAMPTZ DEFAULT NOW() NOT NULL
 );
+ALTER TABLE public.payments ENABLE ROW LEVEL SECURITY;
 
 -- ==============================================================================
 -- 20. CAMPUS AMBASSADORS PROGRAM (F28 FIX)
@@ -519,6 +569,7 @@ CREATE TABLE IF NOT EXISTS public.campus_ambassadors (
   status           TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'suspended', 'revoked')),
   created_at       TIMESTAMPTZ DEFAULT NOW() NOT NULL
 );
+ALTER TABLE public.campus_ambassadors ENABLE ROW LEVEL SECURITY;
 
 -- ==============================================================================
 -- 21. NOTIFICATIONS ENGINE (F3 & F19 SCOPED INSERTS)
@@ -533,6 +584,7 @@ CREATE TABLE IF NOT EXISTS public.notifications (
   is_read     BOOLEAN DEFAULT false,
   created_at  TIMESTAMPTZ DEFAULT NOW() NOT NULL
 );
+ALTER TABLE public.notifications ENABLE ROW LEVEL SECURITY;
 
 -- ==============================================================================
 -- 22. RATE LIMITS FOR SMS OTP & AUTH (F17 FIX)
@@ -544,15 +596,14 @@ CREATE TABLE IF NOT EXISTS public.rate_limits (
   created_at    TIMESTAMPTZ DEFAULT NOW(),
   updated_at    TIMESTAMPTZ DEFAULT NOW()
 );
+ALTER TABLE public.rate_limits ENABLE ROW LEVEL SECURITY;
 
 -- ==============================================================================
--- 23. HIGH PERFORMANCE B-TREE INDEXES (F26 FIX)
+-- 23. HIGH PERFORMANCE B-TREE INDEXES (F26 FIX - NO REDUNDANT UNIQUE INDEXES)
 -- ==============================================================================
 CREATE INDEX IF NOT EXISTS idx_profiles_role ON public.profiles (role);
 CREATE INDEX IF NOT EXISTS idx_profiles_campus ON public.profiles (campus_id);
 CREATE INDEX IF NOT EXISTS idx_profiles_verification ON public.profiles (verification_status);
-
-CREATE INDEX IF NOT EXISTS idx_user_kyc_user ON public.user_kyc (user_id);
 
 CREATE INDEX IF NOT EXISTS idx_listings_owner ON public.listings (owner_id);
 CREATE INDEX IF NOT EXISTS idx_listings_campus ON public.listings (campus_id);
@@ -570,12 +621,11 @@ CREATE INDEX IF NOT EXISTS idx_offers_conversation ON public.offers (conversatio
 CREATE INDEX IF NOT EXISTS idx_offers_buyer ON public.offers (buyer_id);
 CREATE INDEX IF NOT EXISTS idx_offers_seller ON public.offers (seller_id);
 
-CREATE INDEX IF NOT EXISTS idx_reviews_target ON public.reviews (target_user_id);
+CREATE INDEX IF NOT EXISTS idx_reviews_reviewee ON public.reviews (reviewee_id);
 
 CREATE INDEX IF NOT EXISTS idx_campus_events_date ON public.campus_events (event_date);
 CREATE INDEX IF NOT EXISTS idx_event_tickets_user ON public.event_tickets (user_id);
 CREATE INDEX IF NOT EXISTS idx_event_tickets_event ON public.event_tickets (event_id);
-CREATE INDEX IF NOT EXISTS idx_event_tickets_payment_ref ON public.event_tickets (payment_reference);
 
 CREATE INDEX IF NOT EXISTS idx_academic_materials_course ON public.academic_materials (course_code);
 CREATE INDEX IF NOT EXISTS idx_academic_materials_campus ON public.academic_materials (campus_id);
@@ -585,10 +635,10 @@ CREATE INDEX IF NOT EXISTS idx_food_items_category ON public.food_items (categor
 
 CREATE INDEX IF NOT EXISTS idx_announcements_active ON public.campus_announcements (is_active, created_at DESC);
 
+CREATE INDEX IF NOT EXISTS idx_transactions_buyer ON public.transactions (buyer_id);
 CREATE INDEX IF NOT EXISTS idx_transactions_user ON public.transactions (user_id);
 CREATE INDEX IF NOT EXISTS idx_transactions_created ON public.transactions (created_at DESC);
 
-CREATE INDEX IF NOT EXISTS idx_ambassadors_code ON public.campus_ambassadors (referral_code);
 CREATE INDEX IF NOT EXISTS idx_ambassadors_total_ref ON public.campus_ambassadors (total_referrals DESC);
 
 CREATE INDEX IF NOT EXISTS idx_notifications_user_unread ON public.notifications (user_id, is_read, created_at DESC);
@@ -600,12 +650,12 @@ CREATE INDEX IF NOT EXISTS idx_rate_limits_window ON public.rate_limits (window_
 -- PLAZA SUPER-APP — 02: FUNCTIONS, TRIGGERS & BUSINESS LOGIC
 -- Description: Security Definer Guards, Automatic Profile Provisioning,
 --              Role Protection Triggers, KYC Transitions, and Analytics RPC.
--- Run Order: 2 of 4 (or run 00_COMPLETE_ALL_IN_ONE.sql)
+-- Run Order: 2 of 4 (or run 00_LIVE_MIGRATION_AND_SYNC.sql for existing databases)
 -- Target: Supabase / PostgreSQL 15+
 -- ==============================================================================
 
 -- ==============================================================================
--- 1. SECURITY DEFINER ROLE GUARDS (F5 & F33 FIXES)
+-- 1. SECURITY DEFINER ROLE GUARDS (F5 & F33 FIXES WITH search_path = public)
 -- ==============================================================================
 
 -- Super Admin: Full root privileges (role assignment, financial overrides)
@@ -666,7 +716,6 @@ DECLARE
   v_full_name TEXT;
   v_phone     TEXT;
 BEGIN
-  -- Extract full name from auth metadata
   v_full_name := COALESCE(
     NEW.raw_user_meta_data->>'full_name',
     NEW.raw_user_meta_data->>'name',
@@ -707,7 +756,9 @@ BEGIN
     NOW(),
     NOW()
   )
-  ON CONFLICT (id) DO NOTHING;
+  ON CONFLICT (id) DO UPDATE SET
+    email = EXCLUDED.email,
+    updated_at = NOW();
 
   RETURN NEW;
 END;
@@ -738,7 +789,7 @@ BEGIN
     IF NEW.role IN ('admin', 'super_admin', 'moderator') THEN
       RAISE EXCEPTION 'Access denied: Cannot self-assign administrative roles on signup.';
     END IF;
-    IF NEW.is_verified = true OR NEW.verification_status IN ('approved') THEN
+    IF NEW.is_verified = true OR NEW.verification_status IN ('approved', 'verified') THEN
       RAISE EXCEPTION 'Access denied: Verification status must be granted by campus administration.';
     END IF;
     RETURN NEW;
@@ -756,14 +807,13 @@ BEGIN
   END IF;
 
   -- 3. On UPDATE: Guard role elevation (F5 Fix)
-  -- Elevating to super_admin, admin, or moderator requires super_admin privileges
   IF NEW.role IN ('admin', 'super_admin', 'moderator')
      AND (NEW.role IS DISTINCT FROM OLD.role)
      AND NOT public.is_super_admin() THEN
     RAISE EXCEPTION 'Access denied: Only a Super Admin can promote users to staff or administrative roles.';
   END IF;
 
-  -- Standard role changes (user <-> vendor) allowed for the owner
+  -- Standard role changes (user <-> vendor, student <-> landlord) allowed for owner
   IF (NEW.role IS DISTINCT FROM OLD.role)
      AND NEW.role NOT IN ('admin', 'super_admin', 'moderator')
      AND auth.uid() != OLD.id
@@ -813,6 +863,72 @@ DROP TRIGGER IF EXISTS trg_sync_profile_aliases ON public.profiles;
 CREATE TRIGGER trg_sync_profile_aliases
   BEFORE INSERT OR UPDATE ON public.profiles
   FOR EACH ROW EXECUTE FUNCTION public.sync_profile_aliases();
+
+-- Reviews: reviewee_id <-> target_user_id
+CREATE OR REPLACE FUNCTION public.sync_review_user_columns()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  IF NEW.reviewee_id IS NOT NULL AND NEW.target_user_id IS NULL THEN
+    NEW.target_user_id := NEW.reviewee_id;
+  ELSIF NEW.target_user_id IS NOT NULL AND NEW.reviewee_id IS NULL THEN
+    NEW.reviewee_id := NEW.target_user_id;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_sync_review_columns ON public.reviews;
+CREATE TRIGGER trg_sync_review_columns
+  BEFORE INSERT OR UPDATE ON public.reviews
+  FOR EACH ROW EXECUTE FUNCTION public.sync_review_user_columns();
+
+-- Transactions: buyer_id <-> user_id
+CREATE OR REPLACE FUNCTION public.sync_transaction_user_columns()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  IF NEW.user_id IS NOT NULL AND NEW.buyer_id IS NULL THEN
+    NEW.buyer_id := NEW.user_id;
+  ELSIF NEW.buyer_id IS NOT NULL AND NEW.user_id IS NULL THEN
+    NEW.user_id := NEW.buyer_id;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_sync_transaction_columns ON public.transactions;
+CREATE TRIGGER trg_sync_transaction_columns
+  BEFORE INSERT OR UPDATE ON public.transactions
+  FOR EACH ROW EXECUTE FUNCTION public.sync_transaction_user_columns();
+
+-- Offers: amount <-> offer_amount
+CREATE OR REPLACE FUNCTION public.sync_offer_amount_columns()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  IF NEW.amount IS NOT NULL AND NEW.offer_amount IS NULL THEN
+    NEW.offer_amount := NEW.amount;
+  ELSIF NEW.offer_amount IS NOT NULL AND NEW.amount IS NULL THEN
+    NEW.amount := NEW.offer_amount;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_sync_offer_columns ON public.offers;
+CREATE TRIGGER trg_sync_offer_columns
+  BEFORE INSERT OR UPDATE ON public.offers
+  FOR EACH ROW EXECUTE FUNCTION public.sync_offer_amount_columns();
 
 -- Listings: owner_id <-> user_id
 CREATE OR REPLACE FUNCTION public.sync_listing_aliases()
@@ -870,7 +986,7 @@ CREATE TRIGGER trg_sync_food_item_aliases
 -- ==============================================================================
 CREATE OR REPLACE FUNCTION public.admin_set_kyc_status(
   target_user_id UUID,
-  new_status     TEXT, -- 'approved', 'rejected', 'pending', 'unverified'
+  new_status     TEXT,
   reason         TEXT DEFAULT NULL
 )
 RETURNS VOID
@@ -886,11 +1002,11 @@ BEGIN
     RAISE EXCEPTION 'Access denied: Administrator privileges required to change KYC verification status.';
   END IF;
 
-  IF new_status NOT IN ('approved', 'rejected', 'pending', 'unverified') THEN
-    RAISE EXCEPTION 'Invalid status. Permitted values: approved, rejected, pending, unverified.';
+  IF new_status NOT IN ('approved', 'verified', 'rejected', 'pending', 'unverified') THEN
+    RAISE EXCEPTION 'Invalid status. Permitted values: approved, verified, rejected, pending, unverified.';
   END IF;
 
-  v_is_verified := (new_status = 'approved');
+  v_is_verified := (new_status IN ('approved', 'verified'));
 
   SELECT verification_status INTO v_old_status
   FROM public.profiles
@@ -958,11 +1074,11 @@ BEGIN
     RAISE EXCEPTION 'Access denied: Staff privileges required to view platform analytics.';
   END IF;
 
-  -- 1. Profiles metrics
+  -- 1. Profiles metrics (Supports both student/landlord/both and user/vendor roles)
   SELECT
     COUNT(*),
-    COUNT(*) FILTER (WHERE is_verified = true),
-    COUNT(*) FILTER (WHERE role IN ('vendor', 'moderator', 'admin', 'super_admin'))
+    COUNT(*) FILTER (WHERE is_verified = true OR verification_status IN ('verified', 'approved')),
+    COUNT(*) FILTER (WHERE role IN ('vendor', 'landlord', 'both', 'moderator', 'admin', 'super_admin'))
   INTO
     v_total_users,
     v_verified_students,
@@ -1012,7 +1128,7 @@ $$;
 -- PLAZA SUPER-APP — 03: ROW LEVEL SECURITY & STORAGE HARDENING
 -- Description: Zero-Trust RLS Policies, Service-Role Isolation, Immutable Ledger,
 --              Scoped Notifications, and Storage Bucket Access Controls.
--- Run Order: 3 of 4 (or run 00_COMPLETE_ALL_IN_ONE.sql)
+-- Run Order: 3 of 4 (or run 00_LIVE_MIGRATION_AND_SYNC.sql for existing databases)
 -- Target: Supabase / PostgreSQL 15+
 -- ==============================================================================
 
@@ -1275,6 +1391,16 @@ CREATE POLICY "Ticket tiers viewable by everyone"
   ON public.campus_event_ticket_tiers FOR SELECT
   USING (true);
 
+DROP POLICY IF EXISTS "Organizers manage ticket tiers" ON public.campus_event_ticket_tiers;
+CREATE POLICY "Organizers manage ticket tiers"
+  ON public.campus_event_ticket_tiers FOR ALL
+  USING (
+    public.is_admin() OR EXISTS (
+      SELECT 1 FROM public.campus_events e
+      WHERE e.id = campus_event_ticket_tiers.event_id AND e.organizer_id = auth.uid()
+    )
+  );
+
 DROP POLICY IF EXISTS "Users view own tickets" ON public.event_tickets;
 CREATE POLICY "Users view own tickets"
   ON public.event_tickets FOR SELECT
@@ -1288,6 +1414,9 @@ CREATE POLICY "Users view own tickets"
   );
 
 -- F6: Strict backend-only insertion for tickets
+DROP POLICY IF EXISTS "Users can insert their own tickets." ON public.event_tickets;
+DROP POLICY IF EXISTS "Users can insert event tickets." ON public.event_tickets;
+DROP POLICY IF EXISTS "Users insert own tickets" ON public.event_tickets;
 DROP POLICY IF EXISTS "Service role inserts tickets" ON public.event_tickets;
 CREATE POLICY "Service role inserts tickets"
   ON public.event_tickets FOR INSERT
@@ -1438,14 +1567,13 @@ CREATE POLICY "Super admins manage staff invitations"
 DROP POLICY IF EXISTS "Users view own transactions" ON public.transactions;
 CREATE POLICY "Users view own transactions"
   ON public.transactions FOR SELECT
-  USING (auth.uid() = user_id);
+  USING (auth.uid() = user_id OR auth.uid() = buyer_id OR auth.uid() = seller_id);
 
 DROP POLICY IF EXISTS "Admins read transactions" ON public.transactions;
 CREATE POLICY "Admins read transactions"
   ON public.transactions FOR SELECT
   USING (public.is_admin());
 
--- Service role inserts transactions (Paystack Edge Function)
 DROP POLICY IF EXISTS "Service role inserts transactions" ON public.transactions;
 CREATE POLICY "Service role inserts transactions"
   ON public.transactions FOR INSERT
@@ -1507,8 +1635,6 @@ CREATE POLICY "Service role manages rate limits"
 -- ==============================================================================
 -- 16. STORAGE BUCKETS & POLICIES (F10 & F16 FIXES)
 -- ==============================================================================
-
--- Create buckets safely
 INSERT INTO storage.buckets (id, name, public)
 VALUES
   ('verification-docs', 'verification-docs', false),
@@ -1575,7 +1701,6 @@ CREATE POLICY "Authenticated users upload media assets"
 -- ==============================================================================
 DO $$
 BEGIN
-  -- Safely add tables to supabase_realtime publication
   ALTER PUBLICATION supabase_realtime ADD TABLE public.notifications;
 EXCEPTION WHEN OTHERS THEN NULL;
 END $$;

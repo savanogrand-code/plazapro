@@ -1,49 +1,55 @@
-# Plaza Super-App Database Scripts
+# Plaza Super-App Database Suite
 
-This directory contains the unified, production-ready PostgreSQL scripts for the **Plaza Campus Super-App** (built for Supabase).
-
----
-
-## 🚀 Quick Start (Single-Click Setup)
-
-If you are setting up a new Supabase project or refreshing your database:
-
-1. Open your **[Supabase Dashboard](https://supabase.com/dashboard)**.
-2. Select your project and navigate to the **SQL Editor** tab (left sidebar).
-3. Open [`00_COMPLETE_ALL_IN_ONE.sql`](./00_COMPLETE_ALL_IN_ONE.sql).
-4. Copy the entire contents, paste them into the SQL Editor, and click **RUN**.
+Production-ready PostgreSQL scripts for the **Plaza Campus Super-App** on Supabase.
 
 ---
 
-## 📁 Sequential Run (Step-by-Step)
+## ⚡ WHICH SCRIPT SHOULD I RUN?
 
-If you prefer to execute the migrations individually in modular stages:
+### Option A: If you have an EXISTING Supabase project with tables/data (YOUR CASE)
+👉 **Run [`00_LIVE_MIGRATION_AND_SYNC.sql`](./00_LIVE_MIGRATION_AND_SYNC.sql)**
 
-| File | Order | Description |
-|---|---|---|
-| [`01_master_schema.sql`](./01_master_schema.sql) | **1** | Creates extensions, all 32 tables, foreign keys, constraints, and B-tree indexes. |
-| [`02_functions_and_triggers.sql`](./02_functions_and_triggers.sql) | **2** | Creates security definer functions (`is_admin`, `is_super_admin`, `is_moderator`), profile auto-provisioning trigger, role & KYC protection triggers, and analytics RPC. |
-| [`03_row_level_security.sql`](./03_row_level_security.sql) | **3** | Enables RLS on all tables, enforces immutable financial ledger, scopes notifications, protects chat privacy, sets up storage buckets (`verification-docs`, `chat-media`, etc.), and enables Realtime replication. |
-| [`04_fulafia_seed_data.sql`](./04_fulafia_seed_data.sql) | **4** | Seeds FULAFIA campus data, verified past questions (GST 111, GST 112, MTH 111, CHM 111, PHY 111, GST 113), campus kitchens, dining menus, and verified lodges. |
-
----
-
-## 👑 Super-Admin Setup
-
-After running the schema and registering your account in the Plaza mobile/web app:
-
-1. Open [`05_admin_superuser_setup.sql`](./05_admin_superuser_setup.sql).
-2. Replace `'YOUR_REGISTERED_EMAIL_HERE'` with your registered email address.
-3. Click **RUN** in the Supabase SQL Editor.
-4. Your account is immediately promoted to `super_admin` with approved KYC verification.
+This script is specifically engineered to reconcile differences on a live database:
+- Safe, idempotent, non-destructive migration enclosed in `BEGIN ... COMMIT`.
+- Uses `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`.
+- Reconciles `reviews.reviewee_id` with `target_user_id` and indexes the correct column.
+- Reconciles `transactions.buyer_id` / `seller_id` with `user_id` (`ON DELETE SET NULL` to preserve financial history).
+- Reconciles `offers.amount` with `offer_amount`.
+- Safely expands `verification_status` ENUM (supports both `'verified'` and `'approved'`).
+- Harmonizes `profiles_role_check` to accept both legacy roles (`student`, `landlord`, `both`, `guest`) and new roles (`user`, `vendor`, `moderator`, `admin`, `super_admin`).
+- Seeds the `campuses` table with `'fulafia'` first so default foreign keys never fail.
+- Enables RLS on all newly created tables (`rate_limits`, `campus_event_ticket_tiers`, `user_kyc`) immediately.
+- Explicitly qualifies `extensions.gen_random_bytes(24)`.
+- Drops duplicate/redundant indexes already enforced by `UNIQUE` constraints.
 
 ---
 
-## 🛡️ Security Hardening Implemented
+### Option B: If you are setting up a BRAND NEW / BLANK Supabase project
+👉 **Run [`00_COMPLETE_ALL_IN_ONE.sql`](./00_COMPLETE_ALL_IN_ONE.sql)**
 
-- **Private KYC Vault (`user_kyc`):** NIN scans, student IDs, and selfies are stored in a private table with zero public exposure (F9).
-- **Service-Role Isolation:** Event tickets (`event_tickets`) and financial transactions (`transactions`) can only be inserted by server-side Edge Functions with `service_role` credentials (F6 & F18).
-- **Role Elevation Guard:** Triggers enforce that only a `super_admin` can promote users to administrative roles, and unverified users cannot modify `verification_status` (F2 & F5).
-- **Rate Limiting Storage:** Sliding-window rate limiting table (`rate_limits`) isolated from public access (F17).
-- **Storage Path Verification:** KYC document uploads require the storage folder path to match `auth.uid()` (F10).
-- **Chat Privacy:** Realtime subscriptions and message tables are strictly participant-scoped (F3).
+Creates all tables, functions, triggers, zero-trust RLS policies, and seeds FULAFIA campus data from scratch.
+
+---
+
+## 📁 Modular Scripts Breakdown
+
+If you prefer to review or run scripts one-by-one:
+
+| File | Purpose |
+|---|---|
+| [`00_LIVE_MIGRATION_AND_SYNC.sql`](./00_LIVE_MIGRATION_AND_SYNC.sql) | **Live Upgrade Script** for existing Supabase databases. |
+| [`00_COMPLETE_ALL_IN_ONE.sql`](./00_COMPLETE_ALL_IN_ONE.sql) | **Blank Baseline Script** for fresh Supabase projects. |
+| [`01_master_schema.sql`](./01_master_schema.sql) | Core tables, foreign keys, constraints, and indexes. |
+| [`02_functions_and_triggers.sql`](./02_functions_and_triggers.sql) | Security definer functions (`is_admin`, `is_super_admin`, `is_moderator`), KYC status transitions, profile provisioning, and analytics RPC. |
+| [`03_row_level_security.sql`](./03_row_level_security.sql) | Zero-trust RLS policies, immutable financial ledger, storage bucket permissions, and Realtime publications. |
+| [`04_fulafia_seed_data.sql`](./04_fulafia_seed_data.sql) | FULAFIA campus data, verified past questions (GST 111, GST 112, etc.), dining menus, and sample lodges. |
+| [`05_admin_superuser_setup.sql`](./05_admin_superuser_setup.sql) | 1-click query to promote your registered email to `super_admin`. |
+
+---
+
+## 👑 Super-Admin Setup (After running migration)
+
+1. Sign up in the app with your email (e.g. `admin@plazapro.shop`).
+2. Open [`05_admin_superuser_setup.sql`](./05_admin_superuser_setup.sql).
+3. Replace `'YOUR_REGISTERED_EMAIL_HERE'` with your registered email.
+4. Click **RUN** in the Supabase SQL Editor.

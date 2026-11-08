@@ -2,7 +2,7 @@
 -- PLAZA SUPER-APP — 03: ROW LEVEL SECURITY & STORAGE HARDENING
 -- Description: Zero-Trust RLS Policies, Service-Role Isolation, Immutable Ledger,
 --              Scoped Notifications, and Storage Bucket Access Controls.
--- Run Order: 3 of 4 (or run 00_COMPLETE_ALL_IN_ONE.sql)
+-- Run Order: 3 of 4 (or run 00_LIVE_MIGRATION_AND_SYNC.sql for existing databases)
 -- Target: Supabase / PostgreSQL 15+
 -- ==============================================================================
 
@@ -265,6 +265,16 @@ CREATE POLICY "Ticket tiers viewable by everyone"
   ON public.campus_event_ticket_tiers FOR SELECT
   USING (true);
 
+DROP POLICY IF EXISTS "Organizers manage ticket tiers" ON public.campus_event_ticket_tiers;
+CREATE POLICY "Organizers manage ticket tiers"
+  ON public.campus_event_ticket_tiers FOR ALL
+  USING (
+    public.is_admin() OR EXISTS (
+      SELECT 1 FROM public.campus_events e
+      WHERE e.id = campus_event_ticket_tiers.event_id AND e.organizer_id = auth.uid()
+    )
+  );
+
 DROP POLICY IF EXISTS "Users view own tickets" ON public.event_tickets;
 CREATE POLICY "Users view own tickets"
   ON public.event_tickets FOR SELECT
@@ -278,6 +288,9 @@ CREATE POLICY "Users view own tickets"
   );
 
 -- F6: Strict backend-only insertion for tickets
+DROP POLICY IF EXISTS "Users can insert their own tickets." ON public.event_tickets;
+DROP POLICY IF EXISTS "Users can insert event tickets." ON public.event_tickets;
+DROP POLICY IF EXISTS "Users insert own tickets" ON public.event_tickets;
 DROP POLICY IF EXISTS "Service role inserts tickets" ON public.event_tickets;
 CREATE POLICY "Service role inserts tickets"
   ON public.event_tickets FOR INSERT
@@ -428,14 +441,13 @@ CREATE POLICY "Super admins manage staff invitations"
 DROP POLICY IF EXISTS "Users view own transactions" ON public.transactions;
 CREATE POLICY "Users view own transactions"
   ON public.transactions FOR SELECT
-  USING (auth.uid() = user_id);
+  USING (auth.uid() = user_id OR auth.uid() = buyer_id OR auth.uid() = seller_id);
 
 DROP POLICY IF EXISTS "Admins read transactions" ON public.transactions;
 CREATE POLICY "Admins read transactions"
   ON public.transactions FOR SELECT
   USING (public.is_admin());
 
--- Service role inserts transactions (Paystack Edge Function)
 DROP POLICY IF EXISTS "Service role inserts transactions" ON public.transactions;
 CREATE POLICY "Service role inserts transactions"
   ON public.transactions FOR INSERT
@@ -497,8 +509,6 @@ CREATE POLICY "Service role manages rate limits"
 -- ==============================================================================
 -- 16. STORAGE BUCKETS & POLICIES (F10 & F16 FIXES)
 -- ==============================================================================
-
--- Create buckets safely
 INSERT INTO storage.buckets (id, name, public)
 VALUES
   ('verification-docs', 'verification-docs', false),
@@ -565,7 +575,6 @@ CREATE POLICY "Authenticated users upload media assets"
 -- ==============================================================================
 DO $$
 BEGIN
-  -- Safely add tables to supabase_realtime publication
   ALTER PUBLICATION supabase_realtime ADD TABLE public.notifications;
 EXCEPTION WHEN OTHERS THEN NULL;
 END $$;

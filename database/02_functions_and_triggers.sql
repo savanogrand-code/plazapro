@@ -2,12 +2,12 @@
 -- PLAZA SUPER-APP — 02: FUNCTIONS, TRIGGERS & BUSINESS LOGIC
 -- Description: Security Definer Guards, Automatic Profile Provisioning,
 --              Role Protection Triggers, KYC Transitions, and Analytics RPC.
--- Run Order: 2 of 4 (or run 00_COMPLETE_ALL_IN_ONE.sql)
+-- Run Order: 2 of 4 (or run 00_LIVE_MIGRATION_AND_SYNC.sql for existing databases)
 -- Target: Supabase / PostgreSQL 15+
 -- ==============================================================================
 
 -- ==============================================================================
--- 1. SECURITY DEFINER ROLE GUARDS (F5 & F33 FIXES)
+-- 1. SECURITY DEFINER ROLE GUARDS (F5 & F33 FIXES WITH search_path = public)
 -- ==============================================================================
 
 -- Super Admin: Full root privileges (role assignment, financial overrides)
@@ -68,7 +68,6 @@ DECLARE
   v_full_name TEXT;
   v_phone     TEXT;
 BEGIN
-  -- Extract full name from auth metadata
   v_full_name := COALESCE(
     NEW.raw_user_meta_data->>'full_name',
     NEW.raw_user_meta_data->>'name',
@@ -109,7 +108,9 @@ BEGIN
     NOW(),
     NOW()
   )
-  ON CONFLICT (id) DO NOTHING;
+  ON CONFLICT (id) DO UPDATE SET
+    email = EXCLUDED.email,
+    updated_at = NOW();
 
   RETURN NEW;
 END;
@@ -140,7 +141,7 @@ BEGIN
     IF NEW.role IN ('admin', 'super_admin', 'moderator') THEN
       RAISE EXCEPTION 'Access denied: Cannot self-assign administrative roles on signup.';
     END IF;
-    IF NEW.is_verified = true OR NEW.verification_status IN ('approved') THEN
+    IF NEW.is_verified = true OR NEW.verification_status IN ('approved', 'verified') THEN
       RAISE EXCEPTION 'Access denied: Verification status must be granted by campus administration.';
     END IF;
     RETURN NEW;
@@ -158,14 +159,13 @@ BEGIN
   END IF;
 
   -- 3. On UPDATE: Guard role elevation (F5 Fix)
-  -- Elevating to super_admin, admin, or moderator requires super_admin privileges
   IF NEW.role IN ('admin', 'super_admin', 'moderator')
      AND (NEW.role IS DISTINCT FROM OLD.role)
      AND NOT public.is_super_admin() THEN
     RAISE EXCEPTION 'Access denied: Only a Super Admin can promote users to staff or administrative roles.';
   END IF;
 
-  -- Standard role changes (user <-> vendor) allowed for the owner
+  -- Standard role changes (user <-> vendor, student <-> landlord) allowed for owner
   IF (NEW.role IS DISTINCT FROM OLD.role)
      AND NEW.role NOT IN ('admin', 'super_admin', 'moderator')
      AND auth.uid() != OLD.id
@@ -215,6 +215,72 @@ DROP TRIGGER IF EXISTS trg_sync_profile_aliases ON public.profiles;
 CREATE TRIGGER trg_sync_profile_aliases
   BEFORE INSERT OR UPDATE ON public.profiles
   FOR EACH ROW EXECUTE FUNCTION public.sync_profile_aliases();
+
+-- Reviews: reviewee_id <-> target_user_id
+CREATE OR REPLACE FUNCTION public.sync_review_user_columns()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  IF NEW.reviewee_id IS NOT NULL AND NEW.target_user_id IS NULL THEN
+    NEW.target_user_id := NEW.reviewee_id;
+  ELSIF NEW.target_user_id IS NOT NULL AND NEW.reviewee_id IS NULL THEN
+    NEW.reviewee_id := NEW.target_user_id;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_sync_review_columns ON public.reviews;
+CREATE TRIGGER trg_sync_review_columns
+  BEFORE INSERT OR UPDATE ON public.reviews
+  FOR EACH ROW EXECUTE FUNCTION public.sync_review_user_columns();
+
+-- Transactions: buyer_id <-> user_id
+CREATE OR REPLACE FUNCTION public.sync_transaction_user_columns()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  IF NEW.user_id IS NOT NULL AND NEW.buyer_id IS NULL THEN
+    NEW.buyer_id := NEW.user_id;
+  ELSIF NEW.buyer_id IS NOT NULL AND NEW.user_id IS NULL THEN
+    NEW.user_id := NEW.buyer_id;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_sync_transaction_columns ON public.transactions;
+CREATE TRIGGER trg_sync_transaction_columns
+  BEFORE INSERT OR UPDATE ON public.transactions
+  FOR EACH ROW EXECUTE FUNCTION public.sync_transaction_user_columns();
+
+-- Offers: amount <-> offer_amount
+CREATE OR REPLACE FUNCTION public.sync_offer_amount_columns()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  IF NEW.amount IS NOT NULL AND NEW.offer_amount IS NULL THEN
+    NEW.offer_amount := NEW.amount;
+  ELSIF NEW.offer_amount IS NOT NULL AND NEW.amount IS NULL THEN
+    NEW.amount := NEW.offer_amount;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_sync_offer_columns ON public.offers;
+CREATE TRIGGER trg_sync_offer_columns
+  BEFORE INSERT OR UPDATE ON public.offers
+  FOR EACH ROW EXECUTE FUNCTION public.sync_offer_amount_columns();
 
 -- Listings: owner_id <-> user_id
 CREATE OR REPLACE FUNCTION public.sync_listing_aliases()
@@ -272,7 +338,7 @@ CREATE TRIGGER trg_sync_food_item_aliases
 -- ==============================================================================
 CREATE OR REPLACE FUNCTION public.admin_set_kyc_status(
   target_user_id UUID,
-  new_status     TEXT, -- 'approved', 'rejected', 'pending', 'unverified'
+  new_status     TEXT,
   reason         TEXT DEFAULT NULL
 )
 RETURNS VOID
@@ -288,11 +354,11 @@ BEGIN
     RAISE EXCEPTION 'Access denied: Administrator privileges required to change KYC verification status.';
   END IF;
 
-  IF new_status NOT IN ('approved', 'rejected', 'pending', 'unverified') THEN
-    RAISE EXCEPTION 'Invalid status. Permitted values: approved, rejected, pending, unverified.';
+  IF new_status NOT IN ('approved', 'verified', 'rejected', 'pending', 'unverified') THEN
+    RAISE EXCEPTION 'Invalid status. Permitted values: approved, verified, rejected, pending, unverified.';
   END IF;
 
-  v_is_verified := (new_status = 'approved');
+  v_is_verified := (new_status IN ('approved', 'verified'));
 
   SELECT verification_status INTO v_old_status
   FROM public.profiles
@@ -360,11 +426,11 @@ BEGIN
     RAISE EXCEPTION 'Access denied: Staff privileges required to view platform analytics.';
   END IF;
 
-  -- 1. Profiles metrics
+  -- 1. Profiles metrics (Supports both student/landlord/both and user/vendor roles)
   SELECT
     COUNT(*),
-    COUNT(*) FILTER (WHERE is_verified = true),
-    COUNT(*) FILTER (WHERE role IN ('vendor', 'moderator', 'admin', 'super_admin'))
+    COUNT(*) FILTER (WHERE is_verified = true OR verification_status IN ('verified', 'approved')),
+    COUNT(*) FILTER (WHERE role IN ('vendor', 'landlord', 'both', 'moderator', 'admin', 'super_admin'))
   INTO
     v_total_users,
     v_verified_students,
