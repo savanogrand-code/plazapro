@@ -4,6 +4,25 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="X-UA-Compatible" content="ie=edge">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+
+  <!-- Force purge stale pre-launch caches & old service workers -->
+  <script>
+    (function() {
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.getRegistrations().then(function(regs) {
+          for (var i = 0; i < regs.length; i++) { regs[i].unregister(); }
+        });
+      }
+      if ('caches' in window) {
+        caches.keys().then(function(keys) {
+          for (var i = 0; i < keys.length; i++) { caches.delete(keys[i]); }
+        });
+      }
+    })();
+  </script>
 
   <!-- Primary Meta Tags -->
   <title>Plaza — The Campus Super-App | Now Live at FULAFIA</title>
@@ -37,7 +56,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
   <!-- Luxury Theme Stylesheet -->
-  <link rel="stylesheet" href="css/luxury-theme.css">
+  <link rel="stylesheet" href="css/luxury-theme.css?v=2.0.1">
 </head>
 <body>
 
@@ -418,6 +437,6 @@
   </script>
 
   <!-- Precision Live Engine Script -->
-  <script src="js/countdown.js"></script>
+  <script src="js/countdown.js?v=2.0.1"></script>
 </body>
 </html>

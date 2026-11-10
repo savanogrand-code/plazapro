@@ -35,6 +35,22 @@
   <meta name="theme-color" content="#D4AF37" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#070605" media="(prefers-color-scheme: dark)">
   <meta name="msapplication-TileColor" content="#D4AF37">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+
+  <!-- Service Worker Update / Cache Purge -->
+  <script>
+    (function() {
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.getRegistrations().then(function(registrations) {
+          for (var i = 0; i < registrations.length; i++) {
+            registrations[i].update();
+          }
+        });
+      }
+    })();
+  </script>
 
   <!-- Icons -->
   <link rel="apple-touch-icon" sizes="192x192" href="icons/Icon-192.png">
