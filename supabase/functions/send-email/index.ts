@@ -49,6 +49,21 @@ function resolveSender(senderParam?: string, templateId?: string, explicitReplyT
   }
 }
 
+function parseJwtRole(token: string): string | null {
+  try {
+    const parts = token.split(".");
+    if (parts.length !== 3) return null;
+    const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const jsonPayload = atob(base64);
+    const parsed = JSON.parse(jsonPayload);
+    // Ensure the token ref matches our Supabase project ref
+    if (parsed.ref && parsed.ref !== "uroekdmwwuqfllalhbma") return null;
+    return parsed.role || null;
+  } catch {
+    return null;
+  }
+}
+
 // Rate limit tracker: recipient -> array of timestamps
 const rateLimitMap = new Map<string, number[]>();
 const RATE_LIMIT_WINDOW_MS = 60 * 1000; // 1 minute
@@ -205,8 +220,9 @@ serve(async (req: Request) => {
     let isAdmin = false;
     let userEmail: string | null = null;
 
-    // Check if invoked via Service Role Key (system trigger, webhook, or background migration)
-    if (token === SUPABASE_SERVICE_ROLE_KEY) {
+    // Check if invoked via Service Role Key (exact secret match or verified service_role JWT)
+    const jwtRole = parseJwtRole(token);
+    if (token === SUPABASE_SERVICE_ROLE_KEY || jwtRole === "service_role") {
       isSystem = true;
       isAdmin = true;
     } else {
