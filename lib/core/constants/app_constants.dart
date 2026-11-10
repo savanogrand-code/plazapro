@@ -16,11 +16,14 @@ class AppConstants {
         'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVyb2VrZG13d3VxZmxsYWxoYm1hIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU4MTMwOTMsImV4cCI6MjEwMTM4OTA5M30.JdxGFWjr3JV4vV-tb6zuTpXiaoTz1xg1QAu5NH4PBSs',
   );
 
-  // Resend Email API (Loaded securely via .env / Supabase Edge Functions)
+  // Resend Email API & Verified Senders (plazapro.shop)
   static const String resendApiKey = String.fromEnvironment('RESEND_API_KEY');
+  static const String emailNoreply = 'noreply@plazapro.shop';
+  static const String emailNotification = 'notification@plazapro.shop';
+  static const String emailCustomer = 'customer@plazapro.shop';
   static const String resendSenderEmail = String.fromEnvironment(
     'RESEND_SENDER_EMAIL',
-    defaultValue: 'notifications@plazapro.shop',
+    defaultValue: 'notification@plazapro.shop',
   );
   static const String resendSenderName = String.fromEnvironment(
     'RESEND_SENDER_NAME',

@@ -13,8 +13,41 @@ const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
 const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY");
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-const DEFAULT_SENDER = Deno.env.get("RESEND_SENDER_EMAIL") || "Plaza FULAFIA <notifications@plazapro.shop>";
+// Verified senders on plazapro.shop
+const VERIFIED_SENDERS = {
+  noreply: "Plaza Security <noreply@plazapro.shop>",
+  notification: "Plaza Notifications <notification@plazapro.shop>",
+  customer: "Plaza Customer Care <customer@plazapro.shop>",
+} as const;
+
+const DEFAULT_SENDER = Deno.env.get("RESEND_SENDER_EMAIL") || VERIFIED_SENDERS.notification;
 const FALLBACK_SENDER = "Plaza <onboarding@resend.dev>";
+const DEFAULT_REPLY_TO = "customer@plazapro.shop";
+
+function resolveSender(senderParam?: string, templateId?: string, explicitReplyTo?: string): { from: string; replyTo: string } {
+  const replyTo = explicitReplyTo || DEFAULT_REPLY_TO;
+
+  if (senderParam) {
+    const s = senderParam.toLowerCase();
+    if (s.includes("noreply")) return { from: VERIFIED_SENDERS.noreply, replyTo };
+    if (s.includes("customer")) return { from: VERIFIED_SENDERS.customer, replyTo };
+    if (s.includes("notification")) return { from: VERIFIED_SENDERS.notification, replyTo };
+    return { from: senderParam, replyTo };
+  }
+
+  switch (templateId) {
+    case "otp":
+    case "welcome_pioneer":
+    case "kyc_approved":
+    case "kyc_rejected":
+      return { from: VERIFIED_SENDERS.noreply, replyTo };
+    case "order_confirmation":
+      return { from: VERIFIED_SENDERS.customer, replyTo };
+    case "welcome":
+    default:
+      return { from: VERIFIED_SENDERS.notification, replyTo };
+  }
+}
 
 // Rate limit tracker: recipient -> array of timestamps
 const rateLimitMap = new Map<string, number[]>();
@@ -265,16 +298,22 @@ serve(async (req: Request) => {
       );
     }
 
-    // 4. Construct Resend REST API payload
+    // 4. Construct Resend REST API payload with verified sender routing
+    const { from: resolvedFrom, replyTo: resolvedReplyTo } = resolveSender(
+      body.from,
+      body.template_id,
+      body.reply_to
+    );
+
     const payload: Record<string, any> = {
-      from: body.from || DEFAULT_SENDER,
+      from: resolvedFrom,
       to: Array.isArray(recipient) ? recipient : [recipient],
       subject,
       html,
+      reply_to: resolvedReplyTo,
     };
 
     if (body.text) payload.text = body.text;
-    if (body.reply_to) payload.reply_to = body.reply_to;
 
     // 5. Dispatch to Resend REST API with automatic domain fallback
     let response = await fetch("https://api.resend.com/emails", {

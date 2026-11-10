@@ -24,6 +24,11 @@ class ResendEmailResult {
 /// Plaza App — Resend Email Delivery Service
 /// Handles transactional email sending via Resend REST API with automatic domain fallback
 class ResendService {
+  // Verified sender identities on plazapro.shop
+  static const String senderNoreply = 'Plaza Security <noreply@plazapro.shop>';
+  static const String senderNotification = 'Plaza Notifications <notification@plazapro.shop>';
+  static const String senderCustomer = 'Plaza Customer Care <customer@plazapro.shop>';
+  static const String replyToCustomer = 'customer@plazapro.shop';
 
   /// Primary send method with error handling and sandbox fallback
   static Future<ResendEmailResult> sendEmail({
@@ -123,6 +128,8 @@ class ResendService {
       subject: 'Welcome to Plaza FULAFIA, $name! 🎉',
       html: html,
       text: 'Welcome to Plaza, $name! Your account as $roleLabel is ready. Visit ${AppConstants.webAppUrl} to get started.',
+      from: senderNoreply,
+      replyTo: replyToCustomer,
     );
   }
 
@@ -163,6 +170,8 @@ class ResendService {
         to: toEmail,
         subject: 'Verified Badge Approved — Welcome to Verified Plaza! 🛡️',
         html: html,
+        from: senderNoreply,
+        replyTo: replyToCustomer,
       );
     } else {
       final reason = rejectionReason ?? 'Document photo was unreadable or credentials did not match matriculation records.';
@@ -191,6 +200,8 @@ class ResendService {
         to: toEmail,
         subject: 'Plaza Verification Notice — Re-submission needed',
         html: html,
+        from: senderNoreply,
+        replyTo: replyToCustomer,
       );
     }
   }
@@ -255,6 +266,8 @@ class ResendService {
       to: toEmail,
       subject: '🎟️ Ticket Confirmed: $eventTitle [$ticketCode]',
       html: html,
+      from: senderNotification,
+      replyTo: replyToCustomer,
     );
   }
 
@@ -314,6 +327,8 @@ class ResendService {
       to: toEmail,
       subject: '🤝 Transaction Receipt: $itemTitle ($formattedPrice)',
       html: html,
+      from: senderCustomer,
+      replyTo: replyToCustomer,
     );
   }
 
@@ -352,6 +367,8 @@ class ResendService {
       to: toEmail,
       subject: '📢 Plaza Campus Update: $title',
       html: html,
+      from: senderNotification,
+      replyTo: replyToCustomer,
     );
   }
 

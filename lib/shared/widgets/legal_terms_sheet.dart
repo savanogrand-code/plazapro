@@ -323,7 +323,7 @@ class _LegalTermsSheetState extends ConsumerState<LegalTermsSheet>
               _buildCorporateRow('Tax ID Number (TIN)', '33363106-0001', plaza),
               _buildCorporateRow('Campus Operating Hub', campusName, plaza),
               _buildCorporateRow('Official Domain', 'https://plazapro.shop', plaza),
-              _buildCorporateRow('Support Desk', 'support@plazapro.shop', plaza),
+              _buildCorporateRow('Support Desk', 'customer@plazapro.shop', plaza),
             ],
           ),
         ),
