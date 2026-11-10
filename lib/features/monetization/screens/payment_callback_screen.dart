@@ -7,7 +7,6 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../core/services/paystack_service.dart';
 import '../../../core/theme/campus_colors.dart';
 import '../../../core/theme/campus_typography.dart';
-import '../../../core/theme/campus_spacing.dart';
 import '../../../shared/widgets/campus_card.dart';
 
 class PaymentCallbackScreen extends ConsumerStatefulWidget {
@@ -26,7 +25,6 @@ class _PaymentCallbackScreenState extends ConsumerState<PaymentCallbackScreen> {
   bool _isLoading = true;
   bool _isSuccess = false;
   String? _errorMessage;
-  String? _purpose;
   Map<String, dynamic>? _ticket;
   Map<String, dynamic>? _listing;
 

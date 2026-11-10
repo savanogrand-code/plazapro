@@ -695,6 +695,12 @@ class _AdminLoginScreenState extends ConsumerState<AdminLoginScreen> {
         ),
         const SizedBox(height: 24),
 
+        // Success message banner
+        if (_successMessage != null && _errorMessage == null) ...[
+          _buildSuccessBanner(_successMessage!),
+          const SizedBox(height: 16),
+        ],
+
         // Error message banner
         if (_errorMessage != null) ...[
           _buildErrorBanner(_errorMessage!),
@@ -824,6 +830,29 @@ class _AdminLoginScreenState extends ConsumerState<AdminLoginScreen> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildSuccessBanner(String message) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: CampusColors.success.withAlpha(25),
+        borderRadius: BorderRadius.circular(CampusRadius.sm),
+        border: Border.all(color: CampusColors.success.withAlpha(80)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.check_circle_outline_rounded, color: CampusColors.success, size: 18),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              message,
+              style: CampusTextStyles.bodySM(color: CampusColors.success),
+            ),
+          ),
+        ],
+      ),
     );
   }
 

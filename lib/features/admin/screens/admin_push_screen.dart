@@ -10,7 +10,6 @@ import 'package:plaza/core/theme/campus_typography.dart';
 import 'package:plaza/core/theme/campus_spacing.dart';
 import 'package:plaza/core/services/resend_service.dart';
 import 'package:plaza/core/services/push_notification_service.dart';
-import 'package:plaza/features/auth/providers/auth_provider.dart';
 import 'package:plaza/shared/widgets/campus_card.dart';
 import '../providers/admin_audit_provider.dart';
 
@@ -85,20 +84,18 @@ class _AdminPushScreenState extends ConsumerState<AdminPushScreen> {
         }
 
         final users = await query;
-        if (users is List) {
-          for (final u in users) {
-            final email = u['email']?.toString();
-            final name = u['full_name']?.toString() ?? 'Campus Member';
-            if (email != null && email.isNotEmpty) {
-              ResendService.sendBroadcastAnnouncementEmail(
-                toEmail: email,
-                userName: name,
-                title: title,
-                message: body,
-                category: _getSegmentName(_selectedSegment),
-                actionUrl: route.isNotEmpty ? route : null,
-              );
-            }
+        for (final u in users) {
+          final email = u['email']?.toString();
+          final name = u['full_name']?.toString() ?? 'Campus Member';
+          if (email != null && email.isNotEmpty) {
+            ResendService.sendBroadcastAnnouncementEmail(
+              toEmail: email,
+              userName: name,
+              title: title,
+              message: body,
+              category: _getSegmentName(_selectedSegment),
+              actionUrl: route.isNotEmpty ? route : null,
+            );
           }
         }
       } catch (e) {
