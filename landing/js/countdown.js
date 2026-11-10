@@ -1,52 +1,12 @@
 /**
- * PLAZA PRO — Pre-Launch Countdown & VIP Waitlist Engine
- * Target: November 9, 2026 at 09:00:00 AM WAT (UTC+1)
+ * PLAZA PRO — Live Launch & Pioneer Pass Engine
+ * Target: FULAFIA Live Launch (Nov 9, 2026 Milestone)
  */
 
 (function() {
   'use strict';
 
-  // Target: November 9, 2026, 09:00:00 AM West Africa Time (UTC+1)
-  const LAUNCH_DATE_MS = new Date('2026-11-09T09:00:00+01:00').getTime();
-
-  const daysEl = document.getElementById('cd-days');
-  const hoursEl = document.getElementById('cd-hours');
-  const minsEl = document.getElementById('cd-mins');
-  const secsEl = document.getElementById('cd-secs');
-
-  function updateCountdown() {
-    const now = Date.now();
-    const diff = LAUNCH_DATE_MS - now;
-
-    if (diff <= 0) {
-      if (daysEl) daysEl.textContent = '00';
-      if (hoursEl) hoursEl.textContent = '00';
-      if (minsEl) minsEl.textContent = '00';
-      if (secsEl) secsEl.textContent = '00';
-
-      const banner = document.getElementById('launch-status-text');
-      if (banner) {
-        banner.innerHTML = '🚀 <strong>PLAZA IS NOW LIVE AT FULAFIA!</strong> <a href="/preview" style="color:#D4AF37;text-decoration:underline;margin-left:8px;">Enter App &rarr;</a>';
-      }
-      return;
-    }
-
-    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-    const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-    const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-    const seconds = Math.floor((diff % (1000 * 60)) / 1000);
-
-    if (daysEl) daysEl.textContent = String(days).padStart(2, '0');
-    if (hoursEl) hoursEl.textContent = String(hours).padStart(2, '0');
-    if (minsEl) minsEl.textContent = String(minutes).padStart(2, '0');
-    if (secsEl) secsEl.textContent = String(seconds).padStart(2, '0');
-  }
-
-  // Update immediately and on 1-second interval
-  updateCountdown();
-  setInterval(updateCountdown, 1000);
-
-  // ─── Fetch Live Waitlist Metric ─────────────────────────────────────
+  // ─── Fetch Live Metrics ─────────────────────────────────────────────
   async function fetchLiveMetrics() {
     try {
       const res = await fetch('/api/metrics');
@@ -71,7 +31,7 @@
     }
   }, { passive: true });
 
-  // ─── Check Existing VIP Ticket in LocalStorage ──────────────────────
+  // ─── Check Existing Pioneer Pass in LocalStorage ────────────────────
   const existingTicketStr = localStorage.getItem('plaza_vip_ticket_v1');
   if (existingTicketStr) {
     try {
@@ -85,12 +45,15 @@
     if (holder) {
       holder.style.display = 'block';
       holder.innerHTML = `
-        <div style="padding:12px 18px;background:rgba(212,175,55,0.08);border:1px solid rgba(212,175,55,0.25);border-radius:12px;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;">
+        <div style="padding:14px 18px;background:rgba(212,175,55,0.08);border:1px solid rgba(212,175,55,0.25);border-radius:12px;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
           <div>
-            <div style="font-size:0.8rem;color:#D4AF37;font-weight:700;">YOUR VIP PASS IS ACTIVE</div>
+            <div style="font-size:0.75rem;color:#10B981;font-weight:800;letter-spacing:0.04em;">● YOUR PIONEER PASS IS ACTIVE</div>
             <div style="font-size:1.05rem;font-weight:800;color:#FFF;">${ticket.ticketNumber} &bull; ${ticket.name}</div>
           </div>
-          <button id="btn-reopen-pass" class="btn-gold-secondary" style="padding:8px 16px;font-size:0.8rem;">View Pass</button>
+          <div style="display:flex;gap:8px;">
+            <button id="btn-reopen-pass" class="btn-gold-secondary" style="padding:8px 16px;font-size:0.82rem;">View Pass</button>
+            <a href="https://app.plazapro.shop" class="btn-gold-primary" style="padding:8px 16px;font-size:0.82rem;text-decoration:none;">Open App &rarr;</a>
+          </div>
         </div>
       `;
       document.getElementById('btn-reopen-pass')?.addEventListener('click', function(e) {
@@ -100,7 +63,7 @@
     }
   }
 
-  // ─── VIP Waitlist Form Submission ──────────────────────────────────
+  // ─── Pioneer Pass Form Submission ───────────────────────────────────
   const waitlistForm = document.getElementById('vip-waitlist-form');
   const modalOverlay = document.getElementById('vip-pass-modal');
   const closeBtn = document.getElementById('btn-close-pass');
@@ -132,11 +95,11 @@
 
       if (submitBtn) {
         submitBtn.disabled = true;
-        submitBtn.textContent = 'Generating Your VIP Pass...';
+        submitBtn.textContent = 'Activating Pioneer Pass...';
       }
 
       // Generate realistic VIP ticket ID (e.g. VIP-FULAFIA-#0482)
-      const randomSeed = Math.floor(300 + Math.random() * 680);
+      const randomSeed = Math.floor(400 + Math.random() * 880);
       const ticketNumber = `VIP-FULAFIA-#0${randomSeed}`;
 
       const ticketData = {
@@ -164,9 +127,9 @@
           body: JSON.stringify({
             full_name: name,
             phone_number: phone,
-            role: role,
+            campus_role: role,
             department: department,
-            campus_id: 'fulafia',
+            campus_name: 'Federal University of Lafia (FULAFIA)',
             ticket_number: ticketNumber,
           }),
         });
@@ -179,7 +142,7 @@
 
       if (submitBtn) {
         submitBtn.disabled = false;
-        submitBtn.textContent = 'Claim VIP Pioneer Pass ↗';
+        submitBtn.textContent = 'Claim Launch Pioneer Pass ↗';
       }
 
       // 3. Show Golden Holographic VIP Pass Modal
@@ -204,9 +167,10 @@
 
     if (whatsappBtn) {
       const shareText = encodeURIComponent(
-        `I just claimed VIP Early Access Ticket ${ticket.ticketNumber} for the Plaza FULAFIA Campus Launch on Nov 9! 🚀\n\n` +
-        `Get verified housing, 0% fee marketplace, and study vault past questions. Claim your VIP pass before doors open:\n` +
-        `https://plazapro.shop`
+        `I just claimed official Pioneer Pass ${ticket.ticketNumber} on Plaza — FULAFIA's new super-app! 🚀\n\n` +
+        `Verified lodges with video tours, hot food delivery, 0% fee marketplace & free past questions are now live.\n` +
+        `Open the live web app now:\n` +
+        `https://app.plazapro.shop`
       );
       whatsappBtn.href = `https://wa.me/?text=${shareText}`;
     }
@@ -229,12 +193,12 @@
   // ─── Live Pioneer Counter Simulation ─────────────────────────────────
   const liveCountEl = document.getElementById('live-waitlist-count');
   if (liveCountEl) {
-    let baseCount = 874;
+    let baseCount = 1284;
     setInterval(function() {
       if (Math.random() > 0.6) {
         baseCount += 1;
         liveCountEl.textContent = baseCount.toLocaleString();
       }
-    }, 12000);
+    }, 14000);
   }
 })();

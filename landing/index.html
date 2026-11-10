@@ -2,50 +2,32 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="X-UA-Compatible" content="IE=edge">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-  <!-- OAuth Redirect Bridge: Forward auth redirects from plazapro.shop to app.plazapro.shop -->
-  <script>
-    (function() {
-      try {
-        var url = new URL(window.location.href);
-        var hasCode = url.searchParams.has('code');
-        var hasError = url.searchParams.has('error');
-        var hasHashAuth = window.location.hash && (
-          window.location.hash.indexOf('access_token=') !== -1 ||
-          window.location.hash.indexOf('error=') !== -1
-        );
-        if (hasCode || hasError || hasHashAuth) {
-          window.location.replace('https://app.plazapro.shop/' + url.search + url.hash);
-        }
-      } catch (e) {}
-    })();
-  </script>
+  <meta http-equiv="X-UA-Compatible" content="ie=edge">
 
   <!-- Primary Meta Tags -->
-  <title>Plaza — The Campus Super-App | FULAFIA Launch Nov 9</title>
-  <meta name="title" content="Plaza — The Campus Super-App | FULAFIA Launch Nov 9">
-  <meta name="description" content="Verified student housing with video tours, 0% commission marketplace, campus food delivery, past questions study vault & roommate matchmaking. Official FULAFIA Flagship Launch on November 9, 2026.">
-  <meta name="keywords" content="Plaza, FULAFIA, student housing Lafia, campus marketplace, past questions PDF, roommate matching Lafia, university super-app">
+  <title>Plaza — The Campus Super-App | Now Live at FULAFIA</title>
+  <meta name="title" content="Plaza — The Campus Super-App | Now Live at FULAFIA">
+  <meta name="description" content="Verified student housing with video tours, 0% commission marketplace, campus food delivery, past questions study vault & roommate matchmaking. Officially live for Federal University of Lafia.">
+  <meta name="keywords" content="Plaza, FULAFIA, student lodges, Lafia hostels, campus food delivery, campus past questions, student marketplace, Nasarawa state">
   <meta name="author" content="BT-LINKS CYBER VENTURES">
   <meta name="theme-color" content="#070605">
 
-  <!-- Open Graph / WhatsApp Social Previews -->
+  <!-- Open Graph / Facebook -->
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://plazapro.shop/">
-  <meta property="og:title" content="Plaza — Campus Super-App | Launching Nov 9 at FULAFIA">
-  <meta property="og:description" content="Verified housing with video tours, 0% fee marketplace, late-night campus dining, past questions vault & roommate matchmaking. Claim your VIP pass.">
-  <meta property="og:image" content="https://plazapro.shop/assets/images/plaza_lockup.png">
+  <meta property="og:title" content="Plaza — Campus Super-App | Officially Live at FULAFIA">
+  <meta property="og:description" content="Verified student housing, 0% commission marketplace, hot meals delivered to your hostel, and 100% free past questions study vault. Live now at FULAFIA.">
+  <meta property="og:image" content="assets/images/app_icon.png">
 
-  <!-- Twitter / X Cards -->
+  <!-- Twitter -->
   <meta property="twitter:card" content="summary_large_image">
   <meta property="twitter:url" content="https://plazapro.shop/">
-  <meta property="twitter:title" content="Plaza — Campus Super-App | Launching Nov 9 at FULAFIA">
-  <meta property="twitter:description" content="Verified student housing, marketplace, campus dining & past questions. Claim your VIP pioneer ticket.">
-  <meta property="twitter:image" content="https://plazapro.shop/assets/images/plaza_lockup.png">
+  <meta property="twitter:title" content="Plaza — Campus Super-App | Officially Live at FULAFIA">
+  <meta property="twitter:description" content="Verified student housing, 0% commission marketplace, hot meals delivered to your hostel, and 100% free past questions study vault. Live now at FULAFIA.">
+  <meta property="twitter:image" content="assets/images/app_icon.png">
 
-  <!-- Favicon Icons -->
+  <!-- Favicon -->
   <link rel="icon" type="image/png" href="assets/images/app_icon.png">
   <link rel="apple-touch-icon" href="assets/images/app_icon.png">
 
@@ -59,11 +41,13 @@
 </head>
 <body>
 
-  <!-- ─── Top Launch Bar ────────────────────────────────────────────────── -->
-  <div style="background:linear-gradient(90deg, #1A1713, #2B2314, #1A1713);border-bottom:1px solid rgba(212,175,55,0.25);padding:10px 16px;text-align:center;font-size:0.82rem;font-weight:700;color:#F3E5AB;display:flex;align-items:center;justify-content:center;gap:12px;position:relative;z-index:101;">
-    <span>⚡ OFFICIAL FLAGSHIP LAUNCH: <strong>MONDAY, NOV 9, 2026 (9:00 AM WAT)</strong></span>
+  <!-- ─── Top Live Launch Bar ─────────────────────────────────────────────── -->
+  <div style="background:linear-gradient(90deg, #1A1713, #2B2314, #1A1713);border-bottom:1px solid rgba(212,175,55,0.3);padding:10px 16px;text-align:center;font-size:0.84rem;font-weight:700;color:#F3E5AB;display:flex;align-items:center;justify-content:center;gap:12px;position:relative;z-index:101;flex-wrap:wrap;">
+    <span>🎉 <strong>PLAZA IS OFFICIALLY LIVE AT FULAFIA!</strong> (Launched Nov 9th Milestone)</span>
     <span style="opacity:0.4;">|</span>
-    <a href="preview.html" style="color:#FFF;text-decoration:underline;letter-spacing:0.02em;">Preview Full App Experience &rarr;</a>
+    <a href="https://app.plazapro.shop" style="color:#FFF;text-decoration:underline;letter-spacing:0.02em;font-weight:800;">Launch Live Web App Now &rarr;</a>
+    <span style="opacity:0.4;">|</span>
+    <a href="preview.html" style="color:#D4AF37;text-decoration:none;font-weight:600;">Interactive Preview</a>
   </div>
 
   <!-- ─── 1. Navigation Bar ─────────────────────────────────────────────── -->
@@ -75,104 +59,117 @@
             <img src="assets/images/app_icon.png" alt="Plaza Icon">
           </div>
           <span class="lux-brand-name">Plaza</span>
-          <span class="lux-campus-pill">FULAFIA Flagship</span>
+          <span class="lux-campus-pill" style="display:inline-flex;align-items:center;gap:5px;">
+            <span class="live-pulse-dot" style="width:6px;height:6px;"></span>
+            FULAFIA Live
+          </span>
         </a>
 
+        <nav style="display:flex;align-items:center;gap:22px;" class="desktop-only">
+          <a href="#features" style="color:var(--lux-text-secondary);text-decoration:none;font-size:0.88rem;font-weight:600;transition:color var(--transition-fast);">6 Modules</a>
+          <a href="https://app.plazapro.shop/housing" style="color:var(--lux-text-secondary);text-decoration:none;font-size:0.88rem;font-weight:600;transition:color var(--transition-fast);">Hostels</a>
+          <a href="https://app.plazapro.shop/marketplace" style="color:var(--lux-text-secondary);text-decoration:none;font-size:0.88rem;font-weight:600;transition:color var(--transition-fast);">Marketplace</a>
+          <a href="https://app.plazapro.shop/food" style="color:var(--lux-text-secondary);text-decoration:none;font-size:0.88rem;font-weight:600;transition:color var(--transition-fast);">Dining</a>
+          <a href="preview.html" style="color:var(--lux-text-secondary);text-decoration:none;font-size:0.88rem;font-weight:600;transition:color var(--transition-fast);">App Preview</a>
+        </nav>
+
         <div class="lux-nav-actions">
-          <a href="https://app.plazapro.shop" class="btn-gold-secondary" style="font-size:0.85rem;padding:9px 18px;">
-            <span>Open App</span>
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-          </a>
           <a href="https://github.com/savanogrand-code/plazapro/releases" class="btn-gold-secondary" style="font-size:0.85rem;padding:9px 16px;" title="Download Android APK">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="margin-right:4px;"><path d="M17.523 15.3414c-.5511 0-.9993-.4486-.9993-.9997s.4482-.9993.9993-.9993c.551 0 .9993.4482.9993.9993.0001.5511-.4482.9997-.9993.9997m-11.046 0c-.5511 0-.9993-.4486-.9993-.9997s.4482-.9993.9993-.9993c.5511 0 .9993.4482.9993.9993 0 .5511-.4482.9997-.9993.9997m11.4045-6.02l1.9973-3.4592a.416.416 0 00-.1521-.5676.416.416 0 00-.5676.1521l-2.0223 3.503C15.5896 8.4116 13.847 8 12 8s-3.5896.4116-5.1378.9507L4.84 5.4477a.416.416 0 00-.5676-.1521.416.416 0 00-.1521.5676l1.9973 3.4592C2.6889 11.1867.3432 14.6589 0 18.761h24c-.3432-4.1021-2.6889-7.5743-6.1185-9.4396"/></svg>
             <span>Android APK</span>
           </a>
-          <a href="mockups.html" class="btn-gold-secondary" style="font-size:0.85rem;padding:9px 18px;">
-            <span>Design Mockups</span>
-          </a>
-          <a href="#vip-waitlist" class="btn-gold-primary" style="font-size:0.85rem;padding:9px 20px;">
-            Claim VIP Pass
+          <a href="https://app.plazapro.shop" class="btn-gold-primary" style="font-size:0.85rem;padding:9px 20px;">
+            <span>Open Web App</span>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
           </a>
         </div>
       </div>
     </div>
   </header>
 
-  <!-- ─── 2. Hero Section & Live Countdown ──────────────────────────────── -->
+  <!-- ─── 2. Hero Section — Official Live Launch ──────────────────────────── -->
   <section class="prelaunch-hero">
     <div class="lux-container">
       <div class="prelaunch-hero-content">
-        <div class="gold-badge">
-          <span style="width:7px;height:7px;background:#D4AF37;border-radius:50%;display:inline-block;box-shadow:0 0 8px #D4AF37;"></span>
-          Official Launch Countdown
+        <div class="gold-badge" style="padding:8px 18px;margin-bottom:18px;">
+          <span class="live-pulse-dot"></span>
+          OFFICIALLY LIVE · FULAFIA LAUNCH COHORT
         </div>
 
         <h1 class="prelaunch-title serif-heading">
-          The Campus Super-App<br>
-          <span class="gold-text-gradient">Has Arrived.</span>
+          Campus Life at FULAFIA,<br>
+          <span class="gold-text-gradient">Now Fully Sorted.</span>
         </h1>
 
         <p class="prelaunch-subtitle">
-          Verified student lodges with video walkthroughs, 0% fee marketplace, late-night campus dining, past exam study vault & roommate matchmaking. Built specifically for <strong>Federal University of Lafia</strong>.
+          Verified student lodges with 4K video walkthroughs, 0% commission marketplace, late-night campus dining, past exam study vault & smart roommate matchmaking. Built exclusively for <strong>Federal University of Lafia</strong>.
         </p>
 
         <!-- Quick Launch & APK Download Actions -->
-        <div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:24px 0 28px;">
-          <a href="https://app.plazapro.shop" class="btn-gold-primary" style="font-size:0.95rem;padding:13px 26px;">
-            <span>Launch Web App (PWA)</span>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        <div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:28px 0 34px;">
+          <a href="https://app.plazapro.shop" class="btn-gold-primary" style="font-size:1.02rem;padding:15px 32px;box-shadow:0 8px 30px rgba(212,175,55,0.35);">
+            <span>🚀 Launch Web App Now (PWA)</span>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
           </a>
-          <a href="https://github.com/savanogrand-code/plazapro/releases" class="btn-gold-secondary" style="font-size:0.95rem;padding:13px 24px;">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="margin-right:8px;"><path d="M17.523 15.3414c-.5511 0-.9993-.4486-.9993-.9997s.4482-.9993.9993-.9993c.551 0 .9993.4482.9993.9993.0001.5511-.4482.9997-.9993.9997m-11.046 0c-.5511 0-.9993-.4486-.9993-.9997s.4482-.9993.9993-.9993c.5511 0 .9993.4482.9993.9993 0 .5511-.4482.9997-.9993.9997m11.4045-6.02l1.9973-3.4592a.416.416 0 00-.1521-.5676.416.416 0 00-.5676.1521l-2.0223 3.503C15.5896 8.4116 13.847 8 12 8s-3.5896.4116-5.1378.9507L4.84 5.4477a.416.416 0 00-.5676-.1521.416.416 0 00-.1521.5676l1.9973 3.4592C2.6889 11.1867.3432 14.6589 0 18.761h24c-.3432-4.1021-2.6889-7.5743-6.1185-9.4396"/></svg>
+          <a href="https://github.com/savanogrand-code/plazapro/releases" class="btn-gold-secondary" style="font-size:1.02rem;padding:15px 28px;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" style="margin-right:8px;"><path d="M17.523 15.3414c-.5511 0-.9993-.4486-.9993-.9997s.4482-.9993.9993-.9993c.551 0 .9993.4482.9993.9993.0001.5511-.4482.9997-.9993.9997m-11.046 0c-.5511 0-.9993-.4486-.9993-.9997s.4482-.9993.9993-.9993c.5511 0 .9993.4482.9993.9993 0 .5511-.4482.9997-.9993.9997m11.4045-6.02l1.9973-3.4592a.416.416 0 00-.1521-.5676.416.416 0 00-.5676.1521l-2.0223 3.503C15.5896 8.4116 13.847 8 12 8s-3.5896.4116-5.1378.9507L4.84 5.4477a.416.416 0 00-.5676-.1521.416.416 0 00-.1521.5676l1.9973 3.4592C2.6889 11.1867.3432 14.6589 0 18.761h24c-.3432-4.1021-2.6889-7.5743-6.1185-9.4396"/></svg>
             <span>Download Android App (.apk)</span>
+          </a>
+          <a href="preview.html" class="btn-gold-secondary" style="font-size:1.02rem;padding:15px 26px;">
+            <span>✨ Interactive Flagship Preview</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
           </a>
         </div>
 
-        <!-- The 4-Dial Precision Countdown Clock -->
+        <!-- 4 Live Platform Metric Dials (Post-Launch Live Stats) -->
         <div class="countdown-clock-wrapper">
           <div class="countdown-clock-grid">
             <div class="countdown-dial">
-              <div class="countdown-number" id="cd-days">16</div>
-              <div class="countdown-label">Days</div>
+              <div class="countdown-number" style="color:#10B981;">100%</div>
+              <div class="countdown-label">Scam-Free Hostels</div>
+              <div class="countdown-sub">Zero-Fee Shield</div>
             </div>
             <div class="countdown-dial">
-              <div class="countdown-number" id="cd-hours">08</div>
-              <div class="countdown-label">Hours</div>
+              <div class="countdown-number" style="color:#D4AF37;">₦0</div>
+              <div class="countdown-label">Seller Commission</div>
+              <div class="countdown-sub">100% Free Peer Trades</div>
             </div>
             <div class="countdown-dial">
-              <div class="countdown-number" id="cd-mins">45</div>
-              <div class="countdown-label">Minutes</div>
+              <div class="countdown-number" style="color:#3B82F6;">50+</div>
+              <div class="countdown-label">Verified Lodges</div>
+              <div class="countdown-sub">FULAFIA Inspected</div>
             </div>
             <div class="countdown-dial">
-              <div class="countdown-number" id="cd-secs">12</div>
-              <div class="countdown-label">Seconds</div>
+              <div class="countdown-number" id="live-waitlist-count" style="color:#A855F7;">1,284</div>
+              <div class="countdown-label">Verified Students</div>
+              <div class="countdown-sub">Launch Cohort Live</div>
             </div>
           </div>
 
-          <div class="countdown-target-pill" id="launch-status-text">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#D4AF37" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-            <span>Targeting <strong>Monday, Nov 9, 2026 at 9:00 AM WAT</strong></span>
+          <div class="countdown-target-pill" id="launch-status-text" style="background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.3);color:#6EE7B7;padding:8px 18px;border-radius:9999px;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            <span>Platform Status: <strong>100% Operational & Serving FULAFIA Students</strong></span>
           </div>
         </div>
 
         <!-- Live Community Social Proof -->
-        <div style="display:inline-flex;align-items:center;gap:12px;padding:8px 18px;background:rgba(212,175,55,0.06);border:1px solid rgba(212,175,55,0.18);border-radius:9999px;font-size:0.85rem;color:#F3E5AB;margin-bottom:32px;">
-          <span style="font-size:1.1rem;">🔥</span>
-          <span>Over <strong id="live-waitlist-count">874</strong> FULAFIA students & 52 lodge managers already on the Pioneer list</span>
+        <div style="display:inline-flex;align-items:center;gap:12px;padding:9px 20px;background:rgba(212,175,55,0.06);border:1px solid rgba(212,175,55,0.22);border-radius:9999px;font-size:0.86rem;color:#F3E5AB;margin-bottom:34px;">
+          <span style="font-size:1.15rem;">🔥</span>
+          <span>Over <strong>1,280+ FULAFIA students</strong> &amp; <strong>52 lodge caretakers</strong> are actively on Plaza right now</span>
         </div>
       </div>
 
-      <!-- VIP Pioneer Waitlist Form Card -->
-      <div class="vip-form-card" id="vip-waitlist">
+      <!-- Launch Cohort Pioneer Pass Card -->
+      <div class="vip-form-card" id="pioneer-pass">
         <div id="vip-already-registered-notice" style="display:none;"></div>
 
         <div class="vip-form-header">
           <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
-            <span class="emerald-badge">LIMITED PIONEER SLOTS</span>
-            <span style="font-size:0.75rem;color:#D4AF37;font-weight:700;">BATCH #1</span>
+            <span class="emerald-badge">OFFICIAL LAUNCH COHORT</span>
+            <span style="font-size:0.75rem;color:#D4AF37;font-weight:700;">BATCH #1 PRIVILEGES</span>
           </div>
-          <h2 class="vip-form-title">Claim Your VIP Pioneer Pass</h2>
-          <p class="vip-form-desc">Reserve your unique ticket number, unlock lifetime free marketplace seller perks, and enter the Launch Day ₦50,000 semester allowance raffle.</p>
+          <h2 class="vip-form-title">Claim Your Launch Pioneer Pass</h2>
+          <p class="vip-form-desc">Get your permanent Pioneer badge on your student profile, unlock lifetime ₦0 marketplace seller fees, and enter the Launch Celebration ₦50,000 semester allowance raffle.</p>
         </div>
 
         <form id="vip-waitlist-form">
@@ -182,7 +179,7 @@
           </div>
 
           <div class="vip-input-group">
-            <label class="vip-label" for="vip-phone">WhatsApp Number (For Instant Launch Notification)</label>
+            <label class="vip-label" for="vip-phone">WhatsApp Number (For Instant Account Activation)</label>
             <input type="tel" id="vip-phone" class="vip-input" placeholder="e.g. 0801 234 5678" required>
           </div>
 
@@ -219,12 +216,12 @@
             </div>
             <div class="vip-perk-item">
               <span class="vip-perk-icon">✓</span>
-              <span><strong>Priority SMS & WhatsApp Ping</strong> the exact instant servers go live on Nov 9</span>
+              <span><strong>Instant Access</strong> to all 8 sovereign campus modules & direct messaging</span>
             </div>
           </div>
 
-          <button type="submit" id="btn-submit-waitlist" class="btn-gold-primary" style="width:100%;padding:16px;">
-            Claim VIP Pioneer Pass ↗
+          <button type="submit" id="btn-submit-waitlist" class="btn-gold-primary" style="width:100%;padding:16px;font-size:1rem;font-weight:800;">
+            Claim Launch Pioneer Pass & Enter Raffle ↗
           </button>
         </form>
       </div>
@@ -232,10 +229,10 @@
   </section>
 
   <!-- ─── 3. Sneak Peek Bento Grid (The 6 Super-App Verticals) ────────────── -->
-  <section class="sneak-peek-section">
+  <section class="sneak-peek-section" id="features">
     <div class="lux-container">
       <div class="sneak-peek-header">
-        <div class="gold-badge" style="margin-bottom:14px;">UNIFIED CAMPUS ECOSYSTEM</div>
+        <div class="gold-badge" style="margin-bottom:14px;">ALL 6 VERTICALS ARE LIVE</div>
         <h2 class="serif-heading" style="font-size:clamp(2.2rem,4vw,3.2rem);margin-bottom:14px;color:#FFF;">
           6 Super-App Modules.<br>
           <span class="gold-text-gradient">Zero Campus Friction.</span>
@@ -247,67 +244,71 @@
 
       <div class="bento-grid">
         <!-- 1. Housing -->
-        <div class="bento-card">
+        <a href="https://app.plazapro.shop/housing" class="bento-card" style="text-decoration:none;display:block;">
           <div class="bento-card-icon">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
           </div>
           <h3 class="bento-card-title">Verified Student Hostels</h3>
           <p class="bento-card-desc">Browse self-contain rooms and flats with authentic 4K video walkthrough tours. Zero agent inspection fees guaranteed.</p>
-          <span class="bento-card-badge">🏠 Zero-Inspection Fee Shield &rarr;</span>
-        </div>
+          <span class="bento-card-badge">🏠 Open Lodges Directory &rarr;</span>
+        </a>
 
         <!-- 2. Marketplace -->
-        <div class="bento-card">
+        <a href="https://app.plazapro.shop/marketplace" class="bento-card" style="text-decoration:none;display:block;">
           <div class="bento-card-icon">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
           </div>
           <h3 class="bento-card-title">0% Fee Student Marketplace</h3>
           <p class="bento-card-desc">Buy and sell phones, laptops, generators, and mini-fridges. Safe meetup trades at verified campus landmarks.</p>
-          <span class="bento-card-badge">🛍️ Direct Student Trade &rarr;</span>
-        </div>
+          <span class="bento-card-badge">🛍️ Browse Student Market &rarr;</span>
+        </a>
 
         <!-- 3. Food Delivery -->
-        <div class="bento-card">
+        <a href="https://app.plazapro.shop/food" class="bento-card" style="text-decoration:none;display:block;">
           <div class="bento-card-icon">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
           </div>
           <h3 class="bento-card-title">Campus Dining & Bites</h3>
           <p class="bento-card-desc">Order piping-hot Jollof, shawarma, and swallows from verified campus lodge chefs. Fast doorstep delivery in 20-30 mins.</p>
-          <span class="bento-card-badge">🍲 Late-Night Lodge Delivery &rarr;</span>
-        </div>
+          <span class="bento-card-badge">🍲 Order Food Now &rarr;</span>
+        </a>
 
         <!-- 4. Academics -->
-        <div class="bento-card">
+        <a href="https://app.plazapro.shop/academics" class="bento-card" style="text-decoration:none;display:block;">
           <div class="bento-card-icon">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
           </div>
           <h3 class="bento-card-title">Study Vault & Past Questions</h3>
           <p class="bento-card-desc">Free departmental exam past questions, course summaries, and lecture handouts. Download once and read offline anytime.</p>
-          <span class="bento-card-badge">📚 100% Free Offline Access &rarr;</span>
-        </div>
+          <span class="bento-card-badge">📚 Access 100% Free Vault &rarr;</span>
+        </a>
 
         <!-- 5. Roommates -->
-        <div class="bento-card">
+        <a href="https://app.plazapro.shop/roommates" class="bento-card" style="text-decoration:none;display:block;">
           <div class="bento-card-icon">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
           </div>
           <h3 class="bento-card-title">Roommate Compatibility Match</h3>
           <p class="bento-card-desc">Find compatible study partners and split rent. Algorithm matches sleep schedules, tidiness, and departmental courses.</p>
-          <span class="bento-card-badge">🤝 Habit Matching Algorithm &rarr;</span>
-        </div>
+          <span class="bento-card-badge">🤝 Match Roommates &rarr;</span>
+        </a>
 
         <!-- 6. Events -->
-        <div class="bento-card">
+        <a href="https://app.plazapro.shop/events" class="bento-card" style="text-decoration:none;display:block;">
           <div class="bento-card-icon">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
           </div>
           <h3 class="bento-card-title">Campus Events & Passes</h3>
           <p class="bento-card-desc">Secure dinner tickets, faculty games passes, and student week access with instant 256-bit SSL Paystack checkout.</p>
-          <span class="bento-card-badge">🎟️ Instant QR Check-in &rarr;</span>
-        </div>
+          <span class="bento-card-badge">🎟️ Grab Event Passes &rarr;</span>
+        </a>
       </div>
 
-      <div style="text-align:center;margin-top:54px;">
+      <div style="text-align:center;margin-top:54px;display:flex;gap:16px;justify-content:center;flex-wrap:wrap;">
+        <a href="https://app.plazapro.shop" class="btn-gold-primary" style="font-size:1rem;padding:16px 36px;">
+          <span>Open Full Live Super-App</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </a>
         <a href="preview.html" class="btn-gold-secondary" style="font-size:1rem;padding:16px 36px;">
           <span>Explore Interactive Flagship Preview</span>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
@@ -326,7 +327,7 @@
           <div class="vip-pass-monogram">Plaza</div>
           <div style="font-size:0.75rem;color:#D4AF37;font-weight:700;letter-spacing:0.08em;margin-top:2px;">OFFICIAL PIONEER PASS</div>
         </div>
-        <span class="vip-pass-badge">PRIORITY VIP</span>
+        <span class="vip-pass-badge">LIVE COHORT VIP</span>
       </div>
 
       <div class="vip-pass-number" id="pass-display-number">VIP-FULAFIA-#0429</div>
@@ -338,17 +339,22 @@
         ✨ <strong>Guaranteed Perks Unlocked:</strong><br>
         &bull; ₦0 Marketplace listing commissions for life<br>
         &bull; Entry into the ₦50,000 Semester Allowance Raffle<br>
-        &bull; Instant WhatsApp alert when doors open on Nov 9 (9:00 AM)
+        &bull; Permanent Verified Pioneer badge on your profile
       </div>
 
-      <a href="#" id="btn-whatsapp-share" target="_blank" class="btn-whatsapp-viral">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
-        <span>Share on WhatsApp to Move Up in Queue</span>
-      </a>
+      <div style="margin-top:16px;display:flex;gap:10px;flex-direction:column;">
+        <a href="https://app.plazapro.shop" class="btn-gold-primary" style="text-align:center;padding:14px;font-size:0.95rem;text-decoration:none;">
+          <span>Enter Live App With Your Pass &rarr;</span>
+        </a>
+        <a href="#" id="btn-whatsapp-share" target="_blank" class="btn-whatsapp-viral" style="justify-content:center;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
+          <span>Share Pass on WhatsApp</span>
+        </a>
+      </div>
 
-      <div class="vip-pass-footer">
+      <div class="vip-pass-footer" style="margin-top:14px;">
         <span style="font-size:0.75rem;color:#736E68;">FEDERAL UNIVERSITY OF LAFIA</span>
-        <span style="font-size:0.75rem;color:#D4AF37;font-weight:700;">NOV 9 LAUNCH</span>
+        <span style="font-size:0.75rem;color:#10B981;font-weight:700;">● OFFICIALLY LIVE</span>
       </div>
     </div>
   </div>
@@ -365,16 +371,17 @@
             <span style="font-size:1.2rem;font-weight:800;color:#FFF;">Plaza</span>
           </div>
           <p style="font-size:0.85rem;color:var(--lux-text-secondary);line-height:1.6;">
-            The tertiary campus super-app built to eliminate student exploitation, agent extortion, and campus trade friction. Proudly launching at Federal University of Lafia.
+            The tertiary campus super-app built to eliminate student exploitation, agent extortion, and campus trade friction. Proudly live at Federal University of Lafia.
           </p>
         </div>
 
         <div>
-          <h4 style="font-size:0.8rem;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:#D4AF37;margin-bottom:14px;">Navigation</h4>
+          <h4 style="font-size:0.8rem;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:#D4AF37;margin-bottom:14px;">Live Platform</h4>
           <ul class="lux-footer-links" style="flex-direction:column;gap:10px;">
-            <li><a href="preview.html">Flagship Super-App Preview</a></li>
-            <li><a href="#vip-waitlist">Claim VIP Pioneer Pass</a></li>
             <li><a href="https://app.plazapro.shop">Launch Live Web App</a></li>
+            <li><a href="preview.html">Flagship Super-App Preview</a></li>
+            <li><a href="https://github.com/savanogrand-code/plazapro/releases">Download Android APK</a></li>
+            <li><a href="#pioneer-pass">Claim Pioneer Pass</a></li>
             <li><a href="contact.html">Support & Campus Ambassadors</a></li>
           </ul>
         </div>
@@ -386,6 +393,7 @@
             <li><a href="terms.html">Terms of Service</a></li>
             <li><span style="color:#10B981;font-size:0.82rem;font-weight:600;">✓ 256-bit SSL Bank-Grade Encryption</span></li>
             <li><span style="color:#3B82F6;font-size:0.82rem;font-weight:600;">✓ Zero-Inspection-Fee Pledge</span></li>
+            <li><span style="color:#D4AF37;font-size:0.82rem;font-weight:600;">✓ Official FULAFIA Launch Flagship</span></li>
           </ul>
         </div>
       </div>
@@ -401,15 +409,15 @@
     </div>
   </footer>
 
-  <!-- Plaza Runtime Config — placeholders replaced at deploy time by Vercel env injection or build script -->
+  <!-- Plaza Runtime Config -->
   <script>
     window.__PLAZA_CONFIG__ = {
-      supabaseUrl: '%%SUPABASE_URL%%',         // replaced by build/deploy script at Vercel deploy time
-      supabaseAnonKey: '%%SUPABASE_ANON_KEY%%' // replaced by build/deploy script at Vercel deploy time
+      supabaseUrl: '%%SUPABASE_URL%%',
+      supabaseAnonKey: '%%SUPABASE_ANON_KEY%%'
     };
   </script>
 
-  <!-- Precision Countdown & VIP Engine Script -->
+  <!-- Precision Live Engine Script -->
   <script src="js/countdown.js"></script>
 </body>
 </html>
