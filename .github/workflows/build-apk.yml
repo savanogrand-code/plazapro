@@ -50,30 +50,66 @@ jobs:
         env:
           GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx3072m -XX:+HeapDumpOnOutOfMemoryError -Dorg.gradle.daemon=false -Dorg.gradle.parallel=true"
         run: |
-          flutter build apk --release
+          flutter build apk --release --split-per-abi
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk build/app/outputs/flutter-apk/app-release.apk
+          ls -lh build/app/outputs/flutter-apk/
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: plaza-fulafia-release-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          name: plaza-fulafia-release-apks
+          path: build/app/outputs/flutter-apk/*.apk
           retention-days: 30
 
       - name: Deploy APK to Supabase Public CDN
+        env:
+          SUPABASE_KEY: ${{ secrets.SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVyb2VrZG13d3VxZmxsYWxoYm1hIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU4MTMwOTMsImV4cCI6MjEwMTM4OTA5M30.JdxGFWjr3JV4vV-tb6zuTpXiaoTz1xg1QAu5NH4PBSs' }}
         run: |
-          echo "Uploading APK to Supabase Storage: apps/plaza.apk"
-          curl -f -sS -X POST \
-            "https://uroekdmwwuqfllalhbma.supabase.co/storage/v1/object/apps/plaza.apk" \
-            -H "Authorization: Bearer ${{ secrets.SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVyb2VrZG13d3VxZmxsYWxoYm1hIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU4MTMwOTMsImV4cCI6MjEwMTM4OTA5M30.JdxGFWjr3JV4vV-tb6zuTpXiaoTz1xg1QAu5NH4PBSs' }}" \
-            -H "Content-Type: application/vnd.android.package-archive" \
-            -H "x-upsert: true" \
-            --data-binary "@build/app/outputs/flutter-apk/app-release.apk"
-          echo "APK successfully published to https://uroekdmwwuqfllalhbma.supabase.co/storage/v1/object/public/apps/plaza.apk"
+          node -e '
+          const fs = require("fs");
+          async function upload(filePath, objectName) {
+            const url = `https://uroekdmwwuqfllalhbma.supabase.co/storage/v1/object/apps/${objectName}`;
+            const key = process.env.SUPABASE_KEY;
+            const fileData = fs.readFileSync(filePath);
+            console.log(`Uploading ${filePath} (${(fileData.length / (1024*1024)).toFixed(2)} MB) to ${objectName}...`);
+            const res = await fetch(url, {
+              method: "POST",
+              headers: {
+                "Authorization": `Bearer ${key}`,
+                "apikey": key,
+                "Content-Type": "application/vnd.android.package-archive",
+                "x-upsert": "true"
+              },
+              body: fileData
+            });
+            const text = await res.text();
+            console.log(`Upload response for ${objectName} (status ${res.status}):`, text);
+            if (!res.ok) {
+              throw new Error(`Upload failed for ${objectName}: ${res.status} ${text}`);
+            }
+          }
+          async function main() {
+            const arm64 = "build/app/outputs/flutter-apk/app-arm64-v8a-release.apk";
+            const arm32 = "build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk";
+            if (fs.existsSync(arm64)) {
+              await upload(arm64, "plaza.apk");
+              await upload(arm64, "plaza-arm64.apk");
+            }
+            if (fs.existsSync(arm32)) {
+              await upload(arm32, "plaza-arm32.apk");
+            }
+            console.log("All APKs deployed successfully to Supabase Public CDN!");
+          }
+          main().catch(err => {
+            console.error(err);
+            process.exit(1);
+          });
+          '
 
       - name: Release APK Asset (if tagged)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: build/app/outputs/flutter-apk/app-release.apk
+          files: build/app/outputs/flutter-apk/*.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
