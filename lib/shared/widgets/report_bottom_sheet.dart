@@ -128,21 +128,23 @@ class _ReportBottomSheetState extends ConsumerState<ReportBottomSheet> {
     final theme = Theme.of(context);
     final plaza = context.plaza;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: plaza.surfaceColor,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom + AppSpacing.xl,
-        left: AppSpacing.lg,
-        right: AppSpacing.lg,
-        top: AppSpacing.lg,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
+    return SafeArea(
+      child: Container(
+        decoration: BoxDecoration(
+          color: plaza.surfaceColor,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(context).viewInsets.bottom + AppSpacing.xl,
+          left: AppSpacing.lg,
+          right: AppSpacing.lg,
+          top: AppSpacing.lg,
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -231,7 +233,9 @@ class _ReportBottomSheetState extends ConsumerState<ReportBottomSheet> {
           ),
         ],
       ),
-    );
+    ),
+  ),
+);
   }
 }
 

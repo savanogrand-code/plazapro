@@ -34,69 +34,71 @@ class AdminShell extends ConsumerWidget {
           border: Border(top: BorderSide(color: border)),
         ),
         child: SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: border,
-                    borderRadius: BorderRadius.circular(2),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: border,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: CampusSpacing.md),
-              Text('Switch Operational Campus', style: CampusTextStyles.headingLG(color: textPrimary)),
-              const SizedBox(height: 4),
-              Text(
-                'Scope platform administration metrics and content to a specific campus.',
-                style: CampusTextStyles.bodySM(color: textSecondary),
-              ),
-              const SizedBox(height: CampusSpacing.lg),
-              ...CampusModel.defaultCampuses.map((campus) {
-                final isSelected = activeCampus.id == campus.id;
-                return ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: Container(
-                    width: 32,
-                    height: 32,
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? CampusColors.amber.withAlpha(isDark ? 40 : 25)
-                          : (isDark ? CampusColors.surfaceVariantDark : CampusColors.surfaceVariant),
-                      shape: BoxShape.circle,
+                const SizedBox(height: CampusSpacing.md),
+                Text('Switch Operational Campus', style: CampusTextStyles.headingLG(color: textPrimary)),
+                const SizedBox(height: 4),
+                Text(
+                  'Scope platform administration metrics and content to a specific campus.',
+                  style: CampusTextStyles.bodySM(color: textSecondary),
+                ),
+                const SizedBox(height: CampusSpacing.lg),
+                ...CampusModel.defaultCampuses.map((campus) {
+                  final isSelected = activeCampus.id == campus.id;
+                  return ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? CampusColors.amber.withAlpha(isDark ? 40 : 25)
+                            : (isDark ? CampusColors.surfaceVariantDark : CampusColors.surfaceVariant),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Icons.account_balance_rounded,
+                        size: 16,
+                        color: isSelected ? CampusColors.amber : textSecondary,
+                      ),
                     ),
-                    child: Icon(
-                      Icons.account_balance_rounded,
-                      size: 16,
-                      color: isSelected ? CampusColors.amber : textSecondary,
+                    title: Text(
+                      campus.name,
+                      style: CampusTextStyles.headingSM(
+                        color: isSelected ? CampusColors.amber : textPrimary,
+                      ),
                     ),
-                  ),
-                  title: Text(
-                    campus.name,
-                    style: CampusTextStyles.headingSM(
-                      color: isSelected ? CampusColors.amber : textPrimary,
+                    subtitle: Text(
+                      '${campus.shortName} • ${campus.city}, ${campus.state}',
+                      style: CampusTextStyles.bodySM(color: textSecondary),
                     ),
-                  ),
-                  subtitle: Text(
-                    '${campus.shortName} • ${campus.city}, ${campus.state}',
-                    style: CampusTextStyles.bodySM(color: textSecondary),
-                  ),
-                  trailing: isSelected
-                      ? const Icon(Icons.check_circle_rounded, color: CampusColors.amber, size: 20)
-                      : null,
-                  onTap: () async {
-                    HapticFeedback.selectionClick();
-                    await ref.read(activeCampusProvider.notifier).setCampus(campus);
-                    if (ctx.mounted) Navigator.pop(ctx);
-                  },
-                );
-              }),
-              const SizedBox(height: 10),
-            ],
+                    trailing: isSelected
+                        ? const Icon(Icons.check_circle_rounded, color: CampusColors.amber, size: 20)
+                        : null,
+                    onTap: () async {
+                      HapticFeedback.selectionClick();
+                      await ref.read(activeCampusProvider.notifier).setCampus(campus);
+                      if (ctx.mounted) Navigator.pop(ctx);
+                    },
+                  );
+                }),
+                const SizedBox(height: 10),
+              ],
+            ),
           ),
         ),
       ),

@@ -279,11 +279,11 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
                     return GridView.builder(
                       physics: const BouncingScrollPhysics(),
                       padding: const EdgeInsets.fromLTRB(CampusSpacing.lg, CampusSpacing.xs, CampusSpacing.lg, 90),
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: 2,
                         crossAxisSpacing: CampusSpacing.lg,
                         mainAxisSpacing: CampusSpacing.lg,
-                        childAspectRatio: 0.95,
+                        childAspectRatio: screenWidth > 900 ? 0.92 : 0.82,
                       ),
                       itemCount: events.length,
                       itemBuilder: (context, index) {

@@ -371,11 +371,11 @@ class _HousingScreenState extends ConsumerState<HousingScreen> {
                         parent: BouncingScrollPhysics(),
                       ),
                       padding: const EdgeInsets.fromLTRB(20, 16, 20, 100),
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: 2,
                         crossAxisSpacing: 18,
                         mainAxisSpacing: 18,
-                        childAspectRatio: 0.96,
+                        childAspectRatio: screenWidth > 900 ? 0.96 : 0.86,
                       ),
                       itemCount: listings.length,
                       itemBuilder: (context, index) {

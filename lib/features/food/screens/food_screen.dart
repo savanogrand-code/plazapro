@@ -280,6 +280,7 @@ class _FoodScreenState extends ConsumerState<FoodScreen> {
 
                 final screenWidth = MediaQuery.of(context).size.width;
                 final foodCrossAxisCount = screenWidth > 900 ? 4 : (screenWidth > 600 ? 3 : 2);
+                final foodChildAspectRatio = screenWidth > 900 ? 0.76 : (screenWidth > 600 ? 0.74 : 0.70);
 
                 return SliverPadding(
                   padding: const EdgeInsets.symmetric(horizontal: CampusSpacing.lg),
@@ -288,7 +289,7 @@ class _FoodScreenState extends ConsumerState<FoodScreen> {
                       crossAxisCount: foodCrossAxisCount,
                       mainAxisSpacing: CampusSpacing.md,
                       crossAxisSpacing: CampusSpacing.md,
-                      childAspectRatio: 0.76,
+                      childAspectRatio: foodChildAspectRatio,
                     ),
                     delegate: SliverChildBuilderDelegate(
                       (context, index) {
@@ -307,6 +308,7 @@ class _FoodScreenState extends ConsumerState<FoodScreen> {
               loading: () {
                 final screenWidth = MediaQuery.of(context).size.width;
                 final foodCrossAxisCount = screenWidth > 900 ? 4 : (screenWidth > 600 ? 3 : 2);
+                final foodChildAspectRatio = screenWidth > 900 ? 0.76 : (screenWidth > 600 ? 0.74 : 0.70);
 
                 return SliverPadding(
                   padding: const EdgeInsets.symmetric(horizontal: CampusSpacing.lg),
@@ -315,7 +317,7 @@ class _FoodScreenState extends ConsumerState<FoodScreen> {
                       crossAxisCount: foodCrossAxisCount,
                       mainAxisSpacing: CampusSpacing.md,
                       crossAxisSpacing: CampusSpacing.md,
-                      childAspectRatio: 0.76,
+                      childAspectRatio: foodChildAspectRatio,
                     ),
                     delegate: SliverChildBuilderDelegate(
                       (context, index) => const CampusSkeleton(height: 200, borderRadius: CampusRadius.lg),

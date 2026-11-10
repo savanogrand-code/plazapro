@@ -203,11 +203,11 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen> {
                     return GridView.builder(
                       physics: const BouncingScrollPhysics(),
                       padding: const EdgeInsets.fromLTRB(CampusSpacing.lg, CampusSpacing.lg, CampusSpacing.lg, 80),
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: 2,
                         crossAxisSpacing: CampusSpacing.lg,
                         mainAxisSpacing: CampusSpacing.lg,
-                        childAspectRatio: 0.95,
+                        childAspectRatio: screenWidth > 900 ? 0.95 : 0.85,
                       ),
                       itemCount: services.length,
                       itemBuilder: (context, idx) {

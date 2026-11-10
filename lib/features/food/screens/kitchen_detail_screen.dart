@@ -241,7 +241,7 @@ class KitchenDetailScreen extends ConsumerWidget {
                     crossAxisCount: screenWidth > 900 ? 4 : (screenWidth > 600 ? 3 : 2),
                     mainAxisSpacing: 14,
                     crossAxisSpacing: 14,
-                    childAspectRatio: 0.76,
+                    childAspectRatio: screenWidth > 900 ? 0.76 : (screenWidth > 600 ? 0.74 : 0.70),
                   ),
                   delegate: SliverChildBuilderDelegate(
                     (context, index) {

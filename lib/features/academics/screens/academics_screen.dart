@@ -377,11 +377,11 @@ class _AcademicsScreenState extends ConsumerState<AcademicsScreen> {
                     return GridView.builder(
                       physics: const BouncingScrollPhysics(),
                       padding: const EdgeInsets.all(CampusSpacing.lg),
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: 2,
                         crossAxisSpacing: CampusSpacing.md,
                         mainAxisSpacing: CampusSpacing.md,
-                        childAspectRatio: 2.3,
+                        childAspectRatio: screenWidth > 900 ? 2.2 : 1.8,
                       ),
                       itemCount: displayList.length,
                       itemBuilder: (context, index) {

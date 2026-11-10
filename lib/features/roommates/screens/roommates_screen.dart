@@ -284,11 +284,11 @@ class _RoommatesScreenState extends ConsumerState<RoommatesScreen> {
                     return GridView.builder(
                       physics: const BouncingScrollPhysics(),
                       padding: const EdgeInsets.fromLTRB(16, 8, 16, 90),
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: 2,
                         crossAxisSpacing: 16,
                         mainAxisSpacing: 16,
-                        childAspectRatio: 0.92,
+                        childAspectRatio: screenWidth > 900 ? 0.92 : 0.85,
                       ),
                       itemCount: requests.length,
                       itemBuilder: (context, index) {

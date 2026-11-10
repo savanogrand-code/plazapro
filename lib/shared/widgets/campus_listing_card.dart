@@ -278,14 +278,17 @@ class _InfoSection extends StatelessWidget {
                   style: CampusTextStyles.bodySM(color: subColor),
                 ),
               if (location != null) ...[
+                const SizedBox(width: 4),
                 const Spacer(),
                 Icon(Icons.location_on_outlined, size: 12, color: subColor),
                 const SizedBox(width: 2),
-                Text(
-                  location!,
-                  style: CampusTextStyles.bodySM(color: subColor),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                Flexible(
+                  child: Text(
+                    location!,
+                    style: CampusTextStyles.bodySM(color: subColor),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
               ],
             ],

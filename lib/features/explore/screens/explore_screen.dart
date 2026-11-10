@@ -185,7 +185,7 @@ class ExploreScreen extends ConsumerWidget {
               physics: const NeverScrollableScrollPhysics(),
               crossAxisSpacing: 10,
               mainAxisSpacing: 10,
-              childAspectRatio: MediaQuery.of(context).size.width > 600 ? 1.25 : 0.95,
+              childAspectRatio: MediaQuery.of(context).size.width > 600 ? 1.25 : 0.88,
               children: [
                 _buildCategoryTile(
                   context,

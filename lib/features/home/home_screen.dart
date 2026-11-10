@@ -798,17 +798,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     bool isDark,
     PlazaThemeExtension plaza,
   ) {
+    final screenWidth = MediaQuery.of(context).size.width;
+    final marketCrossAxisCount = screenWidth > 900 ? 4 : (screenWidth > 600 ? 3 : 2);
+    final marketChildAspectRatio = screenWidth > 900 ? 0.76 : (screenWidth > 600 ? 0.72 : 0.68);
+
     return marketAsync.when(
       loading: () => SliverPadding(
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
         sliver: SliverGrid(
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: MediaQuery.of(context).size.width > 900
-                ? 4
-                : (MediaQuery.of(context).size.width > 600 ? 3 : 2),
+            crossAxisCount: marketCrossAxisCount,
             crossAxisSpacing: AppSpacing.md,
             mainAxisSpacing: AppSpacing.md,
-            childAspectRatio: 0.74,
+            childAspectRatio: marketChildAspectRatio,
           ),
           delegate: SliverChildBuilderDelegate(
             (context, index) => const CampusListingCardSkeleton(),
@@ -847,12 +849,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
           sliver: SliverGrid(
             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: MediaQuery.of(context).size.width > 900
-                  ? 4
-                  : (MediaQuery.of(context).size.width > 600 ? 3 : 2),
+              crossAxisCount: marketCrossAxisCount,
               crossAxisSpacing: AppSpacing.md,
               mainAxisSpacing: AppSpacing.md,
-              childAspectRatio: 0.74,
+              childAspectRatio: marketChildAspectRatio,
             ),
             delegate: SliverChildBuilderDelegate(
               (context, index) {
@@ -967,7 +967,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 physics: const NeverScrollableScrollPhysics(),
                 crossAxisSpacing: 10,
                 mainAxisSpacing: 10,
-                childAspectRatio: 2.2,
+                childAspectRatio: MediaQuery.of(context).size.width > 400 ? 2.2 : 1.95,
                 children: links.map((link) {
                   final color = link['color'] as Color;
                   return InkWell(

@@ -68,21 +68,23 @@ class _SaveToCollectionSheetState extends ConsumerState<SaveToCollectionSheet> {
     final plaza = context.plaza;
     final collectionsState = ref.watch(userCollectionsProvider);
 
-    return Container(
-      padding: EdgeInsets.only(
-        left: AppSpacing.lg,
-        right: AppSpacing.lg,
-        top: AppSpacing.lg,
-        bottom: MediaQuery.of(context).viewInsets.bottom + AppSpacing.xl,
-      ),
-      decoration: BoxDecoration(
-        color: plaza.surfaceColor,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
+    return SafeArea(
+      child: Container(
+        padding: EdgeInsets.only(
+          left: AppSpacing.lg,
+          right: AppSpacing.lg,
+          top: AppSpacing.lg,
+          bottom: MediaQuery.of(context).viewInsets.bottom + AppSpacing.xl,
+        ),
+        decoration: BoxDecoration(
+          color: plaza.surfaceColor,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
           Center(
             child: Container(
               width: 40,
@@ -180,6 +182,8 @@ class _SaveToCollectionSheetState extends ConsumerState<SaveToCollectionSheet> {
           ),
         ],
       ),
-    );
+    ),
+  ),
+);
   }
 }
