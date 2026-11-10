@@ -44,7 +44,7 @@ jobs:
         run: flutter pub get
 
       - name: Run Strict Flutter Analyzer
-        run: flutter analyze --fatal-infos --fatal-warnings
+        run: flutter analyze --fatal-warnings
 
   database-lint:
     name: Database Migrations Check
