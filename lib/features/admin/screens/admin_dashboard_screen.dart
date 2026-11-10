@@ -112,56 +112,108 @@ class AdminDashboardScreen extends ConsumerWidget {
             // ── Platform KPI Stats Grid ──
             statsState.when(
               data: (stats) {
-                return Column(
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _KpiStatCard(
-                            title: 'Pending Verifications',
-                            count: stats['pending_verifications'] ?? 0,
-                            icon: Icons.verified_user_outlined,
-                            accentColor: CampusColors.amber,
-                            onTap: () => context.push('/admin/verifications'),
+                final kpiItems = [
+                  _KpiStatCard(
+                    title: 'Pending Verifications',
+                    count: stats['pending_verifications'] ?? 0,
+                    icon: Icons.hourglass_top_rounded,
+                    accentColor: CampusColors.amber,
+                    onTap: () => context.push('/admin/verifications'),
+                  ),
+                  _KpiStatCard(
+                    title: 'Verified Members',
+                    count: stats['verified_users'] ?? 0,
+                    icon: Icons.verified_rounded,
+                    accentColor: CampusColors.success,
+                    onTap: () => context.push('/admin/verifications'),
+                  ),
+                  _KpiStatCard(
+                    title: 'Open Reports',
+                    count: stats['open_reports'] ?? 0,
+                    icon: Icons.report_gmailerrorred_rounded,
+                    accentColor: CampusColors.error,
+                    onTap: () => context.push('/admin/reports'),
+                  ),
+                  _KpiStatCard(
+                    title: 'Campus Users',
+                    count: stats['total_users'] ?? 0,
+                    icon: Icons.group_outlined,
+                    accentColor: const Color(0xFF8B5CF6),
+                    onTap: () => context.push('/admin/users'),
+                  ),
+                  _KpiStatCard(
+                    title: 'Active Listings',
+                    count: stats['total_listings'] ?? 0,
+                    icon: Icons.storefront_rounded,
+                    accentColor: CampusColors.info,
+                    onTap: () => context.push('/admin/listings'),
+                  ),
+                  _KpiStatCard(
+                    title: 'Transactions',
+                    count: stats['total_transactions'] ?? 0,
+                    icon: Icons.receipt_long_rounded,
+                    accentColor: const Color(0xFF10B981),
+                    onTap: () => context.push('/admin/transactions'),
+                  ),
+                ];
+
+                return LayoutBuilder(
+                  builder: (context, constraints) {
+                    final isDesktop = constraints.maxWidth >= 760;
+                    if (isDesktop) {
+                      return Column(
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(child: kpiItems[0]),
+                              const SizedBox(width: CampusSpacing.md),
+                              Expanded(child: kpiItems[1]),
+                              const SizedBox(width: CampusSpacing.md),
+                              Expanded(child: kpiItems[2]),
+                            ],
                           ),
-                        ),
-                        const SizedBox(width: CampusSpacing.md),
-                        Expanded(
-                          child: _KpiStatCard(
-                            title: 'Open Reports',
-                            count: stats['open_reports'] ?? 0,
-                            icon: Icons.report_gmailerrorred_rounded,
-                            accentColor: CampusColors.error,
-                            onTap: () => context.push('/admin/reports'),
+                          const SizedBox(height: CampusSpacing.md),
+                          Row(
+                            children: [
+                              Expanded(child: kpiItems[3]),
+                              const SizedBox(width: CampusSpacing.md),
+                              Expanded(child: kpiItems[4]),
+                              const SizedBox(width: CampusSpacing.md),
+                              Expanded(child: kpiItems[5]),
+                            ],
                           ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: CampusSpacing.md),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _KpiStatCard(
-                            title: 'Total Users',
-                            count: stats['total_users'] ?? 0,
-                            icon: Icons.group_outlined,
-                            accentColor: isDark ? CampusColors.amberLight : CampusColors.textPrimary,
-                            onTap: () => context.push('/admin/users'),
+                        ],
+                      );
+                    } else {
+                      return Column(
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(child: kpiItems[0]),
+                              const SizedBox(width: CampusSpacing.md),
+                              Expanded(child: kpiItems[1]),
+                            ],
                           ),
-                        ),
-                        const SizedBox(width: CampusSpacing.md),
-                        Expanded(
-                          child: _KpiStatCard(
-                            title: 'Active Listings',
-                            count: stats['total_listings'] ?? 0,
-                            icon: Icons.storefront_rounded,
-                            accentColor: CampusColors.success,
-                            onTap: () => context.push('/admin/listings'),
+                          const SizedBox(height: CampusSpacing.md),
+                          Row(
+                            children: [
+                              Expanded(child: kpiItems[2]),
+                              const SizedBox(width: CampusSpacing.md),
+                              Expanded(child: kpiItems[3]),
+                            ],
                           ),
-                        ),
-                      ],
-                    ),
-                  ],
+                          const SizedBox(height: CampusSpacing.md),
+                          Row(
+                            children: [
+                              Expanded(child: kpiItems[4]),
+                              const SizedBox(width: CampusSpacing.md),
+                              Expanded(child: kpiItems[5]),
+                            ],
+                          ),
+                        ],
+                      );
+                    }
+                  },
                 );
               },
               loading: () => const Padding(
