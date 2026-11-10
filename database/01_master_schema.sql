@@ -15,7 +15,8 @@ CREATE EXTENSION IF NOT EXISTS "pgcrypto" WITH SCHEMA extensions;
 CREATE TABLE IF NOT EXISTS public.campuses (
   id          TEXT PRIMARY KEY, -- e.g. 'fulafia', 'unilag', 'futo'
   name        TEXT NOT NULL,
-  code        TEXT NOT NULL,
+  code        TEXT,
+  short_name  TEXT,
   state       TEXT DEFAULT 'Nasarawa',
   city        TEXT DEFAULT 'Lafia',
   is_active   BOOLEAN DEFAULT true,
@@ -24,14 +25,15 @@ CREATE TABLE IF NOT EXISTS public.campuses (
 ALTER TABLE public.campuses ENABLE ROW LEVEL SECURITY;
 
 -- Seed FULAFIA campus immediately so default foreign keys never fail
-INSERT INTO public.campuses (id, name, code, state, city, is_active)
+INSERT INTO public.campuses (id, name, code, short_name, state, city, is_active)
 VALUES
-  ('fulafia', 'Federal University of Lafia', 'FULAFIA', 'Nasarawa', 'Lafia', true),
-  ('unilag', 'University of Lagos', 'UNILAG', 'Lagos', 'Akoka', false),
-  ('futo', 'Federal University of Technology Owerri', 'FUTO', 'Imo', 'Owerri', false)
+  ('fulafia', 'Federal University of Lafia', 'FULAFIA', 'FULAFIA', 'Nasarawa', 'Lafia', true),
+  ('unilag', 'University of Lagos', 'UNILAG', 'UNILAG', 'Lagos', 'Akoka', false),
+  ('futo', 'Federal University of Technology Owerri', 'FUTO', 'FUTO', 'Imo', 'Owerri', false)
 ON CONFLICT (id) DO UPDATE SET
   name = EXCLUDED.name,
   code = EXCLUDED.code,
+  short_name = EXCLUDED.short_name,
   is_active = EXCLUDED.is_active;
 
 CREATE TABLE IF NOT EXISTS public.campus_requests (

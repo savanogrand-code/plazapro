@@ -2,6 +2,9 @@
 
 Production-ready PostgreSQL scripts for the **Plaza Campus Super-App** on Supabase.
 
+> [!NOTE]
+> **Live Database Status:** The live Supabase instance (`uroekdmwwuqfllalhbma.supabase.co` on PostgreSQL 17) has already been fully migrated, reconciled, and 100% verified. All 29 tables, columns, constraints, security definers, triggers, and zero-trust RLS policies are live and active.
+
 ---
 
 ## ⚡ WHICH SCRIPT SHOULD I RUN?

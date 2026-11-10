@@ -20,22 +20,49 @@ CREATE EXTENSION IF NOT EXISTS "pgcrypto" WITH SCHEMA extensions;
 CREATE TABLE IF NOT EXISTS public.campuses (
   id          TEXT PRIMARY KEY,
   name        TEXT NOT NULL,
-  code        TEXT NOT NULL,
+  code        TEXT,
+  short_name  TEXT,
   state       TEXT DEFAULT 'Nasarawa',
   city        TEXT DEFAULT 'Lafia',
   is_active   BOOLEAN DEFAULT true,
   created_at  TIMESTAMPTZ DEFAULT NOW() NOT NULL
 );
+
+ALTER TABLE public.campuses
+  ADD COLUMN IF NOT EXISTS code TEXT,
+  ADD COLUMN IF NOT EXISTS short_name TEXT;
+
+UPDATE public.campuses SET code = short_name WHERE code IS NULL AND short_name IS NOT NULL;
+UPDATE public.campuses SET short_name = code WHERE short_name IS NULL AND code IS NOT NULL;
+
+CREATE OR REPLACE FUNCTION public.sync_campus_code_columns()
+RETURNS TRIGGER LANGUAGE plpgsql AS $$
+BEGIN
+  IF NEW.short_name IS NOT NULL AND NEW.code IS NULL THEN
+    NEW.code := NEW.short_name;
+  ELSIF NEW.code IS NOT NULL AND NEW.short_name IS NULL THEN
+    NEW.short_name := NEW.code;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_sync_campus_code ON public.campuses;
+CREATE TRIGGER trg_sync_campus_code
+  BEFORE INSERT OR UPDATE ON public.campuses
+  FOR EACH ROW EXECUTE FUNCTION public.sync_campus_code_columns();
+
 ALTER TABLE public.campuses ENABLE ROW LEVEL SECURITY;
 
-INSERT INTO public.campuses (id, name, code, state, city, is_active)
+INSERT INTO public.campuses (id, name, code, short_name, state, city, is_active)
 VALUES
-  ('fulafia', 'Federal University of Lafia', 'FULAFIA', 'Nasarawa', 'Lafia', true),
-  ('unilag', 'University of Lagos', 'UNILAG', 'Lagos', 'Akoka', false),
-  ('futo', 'Federal University of Technology Owerri', 'FUTO', 'Imo', 'Owerri', false)
+  ('fulafia', 'Federal University of Lafia', 'FULAFIA', 'FULAFIA', 'Nasarawa', 'Lafia', true),
+  ('unilag', 'University of Lagos', 'UNILAG', 'UNILAG', 'Lagos', 'Akoka', false),
+  ('futo', 'Federal University of Technology Owerri', 'FUTO', 'FUTO', 'Imo', 'Owerri', false)
 ON CONFLICT (id) DO UPDATE SET
   name = EXCLUDED.name,
   code = EXCLUDED.code,
+  short_name = EXCLUDED.short_name,
   is_active = EXCLUDED.is_active;
 
 -- ==============================================================================
@@ -401,6 +428,11 @@ CREATE TRIGGER trg_protect_profile_roles
   BEFORE INSERT OR UPDATE ON public.profiles
   FOR EACH ROW EXECUTE FUNCTION public.protect_profile_roles();
 
+-- Admin Audit Logs Column Harmonization
+ALTER TABLE public.admin_audit_logs
+  ADD COLUMN IF NOT EXISTS target_user_id UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS target_id UUID;
+
 -- Two-Way KYC Transition Function (F34 Fix)
 CREATE OR REPLACE FUNCTION public.admin_set_kyc_status(
   target_user_id UUID,
@@ -422,14 +454,16 @@ BEGIN
 
   v_is_verified := (new_status IN ('approved', 'verified'));
 
-  SELECT verification_status INTO v_old_status
+  SELECT verification_status::text INTO v_old_status
   FROM public.profiles
   WHERE id = target_user_id;
 
   UPDATE public.profiles
   SET
-    verification_status = new_status,
+    verification_status = new_status::public.verification_status,
     is_verified = v_is_verified,
+    verified_at = CASE WHEN v_is_verified THEN NOW() ELSE verified_at END,
+    rejection_reason = CASE WHEN new_status = 'rejected' THEN reason ELSE NULL END,
     updated_at = NOW()
   WHERE id = target_user_id;
 
@@ -437,24 +471,30 @@ BEGIN
   SET
     status = new_status,
     rejection_reason = CASE WHEN new_status = 'rejected' THEN reason ELSE NULL END,
+    reviewed_at = NOW(),
+    reviewed_by = auth.uid(),
     updated_at = NOW()
   WHERE user_id = target_user_id;
 
   INSERT INTO public.admin_audit_logs (
     admin_id,
     action,
+    target,
     target_user_id,
+    category,
     details,
     created_at
   ) VALUES (
     auth.uid(),
     'kyc_status_transition',
+    target_user_id::text,
     target_user_id,
+    'kyc',
     jsonb_build_object(
       'old_status', v_old_status,
       'new_status', new_status,
       'reason', reason
-    ),
+    )::text,
     NOW()
   );
 END;
