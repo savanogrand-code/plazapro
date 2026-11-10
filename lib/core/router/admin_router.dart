@@ -58,12 +58,15 @@ final adminRouterProvider = Provider<GoRouter>((ref) {
       final authState = ref.read(authUserProvider);
       final profileState = ref.read(userProfileProvider);
       final currentLocation = state.matchedLocation;
-      final isSplash = currentLocation == '/splash';
+      final isSplash = currentLocation == '/splash' || currentLocation == '/admin/splash';
       final isLogin = currentLocation == '/login' ||
+          currentLocation == '/admin/login' ||
           currentLocation == '/signin' ||
+          currentLocation == '/admin/signin' ||
           currentLocation == '/auth/ops-dispatch' ||
           currentLocation == '/ops-dispatch';
-      final isAccessDenied = currentLocation == '/access-denied';
+      final isAccessDenied = currentLocation == '/access-denied' ||
+          currentLocation == '/admin/access-denied';
 
       // ── PRIORITY 1: INITIAL AUTH RESOLUTION ──
       if (authState.isLoading) {
@@ -104,13 +107,25 @@ final adminRouterProvider = Provider<GoRouter>((ref) {
         path: '/splash',
         builder: (context, state) => const _AdminLoadingScreen(),
       ),
+      GoRoute(
+        path: '/admin/splash',
+        builder: (context, state) => const _AdminLoadingScreen(),
+      ),
       // Staff Sign-In Screen (Password & Magic Link)
       GoRoute(
         path: '/login',
         builder: (context, state) => const AdminLoginScreen(),
       ),
       GoRoute(
+        path: '/admin/login',
+        builder: (context, state) => const AdminLoginScreen(),
+      ),
+      GoRoute(
         path: '/signin',
+        builder: (context, state) => const AdminLoginScreen(),
+      ),
+      GoRoute(
+        path: '/admin/signin',
         builder: (context, state) => const AdminLoginScreen(),
       ),
       GoRoute(
@@ -124,6 +139,10 @@ final adminRouterProvider = Provider<GoRouter>((ref) {
       // Role Access Denied Screen (with sign out and student app switch)
       GoRoute(
         path: '/access-denied',
+        builder: (context, state) => const AdminAccessDeniedScreen(),
+      ),
+      GoRoute(
+        path: '/admin/access-denied',
         builder: (context, state) => const AdminAccessDeniedScreen(),
       ),
       GoRoute(

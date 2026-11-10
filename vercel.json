@@ -87,6 +87,17 @@
       "has": [
         {
           "type": "host",
+          "value": "(?:www\\.)?admin\\.plazapro\\.shop"
+        }
+      ],
+      "source": "/",
+      "destination": "/admin/",
+      "permanent": false
+    },
+    {
+      "has": [
+        {
+          "type": "host",
           "value": "(?:www\\.)?plazapro\\.shop"
         }
       ],

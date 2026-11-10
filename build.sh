@@ -34,7 +34,7 @@ flutter build web \
   -t lib/main_admin.dart \
   --release \
   --no-wasm-dry-run \
-  --base-href "/"
+  --base-href "/admin/"
 
 # Restore student web/
 rm -rf web
