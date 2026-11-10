@@ -44,8 +44,8 @@ class ResendService {
           'subject': subject,
           'html': html,
           if (text != null && text.isNotEmpty) 'text': text,
-          'from': ?from,
-          'reply_to': ?replyTo,
+          if (from != null && from.isNotEmpty) 'from': from,
+          if (replyTo != null && replyTo.isNotEmpty) 'reply_to': replyTo,
         },
       );
       if (res.status == 200 && res.data is Map) {

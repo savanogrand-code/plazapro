@@ -30,7 +30,8 @@ jobs:
           supabase secrets set --yes \
             TERMII_API_KEY="${{ secrets.TERMII_API_KEY }}" \
             FCM_SERVER_KEY="${{ secrets.FCM_SERVER_KEY }}" \
-            PAYSTACK_SECRET_KEY="${{ secrets.PAYSTACK_SECRET_KEY }}"
+            PAYSTACK_SECRET_KEY="${{ secrets.PAYSTACK_SECRET_KEY }}" \
+            RESEND_API_KEY="${{ secrets.RESEND_API_KEY }}"
           supabase functions deploy send-sms --no-verify-jwt --yes
           supabase functions deploy send-email --no-verify-jwt --yes
           supabase functions deploy send-push --no-verify-jwt --yes

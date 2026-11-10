@@ -75,11 +75,13 @@
       const submitBtn = document.getElementById('btn-submit-waitlist');
       const nameInput = document.getElementById('vip-name');
       const phoneInput = document.getElementById('vip-phone');
+      const emailInput = document.getElementById('vip-email');
       const roleSelect = document.getElementById('vip-role');
       const deptInput = document.getElementById('vip-dept');
 
       const name = nameInput ? nameInput.value.trim() : '';
       const phone = phoneInput ? phoneInput.value.trim() : '';
+      const email = emailInput ? emailInput.value.trim().toLowerCase() : '';
       const role = roleSelect ? roleSelect.value : 'Student';
       const department = deptInput ? deptInput.value.trim() : 'General Studies';
 
@@ -105,6 +107,7 @@
       const ticketData = {
         name: name,
         phone: phone,
+        email: email,
         role: role,
         department: department,
         ticketNumber: ticketNumber,
@@ -131,6 +134,7 @@
             department: department,
             campus_name: 'Federal University of Lafia (FULAFIA)',
             ticket_number: ticketNumber,
+            metadata: email ? { email: email } : {},
           }),
         });
       } catch (_) {
