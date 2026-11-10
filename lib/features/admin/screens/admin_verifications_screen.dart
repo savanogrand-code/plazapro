@@ -455,7 +455,7 @@ class _AdminVerificationsScreenState extends ConsumerState<AdminVerificationsScr
   }
 
   Widget _buildVerificationCard(UserProfile user, bool isDark, Color textPrimary, Color textSecondary, Color border) {
-    final status = (user.verificationStatus ?? (user.isVerified ? 'verified' : 'unverified')).toLowerCase();
+    final status = user.verificationStatus.toLowerCase();
     final isPending = status == 'pending';
     final isVerified = status == 'verified' || status == 'approved' || user.isVerified;
     final isRejected = status == 'rejected';
