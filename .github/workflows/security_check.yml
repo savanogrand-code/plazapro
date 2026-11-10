@@ -55,7 +55,7 @@ jobs:
 
       - name: Verify Migration Filename Sequence
         run: |
-          for f in database/migrations/*.sql; do
+          for f in database/*.sql; do
             echo "Checking migration: $f"
             # Ensure file is not empty
             test -s "$f" || { echo "Empty migration file: $f"; exit 1; }

@@ -6,34 +6,34 @@ class AdminRepository {
 
   AdminRepository(this._supabase);
 
-  // Stats — Optimized using Postgres COUNT aggregations with head: true (Zero payload)
+  // Stats — Optimized using Postgres COUNT aggregations
   Future<Map<String, int>> getDashboardStats() async {
     try {
       final results = await Future.wait([
         _supabase
             .from('profiles')
-            .select('id', const FetchOptions(count: CountOption.exact, head: true))
+            .count(CountOption.exact)
             .eq('verification_status', 'pending'),
         _supabase
             .from('reports')
-            .select('id', const FetchOptions(count: CountOption.exact, head: true))
+            .count(CountOption.exact)
             .eq('status', 'pending'),
         _supabase
             .from('profiles')
-            .select('id', const FetchOptions(count: CountOption.exact, head: true)),
+            .count(CountOption.exact),
         _supabase
             .from('listings')
-            .select('id', const FetchOptions(count: CountOption.exact, head: true)),
+            .count(CountOption.exact),
         _supabase
             .from('marketplace_listings')
-            .select('id', const FetchOptions(count: CountOption.exact, head: true)),
+            .count(CountOption.exact),
       ]);
 
       return {
-        'pending_verifications': results[0].count ?? 0,
-        'open_reports': results[1].count ?? 0,
-        'total_users': results[2].count ?? 0,
-        'total_listings': (results[3].count ?? 0) + (results[4].count ?? 0),
+        'pending_verifications': results[0],
+        'open_reports': results[1],
+        'total_users': results[2],
+        'total_listings': results[3] + results[4],
       };
     } catch (_) {
       // Fallback

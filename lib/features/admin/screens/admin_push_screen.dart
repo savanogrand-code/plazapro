@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:plaza/core/theme/campus_colors.dart';
 import 'package:plaza/core/theme/campus_typography.dart';
@@ -36,7 +37,7 @@ class _AdminPushScreenState extends ConsumerState<AdminPushScreen> {
     super.dispose();
   }
 
-  void _sendPush() {
+  Future<void> _sendPush() async {
     final title = _titleController.text.trim();
     final body = _bodyController.text.trim();
     final route = _routeController.text.trim();

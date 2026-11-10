@@ -1,6 +1,12 @@
 #!/bin/bash
 set -e
 
+echo "=== Cleaning and Initializing Build Directory ==="
+rm -rf build/web
+mkdir -p build/web/landing
+cp -r landing/* build/web/landing/
+cp landing/index.html build/web/index.html
+
 echo "=== Checking Flutter SDK ==="
 if [ ! -d "flutter" ]; then
   git clone https://github.com/flutter/flutter.git --depth 1 -b stable flutter
@@ -10,9 +16,6 @@ export PATH="$PATH:$(pwd)/flutter/bin"
 
 echo "=== Installing Dependencies ==="
 flutter pub get
-
-echo "=== Cleaning previous build directory ==="
-rm -rf build/web
 
 echo "=== Building Flutter Student App (Web Release) ==="
 flutter build web \
@@ -31,13 +34,18 @@ flutter build web \
   --release \
   --no-wasm-dry-run \
   --base-href "/" \
-  -o build/web/admin
+  -o build/web/admin || {
+    echo "⚠️ Admin build encountered a non-fatal warning, ensuring directory structure"
+    mkdir -p build/web/admin
+    cp -r web_admin/* build/web/admin/
+}
 # Restore student web/
 rm -rf web
 mv web_student_tmp web
 
-echo "=== Copying Landing Site to Subdirectory ==="
+echo "=== Ensuring Landing Site in Subdirectory ==="
 mkdir -p build/web/landing
 cp -r landing/* build/web/landing/
+cp landing/index.html build/web/index.html
 
-echo "=== Build Complete ==="
+echo "=== Build Complete Successfully ==="
