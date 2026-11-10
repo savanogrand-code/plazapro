@@ -6,6 +6,8 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'package:plaza/core/theme/app_theme.dart';
+import 'package:plaza/core/theme/app_colors.dart';
+import 'package:plaza/core/theme/campus_colors.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
 import 'package:plaza/features/auth/providers/auth_provider.dart';
 import 'package:plaza/features/auth/models/user_profile.dart';
@@ -40,6 +42,8 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
+  bool _showLaunchBanner = true;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -113,8 +117,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.location_on_rounded, size: 13, color: plaza.accent),
-                              const SizedBox(width: 3),
+                              Container(
+                                width: 7,
+                                height: 7,
+                                decoration: const BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: AppColors.success,
+                                ),
+                              ),
+                              const SizedBox(width: 5),
                               Text(
                                 activeCampus.shortName,
                                 style: TextStyle(
@@ -264,6 +275,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
             ),
 
+            // ── 2.3 Post-Launch Celebration Banner ──
+            Consumer(
+              builder: (context, ref, _) {
+                final activeCampus = ref.watch(activeCampusProvider);
+                return SliverToBoxAdapter(
+                  child: _buildPostLaunchHeroCard(
+                    context,
+                    isDark,
+                    plaza,
+                    activeCampus.shortName,
+                  ),
+                );
+              },
+            ),
+
             // ── 2.5 Verification Prompt Banner (Unverified / Pending) ──
             SliverToBoxAdapter(
               child: _buildVerificationPromptBanner(
@@ -372,6 +398,221 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
             // ── 7. Campus Super-Hub Quick Links ──
             _buildCampusQuickLinksSection(context, isDark, plaza),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPostLaunchHeroCard(
+    BuildContext context,
+    bool isDark,
+    PlazaThemeExtension plaza,
+    String campusShortName,
+  ) {
+    if (!_showLaunchBanner) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: 4,
+      ),
+      child: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: isDark
+                ? [
+                    const Color(0xFF241B10),
+                    const Color(0xFF17130E),
+                  ]
+                : [
+                    const Color(0xFFFFF8EE),
+                    const Color(0xFFF9EEDD),
+                  ],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: plaza.accent.withValues(alpha: isDark ? 0.35 : 0.4),
+            width: 1.2,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: plaza.accent.withValues(alpha: isDark ? 0.15 : 0.08),
+              blurRadius: 16,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+                  decoration: BoxDecoration(
+                    color: plaza.accent.withValues(alpha: 0.18),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: plaza.accent.withValues(alpha: 0.3),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 7,
+                        height: 7,
+                        decoration: const BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: AppColors.success,
+                        ),
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        'NOW LIVE · Nov 9th Milestone',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w900,
+                          color: isDark ? CampusColors.amberLight : CampusColors.amber,
+                          letterSpacing: 0.4,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Spacer(),
+                GestureDetector(
+                  onTap: () {
+                    HapticFeedback.lightImpact();
+                    setState(() => _showLaunchBanner = false);
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.05),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.close_rounded,
+                      size: 14,
+                      color: plaza.textSecondary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'Plaza is Officially Live at $campusShortName! 🎉',
+              style: GoogleFonts.instrumentSerif(
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+                height: 1.15,
+                color: isDark ? Colors.white : const Color(0xFF1C1917),
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Verified student lodges, gate-delivery kitchens, 0% peer marketplace & past questions — 100% scam-free.',
+              style: TextStyle(
+                fontSize: 12.5,
+                height: 1.4,
+                color: plaza.textSecondary,
+              ),
+            ),
+            const SizedBox(height: 12),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              physics: const BouncingScrollPhysics(),
+              child: Row(
+                children: [
+                  _buildQuickActionPill(
+                    icon: Icons.apartment_rounded,
+                    label: 'Explore Lodges',
+                    color: const Color(0xFF2563EB),
+                    onTap: () => context.push('/housing'),
+                    isDark: isDark,
+                  ),
+                  const SizedBox(width: 8),
+                  _buildQuickActionPill(
+                    icon: Icons.restaurant_rounded,
+                    label: 'Order Food',
+                    color: const Color(0xFFDC2626),
+                    onTap: () => context.push('/food'),
+                    isDark: isDark,
+                  ),
+                  const SizedBox(width: 8),
+                  _buildQuickActionPill(
+                    icon: Icons.add_circle_outline_rounded,
+                    label: 'Sell an Item',
+                    color: const Color(0xFFD97706),
+                    onTap: () => context.push('/create-marketplace-listing'),
+                    isDark: isDark,
+                  ),
+                  const SizedBox(width: 8),
+                  _buildQuickActionPill(
+                    icon: Icons.menu_book_rounded,
+                    label: 'Study Vault',
+                    color: const Color(0xFF059669),
+                    onTap: () => context.push('/academics'),
+                    isDark: isDark,
+                  ),
+                  const SizedBox(width: 8),
+                  _buildQuickActionPill(
+                    icon: Icons.people_outline_rounded,
+                    label: 'Roommates',
+                    color: const Color(0xFF0D9488),
+                    onTap: () => context.push('/roommates'),
+                    isDark: isDark,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildQuickActionPill({
+    required IconData icon,
+    required String label,
+    required Color color,
+    required VoidCallback onTap,
+    required bool isDark,
+  }) {
+    return InkWell(
+      onTap: () {
+        HapticFeedback.lightImpact();
+        onTap();
+      },
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: isDark ? 0.18 : 0.1),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: color.withValues(alpha: isDark ? 0.35 : 0.25),
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 14, color: color),
+            const SizedBox(width: 5),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w800,
+                color: color,
+              ),
+            ),
           ],
         ),
       ),
@@ -523,31 +764,49 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         'label': 'Food',
         'icon': Icons.restaurant_rounded,
         'route': '/food',
+        'color': const Color(0xFFDC2626),
       },
       {
         'label': 'Housing',
         'icon': Icons.home_outlined,
         'route': '/housing',
+        'color': const Color(0xFF2563EB),
       },
       {
         'label': 'Market',
         'icon': Icons.storefront_outlined,
         'route': '/marketplace',
+        'color': const Color(0xFFD97706),
       },
       {
         'label': 'Study',
         'icon': Icons.menu_book_outlined,
         'route': '/academics',
+        'color': const Color(0xFF059669),
       },
       {
         'label': 'Roommates',
         'icon': Icons.people_outline_rounded,
         'route': '/roommates',
+        'color': const Color(0xFF0D9488),
       },
       {
         'label': 'Events',
         'icon': Icons.event_outlined,
         'route': '/events',
+        'color': const Color(0xFF7C3AED),
+      },
+      {
+        'label': 'Services',
+        'icon': Icons.handyman_outlined,
+        'route': '/services',
+        'color': const Color(0xFF0284C7),
+      },
+      {
+        'label': 'Campus Map',
+        'icon': Icons.map_outlined,
+        'route': '/map',
+        'color': const Color(0xFF00838F),
       },
     ];
 
@@ -564,6 +823,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           final icon = m['icon'] as IconData;
           final label = m['label'] as String;
           final route = m['route'] as String;
+          final color = m['color'] as Color;
           final isComingSoon = m['comingSoon'] as bool? ?? false;
 
           return Padding(
@@ -574,7 +834,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               index: index,
               label: label,
               icon: icon,
-              color: context.plaza.accent,
+              color: color,
               isDark: isDark,
               isComingSoon: isComingSoon,
               onTap: () {
@@ -1110,33 +1370,40 @@ class _AnimatedHubTileState extends State<_AnimatedHubTile>
                 height: 56,
                 decoration: BoxDecoration(
                   color: widget.isDark
-                      ? const Color(0xFF2B231B)
-                      : const Color(0xFFF6EFE6),
+                      ? widget.color.withValues(alpha: 0.16)
+                      : widget.color.withValues(alpha: 0.10),
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: widget.isDark
-                        ? const Color(0xFF3D3228)
-                        : const Color(0xFFECE2D5),
-                    width: 1,
+                    color: widget.color.withValues(
+                      alpha: widget.isDark ? 0.35 : 0.25,
+                    ),
+                    width: 1.2,
                   ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: widget.color.withValues(
+                        alpha: widget.isDark ? 0.22 : 0.08,
+                      ),
+                      blurRadius: 10,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
                 ),
                 child: Icon(
                   widget.icon,
                   size: 24,
-                  color: widget.isDark
-                      ? const Color(0xFFD4A574)
-                      : const Color(0xFF2C2219),
+                  color: widget.color,
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 7),
               Text(
                 widget.label,
                 style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
                   color: widget.isDark
-                      ? Colors.white70
-                      : const Color(0xFF2C2219),
+                      ? Colors.white.withValues(alpha: 0.9)
+                      : const Color(0xFF1C1917),
                 ),
               ),
             ],
