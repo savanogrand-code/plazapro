@@ -28,11 +28,24 @@ android {
         create("release") {
             val keystoreFile = (project.findProperty("KEYSTORE_PATH") as? String)
                 ?: System.getenv("KEYSTORE_PATH")
+            val defaultDebugStore = file("${System.getProperty("user.home")}/.android/debug.keystore")
+            val configDebugStore = file("${System.getProperty("user.home")}/.config/.android/debug.keystore")
+
             if (keystoreFile != null && file(keystoreFile).exists()) {
                 storeFile = file(keystoreFile)
                 storePassword = (project.findProperty("KEYSTORE_PASSWORD") as? String) ?: System.getenv("KEYSTORE_PASSWORD")
                 keyAlias = (project.findProperty("KEY_ALIAS") as? String) ?: System.getenv("KEY_ALIAS")
                 keyPassword = (project.findProperty("KEY_PASSWORD") as? String) ?: System.getenv("KEY_PASSWORD")
+            } else if (defaultDebugStore.exists()) {
+                storeFile = defaultDebugStore
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            } else if (configDebugStore.exists()) {
+                storeFile = configDebugStore
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
             } else {
                 storeFile = signingConfigs.getByName("debug").storeFile
                 storePassword = signingConfigs.getByName("debug").storePassword
