@@ -178,7 +178,8 @@ class _AdminLoginScreenState extends ConsumerState<AdminLoginScreen> {
       }
     } on FunctionException catch (e) {
       if (mounted) {
-        final msg = e.details is Map ? e.details['error'] : e.message;
+        final details = e.details;
+        final msg = details is Map ? (details['error'] ?? details['message']) : details?.toString();
         setState(() {
           _errorMessage = msg?.toString() ?? 'Could not dispatch access code. Please use password sign-in.';
         });
