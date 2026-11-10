@@ -502,9 +502,14 @@ ALTER TABLE public.campus_announcements ENABLE ROW LEVEL SECURITY;
 CREATE TABLE IF NOT EXISTS public.admin_audit_logs (
   id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   admin_id        UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
+  admin_name      TEXT,
   action          TEXT NOT NULL,
+  target          TEXT,
   target_user_id  UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
-  details         JSONB DEFAULT '{}',
+  target_id       UUID,
+  category        TEXT DEFAULT 'general',
+  details         TEXT,
+  campus_id       TEXT,
   ip_address      TEXT,
   created_at      TIMESTAMPTZ DEFAULT NOW() NOT NULL
 );
@@ -1010,15 +1015,17 @@ BEGIN
 
   v_is_verified := (new_status IN ('approved', 'verified'));
 
-  SELECT verification_status INTO v_old_status
+  SELECT verification_status::text INTO v_old_status
   FROM public.profiles
   WHERE id = target_user_id;
 
   -- Update profiles
   UPDATE public.profiles
   SET
-    verification_status = new_status,
+    verification_status = new_status::public.verification_status,
     is_verified = v_is_verified,
+    verified_at = CASE WHEN v_is_verified THEN NOW() ELSE verified_at END,
+    rejection_reason = CASE WHEN new_status = 'rejected' THEN reason ELSE NULL END,
     updated_at = NOW()
   WHERE id = target_user_id;
 
@@ -1027,6 +1034,8 @@ BEGIN
   SET
     status = new_status,
     rejection_reason = CASE WHEN new_status = 'rejected' THEN reason ELSE NULL END,
+    reviewed_at = NOW(),
+    reviewed_by = auth.uid(),
     updated_at = NOW()
   WHERE user_id = target_user_id;
 
@@ -1034,18 +1043,22 @@ BEGIN
   INSERT INTO public.admin_audit_logs (
     admin_id,
     action,
+    target,
     target_user_id,
+    category,
     details,
     created_at
   ) VALUES (
     auth.uid(),
     'kyc_status_transition',
+    target_user_id::text,
     target_user_id,
+    'kyc',
     jsonb_build_object(
       'old_status', v_old_status,
       'new_status', new_status,
       'reason', reason
-    ),
+    )::text,
     NOW()
   );
 END;
@@ -1732,14 +1745,15 @@ END $$;
 -- ==============================================================================
 -- 1. SEED CAMPUSES
 -- ==============================================================================
-INSERT INTO public.campuses (id, name, code, state, city, is_active)
+INSERT INTO public.campuses (id, name, code, short_name, state, city, is_active)
 VALUES
-  ('fulafia', 'Federal University of Lafia', 'FULAFIA', 'Nasarawa', 'Lafia', true),
-  ('unilag', 'University of Lagos', 'UNILAG', 'Lagos', 'Akoka', false),
-  ('futo', 'Federal University of Technology Owerri', 'FUTO', 'Imo', 'Owerri', false)
+  ('fulafia', 'Federal University of Lafia', 'FULAFIA', 'FULAFIA', 'Nasarawa', 'Lafia', true),
+  ('unilag', 'University of Lagos', 'UNILAG', 'UNILAG', 'Lagos', 'Akoka', false),
+  ('futo', 'Federal University of Technology Owerri', 'FUTO', 'FUTO', 'Imo', 'Owerri', false)
 ON CONFLICT (id) DO UPDATE SET
   name = EXCLUDED.name,
   code = EXCLUDED.code,
+  short_name = EXCLUDED.short_name,
   is_active = EXCLUDED.is_active;
 
 -- ==============================================================================

@@ -9,14 +9,15 @@
 -- ==============================================================================
 -- 1. SEED CAMPUSES
 -- ==============================================================================
-INSERT INTO public.campuses (id, name, code, state, city, is_active)
+INSERT INTO public.campuses (id, name, code, short_name, state, city, is_active)
 VALUES
-  ('fulafia', 'Federal University of Lafia', 'FULAFIA', 'Nasarawa', 'Lafia', true),
-  ('unilag', 'University of Lagos', 'UNILAG', 'Lagos', 'Akoka', false),
-  ('futo', 'Federal University of Technology Owerri', 'FUTO', 'Imo', 'Owerri', false)
+  ('fulafia', 'Federal University of Lafia', 'FULAFIA', 'FULAFIA', 'Nasarawa', 'Lafia', true),
+  ('unilag', 'University of Lagos', 'UNILAG', 'UNILAG', 'Lagos', 'Akoka', false),
+  ('futo', 'Federal University of Technology Owerri', 'FUTO', 'FUTO', 'Imo', 'Owerri', false)
 ON CONFLICT (id) DO UPDATE SET
   name = EXCLUDED.name,
   code = EXCLUDED.code,
+  short_name = EXCLUDED.short_name,
   is_active = EXCLUDED.is_active;
 
 -- ==============================================================================

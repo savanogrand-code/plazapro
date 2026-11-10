@@ -360,15 +360,17 @@ BEGIN
 
   v_is_verified := (new_status IN ('approved', 'verified'));
 
-  SELECT verification_status INTO v_old_status
+  SELECT verification_status::text INTO v_old_status
   FROM public.profiles
   WHERE id = target_user_id;
 
   -- Update profiles
   UPDATE public.profiles
   SET
-    verification_status = new_status,
+    verification_status = new_status::public.verification_status,
     is_verified = v_is_verified,
+    verified_at = CASE WHEN v_is_verified THEN NOW() ELSE verified_at END,
+    rejection_reason = CASE WHEN new_status = 'rejected' THEN reason ELSE NULL END,
     updated_at = NOW()
   WHERE id = target_user_id;
 
@@ -377,6 +379,8 @@ BEGIN
   SET
     status = new_status,
     rejection_reason = CASE WHEN new_status = 'rejected' THEN reason ELSE NULL END,
+    reviewed_at = NOW(),
+    reviewed_by = auth.uid(),
     updated_at = NOW()
   WHERE user_id = target_user_id;
 
@@ -384,18 +388,22 @@ BEGIN
   INSERT INTO public.admin_audit_logs (
     admin_id,
     action,
+    target,
     target_user_id,
+    category,
     details,
     created_at
   ) VALUES (
     auth.uid(),
     'kyc_status_transition',
+    target_user_id::text,
     target_user_id,
+    'kyc',
     jsonb_build_object(
       'old_status', v_old_status,
       'new_status', new_status,
       'reason', reason
-    ),
+    )::text,
     NOW()
   );
 END;

@@ -494,9 +494,14 @@ ALTER TABLE public.campus_announcements ENABLE ROW LEVEL SECURITY;
 CREATE TABLE IF NOT EXISTS public.admin_audit_logs (
   id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   admin_id        UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
+  admin_name      TEXT,
   action          TEXT NOT NULL,
+  target          TEXT,
   target_user_id  UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
-  details         JSONB DEFAULT '{}',
+  target_id       UUID,
+  category        TEXT DEFAULT 'general',
+  details         TEXT,
+  campus_id       TEXT,
   ip_address      TEXT,
   created_at      TIMESTAMPTZ DEFAULT NOW() NOT NULL
 );
