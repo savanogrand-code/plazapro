@@ -16,7 +16,11 @@ import '../../../shared/widgets/campus_card.dart';
 import '../../auth/providers/auth_provider.dart';
 
 /// Plaza Admin Portal Sign-In Screen
-/// Supports both direct Password authentication and Passwordless Magic Link / OTP.
+///
+/// Dual-Mode Authentication:
+/// 1. Password Sign-In: Direct, instantaneous staff credentials.
+/// 2. 6-Digit Direct OTP: In-place verification code dispatched via Resend REST API.
+///    Zero external redirect links, zero URL redirect traps.
 class AdminLoginScreen extends ConsumerStatefulWidget {
   const AdminLoginScreen({super.key});
 
@@ -27,22 +31,45 @@ class AdminLoginScreen extends ConsumerStatefulWidget {
 class _AdminLoginScreenState extends ConsumerState<AdminLoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _otpController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
+  final _otpFocusNode = FocusNode();
 
-  bool _isLoading = false;
   bool _isPasswordMode = true;
+  bool _isLoading = false;
+  bool _isVerifyingOtp = false;
   bool _obscurePassword = true;
-  bool _linkDispatched = false;
+  bool _otpDispatched = false;
   int _cooldownSeconds = 0;
   Timer? _cooldownTimer;
   String? _errorMessage;
+  String? _successMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    _otpController.addListener(_onOtpChanged);
+  }
 
   @override
   void dispose() {
     _cooldownTimer?.cancel();
+    _otpController.removeListener(_onOtpChanged);
     _emailController.dispose();
     _passwordController.dispose();
+    _otpController.dispose();
+    _otpFocusNode.dispose();
     super.dispose();
+  }
+
+  void _onOtpChanged() {
+    if (mounted) {
+      setState(() {});
+      // Auto-trigger verification once all 6 digits are typed
+      if (_otpController.text.length == 6 && !_isVerifyingOtp) {
+        _verifyOtp();
+      }
+    }
   }
 
   void _startCooldownTimer() {
@@ -65,6 +92,7 @@ class _AdminLoginScreenState extends ConsumerState<AdminLoginScreen> {
     setState(() {
       _isLoading = true;
       _errorMessage = null;
+      _successMessage = null;
     });
 
     final email = _emailController.text.trim().toLowerCase();
@@ -77,7 +105,6 @@ class _AdminLoginScreenState extends ConsumerState<AdminLoginScreen> {
       );
 
       if (response.user != null) {
-        // Refresh Riverpod auth & profile providers so router redirects to dashboard
         ref.invalidate(authUserProvider);
         ref.invalidate(userProfileProvider);
       }
@@ -102,7 +129,7 @@ class _AdminLoginScreenState extends ConsumerState<AdminLoginScreen> {
     }
   }
 
-  Future<void> _submitMagicLink() async {
+  Future<void> _requestOtpCode() async {
     if (!_formKey.currentState!.validate()) return;
     FocusScope.of(context).unfocus();
     HapticFeedback.lightImpact();
@@ -110,21 +137,102 @@ class _AdminLoginScreenState extends ConsumerState<AdminLoginScreen> {
     setState(() {
       _isLoading = true;
       _errorMessage = null;
+      _successMessage = null;
     });
 
     final email = _emailController.text.trim().toLowerCase();
 
     try {
-      await Supabase.instance.client.auth.signInWithOtp(
-        email: email,
-        emailRedirectTo: AppConstants.adminPortalUrl,
+      final response = await Supabase.instance.client.functions.invoke(
+        'admin-auth-otp',
+        body: {'email': email},
       );
+
+      if (response.status == 200) {
+        final data = response.data;
+        if (data is Map && data['success'] == true) {
+          if (mounted) {
+            setState(() {
+              _otpDispatched = true;
+              _otpController.clear();
+              _cooldownSeconds = 60;
+              _successMessage = data['message']?.toString() ??
+                  'A 6-digit access code has been dispatched to your email.';
+            });
+            _startCooldownTimer();
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) _otpFocusNode.requestFocus();
+            });
+          }
+        } else {
+          final err = data is Map ? data['error'] : 'Failed to generate access code.';
+          if (mounted) setState(() => _errorMessage = err?.toString());
+        }
+      } else {
+        final err = response.data is Map ? response.data['error'] : 'Failed to send code.';
+        if (mounted) {
+          setState(() {
+            _errorMessage = err?.toString() ?? 'Unable to send code. Please try password sign-in.';
+          });
+        }
+      }
+    } on FunctionException catch (e) {
+      if (mounted) {
+        final msg = e.details is Map ? e.details['error'] : e.message;
+        setState(() {
+          _errorMessage = msg?.toString() ?? 'Could not dispatch access code. Please use password sign-in.';
+        });
+      }
+    } catch (e) {
       if (mounted) {
         setState(() {
-          _linkDispatched = true;
-          _cooldownSeconds = 60;
+          _errorMessage = 'Could not dispatch access code. Please use password sign-in.';
         });
-        _startCooldownTimer();
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _verifyOtp() async {
+    final code = _otpController.text.trim();
+    if (code.length != 6) {
+      setState(() {
+        _errorMessage = 'Please enter all 6 digits of your access code.';
+      });
+      return;
+    }
+
+    FocusScope.of(context).unfocus();
+    HapticFeedback.lightImpact();
+
+    setState(() {
+      _isVerifyingOtp = true;
+      _errorMessage = null;
+    });
+
+    final email = _emailController.text.trim().toLowerCase();
+
+    try {
+      final response = await Supabase.instance.client.auth.verifyOTP(
+        email: email,
+        token: code,
+        type: OtpType.email,
+      );
+
+      if (response.user != null) {
+        ref.invalidate(authUserProvider);
+        ref.invalidate(userProfileProvider);
+      } else {
+        if (mounted) {
+          setState(() {
+            _errorMessage = 'Verification failed. Please check the code and try again.';
+          });
+        }
       }
     } on AuthException catch (e) {
       if (mounted) {
@@ -135,13 +243,13 @@ class _AdminLoginScreenState extends ConsumerState<AdminLoginScreen> {
     } catch (e) {
       if (mounted) {
         setState(() {
-          _errorMessage = 'Failed to dispatch magic link. Please use password sign in.';
+          _errorMessage = 'Invalid or expired code. Please request a new one.';
         });
       }
     } finally {
       if (mounted) {
         setState(() {
-          _isLoading = false;
+          _isVerifyingOtp = false;
         });
       }
     }
@@ -157,10 +265,19 @@ class _AdminLoginScreenState extends ConsumerState<AdminLoginScreen> {
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 32),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 440),
+            constraints: const BoxConstraints(maxWidth: 460),
             child: CampusCard(
               padding: const EdgeInsets.all(32),
-              child: _linkDispatched ? _buildDispatchedView(isDark) : _buildRequestForm(isDark),
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 250),
+                transitionBuilder: (child, animation) => FadeTransition(
+                  opacity: animation,
+                  child: child,
+                ),
+                child: _otpDispatched
+                    ? _buildOtpVerificationView(isDark)
+                    : _buildInitialLoginForm(isDark),
+              ),
             ),
           ),
         ),
@@ -168,17 +285,18 @@ class _AdminLoginScreenState extends ConsumerState<AdminLoginScreen> {
     );
   }
 
-  Widget _buildRequestForm(bool isDark) {
+  Widget _buildInitialLoginForm(bool isDark) {
     return Form(
       key: _formKey,
       child: Column(
+        key: const ValueKey('initial_form'),
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Center(
             child: Column(
               children: [
-                // Branded lockup emblem
+                // Branded Emblem
                 Container(
                   width: 64,
                   height: 64,
@@ -254,6 +372,7 @@ class _AdminLoginScreenState extends ConsumerState<AdminLoginScreen> {
                     setState(() {
                       _isPasswordMode = true;
                       _errorMessage = null;
+                      _successMessage = null;
                     });
                   },
                   child: Container(
@@ -269,14 +388,26 @@ class _AdminLoginScreenState extends ConsumerState<AdminLoginScreen> {
                             : (isDark ? CampusColors.borderDark : CampusColors.border),
                       ),
                     ),
-                    child: Text(
-                      'Password Sign In',
-                      textAlign: TextAlign.center,
-                      style: CampusTextStyles.labelMD(
-                        color: _isPasswordMode
-                            ? CampusColors.amber
-                            : (isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary),
-                      ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.lock_outline_rounded,
+                          size: 15,
+                          color: _isPasswordMode
+                              ? CampusColors.amber
+                              : (isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          'Password',
+                          style: CampusTextStyles.labelMD(
+                            color: _isPasswordMode
+                                ? CampusColors.amber
+                                : (isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -288,6 +419,7 @@ class _AdminLoginScreenState extends ConsumerState<AdminLoginScreen> {
                     setState(() {
                       _isPasswordMode = false;
                       _errorMessage = null;
+                      _successMessage = null;
                     });
                   },
                   child: Container(
@@ -303,14 +435,26 @@ class _AdminLoginScreenState extends ConsumerState<AdminLoginScreen> {
                             : (isDark ? CampusColors.borderDark : CampusColors.border),
                       ),
                     ),
-                    child: Text(
-                      'Magic Link / OTP',
-                      textAlign: TextAlign.center,
-                      style: CampusTextStyles.labelMD(
-                        color: !_isPasswordMode
-                            ? CampusColors.amber
-                            : (isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary),
-                      ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.pin_outlined,
+                          size: 15,
+                          color: !_isPasswordMode
+                              ? CampusColors.amber
+                              : (isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          '6-Digit Code',
+                          style: CampusTextStyles.labelMD(
+                            color: !_isPasswordMode
+                                ? CampusColors.amber
+                                : (isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -321,26 +465,7 @@ class _AdminLoginScreenState extends ConsumerState<AdminLoginScreen> {
 
           // Error Message Banner
           if (_errorMessage != null) ...[
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: CampusColors.error.withAlpha(25),
-                borderRadius: BorderRadius.circular(CampusRadius.sm),
-                border: Border.all(color: CampusColors.error.withAlpha(80)),
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.error_outline_rounded, color: CampusColors.error, size: 18),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      _errorMessage!,
-                      style: CampusTextStyles.bodySM(color: CampusColors.error),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            _buildErrorBanner(_errorMessage!),
             const SizedBox(height: 16),
           ],
 
@@ -427,11 +552,35 @@ class _AdminLoginScreenState extends ConsumerState<AdminLoginScreen> {
               onTap: _isLoading ? () {} : _submitPassword,
             ),
           ] else ...[
-            const SizedBox(height: 8),
+            // 6-Digit Direct Code Information Callout
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: CampusColors.amber.withAlpha(isDark ? 20 : 15),
+                borderRadius: BorderRadius.circular(CampusRadius.sm),
+                border: Border.all(color: CampusColors.amber.withAlpha(60)),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.shield_outlined, color: CampusColors.amber, size: 18),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'A direct 6-digit access code will be dispatched to your email via Resend. No external links to click — you verify right here.',
+                      style: CampusTextStyles.bodySM(
+                        color: isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
             CampusButton(
-              label: 'Dispatch Secure Access Link',
+              label: 'Dispatch 6-Digit Access Code',
               isLoading: _isLoading,
-              onTap: _isLoading ? () {} : _submitMagicLink,
+              onTap: _isLoading ? () {} : _requestOtpCode,
             ),
           ],
           const SizedBox(height: 16),
@@ -457,102 +606,246 @@ class _AdminLoginScreenState extends ConsumerState<AdminLoginScreen> {
     );
   }
 
-  Widget _buildDispatchedView(bool isDark) {
+  Widget _buildOtpVerificationView(bool isDark) {
+    final currentLength = _otpController.text.length;
+
     return Column(
+      key: const ValueKey('otp_view'),
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
+        // Security Emblem
         Container(
-          width: 64,
-          height: 64,
+          width: 60,
+          height: 60,
           decoration: BoxDecoration(
-            color: CampusColors.success.withAlpha(isDark ? 45 : 30),
+            color: CampusColors.amber.withAlpha(isDark ? 40 : 25),
             shape: BoxShape.circle,
-            border: Border.all(color: CampusColors.success.withAlpha(80)),
+            border: Border.all(color: CampusColors.amber.withAlpha(120), width: 1.5),
+            boxShadow: [
+              BoxShadow(
+                color: CampusColors.amber.withAlpha(60),
+                blurRadius: 16,
+                spreadRadius: 1,
+              ),
+            ],
           ),
           child: const Icon(
-            Icons.mark_email_read_rounded,
-            color: CampusColors.success,
-            size: 32,
-          ),
-        ),
-        const SizedBox(height: 20),
-
-        Text(
-          'Access Link Dispatched',
-          style: GoogleFonts.instrumentSerif(
-            fontSize: 26,
-            fontWeight: FontWeight.w700,
-            color: isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary,
-          ),
-        ),
-        const SizedBox(height: 8),
-
-        Text(
-          'If this address is registered to an authorized platform administrator, a secure single-use access link has been sent to:',
-          textAlign: TextAlign.center,
-          style: CampusTextStyles.bodySM(
-            color: isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          decoration: BoxDecoration(
-            color: isDark ? CampusColors.surfaceDark : CampusColors.surfaceVariant,
-            borderRadius: BorderRadius.circular(CampusRadius.sm),
-            border: Border.all(color: isDark ? CampusColors.borderDark : CampusColors.border),
-          ),
-          child: Text(
-            _emailController.text.trim().toLowerCase(),
-            style: CampusTextStyles.labelMD(color: CampusColors.amber),
+            Icons.pin_outlined,
+            color: CampusColors.amber,
+            size: 28,
           ),
         ),
         const SizedBox(height: 16),
 
         Text(
-          'Open the link in your email on this browser to enter the Admin Command Center.',
+          'Enter Access Code',
+          style: GoogleFonts.instrumentSerif(
+            fontSize: 28,
+            fontWeight: FontWeight.w700,
+            color: isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary,
+          ),
+        ),
+        const SizedBox(height: 6),
+
+        Text(
+          'Enter the 6-digit verification code sent to:',
           textAlign: TextAlign.center,
           style: CampusTextStyles.bodySM(
             color: isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary,
           ),
         ),
-        const SizedBox(height: 28),
+        const SizedBox(height: 8),
 
+        // Recipient Email Pill + Change button
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: BoxDecoration(
+            color: isDark ? CampusColors.surfaceDark : CampusColors.surfaceVariant,
+            borderRadius: BorderRadius.circular(CampusRadius.full),
+            border: Border.all(color: isDark ? CampusColors.borderDark : CampusColors.border),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                _emailController.text.trim().toLowerCase(),
+                style: CampusTextStyles.labelMD(color: CampusColors.amber),
+              ),
+              const SizedBox(width: 8),
+              InkWell(
+                onTap: () {
+                  _cooldownTimer?.cancel();
+                  setState(() {
+                    _otpDispatched = false;
+                    _errorMessage = null;
+                    _successMessage = null;
+                  });
+                },
+                child: Text(
+                  'Change',
+                  style: CampusTextStyles.labelSM(
+                    color: isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary,
+                  ).copyWith(decoration: TextDecoration.underline),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 24),
+
+        // Error message banner
+        if (_errorMessage != null) ...[
+          _buildErrorBanner(_errorMessage!),
+          const SizedBox(height: 16),
+        ],
+
+        // 6-Digit PIN Boxes Layout
+        GestureDetector(
+          onTap: () => _otpFocusNode.requestFocus(),
+          behavior: HitTestBehavior.opaque,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              // Hidden TextField handling actual keyboard input and paste
+              Opacity(
+                opacity: 0.0,
+                child: SizedBox(
+                  width: 300,
+                  height: 56,
+                  child: TextField(
+                    controller: _otpController,
+                    focusNode: _otpFocusNode,
+                    autofocus: true,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [
+                      FilteringTextInputFormatter.digitsOnly,
+                      LengthLimitingTextInputFormatter(6),
+                    ],
+                  ),
+                ),
+              ),
+
+              // Visual 6-Digit Box Representation
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(6, (index) {
+                  final hasDigit = index < currentLength;
+                  final isCurrentActive = index == currentLength && _otpFocusNode.hasFocus;
+                  final digit = hasDigit ? _otpController.text[index] : '';
+
+                  return Container(
+                    width: 44,
+                    height: 54,
+                    margin: const EdgeInsets.symmetric(horizontal: 4),
+                    decoration: BoxDecoration(
+                      color: isDark ? CampusColors.surfaceDark : CampusColors.surface,
+                      borderRadius: BorderRadius.circular(CampusRadius.md),
+                      border: Border.all(
+                        color: isCurrentActive
+                            ? CampusColors.amber
+                            : (hasDigit
+                                ? CampusColors.amber.withAlpha(140)
+                                : (isDark ? CampusColors.borderDark : CampusColors.border)),
+                        width: isCurrentActive ? 2 : 1.2,
+                      ),
+                      boxShadow: isCurrentActive
+                          ? [
+                              BoxShadow(
+                                color: CampusColors.amber.withAlpha(70),
+                                blurRadius: 10,
+                                spreadRadius: 1,
+                              ),
+                            ]
+                          : null,
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      digit,
+                      style: GoogleFonts.jetBrainsMono(
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                        color: isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary,
+                      ),
+                    ),
+                  );
+                }),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 24),
+
+        // Verification Submit Button
+        CampusButton(
+          label: 'Verify & Enter Command Center',
+          isLoading: _isVerifyingOtp,
+          isDisabled: currentLength != 6,
+          onTap: _isVerifyingOtp ? () {} : _verifyOtp,
+        ),
+        const SizedBox(height: 16),
+
+        // Resend Timer / Action
         if (_cooldownSeconds > 0)
           Text(
-            'Resend link available in ${_cooldownSeconds}s',
-            style: CampusTextStyles.labelSM(
+            'Resend access code in ${_cooldownSeconds}s',
+            style: CampusTextStyles.bodySM(
               color: isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary,
             ),
           )
         else
           TextButton.icon(
-            onPressed: _submitMagicLink,
+            onPressed: _isLoading ? null : _requestOtpCode,
             icon: const Icon(Icons.refresh_rounded, size: 16),
-            label: const Text('Resend Access Link'),
+            label: const Text('Resend Access Code'),
             style: TextButton.styleFrom(
               foregroundColor: CampusColors.amber,
             ),
           ),
         const SizedBox(height: 8),
 
+        // Switch to password
         TextButton(
           onPressed: () {
             _cooldownTimer?.cancel();
             setState(() {
-              _linkDispatched = false;
-              _cooldownSeconds = 0;
+              _otpDispatched = false;
+              _isPasswordMode = true;
+              _errorMessage = null;
+              _successMessage = null;
             });
           },
           child: Text(
-            'Use password or a different email',
+            'Sign in with password instead',
             style: CampusTextStyles.labelSM(
               color: isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary,
             ),
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildErrorBanner(String message) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: CampusColors.error.withAlpha(25),
+        borderRadius: BorderRadius.circular(CampusRadius.sm),
+        border: Border.all(color: CampusColors.error.withAlpha(80)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.error_outline_rounded, color: CampusColors.error, size: 18),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              message,
+              style: CampusTextStyles.bodySM(color: CampusColors.error),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
