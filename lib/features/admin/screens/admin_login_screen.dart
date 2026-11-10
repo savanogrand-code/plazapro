@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/campus_colors.dart';
@@ -11,9 +13,10 @@ import '../../../core/theme/campus_typography.dart';
 import '../../../core/theme/campus_spacing.dart';
 import '../../../shared/widgets/campus_button.dart';
 import '../../../shared/widgets/campus_card.dart';
+import '../../auth/providers/auth_provider.dart';
 
-/// Passwordless Staff Magic Link Dispatcher
-/// Unlisted gateway guarded by secret access parameter.
+/// Plaza Admin Portal Sign-In Screen
+/// Supports both direct Password authentication and Passwordless Magic Link / OTP.
 class AdminLoginScreen extends ConsumerStatefulWidget {
   const AdminLoginScreen({super.key});
 
@@ -23,16 +26,22 @@ class AdminLoginScreen extends ConsumerStatefulWidget {
 
 class _AdminLoginScreenState extends ConsumerState<AdminLoginScreen> {
   final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
+
   bool _isLoading = false;
+  bool _isPasswordMode = true;
+  bool _obscurePassword = true;
   bool _linkDispatched = false;
   int _cooldownSeconds = 0;
   Timer? _cooldownTimer;
+  String? _errorMessage;
 
   @override
   void dispose() {
     _cooldownTimer?.cancel();
     _emailController.dispose();
+    _passwordController.dispose();
     super.dispose();
   }
 
@@ -48,35 +57,93 @@ class _AdminLoginScreenState extends ConsumerState<AdminLoginScreen> {
     });
   }
 
-  Future<void> _submit() async {
+  Future<void> _submitPassword() async {
     if (!_formKey.currentState!.validate()) return;
     FocusScope.of(context).unfocus();
     HapticFeedback.lightImpact();
 
     setState(() {
       _isLoading = true;
+      _errorMessage = null;
+    });
+
+    final email = _emailController.text.trim().toLowerCase();
+    final password = _passwordController.text;
+
+    try {
+      final response = await Supabase.instance.client.auth.signInWithPassword(
+        email: email,
+        password: password,
+      );
+
+      if (response.user != null) {
+        // Refresh Riverpod auth & profile providers so router redirects to dashboard
+        ref.invalidate(authUserProvider);
+        ref.invalidate(userProfileProvider);
+      }
+    } on AuthException catch (e) {
+      if (mounted) {
+        setState(() {
+          _errorMessage = e.message;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _errorMessage = 'Authentication error: ${e.toString()}';
+        });
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _submitMagicLink() async {
+    if (!_formKey.currentState!.validate()) return;
+    FocusScope.of(context).unfocus();
+    HapticFeedback.lightImpact();
+
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
     });
 
     final email = _emailController.text.trim().toLowerCase();
 
     try {
-      // Dispatch single-use Supabase OTP / Magic Link with redirect to admin portal
       await Supabase.instance.client.auth.signInWithOtp(
         email: email,
         emailRedirectTo: AppConstants.adminPortalUrl,
       );
+      if (mounted) {
+        setState(() {
+          _linkDispatched = true;
+          _cooldownSeconds = 60;
+        });
+        _startCooldownTimer();
+      }
+    } on AuthException catch (e) {
+      if (mounted) {
+        setState(() {
+          _errorMessage = e.message;
+        });
+      }
     } catch (e) {
-      // Silently swallow errors to guarantee uniform anti-probing response
-      debugPrint('Staff dispatch handled with anti-enumeration: $e');
-    }
-
-    if (mounted) {
-      setState(() {
-        _isLoading = false;
-        _linkDispatched = true;
-        _cooldownSeconds = 60;
-      });
-      _startCooldownTimer();
+      if (mounted) {
+        setState(() {
+          _errorMessage = 'Failed to dispatch magic link. Please use password sign in.';
+        });
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
   }
 
@@ -88,7 +155,7 @@ class _AdminLoginScreenState extends ConsumerState<AdminLoginScreen> {
       backgroundColor: isDark ? CampusColors.backgroundDark : CampusColors.background,
       body: Center(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 32),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 440),
             child: CampusCard(
@@ -153,21 +220,21 @@ class _AdminLoginScreenState extends ConsumerState<AdminLoginScreen> {
                 Text(
                   'Operations Gateway',
                   style: GoogleFonts.instrumentSerif(
-                    fontSize: 28,
+                    fontSize: 30,
                     fontWeight: FontWeight.w700,
                     color: isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Restricted Command Center Access',
+                  'Plaza Staff & Command Center Access',
                   style: CampusTextStyles.labelMD(
                     color: CampusColors.amber,
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 6),
                 Text(
-                  'Passwordless single-use authentication for verified FULAFIA platform administrators.',
+                  'Sign in with your authorized administrator credentials.',
                   textAlign: TextAlign.center,
                   style: CampusTextStyles.bodySM(
                     color: isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary,
@@ -176,8 +243,108 @@ class _AdminLoginScreenState extends ConsumerState<AdminLoginScreen> {
               ],
             ),
           ),
-          const SizedBox(height: 28),
+          const SizedBox(height: 24),
 
+          // Authentication Mode Selector
+          Row(
+            children: [
+              Expanded(
+                child: GestureDetector(
+                  onTap: () {
+                    setState(() {
+                      _isPasswordMode = true;
+                      _errorMessage = null;
+                    });
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    decoration: BoxDecoration(
+                      color: _isPasswordMode
+                          ? CampusColors.amber.withAlpha(isDark ? 45 : 30)
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(CampusRadius.sm),
+                      border: Border.all(
+                        color: _isPasswordMode
+                            ? CampusColors.amber
+                            : (isDark ? CampusColors.borderDark : CampusColors.border),
+                      ),
+                    ),
+                    child: Text(
+                      'Password Sign In',
+                      textAlign: TextAlign.center,
+                      style: CampusTextStyles.labelMD(
+                        color: _isPasswordMode
+                            ? CampusColors.amber
+                            : (isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: GestureDetector(
+                  onTap: () {
+                    setState(() {
+                      _isPasswordMode = false;
+                      _errorMessage = null;
+                    });
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    decoration: BoxDecoration(
+                      color: !_isPasswordMode
+                          ? CampusColors.amber.withAlpha(isDark ? 45 : 30)
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(CampusRadius.sm),
+                      border: Border.all(
+                        color: !_isPasswordMode
+                            ? CampusColors.amber
+                            : (isDark ? CampusColors.borderDark : CampusColors.border),
+                      ),
+                    ),
+                    child: Text(
+                      'Magic Link / OTP',
+                      textAlign: TextAlign.center,
+                      style: CampusTextStyles.labelMD(
+                        color: !_isPasswordMode
+                            ? CampusColors.amber
+                            : (isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+
+          // Error Message Banner
+          if (_errorMessage != null) ...[
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: CampusColors.error.withAlpha(25),
+                borderRadius: BorderRadius.circular(CampusRadius.sm),
+                border: Border.all(color: CampusColors.error.withAlpha(80)),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.error_outline_rounded, color: CampusColors.error, size: 18),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      _errorMessage!,
+                      style: CampusTextStyles.bodySM(color: CampusColors.error),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
+
+          // Staff Email Field
           Text(
             'Authorized Staff Email',
             style: CampusTextStyles.labelMD(
@@ -210,28 +377,79 @@ class _AdminLoginScreenState extends ConsumerState<AdminLoginScreen> {
               return null;
             },
           ),
-          const SizedBox(height: 24),
-
-          CampusButton(
-            label: 'Dispatch Secure Access Link',
-            isLoading: _isLoading,
-            onTap: _isLoading ? () {} : _submit,
-          ),
           const SizedBox(height: 16),
 
-          Center(
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.lock_rounded, size: 12, color: CampusColors.success),
-                const SizedBox(width: 6),
-                Text(
-                  'End-to-End Cryptographic Verification',
-                  style: CampusTextStyles.labelSM(
-                    color: isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary,
+          // Password Field (if in Password mode)
+          if (_isPasswordMode) ...[
+            Text(
+              'Password',
+              style: CampusTextStyles.labelMD(
+                color: isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary,
+              ),
+            ),
+            const SizedBox(height: 6),
+            TextFormField(
+              controller: _passwordController,
+              obscureText: _obscurePassword,
+              style: CampusTextStyles.bodyMD(
+                color: isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary,
+              ),
+              decoration: InputDecoration(
+                hintText: '••••••••',
+                prefixIcon: const Icon(Icons.lock_outline_rounded, size: 20),
+                suffixIcon: IconButton(
+                  icon: Icon(
+                    _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                    size: 20,
+                  ),
+                  onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                ),
+                filled: true,
+                fillColor: isDark ? CampusColors.surfaceDark : CampusColors.surface,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(CampusRadius.md),
+                  borderSide: BorderSide(
+                    color: isDark ? CampusColors.borderDark : CampusColors.border,
                   ),
                 ),
-              ],
+                contentPadding: const EdgeInsets.all(14),
+              ),
+              validator: (val) {
+                if (val == null || val.isEmpty) return 'Enter your password';
+                return null;
+              },
+              onFieldSubmitted: (_) => _submitPassword(),
+            ),
+            const SizedBox(height: 24),
+            CampusButton(
+              label: 'Sign In to Command Center',
+              isLoading: _isLoading,
+              onTap: _isLoading ? () {} : _submitPassword,
+            ),
+          ] else ...[
+            const SizedBox(height: 8),
+            CampusButton(
+              label: 'Dispatch Secure Access Link',
+              isLoading: _isLoading,
+              onTap: _isLoading ? () {} : _submitMagicLink,
+            ),
+          ],
+          const SizedBox(height: 16),
+
+          // Return to home / public site
+          Center(
+            child: TextButton.icon(
+              onPressed: () {
+                if (kIsWeb) {
+                  launchUrl(Uri.parse(AppConstants.landingUrl), webOnlyWindowName: '_self');
+                }
+              },
+              icon: const Icon(Icons.arrow_back_rounded, size: 14),
+              label: const Text('Back to Plaza Home'),
+              style: TextButton.styleFrom(
+                foregroundColor: isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary,
+                textStyle: const TextStyle(fontSize: 12),
+              ),
             ),
           ),
         ],
@@ -310,7 +528,7 @@ class _AdminLoginScreenState extends ConsumerState<AdminLoginScreen> {
           )
         else
           TextButton.icon(
-            onPressed: _submit,
+            onPressed: _submitMagicLink,
             icon: const Icon(Icons.refresh_rounded, size: 16),
             label: const Text('Resend Access Link'),
             style: TextButton.styleFrom(
@@ -328,7 +546,7 @@ class _AdminLoginScreenState extends ConsumerState<AdminLoginScreen> {
             });
           },
           child: Text(
-            'Use a different staff email',
+            'Use password or a different email',
             style: CampusTextStyles.labelSM(
               color: isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary,
             ),

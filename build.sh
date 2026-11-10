@@ -21,26 +21,42 @@ flutter build web \
   --no-wasm-dry-run \
   --base-href "/"
 
+# Temporarily stage student app build output
+mkdir -p build/staging_student
+mv build/web/* build/staging_student/
+
 echo "=== Building Standalone Admin Web Console ==="
 # Temporarily swap web/ → web_admin/ so flutter uses the admin index.html
 mv web web_student_tmp
 cp -r web_admin web
+
 flutter build web \
   -t lib/main_admin.dart \
   --release \
   --no-wasm-dry-run \
-  --base-href "/" \
-  -o build/web/admin || {
-    echo "⚠️ Admin build fallback"
-    mkdir -p build/web/admin
-    cp -r web_admin/* build/web/admin/
-}
+  --base-href "/"
+
 # Restore student web/
 rm -rf web
 mv web_student_tmp web
 
-echo "=== Copying Landing Site to Subdirectory ==="
+# Stage compiled admin console build output
+mkdir -p build/staging_admin
+mv build/web/* build/staging_admin/
+
+echo "=== Assembling Unified Production Web Output ==="
+# 1. Root / receives Student App (served at app.plazapro.shop)
+cp -r build/staging_student/* build/web/
+
+# 2. Subdirectory /admin receives Admin Console (served at admin.plazapro.shop)
+mkdir -p build/web/admin
+cp -r build/staging_admin/* build/web/admin/
+
+# 3. Subdirectory /landing receives Landing Site (served at plazapro.shop)
 mkdir -p build/web/landing
 cp -r landing/* build/web/landing/
+
+# Clean up temporary staging directories
+rm -rf build/staging_student build/staging_admin
 
 echo "=== Build Complete Successfully ==="

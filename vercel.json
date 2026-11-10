@@ -46,6 +46,50 @@
           "value": "(?:www\\.)?plazapro\\.shop"
         }
       ],
+      "source": "/admin",
+      "destination": "https://admin.plazapro.shop",
+      "permanent": false
+    },
+    {
+      "has": [
+        {
+          "type": "host",
+          "value": "(?:www\\.)?plazapro\\.shop"
+        }
+      ],
+      "source": "/admin/:path*",
+      "destination": "https://admin.plazapro.shop/:path*",
+      "permanent": false
+    },
+    {
+      "has": [
+        {
+          "type": "host",
+          "value": "(?:www\\.)?app\\.plazapro\\.shop"
+        }
+      ],
+      "source": "/admin",
+      "destination": "https://admin.plazapro.shop",
+      "permanent": false
+    },
+    {
+      "has": [
+        {
+          "type": "host",
+          "value": "(?:www\\.)?app\\.plazapro\\.shop"
+        }
+      ],
+      "source": "/admin/:path*",
+      "destination": "https://admin.plazapro.shop/:path*",
+      "permanent": false
+    },
+    {
+      "has": [
+        {
+          "type": "host",
+          "value": "(?:www\\.)?plazapro\\.shop"
+        }
+      ],
       "source": "/payment/:path*",
       "destination": "https://app.plazapro.shop/payment/:path*",
       "permanent": false
@@ -202,6 +246,36 @@
           "value": "(?:www\\.)?admin\\.plazapro\\.shop"
         }
       ],
+      "source": "/",
+      "destination": "/admin/index.html"
+    },
+    {
+      "has": [
+        {
+          "type": "host",
+          "value": "(?:www\\.)?admin\\.plazapro\\.shop"
+        }
+      ],
+      "source": "/(flutter_bootstrap.js|main.dart.js|flutter_service_worker.js|manifest.json|favicon.png)",
+      "destination": "/admin/$1"
+    },
+    {
+      "has": [
+        {
+          "type": "host",
+          "value": "(?:www\\.)?admin\\.plazapro\\.shop"
+        }
+      ],
+      "source": "/(assets|canvaskit|icons)/:path*",
+      "destination": "/admin/$1/:path*"
+    },
+    {
+      "has": [
+        {
+          "type": "host",
+          "value": "(?:www\\.)?admin\\.plazapro\\.shop"
+        }
+      ],
       "source": "/:path*",
       "destination": "/admin/index.html"
     },
@@ -241,7 +315,7 @@
       ]
     },
     {
-      "source": "/(index.html|landing/index.html|landing/preview.html|landing/privacy.html|landing/terms.html|landing/contact.html|flutter_service_worker.js|flutter_bootstrap.js|manifest.json)",
+      "source": "/(index.html|admin/index.html|landing/index.html|landing/preview.html|landing/privacy.html|landing/terms.html|landing/contact.html|flutter_service_worker.js|flutter_bootstrap.js|admin/flutter_bootstrap.js|manifest.json)",
       "headers": [
         {
           "key": "Cache-Control",

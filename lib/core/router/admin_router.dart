@@ -53,101 +53,82 @@ final adminRouterProvider = Provider<GoRouter>((ref) {
     initialLocation: '/',
     debugLogDiagnostics: false,
     refreshListenable: notifier,
-    errorBuilder: (context, state) => const _AdminStealthExitScreen(),
+    errorBuilder: (context, state) => const AdminAccessDeniedScreen(),
     redirect: (context, state) {
       final authState = ref.read(authUserProvider);
       final profileState = ref.read(userProfileProvider);
       final currentLocation = state.matchedLocation;
       final isSplash = currentLocation == '/splash';
-      final isOpsDispatch = currentLocation == '/auth/ops-dispatch' ||
-          currentLocation == '/auth/ops-dispatch/' ||
-          currentLocation == '/ops-dispatch' ||
-          currentLocation == '/ops-dispatch/';
-      final isStealthExit = currentLocation == '/exit-stealth';
+      final isLogin = currentLocation == '/login' ||
+          currentLocation == '/signin' ||
+          currentLocation == '/auth/ops-dispatch' ||
+          currentLocation == '/ops-dispatch';
+      final isAccessDenied = currentLocation == '/access-denied';
 
-      // 1. Resolve current authenticated user
-      final user = authState.value ?? Supabase.instance.client.auth.currentUser;
-
-      // ── PRIORITY 1: SECRET OPS DISPATCH GATEWAY ──
-      // If the visitor is targeting /auth/ops-dispatch or /ops-dispatch:
-      if (isOpsDispatch) {
-        final providedKey = state.uri.queryParameters['key']?.trim();
-        if (providedKey == AppConstants.adminGatewayKey) {
-          // If staff is already authenticated, take them straight to dashboard
-          if (user != null) {
-            final role = profileState.value?.role;
-            final isStaff = (role == 'admin' || role == 'super_admin' || role == 'moderator') &&
-                profileState.value?.isSuspended != true;
-            if (isStaff) return '/';
-          }
-          // Do NOT redirect to splash, do NOT check isLoading — allow dispatch screen immediately
-          return null;
-        }
-      }
-
-      // ── PRIORITY 2: VERIFIED STAFF MEMBERS ──
-      if (user != null) {
-        final profile = profileState.value;
-        final role = profile?.role;
-
-        // If profile is still fetching from DB on initial session load, briefly hold splash
-        if (role == null && profileState.isLoading) {
-          return isSplash ? null : '/splash';
-        }
-
-        final isStaff = (role == 'admin' || role == 'super_admin' || role == 'moderator') &&
-            profile?.isSuspended != true;
-
-        if (isStaff) {
-          // Authenticated staff on splash/dispatch/exit/signin -> take to dashboard
-          if (isSplash || isOpsDispatch || isStealthExit || currentLocation == '/signin' || currentLocation == '/access-denied') {
-            return '/';
-          }
-          return null; // Allow all admin routes (/users, /listings, /reports, etc.)
-        } else {
-          // Non-staff account logged in — do NOT call signOut() inside the redirect
-          // callback (causes infinite redirect loops). Simply route to stealth exit;
-          // the _AdminStealthExitScreen will handle sign-out as a side-effect.
-          return isStealthExit ? null : '/exit-stealth';
-        }
-      }
-
-      // ── PRIORITY 3: AUTH RESOLUTION (e.g. processing Magic Link token in URL) ──
+      // ── PRIORITY 1: INITIAL AUTH RESOLUTION ──
       if (authState.isLoading) {
         return isSplash ? null : '/splash';
       }
 
-      // ── PRIORITY 4: UNAUTHENTICATED VISITORS ──
-      // Any unauthenticated visitor on any route other than validated ops-dispatch
-      return isStealthExit ? null : '/exit-stealth';
+      // ── PRIORITY 2: UNAUTHENTICATED VISITORS ──
+      final user = authState.value ?? Supabase.instance.client.auth.currentUser;
+      if (user == null) {
+        return isLogin ? null : '/login';
+      }
+
+      // ── PRIORITY 3: PROFILE RESOLUTION FOR SIGNED-IN USER ──
+      if (profileState.isLoading && profileState.value == null) {
+        return isSplash ? null : '/splash';
+      }
+
+      final profile = profileState.value;
+      final role = profile?.role;
+      final isStaff = (role == 'admin' || role == 'super_admin' || role == 'moderator') &&
+          profile?.isSuspended != true;
+
+      // ── PRIORITY 4: STAFF ACCESS AUTHORIZATION ──
+      if (isStaff) {
+        // Staff on login/splash/access-denied -> take directly to dashboard
+        if (isLogin || isSplash || isAccessDenied) {
+          return '/';
+        }
+        return null; // Grant access to all admin console routes
+      } else {
+        // Logged in as non-staff (e.g. regular student)
+        return isAccessDenied ? null : '/access-denied';
+      }
     },
     routes: [
-      // Admin splash — shown only during initial auth/magic-link loading
+      // Splash loader screen
       GoRoute(
         path: '/splash',
         builder: (context, state) => const _AdminLoadingScreen(),
       ),
-      // Secret Ops Dispatch Gateway — guarded by AppConstants.adminGatewayKey
+      // Staff Sign-In Screen (Password & Magic Link)
       GoRoute(
-        path: '/auth/ops-dispatch',
+        path: '/login',
+        builder: (context, state) => const AdminLoginScreen(),
+      ),
+      GoRoute(
+        path: '/signin',
         builder: (context, state) => const AdminLoginScreen(),
       ),
       GoRoute(
         path: '/ops-dispatch',
         builder: (context, state) => const AdminLoginScreen(),
       ),
-      // Stealth Exit — immediately bounces browser window to public landing site
       GoRoute(
-        path: '/exit-stealth',
-        builder: (context, state) => const _AdminStealthExitScreen(),
+        path: '/auth/ops-dispatch',
+        builder: (context, state) => const AdminLoginScreen(),
       ),
-      GoRoute(
-        path: '/signin',
-        builder: (context, state) => const _AdminStealthExitScreen(),
-      ),
+      // Role Access Denied Screen (with sign out and student app switch)
       GoRoute(
         path: '/access-denied',
-        builder: (context, state) => const _AdminStealthExitScreen(),
+        builder: (context, state) => const AdminAccessDeniedScreen(),
+      ),
+      GoRoute(
+        path: '/exit-stealth',
+        builder: (context, state) => const AdminAccessDeniedScreen(),
       ),
       ShellRoute(
         builder: (context, state, child) => AdminShell(child: child),
