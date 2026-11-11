@@ -29,6 +29,9 @@ class UserProfile {
   final bool isSuspended;
   final DateTime createdAt;
 
+  /// Convenience alias for [phoneNumber]
+  String? get phone => phoneNumber;
+
   UserProfile({
     required this.id,
     this.email,

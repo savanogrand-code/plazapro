@@ -103,10 +103,10 @@ class _CreateServiceScreenState extends ConsumerState<CreateServiceScreen> {
           ],
           phone: _phoneController.text.trim().isNotEmpty
               ? _phoneController.text.trim()
-              : (ref.read(userProfileProvider).value?.phone ?? ''),
+              : (ref.read(userProfileProvider).value?.phoneNumber ?? ''),
           whatsapp: _whatsappController.text.trim().isNotEmpty
               ? _whatsappController.text.trim()
-              : (ref.read(userProfileProvider).value?.phone ?? ''),
+              : (ref.read(userProfileProvider).value?.phoneNumber ?? ''),
         );
 
     setState(() => _isSubmitting = false);

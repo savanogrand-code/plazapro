@@ -10,7 +10,7 @@ void main() {
 
   group('Multi-Campus Architecture & Academic Reader Tests', () {
     test('CampusModel serialization, deserialization and defaults', () {
-      final campus = CampusModel(
+      const campus = CampusModel(
         id: 'unilag',
         name: 'University of Lagos',
         shortName: 'UNILAG',
