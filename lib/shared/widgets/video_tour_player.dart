@@ -2,20 +2,28 @@ import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 import 'package:chewie/chewie.dart';
 
+import '../../core/services/cloudinary_service.dart';
+import 'plaza_image.dart';
+
 class VideoTourPlayer extends StatefulWidget {
   final String videoUrl;
+  final String? posterUrl;
   final bool autoPlay;
+  final double? aspectRatio;
 
   const VideoTourPlayer({
     super.key,
     required this.videoUrl,
+    this.posterUrl,
     this.autoPlay = true,
+    this.aspectRatio,
   });
 
   static void show(
     BuildContext context,
     String videoUrl, {
     String? title,
+    String? posterUrl,
   }) {
     showModalBottomSheet(
       context: context,
@@ -65,7 +73,11 @@ class VideoTourPlayer extends StatefulWidget {
             Expanded(
               child: ClipRRect(
                 borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-                child: VideoTourPlayer(videoUrl: videoUrl, autoPlay: true),
+                child: VideoTourPlayer(
+                  videoUrl: videoUrl,
+                  posterUrl: posterUrl,
+                  autoPlay: true,
+                ),
               ),
             ),
           ],
@@ -78,10 +90,14 @@ class VideoTourPlayer extends StatefulWidget {
   State<VideoTourPlayer> createState() => _VideoTourPlayerState();
 }
 
-class _VideoTourPlayerState extends State<VideoTourPlayer> {
+class _VideoTourPlayerState extends State<VideoTourPlayer>
+    with AutomaticKeepAliveClientMixin {
   VideoPlayerController? _videoPlayerController;
   ChewieController? _chewieController;
   bool _hasError = false;
+
+  @override
+  bool get wantKeepAlive => true;
 
   @override
   void initState() {
@@ -101,13 +117,14 @@ class _VideoTourPlayerState extends State<VideoTourPlayer> {
         return;
       }
 
+      final computedAspectRatio = widget.aspectRatio ??
+          (controller.value.aspectRatio > 0 ? controller.value.aspectRatio : 16 / 9);
+
       _chewieController = ChewieController(
         videoPlayerController: controller,
         autoPlay: widget.autoPlay,
         looping: false,
-        aspectRatio: controller.value.aspectRatio > 0
-            ? controller.value.aspectRatio
-            : 16 / 9,
+        aspectRatio: computedAspectRatio,
         allowFullScreen: true,
         allowMuting: true,
         materialProgressColors: ChewieProgressColors(
@@ -116,9 +133,7 @@ class _VideoTourPlayerState extends State<VideoTourPlayer> {
           backgroundColor: Colors.white24,
           bufferedColor: Colors.white54,
         ),
-        placeholder: const Center(
-          child: CircularProgressIndicator(color: Colors.white),
-        ),
+        placeholder: _buildPosterPlaceholder(showSpinner: true),
         errorBuilder: (context, errorMessage) {
           return Center(
             child: Text(
@@ -143,8 +158,55 @@ class _VideoTourPlayerState extends State<VideoTourPlayer> {
     super.dispose();
   }
 
+  Widget _buildPosterPlaceholder({bool showSpinner = true}) {
+    final poster = widget.posterUrl ?? CloudinaryService.getVideoThumbnailUrl(widget.videoUrl);
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        if (poster != null && poster.isNotEmpty)
+          PlazaImage(
+            imageUrl: poster,
+            fit: BoxFit.cover,
+            category: PlazaImageCategory.housing,
+          )
+        else
+          Container(
+            color: const Color(0xFF141312),
+            child: const Center(
+              child: Icon(Icons.videocam_rounded, color: Colors.white24, size: 48),
+            ),
+          ),
+        Container(
+          color: Colors.black.withValues(alpha: 0.28),
+        ),
+        if (showSpinner)
+          Center(
+            child: Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.black54,
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white30, width: 1.2),
+              ),
+              child: const SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.5,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    super.build(context);
+
     if (_hasError) {
       return Center(
         child: Column(
@@ -184,8 +246,6 @@ class _VideoTourPlayerState extends State<VideoTourPlayer> {
       return Chewie(controller: _chewieController!);
     }
 
-    return const Center(
-      child: CircularProgressIndicator(color: Colors.white),
-    );
+    return _buildPosterPlaceholder(showSpinner: true);
   }
 }

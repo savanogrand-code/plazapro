@@ -1,4 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -66,18 +67,22 @@ class PlazaImage extends ConsumerWidget {
     if (validUrl == null) {
       content = _buildBrandedFallback(context);
     } else {
-      content = RepaintBoundary(
-        child: CachedNetworkImage(
-          imageUrl: validUrl,
-          width: width,
-          height: height,
-          fit: fit,
-          memCacheWidth: targetMemWidth,
-          memCacheHeight: memCacheHeight,
-          fadeInDuration: isSuperLight ? Duration.zero : const Duration(milliseconds: 150),
-          fadeOutDuration: isSuperLight ? Duration.zero : const Duration(milliseconds: 100),
-          placeholder: (context, url) => _buildLoadingSkeleton(context, isSuperLight: isSuperLight),
-          errorWidget: (context, url, error) => _buildBrandedFallback(context),
+      content = Container(
+        color: context.plaza.surfaceAltColor,
+        child: RepaintBoundary(
+          child: CachedNetworkImage(
+            imageUrl: validUrl,
+            width: width,
+            height: height,
+            fit: fit,
+            useOldImageOnUrlChange: true,
+            memCacheWidth: kIsWeb ? null : targetMemWidth,
+            memCacheHeight: kIsWeb ? null : memCacheHeight,
+            fadeInDuration: isSuperLight ? Duration.zero : const Duration(milliseconds: 120),
+            fadeOutDuration: isSuperLight ? Duration.zero : const Duration(milliseconds: 80),
+            placeholder: (context, url) => _buildLoadingSkeleton(context, isSuperLight: isSuperLight),
+            errorWidget: (context, url, error) => _buildBrandedFallback(context),
+          ),
         ),
       );
     }

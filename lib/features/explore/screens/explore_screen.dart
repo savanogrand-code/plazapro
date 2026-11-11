@@ -23,6 +23,10 @@ import '../../../features/marketplace/models/marketplace_listing.dart';
 import '../../../features/academics/providers/academic_provider.dart';
 import '../../../features/academics/models/academic_material.dart';
 import '../../../features/events/providers/event_provider.dart';
+import '../../../features/food/providers/food_provider.dart';
+import '../../../features/food/models/food_model.dart';
+import '../../../shared/widgets/keep_alive_wrapper.dart';
+import '../../../shared/widgets/video_tour_player.dart';
 import '../../../core/utils/currency_helper.dart';
 
 class ExploreScreen extends ConsumerWidget {
@@ -37,6 +41,7 @@ class ExploreScreen extends ConsumerWidget {
     final marketplaceListingsAsync = ref.watch(marketplaceListingsProvider((query: '', category: 'All')));
     final studyMaterialsAsync = ref.watch(academicMaterialsFeedProvider);
     final eventsAsync = ref.watch(eventsFeedProvider);
+    final foodAsync = ref.watch(foodFeedProvider);
 
     return Scaffold(
       backgroundColor: plaza.bg,
@@ -112,8 +117,10 @@ class ExploreScreen extends ConsumerWidget {
           ref.invalidate(marketplaceListingsProvider((query: '', category: 'All')));
           ref.invalidate(academicMaterialsFeedProvider);
           ref.invalidate(eventsFeedProvider);
+          ref.invalidate(foodFeedProvider);
         },
         child: SingleChildScrollView(
+          cacheExtent: 1800.0,
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
           child: Column(
@@ -313,7 +320,14 @@ class ExploreScreen extends ConsumerWidget {
                 final campusListings = listings
                     .where((l) => l.campusId == activeCampus.id || l.campusId.isEmpty)
                     .toList();
-                if (campusListings.isEmpty) {
+                final otherListings = listings
+                    .where((l) => l.campusId != activeCampus.id && l.campusId.isNotEmpty)
+                    .toList();
+                final displayListings = campusListings.length >= 6
+                    ? campusListings
+                    : [...campusListings, ...otherListings];
+
+                if (displayListings.isEmpty) {
                   return _buildRichEmptySection(
                     context: context,
                     title: 'No hostels listed for ${activeCampus.shortName} yet',
@@ -323,17 +337,51 @@ class ExploreScreen extends ConsumerWidget {
                     onTap: () => context.push('/create-listing'),
                   );
                 }
-                return SizedBox(
-                  height: 220,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: campusListings.take(6).length,
-                    separatorBuilder: (context, index) => const SizedBox(width: 12),
-                    itemBuilder: (context, index) {
-                      final item = campusListings[index];
-                      return _buildHousingCard(context, item);
-                    },
-                  ),
+
+                final videoListings = displayListings
+                    .where((l) => l.videoUrl != null && l.videoUrl!.isNotEmpty)
+                    .toList();
+
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(
+                      height: 220,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        cacheExtent: 1200.0,
+                        itemCount: displayListings.take(12).length,
+                        separatorBuilder: (context, index) => const SizedBox(width: 12),
+                        itemBuilder: (context, index) {
+                          final item = displayListings[index];
+                          return _buildHousingCard(context, item);
+                        },
+                      ),
+                    ),
+                    if (videoListings.isNotEmpty) ...[
+                      const SizedBox(height: 24),
+                      _buildSectionHeader(
+                        context,
+                        title: 'Virtual Lodge Video Tours 🎥',
+                        actionLabel: 'Watch Tours',
+                        onTap: () => context.push('/housing'),
+                      ),
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        height: 195,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          cacheExtent: 1200.0,
+                          itemCount: videoListings.take(8).length,
+                          separatorBuilder: (context, index) => const SizedBox(width: 12),
+                          itemBuilder: (context, index) {
+                            final item = videoListings[index];
+                            return _buildVideoTourExploreCard(context, item);
+                          },
+                        ),
+                      ),
+                    ],
+                  ],
                 );
               },
             ),
@@ -387,7 +435,14 @@ class ExploreScreen extends ConsumerWidget {
                 final campusProducts = products
                     .where((p) => p.campusId == activeCampus.id || p.campusId.isEmpty)
                     .toList();
-                if (campusProducts.isEmpty) {
+                final otherProducts = products
+                    .where((p) => p.campusId != activeCampus.id && p.campusId.isNotEmpty)
+                    .toList();
+                final displayProducts = campusProducts.length >= 6
+                    ? campusProducts
+                    : [...campusProducts, ...otherProducts];
+
+                if (displayProducts.isEmpty) {
                   return _buildRichEmptySection(
                     context: context,
                     title: 'No campus items posted for ${activeCampus.shortName} yet',
@@ -401,11 +456,75 @@ class ExploreScreen extends ConsumerWidget {
                   height: 200,
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
-                    itemCount: campusProducts.take(6).length,
+                    cacheExtent: 1200.0,
+                    itemCount: displayProducts.take(12).length,
                     separatorBuilder: (context, index) => const SizedBox(width: 12),
                     itemBuilder: (context, index) {
-                      final prod = campusProducts[index];
+                      final prod = displayProducts[index];
                       return _buildMarketplaceCard(context, prod);
+                    },
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 24),
+
+            // 4.5 Campus Kitchens & Dining
+            _buildSectionHeader(
+              context,
+              title: 'Campus Kitchens & Daily Food 🍲',
+              actionLabel: 'Order Food',
+              onTap: () => context.push('/food'),
+            ),
+            const SizedBox(height: 12),
+            foodAsync.when(
+              loading: () => SizedBox(
+                height: 180,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: 3,
+                  separatorBuilder: (_, _) => const SizedBox(width: 12),
+                  itemBuilder: (_, _) => Container(
+                    width: 150,
+                    decoration: BoxDecoration(
+                      color: plaza.surfaceColor,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: plaza.borderColor),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: const [
+                        PlazaSkeleton(width: 150, height: 100, radius: 0),
+                        Padding(
+                          padding: EdgeInsets.all(8),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              PlazaSkeleton(width: 90, height: 12),
+                              SizedBox(height: 6),
+                              PlazaSkeleton(width: 60, height: 12),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              error: (err, stack) => const SizedBox.shrink(),
+              data: (foods) {
+                if (foods.isEmpty) return const SizedBox.shrink();
+                return SizedBox(
+                  height: 195,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    cacheExtent: 1200.0,
+                    itemCount: foods.take(10).length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 12),
+                    itemBuilder: (context, index) {
+                      final item = foods[index];
+                      return _buildFoodExploreCard(context, item);
                     },
                   ),
                 );
@@ -441,7 +560,7 @@ class ExploreScreen extends ConsumerWidget {
                   );
                 }
                 return Column(
-                  children: materials.take(4).map((mat) => _buildAcademicRow(context, mat)).toList(),
+                  children: materials.take(8).map((mat) => _buildAcademicRow(context, mat)).toList(),
                 );
               },
             ),
@@ -671,76 +790,159 @@ class ExploreScreen extends ConsumerWidget {
     final plaza = context.plaza;
     final imageUrl = item.photos.isNotEmpty ? item.photos.first : '';
 
-    return GestureDetector(
-      onTap: () => context.push('/listing/${item.id}', extra: item),
-      child: Container(
-        width: 170,
-        decoration: BoxDecoration(
-          color: plaza.surfaceColor,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: plaza.borderColor),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  PlazaImage(
-                    imageUrl: imageUrl.isNotEmpty ? imageUrl : null,
-                    width: double.infinity,
-                    height: double.infinity,
-                    category: PlazaImageCategory.housing,
-                    fallbackLabel: item.title,
-                  ),
-                  if (item.isVerified)
-                    Positioned(
-                      top: 8,
-                      left: 8,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: Colors.green,
-                          borderRadius: BorderRadius.circular(6),
+    return KeepAliveWrapper(
+      child: GestureDetector(
+        onTap: () => context.push('/listing/${item.id}', extra: item),
+        child: Container(
+          width: 170,
+          decoration: BoxDecoration(
+            color: plaza.surfaceColor,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: plaza.borderColor),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    PlazaImage(
+                      imageUrl: imageUrl.isNotEmpty ? imageUrl : null,
+                      width: double.infinity,
+                      height: double.infinity,
+                      category: PlazaImageCategory.housing,
+                      fallbackLabel: item.title,
+                    ),
+                    if (item.isVerified)
+                      Positioned(
+                        top: 8,
+                        left: 8,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: Colors.green,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: const Text('VERIFIED', style: TextStyle(color: Colors.white, fontSize: 8, fontWeight: FontWeight.bold)),
                         ),
-                        child: const Text('VERIFIED', style: TextStyle(color: Colors.white, fontSize: 8, fontWeight: FontWeight.bold)),
+                      ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      item.title,
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      PlazaCurrency.compact(item.rentAmount, period: 'yr'),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        color: plaza.accent,
                       ),
                     ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    item.title,
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    PlazaCurrency.compact(item.rentAmount, period: 'yr'),
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                      color: plaza.accent,
+                    Text(
+                      item.address ?? 'Near Campus Gate',
+                      style: TextStyle(fontSize: 10, color: plaza.textSecondary),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                  ),
-                  Text(
-                    item.address ?? 'Near Campus Gate',
-                    style: TextStyle(fontSize: 10, color: plaza.textSecondary),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildVideoTourExploreCard(BuildContext context, HousingListing item) {
+    final plaza = context.plaza;
+    final poster = item.photos.isNotEmpty ? item.photos.first : null;
+
+    return KeepAliveWrapper(
+      child: GestureDetector(
+        onTap: () {
+          HapticFeedback.lightImpact();
+          VideoTourPlayer.show(
+            context,
+            item.videoUrl!,
+            title: item.title,
+            posterUrl: poster,
+          );
+        },
+        child: Container(
+          width: 220,
+          decoration: BoxDecoration(
+            color: plaza.surfaceColor,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: plaza.borderColor),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              PlazaImage(
+                imageUrl: poster,
+                width: double.infinity,
+                height: double.infinity,
+                category: PlazaImageCategory.housing,
+                fallbackLabel: item.title,
+              ),
+              Container(
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Colors.transparent, Colors.black87],
+                    stops: [0.35, 1.0],
+                  ),
+                ),
+              ),
+              Center(
+                child: Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: Colors.blueAccent.withValues(alpha: 0.9),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 24),
+                ),
+              ),
+              Positioned(
+                bottom: 8,
+                left: 10,
+                right: 10,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      item.title,
+                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    Text(
+                      PlazaCurrency.compact(item.rentAmount, period: 'yr'),
+                      style: const TextStyle(color: Colors.amberAccent, fontWeight: FontWeight.w800, fontSize: 11),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -750,51 +952,109 @@ class ExploreScreen extends ConsumerWidget {
     final plaza = context.plaza;
     final imageUrl = item.photos.isNotEmpty ? item.photos.first : '';
 
-    return GestureDetector(
-      onTap: () => context.push('/marketplace/${item.id}', extra: item),
-      child: Container(
-        width: 140,
-        decoration: BoxDecoration(
-          color: plaza.surfaceColor,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: plaza.borderColor),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: PlazaImage(
-                imageUrl: imageUrl.isNotEmpty ? imageUrl : null,
-                width: double.infinity,
-                height: double.infinity,
-                category: PlazaImageCategory.marketplace,
-                fallbackLabel: item.title,
+    return KeepAliveWrapper(
+      child: GestureDetector(
+        onTap: () => context.push('/marketplace/${item.id}', extra: item),
+        child: Container(
+          width: 140,
+          decoration: BoxDecoration(
+            color: plaza.surfaceColor,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: plaza.borderColor),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: PlazaImage(
+                  imageUrl: imageUrl.isNotEmpty ? imageUrl : null,
+                  width: double.infinity,
+                  height: double.infinity,
+                  category: PlazaImageCategory.marketplace,
+                  fallbackLabel: item.title,
+                ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    item.title,
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  Text(
-                    PlazaCurrency.compact(item.price),
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                      color: plaza.accent,
+              Padding(
+                padding: const EdgeInsets.all(8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      item.title,
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                  ),
-                ],
+                    Text(
+                      PlazaCurrency.compact(item.price),
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        color: plaza.accent,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFoodExploreCard(BuildContext context, FoodItem item) {
+    final plaza = context.plaza;
+
+    return KeepAliveWrapper(
+      child: GestureDetector(
+        onTap: () => context.push('/food'),
+        child: Container(
+          width: 150,
+          decoration: BoxDecoration(
+            color: plaza.surfaceColor,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: plaza.borderColor),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: PlazaImage(
+                  imageUrl: item.photoUrl,
+                  width: double.infinity,
+                  height: double.infinity,
+                  category: PlazaImageCategory.food,
+                  fallbackLabel: item.name,
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      item.name,
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      PlazaCurrency.compact(item.price),
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        color: plaza.accent,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -802,38 +1062,40 @@ class ExploreScreen extends ConsumerWidget {
 
   Widget _buildAcademicRow(BuildContext context, AcademicMaterial item) {
     final plaza = context.plaza;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      decoration: BoxDecoration(
-        color: plaza.surfaceColor,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: plaza.borderColor),
-      ),
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-        leading: Container(
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: Colors.blue.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(8),
+    return KeepAliveWrapper(
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 8),
+        decoration: BoxDecoration(
+          color: plaza.surfaceColor,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: plaza.borderColor),
+        ),
+        child: ListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+          leading: Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: Colors.blue.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: const Icon(Icons.picture_as_pdf_rounded, color: Colors.blue, size: 20),
           ),
-          child: const Icon(Icons.picture_as_pdf_rounded, color: Colors.blue, size: 20),
+          title: Text(
+            item.courseCode,
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+          ),
+          subtitle: Text(
+            '${item.courseTitle} • ${item.sessionYear}',
+            style: TextStyle(fontSize: 11, color: plaza.textSecondary),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          trailing: const Icon(Icons.chevron_right_rounded, size: 20, color: Colors.grey),
+          onTap: () {
+            HapticFeedback.lightImpact();
+            context.push('/material/${item.id}', extra: item);
+          },
         ),
-        title: Text(
-          item.courseCode,
-          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-        ),
-        subtitle: Text(
-          '${item.courseTitle} • ${item.sessionYear}',
-          style: TextStyle(fontSize: 11, color: plaza.textSecondary),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-        trailing: const Icon(Icons.chevron_right_rounded, size: 20, color: Colors.grey),
-        onTap: () {
-          HapticFeedback.lightImpact();
-          context.push('/material/${item.id}', extra: item);
-        },
       ),
     );
   }

@@ -386,7 +386,7 @@ class _HousingScreenState extends ConsumerState<HousingScreen> {
 
                   return ListView.builder(
                     controller: _scrollController,
-                    scrollCacheExtent: const ScrollCacheExtent.pixels(800),
+                    cacheExtent: 1800.0,
                     physics: const AlwaysScrollableScrollPhysics(
                       parent: BouncingScrollPhysics(),
                     ),
@@ -503,9 +503,13 @@ class _AirbnbListingCard extends ConsumerStatefulWidget {
   ConsumerState<_AirbnbListingCard> createState() => _AirbnbListingCardState();
 }
 
-class _AirbnbListingCardState extends ConsumerState<_AirbnbListingCard> {
+class _AirbnbListingCardState extends ConsumerState<_AirbnbListingCard>
+    with AutomaticKeepAliveClientMixin {
   int _activePhotoIndex = 0;
   final PageController _pageController = PageController();
+
+  @override
+  bool get wantKeepAlive => true;
 
   @override
   void dispose() {
@@ -515,6 +519,7 @@ class _AirbnbListingCardState extends ConsumerState<_AirbnbListingCard> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final plaza = context.plaza;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 

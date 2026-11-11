@@ -9,6 +9,7 @@ import 'package:plaza/core/theme/campus_typography.dart';
 import '../../../core/utils/currency_helper.dart';
 import '../../../shared/widgets/plaza_image.dart';
 import '../../../shared/widgets/plaza_avatar.dart';
+import '../../../shared/widgets/keep_alive_wrapper.dart';
 import '../models/service_model.dart';
 
 class ServiceCard extends StatelessWidget {
@@ -29,7 +30,8 @@ class ServiceCard extends StatelessWidget {
         ? service.portfolioPhotos.first
         : 'https://images.unsplash.com/photo-1521737604893-d14cc237f11d?w=800';
 
-    return Container(
+    return KeepAliveWrapper(
+      child: Container(
       margin: const EdgeInsets.only(bottom: CampusSpacing.lg),
       decoration: BoxDecoration(
         color: cardBg,
@@ -231,6 +233,7 @@ class ServiceCard extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 }

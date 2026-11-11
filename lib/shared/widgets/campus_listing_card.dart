@@ -5,6 +5,7 @@ import '../../core/theme/campus_shadows.dart';
 import '../../core/theme/campus_spacing.dart';
 import 'campus_badge.dart';
 import 'plaza_image.dart';
+import 'keep_alive_wrapper.dart';
 
 /// Campus UI — Large Listing Card
 ///
@@ -52,43 +53,45 @@ class CampusListingCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(CampusRadius.xl),
-        boxShadow: isDark ? CampusShadows.cardDark : CampusShadows.card,
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(CampusRadius.xl),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: onTap,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // ── Hero Image ──────────────────────────────────────────────
-                _HeroImage(
-                  imageUrl: imageUrl,
-                  title: title,
-                  category: category,
-                  aspectRatio: aspectRatio,
-                  isSold: isSold,
-                  badge: badge,
-                  isVerified: isVerified,
-                  isSaved: isSaved,
-                  onSave: onSave,
-                  isDark: isDark,
-                ),
-                // ── Info Row ────────────────────────────────────────────────
-                _InfoSection(
-                  title: title,
-                  price: price,
-                  pricePeriod: pricePeriod,
-                  location: location,
-                  isDark: isDark,
-                ),
-              ],
+    return KeepAliveWrapper(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(CampusRadius.xl),
+          boxShadow: isDark ? CampusShadows.cardDark : CampusShadows.card,
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(CampusRadius.xl),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: onTap,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // ── Hero Image ──────────────────────────────────────────────
+                  _HeroImage(
+                    imageUrl: imageUrl,
+                    title: title,
+                    category: category,
+                    aspectRatio: aspectRatio,
+                    isSold: isSold,
+                    badge: badge,
+                    isVerified: isVerified,
+                    isSaved: isSaved,
+                    onSave: onSave,
+                    isDark: isDark,
+                  ),
+                  // ── Info Row ────────────────────────────────────────────────
+                  _InfoSection(
+                    title: title,
+                    price: price,
+                    pricePeriod: pricePeriod,
+                    location: location,
+                    isDark: isDark,
+                  ),
+                ],
+              ),
             ),
           ),
         ),

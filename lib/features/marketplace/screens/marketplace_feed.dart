@@ -256,7 +256,7 @@ class _MarketplaceFeedState extends ConsumerState<MarketplaceFeed> {
 
                 return GridView.builder(
                   controller: _scrollController,
-                  scrollCacheExtent: const ScrollCacheExtent.pixels(800),
+                  cacheExtent: 1800.0,
                   physics: const AlwaysScrollableScrollPhysics(
                     parent: BouncingScrollPhysics(),
                   ),

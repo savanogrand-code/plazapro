@@ -10,6 +10,7 @@ import 'package:plaza/core/theme/campus_typography.dart';
 import '../../../core/utils/currency_helper.dart';
 import '../../../shared/widgets/plaza_image.dart';
 import '../../../shared/widgets/plaza_avatar.dart';
+import '../../../shared/widgets/keep_alive_wrapper.dart';
 import '../models/event_model.dart';
 
 class EventCard extends StatelessWidget {
@@ -29,7 +30,8 @@ class EventCard extends StatelessWidget {
     final textPrimary = isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary;
     final textSecondary = isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary;
 
-    return Container(
+    return KeepAliveWrapper(
+      child: Container(
       margin: const EdgeInsets.only(bottom: CampusSpacing.lg),
       decoration: BoxDecoration(
         color: cardBg,
@@ -225,6 +227,7 @@ class EventCard extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 }

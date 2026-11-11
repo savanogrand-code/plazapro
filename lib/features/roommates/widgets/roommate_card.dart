@@ -10,6 +10,7 @@ import '../../../core/theme/campus_shadows.dart';
 import '../../../core/utils/currency_helper.dart';
 import '../../../shared/widgets/plaza_image.dart';
 import '../../../shared/widgets/plaza_avatar.dart';
+import '../../../shared/widgets/keep_alive_wrapper.dart';
 import '../models/roommate_model.dart';
 import '../utils/compatibility_calc.dart';
 import '../providers/roommate_provider.dart';
@@ -46,7 +47,8 @@ class RoommateCard extends ConsumerWidget {
 
     final isHighMatch = matchResult.scorePercentage >= 75;
 
-    return Container(
+    return KeepAliveWrapper(
+      child: Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
         color: isDark ? CampusColors.surfaceDark : CampusColors.surface,
@@ -356,8 +358,9 @@ class RoommateCard extends ConsumerWidget {
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 
   Widget _buildHabitChip(String label, bool isDark) {
     return Container(

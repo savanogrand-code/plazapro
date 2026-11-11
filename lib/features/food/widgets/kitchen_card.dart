@@ -5,6 +5,7 @@ import 'package:plaza/core/theme/campus_shadows.dart';
 import 'package:plaza/core/theme/campus_spacing.dart';
 import 'package:plaza/core/theme/campus_typography.dart';
 import '../../../shared/widgets/plaza_image.dart';
+import '../../../shared/widgets/keep_alive_wrapper.dart';
 import '../models/food_model.dart';
 
 class KitchenCard extends StatelessWidget {
@@ -26,7 +27,8 @@ class KitchenCard extends StatelessWidget {
     final textPrimary = isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary;
     final textSecondary = isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary;
 
-    return Container(
+    return KeepAliveWrapper(
+      child: Container(
       width: 170,
       decoration: BoxDecoration(
         color: cardBg,
@@ -139,6 +141,7 @@ class KitchenCard extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 }

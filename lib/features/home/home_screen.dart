@@ -32,6 +32,8 @@ import '../../shared/widgets/campus_switcher_sheet.dart';
 import '../../shared/widgets/plaza_image.dart';
 import '../../shared/widgets/plaza_avatar.dart';
 import '../../shared/widgets/plaza_error_view.dart';
+import '../../shared/widgets/keep_alive_wrapper.dart';
+import '../../shared/widgets/video_tour_player.dart';
 import 'widgets/campus_announcement_banner.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -75,7 +77,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ref.invalidate(academicMaterialsFeedProvider);
         },
         child: CustomScrollView(
-          scrollCacheExtent: const ScrollCacheExtent.pixels(1000),
+          cacheExtent: 1800.0,
           physics: const AlwaysScrollableScrollPhysics(
             parent: BouncingScrollPhysics(),
           ),
@@ -361,12 +363,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   return SizedBox(
                     height: 255,
                     child: ListView.separated(
-                      scrollCacheExtent: const ScrollCacheExtent.pixels(600),
+                      cacheExtent: 1200.0,
                       padding: const EdgeInsets.symmetric(
                         horizontal: AppSpacing.lg,
                       ),
                       scrollDirection: Axis.horizontal,
-                      itemCount: listings.length > 5 ? 5 : listings.length,
+                      itemCount: listings.length > 12 ? 12 : listings.length,
                       separatorBuilder: (context, index) =>
                           const SizedBox(width: AppSpacing.md),
                       itemBuilder: (context, index) =>
@@ -378,6 +380,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
 
             const SliverToBoxAdapter(child: SizedBox(height: 14)),
+
+            // ── 5.3 Virtual Lodge Video Tours ──
+            _buildVideoToursSection(housingAsync, isDark, plaza),
 
             // ── 5.5 Daily Campus Food & Bites ──
             _buildDailyFoodBitesSection(foodAsync, isDark, plaza),
@@ -857,6 +862,51 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
+  Widget _buildVideoToursSection(
+    AsyncValue<List<HousingListing>> housingAsync,
+    bool isDark,
+    PlazaThemeExtension plaza,
+  ) {
+    return housingAsync.maybeWhen(
+      data: (listings) {
+        final videoListings = listings
+            .where((l) => l.videoUrl != null && l.videoUrl!.isNotEmpty)
+            .toList();
+        if (videoListings.isEmpty) return const SliverToBoxAdapter(child: SizedBox.shrink());
+
+        return SliverToBoxAdapter(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              CampusSectionHeader(
+                title: 'Virtual Lodge Video Tours 🎥',
+                seeAllLabel: 'See all',
+                onSeeAll: () => context.push('/housing'),
+                padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 8, AppSpacing.lg, 8),
+              ),
+              SizedBox(
+                height: 195,
+                child: ListView.separated(
+                  cacheExtent: 1200.0,
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                  scrollDirection: Axis.horizontal,
+                  itemCount: videoListings.take(8).length,
+                  separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.md),
+                  itemBuilder: (context, index) {
+                    final item = videoListings[index];
+                    return _HomeVideoTourCard(listing: item);
+                  },
+                ),
+              ),
+              const SizedBox(height: 14),
+            ],
+          ),
+        );
+      },
+      orElse: () => const SliverToBoxAdapter(child: SizedBox.shrink()),
+    );
+  }
+
   Widget _buildDailyFoodBitesSection(
     AsyncValue<List<FoodItem>> foodAsync,
     bool isDark,
@@ -889,11 +939,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             error: (e, _) => const SizedBox.shrink(),
             data: (items) {
               if (items.isEmpty) return const SizedBox.shrink();
-              final display = items.take(6).toList();
+              final display = items.take(12).toList();
               return SizedBox(
                 height: 215,
                 child: ListView.separated(
-                  scrollCacheExtent: const ScrollCacheExtent.pixels(600),
+                  cacheExtent: 1200.0,
                   padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
                   scrollDirection: Axis.horizontal,
                   itemCount: display.length,
@@ -1103,7 +1153,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           );
         }
 
-        final displayItems = items.take(8).toList();
+        final displayItems = items.take(16).toList();
 
         return SliverPadding(
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
@@ -1489,127 +1539,255 @@ class _HomeFoodCard extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final plaza = context.plaza;
 
-    return InkWell(
-      onTap: () {
-        HapticFeedback.lightImpact();
-        context.push('/food');
-      },
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        width: 195,
-        decoration: BoxDecoration(
-          color: plaza.surfaceColor,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: plaza.borderColor),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.04),
-              blurRadius: 8,
-              offset: const Offset(0, 3),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Stack(
-              children: [
-                ClipRRect(
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-                  child: PlazaImage(
-                    imageUrl: item.photoUrl,
-                    width: 195,
-                    height: 115,
-                    memCacheWidth: 400,
-                    category: PlazaImageCategory.food,
-                    fallbackLabel: item.name,
-                  ),
-                ),
-                Positioned(
-                  top: 8,
-                  left: 8,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.75),
-                      borderRadius: BorderRadius.circular(8),
+    return KeepAliveWrapper(
+      child: InkWell(
+        onTap: () {
+          HapticFeedback.lightImpact();
+          context.push('/food');
+        },
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          width: 195,
+          decoration: BoxDecoration(
+            color: plaza.surfaceColor,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: plaza.borderColor),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.04),
+                blurRadius: 8,
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Stack(
+                children: [
+                  ClipRRect(
+                    borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+                    child: PlazaImage(
+                      imageUrl: item.photoUrl,
+                      width: 195,
+                      height: 115,
+                      memCacheWidth: 400,
+                      category: PlazaImageCategory.food,
+                      fallbackLabel: item.name,
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
+                  ),
+                  Positioned(
+                    top: 8,
+                    left: 8,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.75),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.bolt_rounded, color: Colors.amberAccent, size: 12),
+                          const SizedBox(width: 3),
+                          Text(
+                            item.prepTime,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              Padding(
+                padding: const EdgeInsets.all(10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      item.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 13,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      item.kitchenName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: plaza.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Icon(Icons.bolt_rounded, color: Colors.amberAccent, size: 12),
-                        const SizedBox(width: 3),
                         Text(
-                          item.prepTime,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
+                          PlazaCurrency.format(item.price),
+                          style: TextStyle(
+                            color: plaza.accent,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 13,
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: plaza.accent.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            'Order',
+                            style: TextStyle(
+                              color: plaza.accent,
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                         ),
                       ],
                     ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HomeVideoTourCard extends StatelessWidget {
+  final HousingListing listing;
+  const _HomeVideoTourCard({required this.listing});
+
+  @override
+  Widget build(BuildContext context) {
+    final plaza = context.plaza;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final posterUrl = listing.photos.isNotEmpty ? listing.photos.first : null;
+
+    return KeepAliveWrapper(
+      child: InkWell(
+        onTap: () {
+          HapticFeedback.lightImpact();
+          VideoTourPlayer.show(
+            context,
+            listing.videoUrl!,
+            title: listing.title,
+            posterUrl: posterUrl,
+          );
+        },
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          width: 230,
+          decoration: BoxDecoration(
+            color: plaza.surfaceColor,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: plaza.borderColor),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.04),
+                blurRadius: 8,
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              PlazaImage(
+                imageUrl: posterUrl,
+                fit: BoxFit.cover,
+                category: PlazaImageCategory.housing,
+                fallbackLabel: listing.title,
+              ),
+              Container(
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Colors.transparent, Colors.black87],
+                    stops: [0.35, 1.0],
                   ),
                 ),
-              ],
-            ),
-            Padding(
-              padding: const EdgeInsets.all(10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    item.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 13,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    item.kitchenName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: plaza.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        PlazaCurrency.format(item.price),
-                        style: TextStyle(
-                          color: plaza.accent,
-                          fontWeight: FontWeight.w900,
-                          fontSize: 13,
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: plaza.accent.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          'Order',
-                          style: TextStyle(
-                            color: plaza.accent,
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
+              ),
+              Center(
+                child: Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.blueAccent.withValues(alpha: 0.9),
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.blueAccent.withValues(alpha: 0.5),
+                        blurRadius: 14,
+                        spreadRadius: 2,
                       ),
                     ],
                   ),
-                ],
+                  child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 26),
+                ),
               ),
-            ),
-          ],
+              Positioned(
+                bottom: 10,
+                left: 12,
+                right: 12,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: Colors.redAccent,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: const Text(
+                        'VIDEO TOUR',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 8,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      listing.title,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    Text(
+                      PlazaCurrency.compact(listing.rentAmount, period: 'yr'),
+                      style: const TextStyle(
+                        color: Colors.amberAccent,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

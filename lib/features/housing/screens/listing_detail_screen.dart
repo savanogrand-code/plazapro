@@ -273,6 +273,7 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                           color: Colors.black,
                           child: VideoTourPlayer(
                             videoUrl: widget.listing.videoUrl!,
+                            posterUrl: widget.listing.photos.isNotEmpty ? widget.listing.photos.first : null,
                             autoPlay: true,
                           ),
                         )
@@ -726,6 +727,7 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                                       context,
                                       widget.listing.videoUrl!,
                                       title: widget.listing.title,
+                                      posterUrl: widget.listing.photos.isNotEmpty ? widget.listing.photos.first : null,
                                     );
                                   },
                                   icon: const Icon(Icons.fullscreen_rounded, size: 18),
@@ -756,6 +758,7 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                                     borderRadius: BorderRadius.circular(20),
                                     child: VideoTourPlayer(
                                       videoUrl: widget.listing.videoUrl!,
+                                      posterUrl: widget.listing.photos.isNotEmpty ? widget.listing.photos.first : null,
                                       autoPlay: true,
                                     ),
                                   ),
@@ -779,6 +782,7 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                                                 context,
                                                 widget.listing.videoUrl!,
                                                 title: widget.listing.title,
+                                                posterUrl: widget.listing.photos.isNotEmpty ? widget.listing.photos.first : null,
                                               );
                                             },
                                           ),

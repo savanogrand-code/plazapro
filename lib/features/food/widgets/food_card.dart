@@ -7,6 +7,7 @@ import 'package:plaza/core/theme/campus_spacing.dart';
 import 'package:plaza/core/theme/campus_typography.dart';
 import '../../../core/utils/currency_helper.dart';
 import '../../../shared/widgets/plaza_image.dart';
+import '../../../shared/widgets/keep_alive_wrapper.dart';
 import '../models/food_model.dart';
 
 class FoodCard extends StatelessWidget {
@@ -30,7 +31,8 @@ class FoodCard extends StatelessWidget {
     final textPrimary = isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary;
     final textSecondary = isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary;
 
-    return Container(
+    return KeepAliveWrapper(
+      child: Container(
       decoration: BoxDecoration(
         color: cardBg,
         borderRadius: BorderRadius.circular(CampusRadius.lg),
@@ -141,6 +143,7 @@ class FoodCard extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 }
