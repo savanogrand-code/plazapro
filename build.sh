@@ -14,12 +14,33 @@ export PATH="$PATH:$(pwd)/flutter/bin"
 echo "=== Installing Dependencies ==="
 flutter pub get
 
+echo "=== Configuring Build Environment Variables ==="
+if [ -f .env ]; then
+  while IFS='=' read -r key val || [ -n "$key" ]; do
+    [[ "$key" =~ ^[[:space:]]*# ]] && continue
+    [[ -z "$key" ]] && continue
+    key=$(echo "$key" | tr -d '\r' | xargs)
+    val=$(echo "$val" | tr -d '\r' | xargs)
+    if [ -n "$key" ] && [ -z "${!key}" ]; then
+      export "$key=$val"
+    fi
+  done < .env
+fi
+
+DART_DEFINES=""
+[ -n "$MAPBOX_TOKEN" ] && DART_DEFINES="$DART_DEFINES --dart-define=MAPBOX_TOKEN=$MAPBOX_TOKEN"
+[ -n "$SUPABASE_URL" ] && DART_DEFINES="$DART_DEFINES --dart-define=SUPABASE_URL=$SUPABASE_URL"
+[ -n "$SUPABASE_ANON_KEY" ] && DART_DEFINES="$DART_DEFINES --dart-define=SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY"
+[ -n "$PAYSTACK_PUBLIC_KEY" ] && DART_DEFINES="$DART_DEFINES --dart-define=PAYSTACK_PUBLIC_KEY=$PAYSTACK_PUBLIC_KEY"
+[ -n "$CLOUDINARY_CLOUD_NAME" ] && DART_DEFINES="$DART_DEFINES --dart-define=CLOUDINARY_CLOUD_NAME=$CLOUDINARY_CLOUD_NAME"
+
 echo "=== Building Flutter Student App (Web Release) ==="
 flutter build web \
   -t lib/main.dart \
   --release \
   --no-wasm-dry-run \
-  --base-href "/"
+  --base-href "/" \
+  $DART_DEFINES
 
 # Temporarily stage student app build output
 mkdir -p build/staging_student
@@ -34,7 +55,8 @@ flutter build web \
   -t lib/main_admin.dart \
   --release \
   --no-wasm-dry-run \
-  --base-href "/admin/"
+  --base-href "/admin/" \
+  $DART_DEFINES
 
 # Restore student web/
 rm -rf web

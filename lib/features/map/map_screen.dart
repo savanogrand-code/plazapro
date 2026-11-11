@@ -23,17 +23,54 @@ import '../housing/providers/housing_provider.dart';
 import '../housing/models/housing_listing.dart';
 import '../marketplace/providers/marketplace_provider.dart';
 import '../marketplace/models/marketplace_listing.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 
-String _getTileUrl(bool isDark) {
+/// Tile provider using [CachedNetworkImageProvider] to provide disk & memory caching
+class CachedNetworkTileProvider extends NetworkTileProvider {
+  CachedNetworkTileProvider({super.headers});
+
+  @override
+  ImageProvider getImage(TileCoordinates coordinates, TileLayer options) {
+    final url = getTileUrl(coordinates, options);
+    return CachedNetworkImageProvider(
+      url,
+      headers: headers,
+    );
+  }
+}
+
+String _getPrimaryTileUrl(bool isDark, {bool isSatellite = false}) {
   final token = AppConstants.mapboxToken;
   if (token.isNotEmpty) {
+    if (isSatellite) {
+      return 'https://api.mapbox.com/styles/v1/mapbox/satellite-streets-v12/tiles/512/{z}/{x}/{y}@2x?access_token=$token';
+    }
     final styleId = isDark ? 'dark-v11' : 'outdoors-v12';
-    return 'https://api.mapbox.com/styles/v1/mapbox/$styleId/tiles/{z}/{x}/{y}@2x?access_token=$token';
+    return 'https://api.mapbox.com/styles/v1/mapbox/$styleId/tiles/512/{z}/{x}/{y}@2x?access_token=$token';
   }
-  // High-performance CartoDB Voyager & Dark (@2x Retina, 512px, zero-token requirement)
+  if (isSatellite) {
+    return 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+  }
+  // High-performance CartoDB Voyager & Dark (@2x Retina, 512px, zero-token fallback)
   return isDark
       ? 'https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png'
       : 'https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png';
+}
+
+String _getFallbackTileUrl(bool isDark, {bool isSatellite = false}) {
+  final token = AppConstants.mapboxToken;
+  if (token.isNotEmpty) {
+    if (isSatellite) {
+      return 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+    }
+    return isDark
+        ? 'https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png'
+        : 'https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png';
+  }
+  if (isSatellite) {
+    return 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+  }
+  return 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 }
 
 enum MapFilter { all, housing, marketplace, landmarks }
@@ -71,6 +108,7 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
   String? _lastCampusId;
   LatLng? _userLocation;
   bool _isLocatingUser = false;
+  bool _isSatellite = false;
 
   @override
   void initState() {
@@ -251,7 +289,10 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
             ),
             children: [
               TileLayer(
-                urlTemplate: _getTileUrl(isDark),
+                key: ValueKey('tiles_${_isSatellite}_$isDark'),
+                urlTemplate: _getPrimaryTileUrl(isDark, isSatellite: _isSatellite),
+                fallbackUrl: _getFallbackTileUrl(isDark, isSatellite: _isSatellite),
+                tileProvider: CachedNetworkTileProvider(),
                 subdomains: const ['a', 'b', 'c', 'd'],
                 userAgentPackageName: 'shop.plazapro.app',
                 maxZoom: 20,
@@ -369,6 +410,20 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
                   ),
                 ),
               ),
+            ),
+          ),
+          
+          // ── Satellite / Street View Toggle Button ──
+          Positioned(
+            top: MediaQuery.of(context).padding.top + 8,
+            right: 120,
+            child: _buildGlassButton(
+              _isSatellite ? Icons.map_rounded : Icons.satellite_alt_rounded,
+              iconColor: _isSatellite ? const Color(0xFF10B981) : null,
+              onTap: () {
+                HapticFeedback.selectionClick();
+                setState(() => _isSatellite = !_isSatellite);
+              },
             ),
           ),
           
