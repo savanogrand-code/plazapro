@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
+import 'package:plaza/features/auth/providers/auth_provider.dart';
 import '../models/service_model.dart';
 import '../providers/service_provider.dart';
 
