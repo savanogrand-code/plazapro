@@ -34,6 +34,11 @@ class FoodCartNotifier extends StateNotifier<List<FoodCartItem>> {
     List<FoodExtraOption> selectedExtras = const [],
     String specialInstructions = '',
   }) {
+    // Ensure single-kitchen cart integrity: do not mix orders from different kitchens
+    if (state.isNotEmpty && state.first.item.kitchenId != item.kitchenId) {
+      state = [];
+    }
+
     bool areExtrasEqual(List<FoodExtraOption> a, List<FoodExtraOption> b) {
       if (a.length != b.length) return false;
       final aNames = a.map((e) => '${e.name}:${e.price}').toList()..sort();

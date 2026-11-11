@@ -142,6 +142,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       final isGoingToRoot = state.matchedLocation == '/';
 
       // FIX F1: Unauthenticated users on /splash must be redirected once auth resolves.
+      // Priority 0: Public routes (shared listings, marketplace items, explore) must be
+      // accessible immediately on cold start without being hijacked to /splash or /welcome
+      if (_isPublicRoute(state.matchedLocation)) {
+        return null;
+      }
+
       // If auth has finished loading and there's no user, /splash is not a safe refuge —
       // send them to /welcome immediately.
       if (user == null && !isAuthLoading && isGoingToSplash) {
@@ -155,7 +161,7 @@ final routerProvider = Provider<GoRouter>((ref) {
 
       if (user == null) {
         if (isGoingToRoot) return '/welcome';
-        return _isPublicRoute(state.matchedLocation) ? null : '/welcome';
+        return '/welcome';
       }
 
       // If user is authenticated but profile is still loading for the very first time (no cache)

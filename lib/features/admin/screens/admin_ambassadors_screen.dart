@@ -338,14 +338,14 @@ class _AdminAmbassadorsScreenState extends ConsumerState<AdminAmbassadorsScreen>
       try {
         await supabase.from('campus_ambassadors').insert({
           'user_id': userId,
-          'student_name': userName,
-          'student_email': email,
           'referral_code': code,
-          'commission_rate': _commissionRate,
-          'campus': campus,
-          'is_active': true,
+          'commission_rate': _commissionRate / 100.0,
+          'campus_id': campus,
+          'status': 'active',
         });
-      } catch (_) {}
+      } catch (err) {
+        debugPrint('Error creating campus ambassador: $err');
+      }
 
       // Log in audit trail
       ref.read(adminAuditLogProvider.notifier).recordAction(

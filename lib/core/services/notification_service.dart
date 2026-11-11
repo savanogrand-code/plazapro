@@ -126,6 +126,7 @@ class FCMNotificationService {
       }
 
       _isInitialized = true;
+      _listenForAuthChanges();
     } catch (e) {
       if (kDebugMode) {
         debugPrint('NotificationService initialization error: $e');
@@ -133,7 +134,26 @@ class FCMNotificationService {
     }
   }
 
+  String? _cachedToken;
+
+  void _listenForAuthChanges() {
+    Supabase.instance.client.auth.onAuthStateChange.listen((data) {
+      if (data.event == AuthChangeEvent.signedIn || data.session?.user != null) {
+        if (_cachedToken != null) {
+          syncTokenToDatabase(_cachedToken!);
+        } else if (!kIsWeb) {
+          try {
+            FirebaseMessaging.instance.getToken().then((tok) {
+              if (tok != null) syncTokenToDatabase(tok);
+            }).catchError((_) {});
+          } catch (_) {}
+        }
+      }
+    });
+  }
+
   Future<void> syncTokenToDatabase(String token) async {
+    _cachedToken = token;
     try {
       final user = Supabase.instance.client.auth.currentUser;
       if (user != null) {

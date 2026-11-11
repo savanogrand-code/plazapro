@@ -18,6 +18,17 @@ void main() async {
   // Configure GoogleFonts to allow runtime fetching
   GoogleFonts.config.allowRuntimeFetching = true;
 
+  // Global Error Boundary & Crash Telemetry
+  FlutterError.onError = (FlutterErrorDetails details) {
+    FlutterError.presentError(details);
+    debugPrint('Plaza Admin FlutterError: ${details.exceptionAsString()}');
+  };
+
+  PlatformDispatcher.instance.onError = (Object error, StackTrace stack) {
+    debugPrint('Plaza Admin Unhandled Async Error: $error\n$stack');
+    return true;
+  };
+
   // Initialize Supabase
   await Supabase.initialize(
     url: AppConstants.supabaseUrl,

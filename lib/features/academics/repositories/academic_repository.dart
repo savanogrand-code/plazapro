@@ -167,6 +167,11 @@ class AcademicRepository {
     String? uploaderId,
     String campusId = 'fulafia',
   }) async {
+    const maxPdfBytes = 25 * 1024 * 1024; // 25 MB limit to protect memory on mobile
+    if (fileBytes.length > maxPdfBytes) {
+      throw Exception('Academic document exceeds the 25MB limit. Please compress or optimize the PDF.');
+    }
+
     final client = _safeClient;
     final base64String = base64Encode(fileBytes);
 

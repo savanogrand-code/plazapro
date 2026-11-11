@@ -63,7 +63,7 @@ class AppConstants {
   );
   static const String cloudinaryApiKey = String.fromEnvironment(
     'CLOUDINARY_API_KEY',
-    defaultValue: '695925973387586',
+    defaultValue: '',
   );
   static const String cloudinaryUploadPreset = String.fromEnvironment(
     'CLOUDINARY_UPLOAD_PRESET',
@@ -73,7 +73,7 @@ class AppConstants {
   // Paystack Payment Gateway (Client Public Key)
   static const String paystackPublicKey = String.fromEnvironment(
     'PAYSTACK_PUBLIC_KEY',
-    defaultValue: 'pk_live_76af78ebcff171da6430add788f5f9af7b28dd75',
+    defaultValue: '',
   );
 
   // Web App & Domain

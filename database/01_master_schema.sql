@@ -119,7 +119,7 @@ CREATE TABLE IF NOT EXISTS public.listings (
   is_boosted            BOOLEAN DEFAULT false,
   featured_until        TIMESTAMPTZ,
   boost_expires_at      TIMESTAMPTZ,
-  status                TEXT DEFAULT 'active' CHECK (status IN ('active', 'pending', 'rented', 'archived', 'rejected')),
+  status                TEXT DEFAULT 'active' CHECK (status IN ('active', 'pending', 'rented', 'archived', 'rejected', 'delisted')),
   views_count           INTEGER DEFAULT 0,
   tenant_id             UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
   created_at            TIMESTAMPTZ DEFAULT NOW() NOT NULL,
@@ -146,7 +146,7 @@ CREATE TABLE IF NOT EXISTS public.marketplace_listings (
   is_boosted        BOOLEAN DEFAULT false,
   featured_until    TIMESTAMPTZ,
   boost_expires_at  TIMESTAMPTZ,
-  status            TEXT DEFAULT 'active' CHECK (status IN ('active', 'pending', 'sold', 'archived')),
+  status            TEXT DEFAULT 'active' CHECK (status IN ('active', 'pending', 'sold', 'archived', 'rejected', 'delisted')),
   views_count       INTEGER DEFAULT 0,
   created_at        TIMESTAMPTZ DEFAULT NOW() NOT NULL,
   updated_at        TIMESTAMPTZ DEFAULT NOW() NOT NULL

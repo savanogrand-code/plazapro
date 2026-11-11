@@ -32,36 +32,27 @@ serve(async (req: Request) => {
   try {
     const supabaseAdmin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
-    // 1. Authenticate caller
+    // 1. Authenticate caller (Zero-Trust)
     const authHeader = req.headers.get("Authorization");
-    const apiKeyHeader = req.headers.get("apikey");
+    const token = authHeader ? authHeader.replace(/Bearer /i, "").trim() : null;
 
-    const VALID_ANON_KEYS = new Set([
-      SUPABASE_ANON_KEY,
-    ]);
-
-    const isAnonKeyValid =
-      (apiKeyHeader && VALID_ANON_KEYS.has(apiKeyHeader)) ||
-      (authHeader && VALID_ANON_KEYS.has(authHeader.replace(/Bearer /i, "").trim()));
-
+    let isServiceRole = false;
     let isUserAuthenticated = false;
     let authenticatedUserId: string | null = null;
 
-    if (authHeader && !isAnonKeyValid) {
-      const supabaseUserClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-        global: { headers: { Authorization: authHeader } },
-      });
-
-      const { data: { user }, error: authError } = await supabaseUserClient.auth.getUser();
+    if (SUPABASE_SERVICE_ROLE_KEY && token === SUPABASE_SERVICE_ROLE_KEY) {
+      isServiceRole = true;
+    } else if (token) {
+      const { data: { user }, error: authError } = await supabaseAdmin.auth.getUser(token);
       if (!authError && user) {
         isUserAuthenticated = true;
         authenticatedUserId = user.id;
       }
     }
 
-    if (!isAnonKeyValid && !isUserAuthenticated) {
+    if (!isServiceRole && !isUserAuthenticated) {
       return new Response(
-        JSON.stringify({ error: "Unauthorized: Invalid API key or session." }),
+        JSON.stringify({ error: "Unauthorized: Valid user session or service key required." }),
         { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }

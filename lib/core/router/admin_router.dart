@@ -214,6 +214,10 @@ final adminRouterProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/team',
+            redirect: (context, state) {
+              final role = ref.read(userProfileProvider).value?.role;
+              return role == 'super_admin' ? null : '/access-denied';
+            },
             builder: (context, state) => const AdminTeamScreen(),
           ),
           GoRoute(
@@ -275,6 +279,10 @@ final adminRouterProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/admin/team',
+            redirect: (context, state) {
+              final role = ref.read(userProfileProvider).value?.role;
+              return role == 'super_admin' ? null : '/access-denied';
+            },
             builder: (context, state) => const AdminTeamScreen(),
           ),
           GoRoute(

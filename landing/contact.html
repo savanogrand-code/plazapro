@@ -104,7 +104,7 @@
 <body>
 
   <!-- Navigation -->
-  <nav class="navbar scrolled">
+  <nav id="navbar" class="navbar scrolled">
     <div class="container">
       <a href="/" class="nav-brand">
         <div class="nav-logo-box">
@@ -201,20 +201,20 @@
           Have a partnership inquiry, student hostel verification question, or account issue?
         </p>
 
-        <form action="mailto:customer@plazapro.shop" method="POST" enctype="text/plain" style="display: flex; flex-direction: column; gap: 16px;">
+        <form id="contact-form" action="mailto:customer@plazapro.shop" method="POST" enctype="text/plain" style="display: flex; flex-direction: column; gap: 16px;">
           <div>
             <label style="display: block; font-size: 0.82rem; font-weight: 600; color: var(--text-muted); margin-bottom: 6px;">Your Name</label>
-            <input type="text" placeholder="e.g. David Alabi" required style="width: 100%; padding: 12px 16px; background: var(--bg-secondary); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); color: var(--text-primary);">
+            <input type="text" name="name" placeholder="e.g. David Alabi" required style="width: 100%; padding: 12px 16px; background: var(--bg-secondary); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); color: var(--text-primary);">
           </div>
 
           <div>
             <label style="display: block; font-size: 0.82rem; font-weight: 600; color: var(--text-muted); margin-bottom: 6px;">Student / Business Email</label>
-            <input type="email" placeholder="e.g. student@fulafia.edu.ng" required style="width: 100%; padding: 12px 16px; background: var(--bg-secondary); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); color: var(--text-primary);">
+            <input type="email" name="email" placeholder="e.g. student@fulafia.edu.ng" required style="width: 100%; padding: 12px 16px; background: var(--bg-secondary); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); color: var(--text-primary);">
           </div>
 
           <div>
             <label style="display: block; font-size: 0.82rem; font-weight: 600; color: var(--text-muted); margin-bottom: 6px;">Message</label>
-            <textarea rows="4" placeholder="How can our support team assist you today?" required style="width: 100%; padding: 12px 16px; background: var(--bg-secondary); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); color: var(--text-primary); font-family: inherit; resize: vertical;"></textarea>
+            <textarea name="message" rows="4" placeholder="How can our support team assist you today?" required style="width: 100%; padding: 12px 16px; background: var(--bg-secondary); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); color: var(--text-primary); font-family: inherit; resize: vertical;"></textarea>
           </div>
 
           <button type="submit" class="btn btn-primary btn-large" style="width: 100%; margin-top: 6px;">Send In-App Inquiry</button>

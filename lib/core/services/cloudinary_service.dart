@@ -2,12 +2,12 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
+import '../constants/app_constants.dart';
 
 class CloudinaryService {
-  static const String cloudName = 'drjomxmbv';
-  static const String apiKey = '695925973387586';
-  // Unsigned upload preset created in Cloudinary Dashboard -> Settings -> Upload -> Upload presets
-  static const String uploadPreset = 'plaza_housing_videos';
+  static String get cloudName => AppConstants.cloudinaryCloudName;
+  static String get apiKey => AppConstants.cloudinaryApiKey;
+  static String get uploadPreset => AppConstants.cloudinaryUploadPreset;
 
   /// Uploads a video file to Cloudinary and returns the secure streaming/download URL
   static Future<String?> uploadVideo(XFile videoFile) async {

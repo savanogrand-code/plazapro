@@ -47,6 +47,10 @@ mv build/web/* build/staging_admin/
 echo "=== Assembling Unified Production Web Output ==="
 # 1. Root / receives Student App (served at app.plazapro.shop)
 cp -r build/staging_student/* build/web/
+# Explicitly preserve .well-known for Android App Links verification
+if [ -d "web/.well-known" ]; then
+  cp -r web/.well-known build/web/
+fi
 
 # 2. Subdirectory /admin receives Admin Console (served at admin.plazapro.shop)
 mkdir -p build/web/admin

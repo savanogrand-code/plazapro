@@ -165,6 +165,12 @@ class HousingRepository {
   }
 
   Future<String> uploadVideo(String userId, XFile file) async {
+    final fileSize = await file.length();
+    const maxVideoBytes = 50 * 1024 * 1024; // 50 MB safety ceiling to prevent memory pressure
+    if (fileSize > maxVideoBytes) {
+      throw Exception('Video tour exceeds the 50MB limit. Please compress the video before uploading.');
+    }
+
     final extension = p.extension(file.name).isEmpty ? '.mp4' : p.extension(file.name);
     final fileName = '$userId/video_${DateTime.now().millisecondsSinceEpoch}$extension';
 

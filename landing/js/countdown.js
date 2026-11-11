@@ -40,6 +40,16 @@
     } catch (_) {}
   }
 
+  function escapeHtml(str) {
+    if (!str) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  }
+
   function showExistingTicketBanner(ticket) {
     const holder = document.getElementById('vip-already-registered-notice');
     if (holder) {
@@ -48,7 +58,7 @@
         <div style="padding:14px 18px;background:rgba(212,175,55,0.08);border:1px solid rgba(212,175,55,0.25);border-radius:12px;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
           <div>
             <div style="font-size:0.75rem;color:#10B981;font-weight:800;letter-spacing:0.04em;">● YOUR PIONEER PASS IS ACTIVE</div>
-            <div style="font-size:1.05rem;font-weight:800;color:#FFF;">${ticket.ticketNumber} &bull; ${ticket.name}</div>
+            <div style="font-size:1.05rem;font-weight:800;color:#FFF;">${escapeHtml(ticket.ticketNumber)} &bull; ${escapeHtml(ticket.name)}</div>
           </div>
           <div style="display:flex;gap:8px;">
             <button id="btn-reopen-pass" class="btn-gold-secondary" style="padding:8px 16px;font-size:0.82rem;">View Pass</button>
@@ -166,7 +176,7 @@
 
     if (nameEl) nameEl.textContent = ticket.name;
     if (numEl) numEl.textContent = ticket.ticketNumber;
-    if (roleEl) roleEl.textContent = `${ticket.role} &bull; FULAFIA Pioneer`;
+    if (roleEl) roleEl.textContent = `${ticket.role} • FULAFIA Pioneer`;
     if (deptEl) deptEl.textContent = ticket.department || 'Federal University of Lafia';
 
     if (whatsappBtn) {

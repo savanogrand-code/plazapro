@@ -24,6 +24,17 @@ void main() async {
   // Configure GoogleFonts to allow runtime fetching of fonts (DM Sans, Instrument Serif)
   GoogleFonts.config.allowRuntimeFetching = true;
 
+  // Global Error Boundary & Crash Telemetry
+  FlutterError.onError = (FlutterErrorDetails details) {
+    FlutterError.presentError(details);
+    debugPrint('Plaza Global FlutterError: ${details.exceptionAsString()}');
+  };
+
+  PlatformDispatcher.instance.onError = (Object error, StackTrace stack) {
+    debugPrint('Plaza Global Unhandled Async Error: $error\n$stack');
+    return true;
+  };
+
   // Lock to portrait orientation (mobile only — web doesn't support this)
   if (!kIsWeb) {
     await SystemChrome.setPreferredOrientations([

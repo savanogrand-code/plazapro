@@ -1,0 +1,17 @@
+{
+  "applinks": {
+    "apps": [],
+    "details": [
+      {
+        "appID": "TEAM_ID.com.plaza.plaza",
+        "paths": [
+          "/listing/*",
+          "/item/*",
+          "/event/*",
+          "/roommate/*",
+          "/material/*"
+        ]
+      }
+    ]
+  }
+}

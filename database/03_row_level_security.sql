@@ -260,6 +260,11 @@ CREATE POLICY "Organizers update events"
   ON public.campus_events FOR UPDATE
   USING (auth.uid() = organizer_id OR public.is_admin());
 
+DROP POLICY IF EXISTS "Organizers and admins delete events" ON public.campus_events;
+CREATE POLICY "Organizers and admins delete events"
+  ON public.campus_events FOR DELETE
+  USING (auth.uid() = organizer_id OR public.is_admin());
+
 DROP POLICY IF EXISTS "Ticket tiers viewable by everyone" ON public.campus_event_ticket_tiers;
 CREATE POLICY "Ticket tiers viewable by everyone"
   ON public.campus_event_ticket_tiers FOR SELECT
@@ -320,6 +325,11 @@ CREATE POLICY "Users update own roommate requests"
   ON public.roommate_requests FOR UPDATE
   USING (auth.uid() = user_id OR public.is_admin());
 
+DROP POLICY IF EXISTS "Users and admins delete roommate requests" ON public.roommate_requests;
+CREATE POLICY "Users and admins delete roommate requests"
+  ON public.roommate_requests FOR DELETE
+  USING (auth.uid() = user_id OR public.is_admin());
+
 DROP POLICY IF EXISTS "Academic materials viewable by everyone" ON public.academic_materials;
 CREATE POLICY "Academic materials viewable by everyone"
   ON public.academic_materials FOR SELECT
@@ -333,6 +343,11 @@ CREATE POLICY "Verified students insert materials"
 DROP POLICY IF EXISTS "Uploaders and admins update materials" ON public.academic_materials;
 CREATE POLICY "Uploaders and admins update materials"
   ON public.academic_materials FOR UPDATE
+  USING (auth.uid() = uploader_id OR public.is_admin());
+
+DROP POLICY IF EXISTS "Uploaders and admins delete materials" ON public.academic_materials;
+CREATE POLICY "Uploaders and admins delete materials"
+  ON public.academic_materials FOR DELETE
   USING (auth.uid() = uploader_id OR public.is_admin());
 
 -- ==============================================================================
@@ -366,6 +381,11 @@ CREATE POLICY "Providers insert services"
 DROP POLICY IF EXISTS "Providers and admins manage services" ON public.campus_services;
 CREATE POLICY "Providers and admins manage services"
   ON public.campus_services FOR UPDATE
+  USING (auth.uid() = provider_id OR public.is_admin());
+
+DROP POLICY IF EXISTS "Providers and admins delete services" ON public.campus_services;
+CREATE POLICY "Providers and admins delete services"
+  ON public.campus_services FOR DELETE
   USING (auth.uid() = provider_id OR public.is_admin());
 
 -- ==============================================================================
@@ -429,6 +449,11 @@ DROP POLICY IF EXISTS "Admins view audit logs" ON public.admin_audit_logs;
 CREATE POLICY "Admins view audit logs"
   ON public.admin_audit_logs FOR SELECT
   USING (public.is_admin());
+
+DROP POLICY IF EXISTS "Admins insert audit logs" ON public.admin_audit_logs;
+CREATE POLICY "Admins insert audit logs"
+  ON public.admin_audit_logs FOR INSERT
+  WITH CHECK (public.is_admin());
 
 DROP POLICY IF EXISTS "Super admins manage staff invitations" ON public.admin_invitations;
 CREATE POLICY "Super admins manage staff invitations"

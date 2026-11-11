@@ -64,7 +64,12 @@ class VerificationRepository {
       rethrow;
     }
 
-    return _client.storage.from(_bucketName).getPublicUrl(fileName);
+    // Secure: generate a signed URL rather than exposing a permanent public URL
+    try {
+      return await _client.storage.from(_bucketName).createSignedUrl(fileName, 86400 * 30);
+    } catch (_) {
+      return fileName;
+    }
   }
 
   /// Generates a temporary signed URL (default 60 minutes) for authorized viewing of a private KYC document.

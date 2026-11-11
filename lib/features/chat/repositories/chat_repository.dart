@@ -212,22 +212,49 @@ class ChatRepository {
     }
   }
 
+  Future<List<Conversation>> getUserConversations(String userId) async {
+    final response = await _client
+        .from('conversations')
+        .select()
+        .or('participant_1.eq.$userId,participant_2.eq.$userId')
+        .order('last_message_at', ascending: false);
+    return (response as List).map((json) => Conversation.fromJson(json)).toList();
+  }
+
   Future<int> getUnreadCount(String userId) async {
     try {
+      final convs = await _client
+          .from('conversations')
+          .select('id')
+          .or('participant_1.eq.$userId,participant_2.eq.$userId');
+      final convList = convs as List;
+      if (convList.isEmpty) return 0;
+      final convIds = convList.map((c) => c['id']).toList();
+
       final res = await _client
           .from('messages')
           .count(CountOption.exact)
           .eq('is_read', false)
-          .neq('sender_id', userId);
+          .neq('sender_id', userId)
+          .filter('conversation_id', 'in', convIds);
       return res;
     } catch (_) {
       try {
+        final convs = await _client
+            .from('conversations')
+            .select('id')
+            .or('participant_1.eq.$userId,participant_2.eq.$userId');
+        final convList = convs as List;
+        if (convList.isEmpty) return 0;
+        final convIds = convList.map((c) => c['id']).toList();
+
         final res = await _client
             .from('messages')
             .select('id')
             .eq('is_read', false)
-            .neq('sender_id', userId);
-        return res.length;
+            .neq('sender_id', userId)
+            .filter('conversation_id', 'in', convIds);
+        return (res as List).length;
       } catch (_) {
         return 0;
       }

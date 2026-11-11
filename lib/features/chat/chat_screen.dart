@@ -112,7 +112,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   final text = Uri.encodeComponent(
                     'Hello Plaza Support Team ($campusShortName), I need assistance regarding my campus account/chats on Plaza.',
                   );
-                  final uri = Uri.parse('https://wa.me/2348000000000?text=$text');
+                  final uri = Uri.parse('https://wa.me/2348140007529?text=$text');
                   if (await canLaunchUrl(uri)) {
                     await launchUrl(uri, mode: LaunchMode.externalApplication);
                   }

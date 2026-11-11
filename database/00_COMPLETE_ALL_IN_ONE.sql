@@ -127,7 +127,7 @@ CREATE TABLE IF NOT EXISTS public.listings (
   is_boosted            BOOLEAN DEFAULT false,
   featured_until        TIMESTAMPTZ,
   boost_expires_at      TIMESTAMPTZ,
-  status                TEXT DEFAULT 'active' CHECK (status IN ('active', 'pending', 'rented', 'archived', 'rejected')),
+  status                TEXT DEFAULT 'active' CHECK (status IN ('active', 'pending', 'rented', 'archived', 'rejected', 'delisted')),
   views_count           INTEGER DEFAULT 0,
   tenant_id             UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
   created_at            TIMESTAMPTZ DEFAULT NOW() NOT NULL,
@@ -154,7 +154,7 @@ CREATE TABLE IF NOT EXISTS public.marketplace_listings (
   is_boosted        BOOLEAN DEFAULT false,
   featured_until    TIMESTAMPTZ,
   boost_expires_at  TIMESTAMPTZ,
-  status            TEXT DEFAULT 'active' CHECK (status IN ('active', 'pending', 'sold', 'archived')),
+  status            TEXT DEFAULT 'active' CHECK (status IN ('active', 'pending', 'sold', 'archived', 'rejected', 'delisted')),
   views_count       INTEGER DEFAULT 0,
   created_at        TIMESTAMPTZ DEFAULT NOW() NOT NULL,
   updated_at        TIMESTAMPTZ DEFAULT NOW() NOT NULL
@@ -791,10 +791,13 @@ BEGIN
     RETURN NEW;
   END IF;
 
-  -- 1. On INSERT: standard users can never self-assign administrative roles or verified status
+  -- 1. On INSERT: standard users can never self-assign administrative roles, is_admin flag, or verified status
   IF TG_OP = 'INSERT' THEN
-    IF NEW.role IN ('admin', 'super_admin', 'moderator') THEN
+    IF NEW.role IN ('admin', 'super_admin', 'moderator') OR NEW.user_type IN ('admin', 'super_admin', 'moderator') THEN
       RAISE EXCEPTION 'Access denied: Cannot self-assign administrative roles on signup.';
+    END IF;
+    IF NEW.is_admin = true THEN
+      RAISE EXCEPTION 'Access denied: Cannot self-assign administrative status on signup.';
     END IF;
     IF NEW.is_verified = true OR NEW.verification_status IN ('approved', 'verified') THEN
       RAISE EXCEPTION 'Access denied: Verification status must be granted by campus administration.';
@@ -802,7 +805,13 @@ BEGIN
     RETURN NEW;
   END IF;
 
-  -- 2. On UPDATE: Guard verification_status and is_verified (F2 Fix)
+  -- 2. On UPDATE: Guard is_admin flag
+  IF (NEW.is_admin IS DISTINCT FROM OLD.is_admin)
+     AND NOT public.is_super_admin() THEN
+    RAISE EXCEPTION 'Access denied: Only a Super Admin can modify the is_admin flag.';
+  END IF;
+
+  -- 3. On UPDATE: Guard verification_status and is_verified (F2 Fix)
   IF (NEW.verification_status IS DISTINCT FROM OLD.verification_status)
      AND NOT public.is_admin() THEN
     RAISE EXCEPTION 'Access denied: Only administrators can modify verification_status.';
@@ -813,9 +822,9 @@ BEGIN
     RAISE EXCEPTION 'Access denied: Only administrators can modify is_verified flag.';
   END IF;
 
-  -- 3. On UPDATE: Guard role elevation (F5 Fix)
-  IF NEW.role IN ('admin', 'super_admin', 'moderator')
-     AND (NEW.role IS DISTINCT FROM OLD.role)
+  -- 4. On UPDATE: Guard role and user_type elevation (F5 Fix)
+  IF (NEW.role IN ('admin', 'super_admin', 'moderator') OR NEW.user_type IN ('admin', 'super_admin', 'moderator'))
+     AND ((NEW.role IS DISTINCT FROM OLD.role) OR (NEW.user_type IS DISTINCT FROM OLD.user_type))
      AND NOT public.is_super_admin() THEN
     RAISE EXCEPTION 'Access denied: Only a Super Admin can promote users to staff or administrative roles.';
   END IF;
@@ -1022,7 +1031,7 @@ BEGIN
   -- Update profiles
   UPDATE public.profiles
   SET
-    verification_status = new_status::public.verification_status,
+    verification_status = new_status,
     is_verified = v_is_verified,
     verified_at = CASE WHEN v_is_verified THEN NOW() ELSE verified_at END,
     rejection_reason = CASE WHEN new_status = 'rejected' THEN reason ELSE NULL END,
@@ -1401,6 +1410,11 @@ CREATE POLICY "Organizers update events"
   ON public.campus_events FOR UPDATE
   USING (auth.uid() = organizer_id OR public.is_admin());
 
+DROP POLICY IF EXISTS "Organizers and admins delete events" ON public.campus_events;
+CREATE POLICY "Organizers and admins delete events"
+  ON public.campus_events FOR DELETE
+  USING (auth.uid() = organizer_id OR public.is_admin());
+
 DROP POLICY IF EXISTS "Ticket tiers viewable by everyone" ON public.campus_event_ticket_tiers;
 CREATE POLICY "Ticket tiers viewable by everyone"
   ON public.campus_event_ticket_tiers FOR SELECT
@@ -1461,6 +1475,11 @@ CREATE POLICY "Users update own roommate requests"
   ON public.roommate_requests FOR UPDATE
   USING (auth.uid() = user_id OR public.is_admin());
 
+DROP POLICY IF EXISTS "Users and admins delete roommate requests" ON public.roommate_requests;
+CREATE POLICY "Users and admins delete roommate requests"
+  ON public.roommate_requests FOR DELETE
+  USING (auth.uid() = user_id OR public.is_admin());
+
 DROP POLICY IF EXISTS "Academic materials viewable by everyone" ON public.academic_materials;
 CREATE POLICY "Academic materials viewable by everyone"
   ON public.academic_materials FOR SELECT
@@ -1474,6 +1493,11 @@ CREATE POLICY "Verified students insert materials"
 DROP POLICY IF EXISTS "Uploaders and admins update materials" ON public.academic_materials;
 CREATE POLICY "Uploaders and admins update materials"
   ON public.academic_materials FOR UPDATE
+  USING (auth.uid() = uploader_id OR public.is_admin());
+
+DROP POLICY IF EXISTS "Uploaders and admins delete materials" ON public.academic_materials;
+CREATE POLICY "Uploaders and admins delete materials"
+  ON public.academic_materials FOR DELETE
   USING (auth.uid() = uploader_id OR public.is_admin());
 
 -- ==============================================================================
@@ -1507,6 +1531,11 @@ CREATE POLICY "Providers insert services"
 DROP POLICY IF EXISTS "Providers and admins manage services" ON public.campus_services;
 CREATE POLICY "Providers and admins manage services"
   ON public.campus_services FOR UPDATE
+  USING (auth.uid() = provider_id OR public.is_admin());
+
+DROP POLICY IF EXISTS "Providers and admins delete services" ON public.campus_services;
+CREATE POLICY "Providers and admins delete services"
+  ON public.campus_services FOR DELETE
   USING (auth.uid() = provider_id OR public.is_admin());
 
 -- ==============================================================================
@@ -1570,6 +1599,11 @@ DROP POLICY IF EXISTS "Admins view audit logs" ON public.admin_audit_logs;
 CREATE POLICY "Admins view audit logs"
   ON public.admin_audit_logs FOR SELECT
   USING (public.is_admin());
+
+DROP POLICY IF EXISTS "Admins insert audit logs" ON public.admin_audit_logs;
+CREATE POLICY "Admins insert audit logs"
+  ON public.admin_audit_logs FOR INSERT
+  WITH CHECK (public.is_admin());
 
 DROP POLICY IF EXISTS "Super admins manage staff invitations" ON public.admin_invitations;
 CREATE POLICY "Super admins manage staff invitations"
