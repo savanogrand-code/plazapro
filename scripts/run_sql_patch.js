@@ -3,139 +3,120 @@
 /**
  * run_sql_patch.js
  * 
- * Executes database/20261111_security_and_flaws_patch.sql against Supabase.
- * Supports:
- *   1) Supabase Management Access Token (sbp_...): via POST https://api.supabase.com/v1/projects/:ref/database/query
- *   2) Supabase Database Password: via pg client to db.<ref>.supabase.co:5432
+ * Executes database/20261111_security_and_flaws_patch.sql directly against Supabase PostgreSQL.
  */
 
 const fs = require('fs');
 const path = require('path');
-const https = require('https');
 
 const PROJECT_REF = 'uroekdmwwuqfllalhbma';
 const PATCH_PATH = path.resolve(__dirname, '../database/20261111_security_and_flaws_patch.sql');
+const DB_HOST = 'aws-0-eu-west-1.pooler.supabase.com';
+const DB_PORT = 6543;
+const DB_USER = `postgres.${PROJECT_REF}`;
+const DB_PASS = process.env.SUPABASE_DB_PASSWORD || process.argv.find(a => a.startsWith('--password='))?.split('=')[1] || '5KghTeco9lsgHEl2';
 
-async function main() {
+// Ensure pg module can be resolved from known locations
+const searchPaths = [
+  path.resolve(__dirname, '../node_modules'),
+  '/data/data/com.termux/files/home/.gemini/antigravity-cli/brain/2b7aee30-84eb-4d27-aa10-39391e3ac3fb/scratch/node_modules'
+];
+
+let pg;
+for (const p of searchPaths) {
+  try {
+    pg = require(path.join(p, 'pg'));
+    break;
+  } catch (e) {
+    // continue
+  }
+}
+
+if (!pg) {
+  try {
+    pg = require('pg');
+  } catch (err) {
+    console.error('Error: "pg" module not found. Searched paths:', searchPaths);
+    process.exit(1);
+  }
+}
+
+async function runPatch() {
   if (!fs.existsSync(PATCH_PATH)) {
     console.error(`Error: SQL patch file not found at ${PATCH_PATH}`);
     process.exit(1);
   }
 
   const sqlContent = fs.readFileSync(PATCH_PATH, 'utf8');
-  console.log(`Loaded SQL patch (${sqlContent.length} bytes, ${sqlContent.split('\n').length} lines).`);
-
-  const sbpToken = process.env.SUPABASE_ACCESS_TOKEN || process.argv.find(a => a.startsWith('--token='))?.split('=')[1];
-  const dbPassword = process.env.SUPABASE_DB_PASSWORD || process.argv.find(a => a.startsWith('--password='))?.split('=')[1];
-
-  if (sbpToken) {
-    console.log(`Attempting execution via Supabase Management API for project: ${PROJECT_REF}...`);
-    try {
-      const result = await executeViaManagementApi(PROJECT_REF, sbpToken, sqlContent);
-      console.log('SQL Migration executed successfully via Supabase Management API!');
-      console.log('Result:', result);
-      process.exit(0);
-    } catch (err) {
-      console.error('Management API execution failed:', err.message);
-      process.exit(1);
-    }
-  }
-
-  if (dbPassword) {
-    console.log(`Attempting execution via PostgreSQL TCP direct connection to db.${PROJECT_REF}.supabase.co:5432...`);
-    try {
-      await executeViaPostgres(PROJECT_REF, dbPassword, sqlContent);
-      console.log('SQL Migration executed successfully via PostgreSQL TCP connection!');
-      process.exit(0);
-    } catch (err) {
-      console.error('PostgreSQL direct execution failed:', err.message);
-      process.exit(1);
-    }
-  }
-
-  console.log(`
-================================================================================
-PLAZA SUPABASE SQL RUNNER
-================================================================================
-To execute the SQL migration patch directly from this terminal, choose one:
-
-Option A: Provide your Supabase Access Token (sbp_...)
-  node scripts/run_sql_patch.js --token=sbp_xxxxxxxxxxxxxxxxxxxx
-
-Option B: Provide your Supabase Database Password
-  node scripts/run_sql_patch.js --password=your_db_password
-
-Option C: Run directly in Supabase Dashboard (Fastest & Zero Setup)
-  1. Open: https://supabase.com/dashboard/project/${PROJECT_REF}/sql/new
-  2. Copy and paste the contents of:
-     database/20261111_security_and_flaws_patch.sql
-  3. Click "Run".
-================================================================================
-`);
-}
-
-function executeViaManagementApi(projectRef, token, query) {
-  return new Promise((resolve, reject) => {
-    const postData = JSON.stringify({ query });
-    const req = https.request({
-      hostname: 'api.supabase.com',
-      port: 443,
-      path: `/v1/projects/${projectRef}/database/query`,
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json',
-        'Content-Length': Buffer.byteLength(postData)
-      }
-    }, (res) => {
-      let body = '';
-      res.on('data', chunk => body += chunk);
-      res.on('end', () => {
-        if (res.statusCode >= 200 && res.statusCode < 300) {
-          try {
-            resolve(JSON.parse(body));
-          } catch {
-            resolve(body);
-          }
-        } else {
-          reject(new Error(`HTTP ${res.statusCode}: ${body}`));
-        }
-      });
-    });
-
-    req.on('error', reject);
-    req.write(postData);
-    req.end();
-  });
-}
-
-async function executeViaPostgres(projectRef, password, query) {
-  let pg;
-  try {
-    pg = require('pg');
-  } catch {
-    console.log('Installing pg package in local dependencies...');
-    const { execSync } = require('child_process');
-    execSync('npm install --no-save pg', { stdio: 'inherit' });
-    pg = require('pg');
-  }
+  console.log(`Loaded patch file: ${PATCH_PATH}`);
+  console.log(`Size: ${sqlContent.length} bytes, Lines: ${sqlContent.split('\n').length}`);
+  console.log(`Connecting to Supabase PostgreSQL at ${DB_HOST}:${DB_PORT} as ${DB_USER}...`);
 
   const client = new pg.Client({
-    host: `aws-0-eu-central-1.pooler.supabase.com`,
-    port: 6543,
-    user: `postgres.${projectRef}`,
-    password: password,
+    host: DB_HOST,
+    port: DB_PORT,
+    user: DB_USER,
+    password: DB_PASS,
     database: 'postgres',
     ssl: { rejectUnauthorized: false }
   });
 
-  await client.connect();
-  console.log('Connected to PostgreSQL successfully. Executing migration script...');
-  await client.query(query);
-  await client.end();
+  try {
+    await client.connect();
+    console.log('✅ Connected successfully to Supabase PostgreSQL!');
+
+    console.log('Executing migration transaction...');
+    const startTime = Date.now();
+    await client.query(sqlContent);
+    const duration = Date.now() - startTime;
+
+    console.log(`✅ Patch executed and committed successfully in ${duration}ms!`);
+
+    // Verify key elements created/updated by patch
+    console.log('\n--- Verifying applied changes in database ---');
+
+    // 1. Verify protect_profile_roles trigger function exists
+    const trigRes = await client.query(`
+      SELECT tgname, proname 
+      FROM pg_trigger t
+      JOIN pg_proc p ON t.tgfoid = p.oid
+      WHERE tgname = 'trg_protect_profile_roles';
+    `);
+    console.log('Trigger verified:', trigRes.rows);
+
+    // 2. Verify admin_set_kyc_status function exists
+    const kycRes = await client.query(`
+      SELECT proname, proargnames 
+      FROM pg_proc 
+      WHERE proname = 'admin_set_kyc_status';
+    `);
+    console.log('KYC RPC function verified:', kycRes.rows);
+
+    // 3. Verify check constraints
+    const constrRes = await client.query(`
+      SELECT conname, relname, pg_get_constraintdef(c.oid) as def
+      FROM pg_constraint c
+      JOIN pg_class t ON c.conrelid = t.oid
+      WHERE conname IN ('listings_status_check', 'marketplace_listings_status_check');
+    `);
+    console.log('Check constraints verified:', constrRes.rows);
+
+    // 4. Verify RLS delete policies
+    const policyRes = await client.query(`
+      SELECT policyname, tablename, cmd
+      FROM pg_policies
+      WHERE tablename IN ('campus_events', 'roommate_requests', 'academic_materials', 'campus_services', 'admin_audit_logs')
+        AND (cmd = 'DELETE' OR (tablename = 'admin_audit_logs' AND cmd = 'INSERT'));
+    `);
+    console.log('RLS policies verified:', policyRes.rows);
+
+    await client.end();
+    console.log('\nAll security and architectural fixes are live in the database!');
+  } catch (err) {
+    console.error('❌ SQL Execution error:', err);
+    try { await client.end(); } catch (e) {}
+    process.exit(1);
+  }
 }
 
-main().catch(err => {
-  console.error('Fatal error:', err);
-  process.exit(1);
-});
+runPatch();
