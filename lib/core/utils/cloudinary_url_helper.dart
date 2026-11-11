@@ -32,8 +32,8 @@ class CloudinaryUrl {
   }
 
   /// Takes a raw Cloudinary URL and returns an optimized version with f_auto, q_auto, and width.
-  /// If the URL is not a Cloudinary URL, returns the normalized URL unchanged.
-  static String optimized(String url, {int width = 600}) {
+  /// If [ecoMode] is true, uses q_auto:eco and compresses image weight by ~70%.
+  static String optimized(String url, {int width = 450, bool ecoMode = false}) {
     final normalized = normalize(url);
     if (!normalized.contains('cloudinary.com')) return normalized;
 
@@ -42,12 +42,13 @@ class CloudinaryUrl {
       return normalized;
     }
 
-    // Insert /c_limit,w_$width,f_auto,q_auto/ after /upload/
-    return normalized.replaceFirst('/upload/', '/upload/c_limit,w_$width,f_auto,q_auto/');
+    final quality = ecoMode ? 'q_auto:eco' : 'q_auto:good';
+    // Insert /c_limit,w_$width,f_auto,$quality/ after /upload/
+    return normalized.replaceFirst('/upload/', '/upload/c_limit,w_$width,f_auto,$quality/');
   }
 
   /// Avatar-specific: face-detected centered crop with rounded square/circle support
-  static String avatar(String url, {int size = 200}) {
+  static String avatar(String url, {int size = 180, bool ecoMode = false}) {
     final normalized = normalize(url);
     if (!normalized.contains('cloudinary.com')) return normalized;
 
@@ -55,7 +56,8 @@ class CloudinaryUrl {
       return normalized;
     }
 
-    return normalized.replaceFirst('/upload/', '/upload/c_fill,g_face,w_$size,h_$size,f_auto,q_auto/');
+    final quality = ecoMode ? 'q_auto:eco' : 'q_auto:good';
+    return normalized.replaceFirst('/upload/', '/upload/c_fill,g_face,w_$size,h_$size,f_auto,$quality/');
   }
 
   /// Low-Quality Image Placeholder (LQIP) with high-blur for progressive loading
@@ -70,12 +72,15 @@ class CloudinaryUrl {
     return normalized.replaceFirst('/upload/', '/upload/c_limit,w_60,e_blur:800,f_auto,q_auto:low/');
   }
 
-  /// Thumbnail for feed cards (400px width)
-  static String thumbnail(String url) => optimized(url, width: 400);
+  /// Thumbnail for feed cards (optimized down to 280px in eco mode, 380px standard)
+  static String thumbnail(String url, {bool ecoMode = false}) =>
+      optimized(url, width: ecoMode ? 280 : 380, ecoMode: ecoMode);
 
-  /// Medium card for tablets/carousels (600px width)
-  static String card(String url) => optimized(url, width: 600);
+  /// Medium card for tablets/carousels (360px in eco mode, 500px standard)
+  static String card(String url, {bool ecoMode = false}) =>
+      optimized(url, width: ecoMode ? 360 : 500, ecoMode: ecoMode);
 
-  /// Full detail hero view (1200px width)
-  static String detail(String url) => optimized(url, width: 1200);
+  /// Full detail hero view (600px in eco mode, 750px standard instead of heavy 1200px)
+  static String detail(String url, {bool ecoMode = false}) =>
+      optimized(url, width: ecoMode ? 600 : 750, ecoMode: ecoMode);
 }

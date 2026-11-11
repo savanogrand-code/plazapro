@@ -38,6 +38,7 @@ echo "=== Building Flutter Student App (Web Release) ==="
 flutter build web \
   -t lib/main.dart \
   --release \
+  --tree-shake-icons \
   --no-wasm-dry-run \
   --base-href "/" \
   $DART_DEFINES
@@ -54,6 +55,7 @@ cp -r web_admin web
 flutter build web \
   -t lib/main_admin.dart \
   --release \
+  --tree-shake-icons \
   --no-wasm-dry-run \
   --base-href "/admin/" \
   $DART_DEFINES

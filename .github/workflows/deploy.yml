@@ -47,7 +47,7 @@ jobs:
           [ -n "$MAPBOX_TOKEN" ] && DART_DEFINES="$DART_DEFINES --dart-define=MAPBOX_TOKEN=$MAPBOX_TOKEN"
           [ -n "$SUPABASE_URL" ] && DART_DEFINES="$DART_DEFINES --dart-define=SUPABASE_URL=$SUPABASE_URL"
           [ -n "$SUPABASE_ANON_KEY" ] && DART_DEFINES="$DART_DEFINES --dart-define=SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY"
-          flutter build web --release --target lib/main.dart --base-href "/" $DART_DEFINES
+          flutter build web --release --tree-shake-icons --target lib/main.dart --base-href "/" $DART_DEFINES
 
       - name: Upload Student Pages Artifact
         uses: actions/upload-pages-artifact@v3
@@ -101,7 +101,7 @@ jobs:
           [ -n "$SUPABASE_ANON_KEY" ] && DART_DEFINES="$DART_DEFINES --dart-define=SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY"
           mv web web_student_tmp
           cp -r web_admin web
-          flutter build web --release --target lib/main_admin.dart --base-href "/" $DART_DEFINES
+          flutter build web --release --tree-shake-icons --target lib/main_admin.dart --base-href "/" $DART_DEFINES
           rm -rf web
           mv web_student_tmp web
 

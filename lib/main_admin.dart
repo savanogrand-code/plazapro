@@ -13,8 +13,9 @@ void main() async {
   usePathUrlStrategy();
 
   // ── Image cache tuning ───────────────────────────────────────────────────
-  PaintingBinding.instance.imageCache.maximumSize = 200;
-  PaintingBinding.instance.imageCache.maximumSizeBytes = 200 << 20; // 200 MB
+  // Tuned for responsive browser tabs & low memory usage
+  PaintingBinding.instance.imageCache.maximumSize = 80;
+  PaintingBinding.instance.imageCache.maximumSizeBytes = 50 * 1024 * 1024; // 50 MB
 
   // Configure GoogleFonts to allow runtime fetching
   GoogleFonts.config.allowRuntimeFetching = true;

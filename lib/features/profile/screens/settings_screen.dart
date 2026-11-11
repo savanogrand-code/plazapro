@@ -16,6 +16,7 @@ import 'package:plaza/shared/widgets/campus_switcher_sheet.dart';
 import 'package:plaza/features/auth/providers/auth_provider.dart';
 import 'package:plaza/core/services/plaza_cache_service.dart';
 import 'package:plaza/core/services/document_cache_service.dart';
+import 'package:plaza/core/providers/light_mode_provider.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -231,6 +232,39 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 onChanged: (_) {
                   HapticFeedback.lightImpact();
                   ref.read(themeModeProvider.notifier).toggle();
+                },
+              ),
+              const Divider(height: 1),
+              SwitchListTile(
+                secondary: Icon(
+                  Icons.bolt_rounded,
+                  color: ref.watch(superLightModeProvider) ? const Color(0xFF10B981) : plaza.textSecondary,
+                  size: 22,
+                ),
+                title: const Text(
+                  'Super Light Mode (Data & Battery Saver)',
+                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                ),
+                subtitle: Text(
+                  'Compresses images, optimizes map tiles, and boosts performance on budget phones & low data.',
+                  style: TextStyle(fontSize: 12, color: plaza.textSecondary),
+                ),
+                value: ref.watch(superLightModeProvider),
+                activeThumbColor: const Color(0xFF10B981),
+                onChanged: (_) {
+                  HapticFeedback.lightImpact();
+                  ref.read(superLightModeProvider.notifier).toggle();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        !ref.read(superLightModeProvider)
+                            ? '⚡ Super Light Mode enabled: Images compressed & map tiles optimized!'
+                            : 'Standard visual mode restored.',
+                      ),
+                      behavior: SnackBarBehavior.floating,
+                      duration: const Duration(seconds: 2),
+                    ),
+                  );
                 },
               ),
             ],

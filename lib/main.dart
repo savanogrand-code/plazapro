@@ -15,11 +15,10 @@ void main() async {
   usePathUrlStrategy();
 
   // ── Image cache tuning ───────────────────────────────────────────────────
-  // Reduced from 300 MB / 300 images to 100 MB / 150 images (FIX F21) to
-  // prevent excessive memory pressure on mid-range Android devices while still
-  // keeping enough room for a typical feed-browsing session.
-  PaintingBinding.instance.imageCache.maximumSizeBytes = 100 * 1024 * 1024; // 100 MB
-  PaintingBinding.instance.imageCache.maximumSize = 150;             // 150 images
+  // Tuned for ultra-lightweight performance & zero-jank scrolling on budget
+  // Android devices (2GB–4GB RAM). Prevents LMK (Low Memory Killer) crashes.
+  PaintingBinding.instance.imageCache.maximumSizeBytes = 35 * 1024 * 1024; // 35 MB
+  PaintingBinding.instance.imageCache.maximumSize = 60;                     // 60 images
 
   // Configure GoogleFonts to allow runtime fetching of fonts (DM Sans, Instrument Serif)
   GoogleFonts.config.allowRuntimeFetching = true;

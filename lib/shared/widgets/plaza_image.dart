@@ -1,8 +1,10 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/cloudinary_url_helper.dart';
+import '../../core/providers/light_mode_provider.dart';
 import 'plaza_skeleton.dart';
 
 enum PlazaImageCategory {
@@ -18,10 +20,9 @@ enum PlazaImageCategory {
 
 /// Plaza Design System — Unified Production Image Component
 ///
-/// Eliminates broken image icons, black rectangles, and layout shifts across
-/// the entire app. Features Cloudinary auto-optimization, smooth skeleton shimmer,
-/// and warm branded fallbacks when images are missing or unavailable.
-class PlazaImage extends StatelessWidget {
+/// Features Cloudinary auto-optimization, adaptive low-data compression,
+/// memory-bounded decoding, and warm branded fallbacks.
+class PlazaImage extends ConsumerWidget {
   const PlazaImage({
     super.key,
     required this.imageUrl,
@@ -32,7 +33,7 @@ class PlazaImage extends StatelessWidget {
     this.category = PlazaImageCategory.generic,
     this.fallbackIcon,
     this.fallbackLabel,
-    this.memCacheWidth = 400,
+    this.memCacheWidth = 350,
     this.memCacheHeight,
     this.heroTag,
   });
@@ -50,9 +51,14 @@ class PlazaImage extends StatelessWidget {
   final String? heroTag;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isSuperLight = ref.watch(superLightModeProvider);
+    final targetMemWidth = isSuperLight
+        ? (width != null ? (width! * 1.2).toInt().clamp(100, 260) : 240)
+        : (memCacheWidth ?? 350);
+
     final validUrl = CloudinaryUrl.isValid(imageUrl)
-        ? CloudinaryUrl.optimized(imageUrl!, width: (memCacheWidth ?? 600))
+        ? CloudinaryUrl.optimized(imageUrl!, width: targetMemWidth, ecoMode: isSuperLight)
         : null;
 
     Widget content;
@@ -66,11 +72,11 @@ class PlazaImage extends StatelessWidget {
           width: width,
           height: height,
           fit: fit,
-          memCacheWidth: memCacheWidth,
+          memCacheWidth: targetMemWidth,
           memCacheHeight: memCacheHeight,
-          fadeInDuration: const Duration(milliseconds: 200),
-          fadeOutDuration: const Duration(milliseconds: 100),
-          placeholder: (context, url) => _buildLoadingSkeleton(context),
+          fadeInDuration: isSuperLight ? Duration.zero : const Duration(milliseconds: 150),
+          fadeOutDuration: isSuperLight ? Duration.zero : const Duration(milliseconds: 100),
+          placeholder: (context, url) => _buildLoadingSkeleton(context, isSuperLight: isSuperLight),
           errorWidget: (context, url, error) => _buildBrandedFallback(context),
         ),
       );
@@ -94,7 +100,14 @@ class PlazaImage extends StatelessWidget {
     );
   }
 
-  Widget _buildLoadingSkeleton(BuildContext context) {
+  Widget _buildLoadingSkeleton(BuildContext context, {bool isSuperLight = false}) {
+    if (isSuperLight) {
+      return Container(
+        width: width,
+        height: height,
+        color: context.plaza.surfaceAltColor,
+      );
+    }
     return Container(
       width: width,
       height: height,
