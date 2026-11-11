@@ -120,7 +120,6 @@ class ExploreScreen extends ConsumerWidget {
           ref.invalidate(foodFeedProvider);
         },
         child: SingleChildScrollView(
-          cacheExtent: 1800.0,
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
           child: Column(
