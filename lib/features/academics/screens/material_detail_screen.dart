@@ -65,10 +65,11 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
     await ref.read(academicRepositoryProvider).incrementDownload(widget.material.id);
     ref.invalidate(academicMaterialsFeedProvider);
 
-    // Download to local cache
+    // Download to local cache with offline metadata index
     await DocumentCacheService.downloadAndCacheDocument(
       widget.material.id,
       widget.material.fileUrl,
+      metadata: widget.material.toJson(),
     );
 
     if (mounted) {

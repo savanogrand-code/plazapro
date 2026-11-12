@@ -89,6 +89,7 @@ class _MaterialReaderScreenState extends ConsumerState<MaterialReaderScreen> {
       final path = await DocumentCacheService.downloadAndCacheDocument(
         widget.material.id,
         widget.material.fileUrl,
+        metadata: widget.material.toJson(),
       );
       if (mounted) {
         setState(() {

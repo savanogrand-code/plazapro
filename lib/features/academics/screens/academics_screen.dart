@@ -94,6 +94,15 @@ class _AcademicsScreenState extends ConsumerState<AcademicsScreen> {
               context.push('/upload-material');
             },
           ),
+          // Offline Study Vault Button
+          IconButton(
+            icon: Icon(Icons.offline_pin_outlined, color: textPrimary),
+            tooltip: 'Offline Study Vault',
+            onPressed: () {
+              HapticFeedback.lightImpact();
+              context.push('/academics/downloads');
+            },
+          ),
           // Saved Bookmarks Button with Badge
           IconButton(
             icon: Icon(
@@ -411,9 +420,43 @@ class _AcademicsScreenState extends ConsumerState<AcademicsScreen> {
                     ),
                   ),
                 ),
-                error: (err, _) => PlazaErrorView(
-                  message: 'Could not load academic materials: $err',
-                  onRetry: () => ref.refresh(academicMaterialsFeedProvider),
+                error: (err, _) => Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.wifi_off_rounded, size: 48, color: CampusColors.amber),
+                        const SizedBox(height: 12),
+                        Text(
+                          'You are Offline',
+                          style: CampusTextStyles.headingMD(color: textPrimary),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Cannot reach campus server. You can still access all your saved past questions and handouts in the Offline Study Vault.',
+                          style: CampusTextStyles.bodySM(color: textSecondary),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 16),
+                        ElevatedButton.icon(
+                          onPressed: () => context.push('/academics/downloads'),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: CampusColors.amber,
+                            foregroundColor: CampusColors.onAmber,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CampusRadius.md)),
+                          ),
+                          icon: const Icon(Icons.offline_pin_rounded, size: 18),
+                          label: const Text('Open Offline Study Vault', style: TextStyle(fontWeight: FontWeight.bold)),
+                        ),
+                        const SizedBox(height: 8),
+                        TextButton(
+                          onPressed: () => ref.refresh(academicMaterialsFeedProvider),
+                          child: const Text('Retry Connection'),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),

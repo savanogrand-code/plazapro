@@ -50,6 +50,7 @@ import '../../features/events/models/event_model.dart';
 import '../../features/events/repositories/event_repository.dart';
 import '../../features/roommates/screens/my_roommates_screen.dart';
 import '../../features/academics/screens/academics_screen.dart';
+import '../../features/academics/screens/offline_downloads_screen.dart';
 import '../../features/academics/screens/material_detail_screen.dart';
 import '../../features/academics/screens/material_reader_screen.dart';
 import '../../features/academics/screens/upload_material_screen.dart';
@@ -364,6 +365,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/academics',
         builder: (context, state) => const AcademicsScreen(),
+      ),
+      GoRoute(
+        path: '/academics/downloads',
+        builder: (context, state) => const OfflineDownloadsScreen(),
       ),
       GoRoute(
         path: '/upload-material',

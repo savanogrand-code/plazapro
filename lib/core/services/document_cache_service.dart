@@ -1,10 +1,13 @@
+import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class DocumentCacheService {
   static const String _subDirectory = 'plaza_academic_cache';
+  static const String _indexPrefsKey = 'plaza_offline_documents_index_v1';
 
   /// Gets the directory where study materials are cached offline
   static Future<Directory?> get _cacheDirectory async {
@@ -41,7 +44,11 @@ class DocumentCacheService {
   }
 
   /// Downloads and caches a document file locally for offline reading using chunked streaming
-  static Future<String?> downloadAndCacheDocument(String materialId, String fileUrl) async {
+  static Future<String?> downloadAndCacheDocument(
+    String materialId,
+    String fileUrl, {
+    Map<String, dynamic>? metadata,
+  }) async {
     if (kIsWeb || fileUrl.isEmpty) return null;
 
     final client = http.Client();
@@ -56,6 +63,10 @@ class DocumentCacheService {
         final file = File('${dir.path}/$materialId.pdf');
         final sink = file.openWrite();
         await streamedResponse.stream.pipe(sink);
+
+        if (metadata != null) {
+          await _saveMetadataToIndex(materialId, metadata);
+        }
         return file.path;
       }
     } catch (e) {
@@ -75,8 +86,9 @@ class DocumentCacheService {
       final file = File('${dir.path}/$materialId.pdf');
       if (await file.exists()) {
         await file.delete();
-        return true;
       }
+      await _removeFromIndex(materialId);
+      return true;
     } catch (e) {
       debugPrint('Error removing cached document $materialId: $e');
     }
@@ -115,10 +127,84 @@ class DocumentCacheService {
           count++;
         }
       }
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_indexPrefsKey);
       return count;
     } catch (e) {
       debugPrint('Error clearing all cached documents: $e');
       return 0;
     }
+  }
+
+  /// Returns list of all cached study materials with verified local file paths
+  static Future<List<Map<String, dynamic>>> getCachedMaterialsIndex() async {
+    if (kIsWeb) return [];
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_indexPrefsKey);
+      if (raw == null || raw.isEmpty) return [];
+
+      final list = (jsonDecode(raw) as List<dynamic>).cast<Map<String, dynamic>>();
+      final validList = <Map<String, dynamic>>[];
+
+      for (final item in list) {
+        final id = item['id']?.toString() ?? '';
+        if (id.isNotEmpty && await isDocumentCached(id)) {
+          validList.add(item);
+        }
+      }
+
+      // If any orphaned entries were pruned, persist clean index
+      if (validList.length != list.length) {
+        await prefs.setString(_indexPrefsKey, jsonEncode(validList));
+      }
+
+      return validList;
+    } catch (e) {
+      debugPrint('Error reading offline document index: $e');
+      return [];
+    }
+  }
+
+  static Future<void> _saveMetadataToIndex(String materialId, Map<String, dynamic> metadata) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_indexPrefsKey);
+      final list = raw != null && raw.isNotEmpty
+          ? (jsonDecode(raw) as List<dynamic>).cast<Map<String, dynamic>>()
+          : <Map<String, dynamic>>[];
+
+      list.removeWhere((item) => item['id']?.toString() == materialId);
+      list.insert(0, metadata);
+      await prefs.setString(_indexPrefsKey, jsonEncode(list));
+    } catch (e) {
+      debugPrint('Error saving offline document metadata: $e');
+    }
+  }
+
+  static Future<void> _removeFromIndex(String materialId) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_indexPrefsKey);
+      if (raw == null || raw.isEmpty) return;
+
+      final list = (jsonDecode(raw) as List<dynamic>).cast<Map<String, dynamic>>();
+      list.removeWhere((item) => item['id']?.toString() == materialId);
+      await prefs.setString(_indexPrefsKey, jsonEncode(list));
+    } catch (e) {
+      debugPrint('Error removing from offline index: $e');
+    }
+  }
+
+  static String formatBytes(int bytes) {
+    if (bytes <= 0) return '0 B';
+    const suffixes = ['B', 'KB', 'MB', 'GB'];
+    var i = 0;
+    double size = bytes.toDouble();
+    while (size >= 1024 && i < suffixes.length - 1) {
+      size /= 1024;
+      i++;
+    }
+    return '${size.toStringAsFixed(1)} ${suffixes[i]}';
   }
 }
