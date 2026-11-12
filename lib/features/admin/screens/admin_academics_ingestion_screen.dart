@@ -8,6 +8,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:plaza/core/providers/campus_provider.dart';
+import 'package:plaza/core/services/push_notification_service.dart';
 import 'package:plaza/core/theme/campus_colors.dart';
 import 'package:plaza/core/theme/campus_typography.dart';
 import 'package:plaza/core/theme/campus_spacing.dart';
@@ -384,6 +385,20 @@ class _AdminAcademicsIngestionScreenState
 
       ref.invalidate(adminAcademicsListProvider);
       ref.invalidate(academicMaterialsFeedProvider);
+
+      if (publishedCount > 0) {
+        try {
+          final courses = itemsToPublish.take(3).map((it) => it.courseCode).join(', ');
+          final moreCount = itemsToPublish.length > 3 ? ' and ${itemsToPublish.length - 3} more' : '';
+          await ref.read(pushNotificationServiceProvider).sendBroadcastNotification(
+                title: '📚 New Exam Past Questions Available!',
+                body: 'Verified past questions for $courses$moreCount are now ready in the Academic Hub.',
+                segment: 'students',
+                type: 'academics',
+                data: {'route': '/academics'},
+              );
+        } catch (_) {}
+      }
 
       setState(() {
         _isPublishing = false;

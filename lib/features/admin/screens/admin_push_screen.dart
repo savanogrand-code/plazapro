@@ -76,9 +76,9 @@ class _AdminPushScreenState extends ConsumerState<AdminPushScreen> {
         final client = Supabase.instance.client;
         var query = client.from('profiles').select('email, full_name').not('email', 'is', null);
         if (_selectedSegment == 'students') {
-          query = query.eq('role', 'user');
+          query = query.or('role.eq.student,role.eq.user');
         } else if (_selectedSegment == 'landlords') {
-          query = query.eq('role', 'vendor');
+          query = query.or('role.eq.landlord,role.eq.vendor,role.eq.agent');
         } else if (_selectedSegment == 'verified') {
           query = query.eq('is_verified', true);
         }

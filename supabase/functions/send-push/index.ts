@@ -192,31 +192,34 @@ serve(async (req: Request) => {
     // ACTION: BROADCAST ANNOUNCEMENT
     // ########################################################################
     if (action === "broadcast") {
-      // Security: Strictly enforce staff authentication for audience broadcast
-      if (!isUserAuthenticated || !authenticatedUserId) {
-        return new Response(
-          JSON.stringify({ error: "Forbidden: Staff authentication required to broadcast." }),
-          { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        );
-      }
+      // Security: Strictly enforce staff authentication or service role for audience broadcast
+      if (!isServiceRole) {
+        if (!isUserAuthenticated || !authenticatedUserId) {
+          return new Response(
+            JSON.stringify({ error: "Forbidden: Staff authentication required to broadcast." }),
+            { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          );
+        }
 
-      const { data: callerProfile } = await supabaseAdmin
-        .from("profiles")
-        .select("role")
-        .eq("id", authenticatedUserId)
-        .single();
+        const { data: callerProfile } = await supabaseAdmin
+          .from("profiles")
+          .select("role, is_admin")
+          .eq("id", authenticatedUserId)
+          .single();
 
-      const isStaff =
-        callerProfile &&
-        (callerProfile.role === "admin" ||
-          callerProfile.role === "super_admin" ||
-          callerProfile.role === "moderator");
+        const isStaff =
+          callerProfile &&
+          (callerProfile.is_admin === true ||
+            callerProfile.role === "admin" ||
+            callerProfile.role === "super_admin" ||
+            callerProfile.role === "moderator");
 
-      if (!isStaff) {
-        return new Response(
-          JSON.stringify({ error: "Forbidden: Staff privileges required to broadcast." }),
-          { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        );
+        if (!isStaff) {
+          return new Response(
+            JSON.stringify({ error: "Forbidden: Staff privileges required to broadcast." }),
+            { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          );
+        }
       }
 
       const { title, body: notifBody, segment, type, data } = body;
@@ -231,9 +234,9 @@ serve(async (req: Request) => {
       // Query profiles by segment
       let query = supabaseAdmin.from("profiles").select("id, fcm_token, notifications_enabled");
       if (segment === "students") {
-        query = query.eq("role", "student");
+        query = query.or("role.eq.student,role.eq.user");
       } else if (segment === "landlords") {
-        query = query.or("role.eq.landlord,role.eq.agent");
+        query = query.or("role.eq.landlord,role.eq.vendor,role.eq.agent");
       } else if (segment === "verified") {
         query = query.eq("is_verified", true);
       }
