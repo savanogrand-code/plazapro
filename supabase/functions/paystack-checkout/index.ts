@@ -237,12 +237,10 @@ serve(async (req: Request) => {
     const authHeader = req.headers.get("Authorization");
     const apiKeyHeader = req.headers.get("apikey");
 
-    const KNOWN_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVyb2VrZG13d3VxZmxsYWxoYm1hIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU4MTMwOTMsImV4cCI6MjEwMTM4OTA5M30.JdxGFWjr3JV4vV-tb6zuTpXiaoTz1xg1QAu5NH4PBSs";
-    const effectiveAnonKey = SUPABASE_ANON_KEY || KNOWN_ANON_KEY;
+    const effectiveAnonKey = SUPABASE_ANON_KEY || "";
 
     const VALID_KEYS = new Set([
-      effectiveAnonKey,
-      KNOWN_ANON_KEY,
+      SUPABASE_ANON_KEY,
       SUPABASE_SERVICE_ROLE_KEY,
     ].filter(Boolean));
 
