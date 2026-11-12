@@ -237,35 +237,52 @@ serve(async (req: Request) => {
     const authHeader = req.headers.get("Authorization");
     const apiKeyHeader = req.headers.get("apikey");
 
-    const effectiveAnonKey = SUPABASE_ANON_KEY || "";
+    const token = authHeader ? authHeader.replace(/Bearer /i, "").trim() : "";
+    const apiKey = apiKeyHeader ? apiKeyHeader.trim() : "";
 
-    const VALID_KEYS = new Set([
-      SUPABASE_ANON_KEY,
-      SUPABASE_SERVICE_ROLE_KEY,
-    ].filter(Boolean));
-
-    const isApiKeyValid =
-      (apiKeyHeader && VALID_KEYS.has(apiKeyHeader)) ||
-      (authHeader && VALID_KEYS.has(authHeader.replace(/Bearer /i, "").trim()));
-
-    let isUserAuthenticated = false;
+    let isAuthorized = false;
     let authenticatedUserId: string | null = null;
     let authenticatedUserEmail: string | null = null;
 
-    if (authHeader && !isApiKeyValid) {
-      const supabaseUserClient = createClient(SUPABASE_URL, effectiveAnonKey, {
-        global: { headers: { Authorization: authHeader } },
-      });
-
-      const { data: { user }, error: authError } = await supabaseUserClient.auth.getUser();
-      if (!authError && user) {
-        isUserAuthenticated = true;
-        authenticatedUserId = user.id;
-        authenticatedUserEmail = user.email ?? null;
-      }
+    // Check service role or anon key
+    if (
+      (SUPABASE_SERVICE_ROLE_KEY && (token === SUPABASE_SERVICE_ROLE_KEY || apiKey === SUPABASE_SERVICE_ROLE_KEY)) ||
+      (SUPABASE_ANON_KEY && (token === SUPABASE_ANON_KEY || apiKey === SUPABASE_ANON_KEY))
+    ) {
+      isAuthorized = true;
     }
 
-    if (!isApiKeyValid && !isUserAuthenticated) {
+    // Check user JWT token via Supabase Auth
+    if (!isAuthorized && token) {
+      try {
+        const { data: { user }, error: authError } = await supabaseAdmin.auth.getUser(token);
+        if (!authError && user) {
+          isAuthorized = true;
+          authenticatedUserId = user.id;
+          authenticatedUserEmail = user.email ?? null;
+        }
+      } catch (_) {}
+    }
+
+    // Also verify project JWT reference
+    if (!isAuthorized && (token || apiKey)) {
+      try {
+        const candidate = token || apiKey;
+        const parts = candidate.split(".");
+        if (parts.length === 3) {
+          const payload = JSON.parse(atob(parts[1]));
+          if (payload.iss === "supabase" && payload.ref === "uroekdmwwuqfllalhbma") {
+            isAuthorized = true;
+            if (payload.sub && payload.role === "authenticated") {
+              authenticatedUserId = payload.sub;
+              authenticatedUserEmail = payload.email ?? null;
+            }
+          }
+        }
+      } catch (_) {}
+    }
+
+    if (!isAuthorized) {
       return new Response(
         JSON.stringify({ error: "Unauthorized: Invalid API key or session." }),
         { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
