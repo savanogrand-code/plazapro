@@ -56,6 +56,7 @@ class AcademicMaterial {
   final String description;
   final DateTime createdAt;
   final bool hasWatermark;
+  final bool isVerified;
   final String semester;
   final String? contentText;
   final String? uploaderId;
@@ -80,6 +81,7 @@ class AcademicMaterial {
     required this.description,
     required this.createdAt,
     this.hasWatermark = true,
+    this.isVerified = false,
     this.semester = 'First Semester',
     this.contentText,
     this.uploaderId,
@@ -113,6 +115,7 @@ class AcademicMaterial {
           ? DateTime.tryParse(json['created_at'].toString()) ?? DateTime.now()
           : DateTime.now(),
       hasWatermark: json['has_watermark'] as bool? ?? true,
+      isVerified: json['is_verified'] as bool? ?? false,
       semester: json['semester'] as String? ?? 'First Semester',
       contentText: json['content_text'] as String?,
       uploaderId: json['uploader_id'] as String?,
@@ -140,6 +143,7 @@ class AcademicMaterial {
       'description': description,
       'created_at': createdAt.toIso8601String(),
       'has_watermark': hasWatermark,
+      'is_verified': isVerified,
       'semester': semester,
       if (contentText != null) 'content_text': contentText,
       if (uploaderId != null) 'uploader_id': uploaderId,
@@ -165,6 +169,11 @@ class AcademicMaterial {
     int? upvoteCount,
     String? description,
     DateTime? createdAt,
+    bool? hasWatermark,
+    bool? isVerified,
+    String? semester,
+    String? contentText,
+    String? uploaderId,
   }) {
     return AcademicMaterial(
       id: id ?? this.id,
@@ -185,6 +194,11 @@ class AcademicMaterial {
       upvoteCount: upvoteCount ?? this.upvoteCount,
       description: description ?? this.description,
       createdAt: createdAt ?? this.createdAt,
+      hasWatermark: hasWatermark ?? this.hasWatermark,
+      isVerified: isVerified ?? this.isVerified,
+      semester: semester ?? this.semester,
+      contentText: contentText ?? this.contentText,
+      uploaderId: uploaderId ?? this.uploaderId,
     );
   }
 }

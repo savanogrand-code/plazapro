@@ -33,6 +33,7 @@ class _MaterialReaderScreenState extends ConsumerState<MaterialReaderScreen> {
   String? _cachedFilePath;
   bool _hasLoadError = false;
   String? _errorMessage;
+  bool _isAiTextMode = false;
 
   @override
   void initState() {
@@ -192,6 +193,70 @@ class _MaterialReaderScreenState extends ConsumerState<MaterialReaderScreen> {
           ],
         ),
         actions: [
+          // Dual Mode Toggle: PDF vs Clean AI Text
+          Container(
+            height: 28,
+            margin: const EdgeInsets.only(right: 4),
+            padding: const EdgeInsets.all(2),
+            decoration: BoxDecoration(
+              color: _isNightMode ? Colors.white12 : Colors.black.withValues(alpha: 0.07),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                GestureDetector(
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    setState(() => _isAiTextMode = false);
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: !_isAiTextMode ? plaza.accent : Colors.transparent,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      'PDF',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        color: !_isAiTextMode ? Colors.black : textDark,
+                      ),
+                    ),
+                  ),
+                ),
+                GestureDetector(
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    setState(() => _isAiTextMode = true);
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: _isAiTextMode ? plaza.accent : Colors.transparent,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.auto_awesome_rounded, size: 11, color: _isAiTextMode ? Colors.black : textDark),
+                        const SizedBox(width: 3),
+                        Text(
+                          'AI Text',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                            color: _isAiTextMode ? Colors.black : textDark,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
           // Night mode toggle
           IconButton(
             icon: Icon(
@@ -246,7 +311,18 @@ class _MaterialReaderScreenState extends ConsumerState<MaterialReaderScreen> {
           ),
         ],
       ),
-      bottomNavigationBar: hasValidFile && !_hasLoadError
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _openAiStudySolver(context),
+        backgroundColor: plaza.accent,
+        foregroundColor: Colors.black,
+        elevation: 3,
+        icon: const Icon(Icons.auto_awesome_rounded, size: 18),
+        label: const Text(
+          'AI Study Solver',
+          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+        ),
+      ),
+      bottomNavigationBar: !_isAiTextMode && hasValidFile && !_hasLoadError
           ? Container(
               height: 56,
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -314,9 +390,18 @@ class _MaterialReaderScreenState extends ConsumerState<MaterialReaderScreen> {
               ),
             )
           : null,
-      body: hasValidFile && !_hasLoadError
-          ? _buildPdfViewer()
-          : _buildDocumentFallbackView(textDark, readerBg),
+      body: Column(
+        children: [
+          _buildPlazaWatermarkHeader(context),
+          Expanded(
+            child: _isAiTextMode
+                ? _buildCleanQuestionsView(textDark, readerBg)
+                : (hasValidFile && !_hasLoadError
+                    ? _buildPdfViewer()
+                    : _buildDocumentFallbackView(textDark, readerBg)),
+          ),
+        ],
+      ),
     );
   }
 
@@ -493,6 +578,570 @@ class _MaterialReaderScreenState extends ConsumerState<MaterialReaderScreen> {
           Text(label, style: TextStyle(fontSize: 12, color: textColor.withValues(alpha: 0.6))),
           Text(value, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: textColor)),
         ],
+      ),
+    );
+  }
+
+  // ── Official Plaza Clean Watermark Header ──
+  Widget _buildPlazaWatermarkHeader(BuildContext context) {
+    final plaza = context.plaza;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      decoration: BoxDecoration(
+        color: _isNightMode ? const Color(0xFF1E1E2C) : const Color(0xFFF1F5F9),
+        border: Border(
+          bottom: BorderSide(
+            color: _isNightMode ? Colors.white12 : Colors.black.withValues(alpha: 0.06),
+          ),
+        ),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.shield_outlined, size: 14, color: plaza.accent),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'PLAZA VERIFIED ARCHIVE • FULAFIA • FREE STUDENT RESOURCE',
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.4,
+                color: plaza.accent,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          if (widget.material.isVerified) ...[
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(
+                color: Colors.green.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(4),
+              ),
+              child: const Text(
+                'VERIFIED',
+                style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: Colors.green),
+              ),
+            ),
+          ] else ...[
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(
+                color: Colors.amber.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(4),
+              ),
+              child: const Text(
+                'COMMUNITY',
+                style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: Colors.amber),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  // ── AI Clean Text & Questions Mode ──
+  Widget _buildCleanQuestionsView(Color textColor, Color bgColor) {
+    final plaza = context.plaza;
+    final questionsText = widget.material.contentText?.trim() ?? '';
+    final hasExtractedText = questionsText.isNotEmpty;
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 80),
+      children: [
+        // Exam Metadata Card
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: _isNightMode ? const Color(0xFF1E1E2C) : Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: _isNightMode ? Colors.white12 : Colors.black.withValues(alpha: 0.08),
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: plaza.accent.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      widget.material.courseCode,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w900,
+                        color: plaza.accent,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    widget.material.sessionYear,
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: textColor),
+                  ),
+                  const Spacer(),
+                  Icon(Icons.auto_awesome_rounded, size: 14, color: plaza.accent),
+                  const SizedBox(width: 4),
+                  Text(
+                    'AI Clean Text',
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: plaza.accent),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                widget.material.courseTitle,
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: textColor),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '${widget.material.faculty} • ${widget.material.department} (${widget.material.level})',
+                style: TextStyle(fontSize: 11, color: textColor.withValues(alpha: 0.65)),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+
+        if (hasExtractedText) ...[
+          // Render questions outline
+          Padding(
+            padding: const EdgeInsets.only(left: 4, bottom: 8),
+            child: Text(
+              'Transcribed Exam Questions & Topics',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w800,
+                color: textColor,
+              ),
+            ),
+          ),
+          ..._parseQuestionsIntoCards(questionsText, textColor, plaza.accent),
+        ] else ...[
+          // Fallback guidance when text was not OCR'd
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: _isNightMode ? const Color(0xFF1E1E2C) : Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: _isNightMode ? Colors.white12 : Colors.black.withValues(alpha: 0.08),
+              ),
+            ),
+            child: Column(
+              children: [
+                Icon(Icons.document_scanner_rounded, size: 40, color: plaza.accent),
+                const SizedBox(height: 12),
+                Text(
+                  'Original Exam Paper Available in PDF View',
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: textColor),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Switch to the "PDF" tab to read the full high-resolution exam sheet, or tap below to ask the AI Study Buddy to explain any topic from ${widget.material.courseCode}.',
+                  style: TextStyle(fontSize: 12, color: textColor.withValues(alpha: 0.7)),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 16),
+                ElevatedButton.icon(
+                  onPressed: () => _openAiStudySolver(context),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: plaza.accent,
+                    foregroundColor: Colors.black,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                  icon: const Icon(Icons.auto_awesome_rounded, size: 16),
+                  label: const Text('Ask AI Study Assistant', style: TextStyle(fontWeight: FontWeight.w800)),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  List<Widget> _parseQuestionsIntoCards(String text, Color textColor, Color accent) {
+    final lines = text.split('\n').where((l) => l.trim().isNotEmpty).toList();
+    final List<Widget> cards = [];
+
+    int qIndex = 1;
+    for (final line in lines) {
+      final cleanLine = line.trim().replaceAll(RegExp(r'^[-*#\s]+'), '');
+      if (cleanLine.length < 5) continue;
+
+      cards.add(
+        Container(
+          margin: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: _isNightMode ? const Color(0xFF1E1E2C) : Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: _isNightMode ? Colors.white12 : Colors.black.withValues(alpha: 0.06),
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 22,
+                    height: 22,
+                    decoration: BoxDecoration(
+                      color: accent.withValues(alpha: 0.15),
+                      shape: BoxShape.circle,
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      '$qIndex',
+                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: accent),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Exam Question / Topic',
+                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: accent),
+                    ),
+                  ),
+                  IconButton(
+                    icon: Icon(Icons.copy_rounded, size: 16, color: textColor.withValues(alpha: 0.6)),
+                    tooltip: 'Copy Question',
+                    onPressed: () {
+                      Clipboard.setData(ClipboardData(text: cleanLine));
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Question copied to clipboard! 📋')),
+                      );
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(
+                cleanLine,
+                style: TextStyle(fontSize: 13, height: 1.4, color: textColor),
+              ),
+              const SizedBox(height: 12),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  onPressed: () => _openAiStudySolver(context, initialQuestion: cleanLine),
+                  style: TextButton.styleFrom(
+                    backgroundColor: accent.withValues(alpha: 0.12),
+                    foregroundColor: accent,
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  ),
+                  icon: const Icon(Icons.auto_awesome_rounded, size: 14),
+                  label: const Text(
+                    'Solve & Explain',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+      qIndex++;
+    }
+
+    return cards;
+  }
+
+  // ── AI Study Solver Bottom Sheet ──
+  void _openAiStudySolver(BuildContext context, {String? initialQuestion}) {
+    HapticFeedback.lightImpact();
+    final plaza = context.plaza;
+    final textController = TextEditingController(text: initialQuestion ?? '');
+    String selectedMode = 'step-by-step';
+    bool isLoading = false;
+    String? solutionResult;
+    String? errorText;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: _isNightMode ? const Color(0xFF191924) : Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (ctx, setModalState) {
+            final bottomPadding = MediaQuery.of(ctx).viewInsets.bottom;
+            final sheetText = _isNightMode ? Colors.white70 : const Color(0xFF222222);
+
+            return Padding(
+              padding: EdgeInsets.fromLTRB(20, 16, 20, 20 + bottomPadding),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Handle Bar
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: sheetText.withValues(alpha: 0.2),
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Header
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: plaza.accent.withValues(alpha: 0.15),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(Icons.auto_awesome_rounded, color: plaza.accent, size: 20),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Plaza AI Study Assistant',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w900,
+                                  color: sheetText,
+                                ),
+                              ),
+                              Text(
+                                '${widget.material.courseCode} • ${widget.material.courseTitle}',
+                                style: TextStyle(fontSize: 11, color: sheetText.withValues(alpha: 0.65)),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          icon: Icon(Icons.close_rounded, color: sheetText),
+                          onPressed: () => Navigator.pop(sheetContext),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Mode Selector Chips
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          _buildModeChip('step-by-step', 'Step-by-Step Answer', selectedMode, (m) {
+                            setModalState(() => selectedMode = m);
+                          }, plaza.accent, sheetText),
+                          const SizedBox(width: 8),
+                          _buildModeChip('marking-tips', 'Marking Scheme Tips', selectedMode, (m) {
+                            setModalState(() => selectedMode = m);
+                          }, plaza.accent, sheetText),
+                          const SizedBox(width: 8),
+                          _buildModeChip('summary', 'Key Formulas & Summary', selectedMode, (m) {
+                            setModalState(() => selectedMode = m);
+                          }, plaza.accent, sheetText),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+
+                    // Question TextField
+                    TextField(
+                      controller: textController,
+                      maxLines: 3,
+                      minLines: 2,
+                      style: TextStyle(fontSize: 13, color: sheetText),
+                      decoration: InputDecoration(
+                        hintText: 'Enter an exam question or topic from this paper...',
+                        hintStyle: TextStyle(fontSize: 13, color: sheetText.withValues(alpha: 0.5)),
+                        filled: true,
+                        fillColor: _isNightMode ? const Color(0xFF222230) : const Color(0xFFF6F8FA),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide.none,
+                        ),
+                        contentPadding: const EdgeInsets.all(12),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+
+                    // Solve Button
+                    SizedBox(
+                      width: double.infinity,
+                      height: 46,
+                      child: ElevatedButton.icon(
+                        onPressed: isLoading
+                            ? null
+                            : () async {
+                                final q = textController.text.trim();
+                                if (q.isEmpty) {
+                                  setModalState(() => errorText = 'Please type or paste a question.');
+                                  return;
+                                }
+
+                                setModalState(() {
+                                  isLoading = true;
+                                  errorText = null;
+                                  solutionResult = null;
+                                });
+                                HapticFeedback.mediumImpact();
+
+                                try {
+                                  final explanation = await ref.read(academicRepositoryProvider).solveQuestion(
+                                        courseCode: widget.material.courseCode,
+                                        courseTitle: widget.material.courseTitle,
+                                        question: q,
+                                        mode: selectedMode,
+                                        campusId: widget.material.campusId,
+                                      );
+
+                                  setModalState(() {
+                                    isLoading = false;
+                                    solutionResult = explanation;
+                                  });
+                                } catch (e) {
+                                  setModalState(() {
+                                    isLoading = false;
+                                    errorText = 'Could not generate solution: $e';
+                                  });
+                                }
+                              },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: plaza.accent,
+                          foregroundColor: Colors.black,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          elevation: 0,
+                        ),
+                        icon: isLoading
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black),
+                              )
+                            : const Icon(Icons.bolt_rounded, size: 18),
+                        label: Text(
+                          isLoading ? 'Analyzing Question...' : 'Generate Exam Solution',
+                          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+                        ),
+                      ),
+                    ),
+
+                    if (errorText != null) ...[
+                      const SizedBox(height: 10),
+                      Text(errorText!, style: const TextStyle(color: Colors.redAccent, fontSize: 12)),
+                    ],
+
+                    // Render Generated Solution
+                    if (solutionResult != null) ...[
+                      const SizedBox(height: 16),
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: _isNightMode ? const Color(0xFF222230) : const Color(0xFFF8FAFC),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: _isNightMode ? Colors.white12 : Colors.black.withValues(alpha: 0.07),
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Icon(Icons.check_circle_rounded, size: 16, color: Colors.green.shade400),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  child: Text(
+                                    'Model Examination Explanation',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w800,
+                                      color: sheetText,
+                                    ),
+                                  ),
+                                ),
+                                IconButton(
+                                  icon: const Icon(Icons.copy_rounded, size: 16),
+                                  tooltip: 'Copy Explanation',
+                                  onPressed: () {
+                                    Clipboard.setData(ClipboardData(text: solutionResult!));
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(content: Text('Explanation copied! 📋')),
+                                    );
+                                  },
+                                ),
+                              ],
+                            ),
+                            const Divider(height: 16),
+                            SelectableText(
+                              solutionResult!,
+                              style: TextStyle(
+                                fontSize: 13,
+                                height: 1.5,
+                                color: sheetText,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildModeChip(
+    String modeKey,
+    String label,
+    String currentMode,
+    Function(String) onSelect,
+    Color accent,
+    Color textColor,
+  ) {
+    final isSelected = currentMode == modeKey;
+    return GestureDetector(
+      onTap: () => onSelect(modeKey),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: isSelected ? accent : (_isNightMode ? Colors.white10 : Colors.black.withValues(alpha: 0.05)),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: isSelected ? accent : Colors.transparent,
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+            color: isSelected ? Colors.black : textColor,
+          ),
+        ),
       ),
     );
   }

@@ -203,22 +203,58 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                            decoration: BoxDecoration(
-                              color: plaza.accent.withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              widget.material.materialType.displayName,
-                              style: TextStyle(
-                                color: plaza.accent,
-                                fontWeight: FontWeight.w900,
-                                fontSize: 11,
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                decoration: BoxDecoration(
+                                  color: plaza.accent.withValues(alpha: 0.15),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  widget.material.materialType.displayName,
+                                  style: TextStyle(
+                                    color: plaza.accent,
+                                    fontWeight: FontWeight.w900,
+                                    fontSize: 11,
+                                  ),
+                                ),
                               ),
-                            ),
+                              const SizedBox(width: 8),
+                              if (widget.material.isVerified)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: Colors.green.withValues(alpha: 0.15),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: const Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(Icons.verified_rounded, size: 12, color: Colors.green),
+                                      SizedBox(width: 4),
+                                      Text(
+                                        'Verified',
+                                        style: TextStyle(color: Colors.green, fontWeight: FontWeight.w800, fontSize: 11),
+                                      ),
+                                    ],
+                                  ),
+                                )
+                              else
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: Colors.amber.withValues(alpha: 0.15),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: const Text(
+                                    'Community',
+                                    style: TextStyle(color: Colors.amber, fontWeight: FontWeight.w800, fontSize: 11),
+                                  ),
+                                ),
+                            ],
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: 6),
                           Text(
                             widget.material.courseCode,
                             style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 20),
@@ -382,7 +418,7 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
                         },
                         icon: const Icon(Icons.auto_stories_rounded, size: 20),
                         label: Text(
-                          _isOfflineCached ? '📖 Open & Read (Offline Ready)' : '📖 Read & Preview Document Pages',
+                          _isOfflineCached ? '📖 Open Reader (Dual-Mode & AI)' : '📖 Open Reader & AI Solver',
                           style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
                         ),
                         style: ElevatedButton.styleFrom(

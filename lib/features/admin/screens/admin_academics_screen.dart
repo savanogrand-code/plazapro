@@ -22,6 +22,7 @@ class AdminAcademicsScreen extends ConsumerStatefulWidget {
 class _AdminAcademicsScreenState extends ConsumerState<AdminAcademicsScreen> {
   String _searchQuery = '';
   StudyMaterialType? _selectedType;
+  int _verificationFilter = 0; // 0: All, 1: Pending Moderation, 2: Verified Archive
 
   @override
   Widget build(BuildContext context) {
@@ -111,6 +112,27 @@ class _AdminAcademicsScreenState extends ConsumerState<AdminAcademicsScreen> {
                       onChanged: (val) => setState(() => _searchQuery = val.trim()),
                     ),
                     const SizedBox(height: 10),
+                    // Moderation Status Filter Pills
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          _buildFilterChip('All Status', _verificationFilter == 0, () {
+                            setState(() => _verificationFilter = 0);
+                          }, isDark),
+                          const SizedBox(width: 8),
+                          _buildFilterChip('⏳ Pending Review', _verificationFilter == 1, () {
+                            setState(() => _verificationFilter = 1);
+                          }, isDark),
+                          const SizedBox(width: 8),
+                          _buildFilterChip('✅ Verified Archive', _verificationFilter == 2, () {
+                            setState(() => _verificationFilter = 2);
+                          }, isDark),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    // Material Type Filter Pills
                     SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
                       child: Row(
@@ -140,6 +162,8 @@ class _AdminAcademicsScreenState extends ConsumerState<AdminAcademicsScreen> {
                 child: materialsAsync.when(
                   data: (materials) {
                     final filtered = materials.where((m) {
+                      if (_verificationFilter == 1 && m.isVerified) return false;
+                      if (_verificationFilter == 2 && !m.isVerified) return false;
                       if (_selectedType != null && m.materialType != _selectedType) return false;
                       if (_searchQuery.isNotEmpty) {
                         final q = _searchQuery.toLowerCase();
@@ -277,6 +301,45 @@ class _AdminAcademicsScreenState extends ConsumerState<AdminAcademicsScreen> {
                   ),
                 ),
                 const SizedBox(width: 8),
+                if (mat.isVerified)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: CampusColors.success.withAlpha(20),
+                      borderRadius: BorderRadius.circular(CampusRadius.sm),
+                    ),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.verified_rounded, size: 12, color: CampusColors.success),
+                        SizedBox(width: 4),
+                        Text(
+                          'Verified',
+                          style: TextStyle(color: CampusColors.success, fontWeight: FontWeight.w800, fontSize: 11),
+                        ),
+                      ],
+                    ),
+                  )
+                else
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: CampusColors.amber.withAlpha(25),
+                      borderRadius: BorderRadius.circular(CampusRadius.sm),
+                    ),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.hourglass_empty_rounded, size: 12, color: CampusColors.amber),
+                        SizedBox(width: 4),
+                        Text(
+                          'Pending Review',
+                          style: TextStyle(color: CampusColors.amber, fontWeight: FontWeight.w800, fontSize: 11),
+                        ),
+                      ],
+                    ),
+                  ),
+                const SizedBox(width: 8),
                 // Format & Size
                 Text(
                   '${mat.fileFormat} • ${mat.fileSize}',
@@ -343,23 +406,28 @@ class _AdminAcademicsScreenState extends ConsumerState<AdminAcademicsScreen> {
                       HapticFeedback.lightImpact();
                       final success = await ref
                           .read(adminAcademicsControllerProvider.notifier)
-                          .toggleVerifyMaterial(mat.id);
+                          .toggleVerifyMaterial(mat.id, mat.isVerified);
                       if (mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
                           backgroundColor: success ? CampusColors.success : CampusColors.error,
                           content: Text(
                             success
-                                ? 'Material approved & verified for campus library!'
+                                ? (mat.isVerified
+                                    ? 'Material moved to pending review.'
+                                    : 'Material approved & verified for campus library!')
                                 : 'Failed to update material verification status.',
                           ),
                         ));
                       }
                     },
-                    icon: const Icon(Icons.verified_rounded, size: 16),
-                    label: const Text('Verify & Approve', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                    icon: Icon(mat.isVerified ? Icons.undo_rounded : Icons.verified_rounded, size: 16),
+                    label: Text(
+                      mat.isVerified ? 'Revoke Verification' : 'Verify & Approve',
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                    ),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: CampusColors.amber,
-                      foregroundColor: CampusColors.onAmber,
+                      backgroundColor: mat.isVerified ? (isDark ? Colors.white12 : Colors.black12) : CampusColors.amber,
+                      foregroundColor: mat.isVerified ? textPrimary : CampusColors.onAmber,
                       padding: const EdgeInsets.symmetric(vertical: 10),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CampusRadius.md)),
                     ),

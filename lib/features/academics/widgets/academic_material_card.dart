@@ -79,6 +79,45 @@ class AcademicMaterialCard extends ConsumerWidget {
                     ),
                   ),
                   const Spacer(),
+                  if (material.isVerified)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: CampusSpacing.sm,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: CampusColors.success.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(CampusRadius.sm),
+                        border: Border.all(color: CampusColors.success.withValues(alpha: 0.3)),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.verified_rounded, size: 12, color: CampusColors.success),
+                          const SizedBox(width: 3),
+                          Text(
+                            'Verified',
+                            style: CampusTextStyles.labelSM(color: CampusColors.success),
+                          ),
+                        ],
+                      ),
+                    )
+                  else
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: CampusSpacing.sm,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: CampusColors.amber.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(CampusRadius.sm),
+                      ),
+                      child: Text(
+                        'Community',
+                        style: CampusTextStyles.labelSM(color: CampusColors.amber),
+                      ),
+                    ),
+                  const SizedBox(width: CampusSpacing.xs),
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: CampusSpacing.sm,
@@ -106,12 +145,22 @@ class AcademicMaterialCard extends ConsumerWidget {
               ),
               const SizedBox(height: CampusSpacing.xs),
 
-              // Department & Level
-              Text(
-                '${material.department} • ${material.level}',
-                style: CampusTextStyles.bodySM(color: textSecondary),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+              // Department, Level, and Session Year
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${material.department} • ${material.level}',
+                      style: CampusTextStyles.bodySM(color: textSecondary),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  Text(
+                    material.sessionYear,
+                    style: CampusTextStyles.labelSM(color: textSecondary.withValues(alpha: 0.8)),
+                  ),
+                ],
               ),
               const SizedBox(height: CampusSpacing.md),
 

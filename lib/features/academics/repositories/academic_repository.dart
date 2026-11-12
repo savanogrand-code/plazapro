@@ -213,4 +213,32 @@ class AcademicRepository {
       rethrow;
     }
   }
+
+  Future<String> solveQuestion({
+    required String courseCode,
+    required String courseTitle,
+    required String question,
+    String mode = 'step-by-step',
+    String campusId = 'fulafia',
+  }) async {
+    try {
+      final client = _safeClient;
+      final res = await client.functions.invoke(
+        'process-academic-material',
+        body: {
+          'action': 'solve-question',
+          'courseCode': courseCode,
+          'courseTitle': courseTitle,
+          'question': question,
+          'mode': mode,
+          'campusId': campusId,
+        },
+      );
+
+      final data = res.data is Map ? (res.data as Map<String, dynamic>) : <String, dynamic>{};
+      return data['explanation'] as String? ?? 'No explanation generated. Please try again.';
+    } catch (e) {
+      return 'Could not retrieve AI solution at this time: $e';
+    }
+  }
 }

@@ -90,12 +90,16 @@ class UploadMaterialController extends StateNotifier<AsyncValue<void>> {
     String? contentText,
     String? semester,
     bool hasWatermark = true,
+    bool isVerified = false,
     String? fileHash,
   }) async {
     state = const AsyncValue.loading();
     try {
       final profile = _ref.read(userProfileProvider).value;
       final activeCampus = _ref.read(activeCampusProvider);
+
+      final isAdminOrCourseRep = profile?.isAdmin == true || profile?.role == 'Course Rep';
+      final shouldVerify = isVerified || isAdminOrCourseRep;
 
       final data = <String, dynamic>{
         'course_code': courseCode.toUpperCase(),
@@ -110,7 +114,8 @@ class UploadMaterialController extends StateNotifier<AsyncValue<void>> {
         'file_size': fileSize,
         'session_year': sessionYear,
         'uploader_name': profile?.fullName ?? 'Course Rep',
-        'uploader_role': profile?.isAdmin == true ? 'Admin' : 'Course Rep',
+        'uploader_role': profile?.isAdmin == true ? 'Admin' : (profile?.role == 'Course Rep' ? 'Course Rep' : 'Student Contributor'),
+        'is_verified': shouldVerify,
         if (uploaderId != null) 'uploader_id': uploaderId,
         if (contentText != null) 'content_text': contentText,
         if (semester != null) 'semester': semester,

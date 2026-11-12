@@ -182,6 +182,87 @@ serve(async (req: Request) => {
     }
 
     const body = await req.json();
+
+    // ── ACTION: AI Question Solver & Academic Assistant ──
+    if (body.action === "solve-question" || body.action === "explain-question") {
+      const {
+        courseCode = "GST 111",
+        courseTitle = "General Studies",
+        question = "",
+        mode = "step-by-step",
+        campusId = "fulafia",
+      } = body;
+
+      if (!question || typeof question !== "string" || question.trim().length === 0) {
+        return new Response(
+          JSON.stringify({ error: "Please provide a valid question or topic to explain." }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      let explanationText = "";
+
+      if (GEMINI_API_KEY) {
+        try {
+          const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`;
+          const prompt = `You are the Plaza Academic AI Study Buddy for Nigerian University students (${campusId.toUpperCase()}).
+Course: ${courseCode} - ${courseTitle}
+Mode: ${mode}
+Exam Question / Topic:
+"${question}"
+
+Provide a clear, high-scoring university examination solution:
+1. **Direct Model Answer**: Step-by-step clear explanation or derivation.
+2. **Key Terms & Marking Points**: Core keywords, definitions, or formulas lecturers look for when awarding full marks.
+3. **Common Pitfalls**: Common exam traps or errors students make in this question.
+Keep the explanation focused, engaging, and structured with clean markdown bullets.`;
+
+          const geminiPayload = {
+            contents: [
+              {
+                parts: [{ text: prompt }],
+              },
+            ],
+          };
+
+          const geminiRes = await fetch(geminiUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(geminiPayload),
+          });
+
+          if (geminiRes.ok) {
+            const geminiData = await geminiRes.json();
+            explanationText = geminiData.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || "";
+          }
+        } catch (gemErr) {
+          console.warn("Gemini study assistant error:", gemErr);
+        }
+      }
+
+      if (!explanationText) {
+        // Fallback structured study response
+        explanationText = `### ${courseCode}: Key Academic Analysis\n\n` +
+          `**Question Focus:**\n> ${question}\n\n` +
+          `**Core Principles & Guidelines:**\n` +
+          `- Ensure you define all fundamental terms clearly at the beginning of your response.\n` +
+          `- Outline clear examples or derivations relevant to the ${courseCode} syllabus.\n` +
+          `- Relate your answer to standard Nigerian university course curriculum marking schemes.\n\n` +
+          `*Tip: Use concise paragraphs with clear headings to maximize lecturer marking visibility.*`;
+      }
+
+      return new Response(
+        JSON.stringify({
+          success: true,
+          courseCode,
+          question,
+          mode,
+          explanation: explanationText,
+        }),
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     const {
       fileBase64,
       fileName,

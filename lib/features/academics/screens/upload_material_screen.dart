@@ -426,6 +426,7 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
             contentText: _contentQuestions,
             semester: _semester,
             hasWatermark: _isWatermarkedCleanPaper,
+            isVerified: _isWatermarkedCleanPaper && _codeController.text.trim().isNotEmpty,
             fileHash: _fileHash,
           );
 
