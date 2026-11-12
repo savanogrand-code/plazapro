@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'package:plaza/core/providers/campus_provider.dart';
 import 'package:plaza/core/theme/campus_colors.dart';
 import 'package:plaza/core/theme/campus_typography.dart';
 import 'package:plaza/core/theme/campus_spacing.dart';
@@ -591,7 +592,9 @@ class _AdminAcademicsIngestionScreenState
                   ),
                 ),
                 Text(
-                  'Multi-Document Vision OCR • Anti-Tamper Gold Stamping • Automated Formatting',
+                  _stagedItems.isEmpty
+                      ? 'Multi-Document Vision OCR • Anti-Tamper Gold Stamping • Automated Formatting'
+                      : 'Queue: ${_stagedItems.length} files ($readyCount verified, $duplicateCount duplicates)',
                   style: CampusTextStyles.labelSM(color: textSecondary),
                 ),
               ],
@@ -776,8 +779,8 @@ class _AdminAcademicsIngestionScreenState
                           icon: Icons.cloud_upload_outlined,
                           title: 'AI Ingestion Queue Empty',
                           body: 'Tap "Select Files / Batch Drop" above to load examination papers or lecture handouts.\nGemini AI will parse course codes, sessions, and format documents automatically.',
-                          actionLabel: 'Select Files to Ingest',
-                          onAction: _pickFiles,
+                          ctaLabel: 'Select Files to Ingest',
+                          onCta: _pickFiles,
                         ),
                       )
                     : ListView.builder(
