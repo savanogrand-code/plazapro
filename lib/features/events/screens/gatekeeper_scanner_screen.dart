@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:plaza/core/theme/campus_colors.dart';
 import 'package:plaza/core/theme/campus_spacing.dart';
+import 'package:plaza/features/auth/providers/auth_provider.dart';
 import 'package:plaza/shared/widgets/campus_button.dart';
 import '../models/event_model.dart';
 import '../repositories/event_repository.dart';
@@ -240,7 +241,7 @@ class _GatekeeperScannerScreenState extends ConsumerState<GatekeeperScannerScree
                   CustomPaint(
                     size: const Size(280, 280),
                     painter: _ReticleCornerPainter(
-                      color: _isProcessing ? CampusColors.amber : CampusColors.emerald,
+                      color: _isProcessing ? CampusColors.amber : CampusColors.success,
                     ),
                   ),
 
@@ -258,13 +259,13 @@ class _GatekeeperScannerScreenState extends ConsumerState<GatekeeperScannerScree
                             gradient: LinearGradient(
                               colors: [
                                 Colors.transparent,
-                                _isProcessing ? CampusColors.amber : CampusColors.emerald,
+                                _isProcessing ? CampusColors.amber : CampusColors.success,
                                 Colors.transparent,
                               ],
                             ),
                             boxShadow: [
                               BoxShadow(
-                                color: (_isProcessing ? CampusColors.amber : CampusColors.emerald)
+                                color: (_isProcessing ? CampusColors.amber : CampusColors.success)
                                     .withValues(alpha: 0.8),
                                 blurRadius: 10,
                                 spreadRadius: 2,
@@ -316,8 +317,8 @@ class _GatekeeperScannerScreenState extends ConsumerState<GatekeeperScannerScree
                             Container(
                               width: 6,
                               height: 6,
-                              decoration: const BoxDecoration(
-                                color: CampusColors.emerald,
+                              decoration: BoxDecoration(
+                                color: CampusColors.success,
                                 shape: BoxShape.circle,
                               ),
                             ),
@@ -403,7 +404,7 @@ class _GatekeeperScannerScreenState extends ConsumerState<GatekeeperScannerScree
                         ElevatedButton(
                           onPressed: () => _processTicketCode(_manualCodeController.text),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: CampusColors.emerald,
+                            backgroundColor: CampusColors.success,
                             foregroundColor: Colors.white,
                             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -431,7 +432,7 @@ class _GatekeeperScannerScreenState extends ConsumerState<GatekeeperScannerScree
     String headline = 'INVALID PASS';
 
     if (isAdmitted) {
-      bgColor = CampusColors.emerald;
+      bgColor = CampusColors.success;
       iconData = Icons.check_circle_rounded;
       headline = 'ADMITTED ✅';
     } else if (isAlreadyUsed) {

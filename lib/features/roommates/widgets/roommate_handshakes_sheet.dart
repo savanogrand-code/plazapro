@@ -36,11 +36,14 @@ class _RoommateHandshakesSheetState extends ConsumerState<RoommateHandshakesShee
     setState(() => _processingHandshakeId = handshake.id);
     HapticFeedback.mediumImpact();
 
-    final chatRepo = ref.read(chatRepositoryProvider);
     String? threadId;
     try {
-      final thread = await chatRepo.getOrCreateThread(handshake.senderId);
-      threadId = thread.id;
+      threadId = await ref.read(startChatControllerProvider.notifier).startChat(
+            listingId: handshake.requestId,
+            listingType: 'housing',
+            ownerId: handshake.senderId,
+            initialMessage: '🤝 We connected on Plaza Roommates! Let\'s coordinate our lodge arrangements.',
+          );
     } catch (_) {}
 
     final success = await ref
@@ -58,7 +61,7 @@ class _RoommateHandshakesSheetState extends ConsumerState<RoommateHandshakesShee
       HapticFeedback.heavyImpact();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          backgroundColor: CampusColors.emerald,
+          backgroundColor: CampusColors.success,
           content: Text('Connected with ${handshake.senderName ?? "Roommate"}! Contact info unmasked 🤝'),
           behavior: SnackBarBehavior.floating,
         ),
@@ -191,7 +194,7 @@ class _RoommateHandshakesSheetState extends ConsumerState<RoommateHandshakesShee
                         borderRadius: BorderRadius.circular(CampusRadius.xl),
                         border: Border.all(
                           color: isAccepted
-                              ? CampusColors.emerald.withValues(alpha: 0.4)
+                              ? CampusColors.success.withValues(alpha: 0.4)
                               : (isDark ? Colors.white12 : Colors.black12),
                         ),
                       ),
@@ -241,7 +244,7 @@ class _RoommateHandshakesSheetState extends ConsumerState<RoommateHandshakesShee
                                       style: TextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.w600,
-                                        color: isAccepted ? CampusColors.emerald : textSecondary,
+                                        color: isAccepted ? CampusColors.success : textSecondary,
                                       ),
                                     ),
                                   ],
@@ -294,7 +297,7 @@ class _RoommateHandshakesSheetState extends ConsumerState<RoommateHandshakesShee
                                   child: ElevatedButton(
                                     onPressed: isProcessingThis ? null : () => _acceptHandshake(h),
                                     style: ElevatedButton.styleFrom(
-                                      backgroundColor: CampusColors.emerald,
+                                      backgroundColor: CampusColors.success,
                                       foregroundColor: Colors.white,
                                       padding: const EdgeInsets.symmetric(vertical: 10),
                                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),

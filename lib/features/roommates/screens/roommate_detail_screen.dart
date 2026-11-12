@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
+import 'package:plaza/core/theme/campus_colors.dart';
 import 'package:plaza/features/auth/providers/auth_provider.dart';
 import 'package:plaza/features/chat/providers/chat_provider.dart';
 import 'package:plaza/shared/widgets/universal_share_sheet.dart';
@@ -571,11 +572,11 @@ class RoommateDetailScreen extends ConsumerWidget {
                         padding: const EdgeInsets.symmetric(vertical: 16),
                         side: BorderSide(
                           color: isAccepted
-                              ? CampusColors.emerald
+                              ? CampusColors.success
                               : (isPending ? Colors.grey : plaza.accent),
                         ),
                         foregroundColor: isAccepted
-                            ? CampusColors.emerald
+                            ? CampusColors.success
                             : (isPending ? Colors.grey : plaza.accent),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                       ),
@@ -746,7 +747,7 @@ class RoommateDetailScreen extends ConsumerWidget {
                   HapticFeedback.heavyImpact();
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      backgroundColor: CampusColors.emerald,
+                      backgroundColor: CampusColors.success,
                       content: Text('🤝 Handshake request sent to ${request.userName}!'),
                       behavior: SnackBarBehavior.floating,
                     ),

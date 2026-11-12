@@ -225,7 +225,7 @@ class RoommateAgreementSheet extends StatelessWidget {
                             children: [
                               Text(senderName, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13)),
                               const SizedBox(height: 4),
-                              const Text('Co-Tenant A (Signed ✅)', style: TextStyle(color: CampusColors.emerald, fontSize: 11, fontWeight: FontWeight.bold)),
+                              Text('Co-Tenant A (Signed ✅)', style: TextStyle(color: CampusColors.success, fontSize: 11, fontWeight: FontWeight.bold)),
                               Text(dateStr, style: const TextStyle(fontSize: 10, color: Colors.grey)),
                             ],
                           ),
@@ -245,7 +245,7 @@ class RoommateAgreementSheet extends StatelessWidget {
                             children: [
                               Text(receiverName, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13)),
                               const SizedBox(height: 4),
-                              const Text('Co-Tenant B (Signed ✅)', style: TextStyle(color: CampusColors.emerald, fontSize: 11, fontWeight: FontWeight.bold)),
+                              Text('Co-Tenant B (Signed ✅)', style: TextStyle(color: CampusColors.success, fontSize: 11, fontWeight: FontWeight.bold)),
                               Text(dateStr, style: const TextStyle(fontSize: 10, color: Colors.grey)),
                             ],
                           ),

@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:plaza/core/theme/campus_colors.dart';
 import 'package:plaza/core/theme/campus_spacing.dart';
 import 'package:plaza/core/theme/campus_typography.dart';
+import 'package:plaza/core/theme/campus_shadows.dart';
 import 'package:plaza/features/auth/providers/auth_provider.dart';
 import 'package:plaza/shared/widgets/campus_button.dart';
 import 'package:plaza/shared/widgets/guest_prompt_sheet.dart';
@@ -86,7 +87,7 @@ class _ClaimTicketScreenState extends ConsumerState<ClaimTicketScreen> {
     final textPrimary = isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary;
     final textSecondary = isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary;
     final cardBg = isDark ? CampusColors.surfaceDark : CampusColors.surface;
-    final borderColor = isDark ? CampusColors.cardBorderDark : CampusColors.cardBorder;
+    final borderColor = isDark ? CampusColors.borderDark : CampusColors.border;
 
     return Scaffold(
       backgroundColor: isDark ? CampusColors.backgroundDark : CampusColors.background,
@@ -144,7 +145,7 @@ class _ClaimTicketScreenState extends ConsumerState<ClaimTicketScreen> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: CampusSpacing.lg, vertical: CampusSpacing.md),
                       decoration: BoxDecoration(
-                        color: isDark ? Colors.black38 : CampusColors.neutral50,
+                        color: isDark ? Colors.black38 : CampusColors.surfaceVariant,
                         borderRadius: BorderRadius.circular(CampusRadius.md),
                         border: Border.all(color: borderColor),
                       ),

@@ -70,9 +70,9 @@ class _RoommateLifestyleQuizSheetState extends ConsumerState<RoommateLifestyleQu
     Navigator.pop(context);
 
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        backgroundColor: CampusColors.emerald,
-        content: Row(
+      SnackBar(
+        backgroundColor: CampusColors.success,
+        content: const Row(
           children: [
             Icon(Icons.check_circle_rounded, color: Colors.white),
             SizedBox(width: 10),
