@@ -103,7 +103,9 @@ class AdminRepository {
     int limit = 50,
     int offset = 0,
   }) async {
-    var query = _supabase.from('profiles').select('*, user_kyc(*)');
+    var query = _supabase
+        .from('profiles')
+        .select('*, user_kyc:user_kyc!user_kyc_user_id_fkey(*)');
 
     // Status filter
     if (status == 'pending') {
@@ -130,10 +132,10 @@ class AdminRepository {
       query = query.eq('campus_id', campusId);
     }
 
-    // Search query (name or email)
+    // Search query (name, email, matric number, department)
     if (search.trim().isNotEmpty) {
       final term = search.trim();
-      query = query.or('full_name.ilike.%$term%,email.ilike.%$term%');
+      query = query.or('full_name.ilike.%$term%,email.ilike.%$term%,matric_number.ilike.%$term%,department.ilike.%$term%');
     }
 
     final response = await query
@@ -142,13 +144,19 @@ class AdminRepository {
 
     return (response as List).map((raw) {
       final json = Map<String, dynamic>.from(raw as Map);
-      final kyc = json['user_kyc'] is Map ? (json['user_kyc'] as Map<String, dynamic>) : null;
+      final dynamic rawKyc = json['user_kyc'];
+      final Map<String, dynamic>? kyc = rawKyc is Map
+          ? Map<String, dynamic>.from(rawKyc)
+          : (rawKyc is List && rawKyc.isNotEmpty && rawKyc.first is Map
+              ? Map<String, dynamic>.from(rawKyc.first as Map)
+              : null);
       if (kyc != null) {
         json['student_id_url'] = kyc['student_id_url'] ?? json['student_id_url'];
         json['selfie_with_id_url'] = kyc['selfie_with_id_url'] ?? json['selfie_with_id_url'];
         json['matric_number'] = kyc['matric_number'] ?? json['matric_number'];
         json['nin_url'] = kyc['nin_url'] ?? json['nin_url'];
         json['property_doc_url'] = kyc['property_doc_url'] ?? json['property_doc_url'];
+        json['rejection_reason'] = kyc['rejection_reason'] ?? json['rejection_reason'];
       }
       return UserProfile.fromJson(json);
     }).toList();
@@ -204,17 +212,22 @@ class AdminRepository {
 
     // 3. Record in admin_audit_logs
     try {
+      final user = _supabase.auth.currentUser;
+      final adminName = (user?.userMetadata?['full_name'] as String?) ??
+          user?.email ??
+          'System Admin';
       await _supabase.from('admin_audit_logs').insert({
-        'admin_id': _supabase.auth.currentUser?.id,
+        'admin_id': user?.id,
+        'admin_name': adminName,
         'action': 'kyc_status_transition',
         'target': userId,
         'target_user_id': userId,
-        'category': 'verification',
+        'category': 'Verification',
         'details': {
           'new_status': status,
           if (reason != null) 'reason': reason,
           'timestamp': nowIso,
-        },
+        }.toString(),
         'created_at': nowIso,
       });
     } catch (_) {}

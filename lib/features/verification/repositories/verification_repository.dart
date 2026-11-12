@@ -94,6 +94,7 @@ class VerificationRepository {
   }) async {
     final kycData = <String, dynamic>{
       'user_id': userId,
+      'status': 'pending',
       'submitted_at': DateTime.now().toUtc().toIso8601String(),
     };
 

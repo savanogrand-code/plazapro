@@ -76,7 +76,9 @@ final adminUsersFilterProvider = StateProvider.autoDispose<AdminUsersFilter>((re
 final adminUsersListProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
   final filter = ref.watch(adminUsersFilterProvider);
   final supabase = Supabase.instance.client;
-  var req = supabase.from('profiles').select('*, user_kyc(matric_number)');
+  var req = supabase
+      .from('profiles')
+      .select('*, user_kyc:user_kyc!user_kyc_user_id_fkey(matric_number)');
 
   if (filter.query.isNotEmpty) {
     req = req.or('full_name.ilike.%${filter.query}%,email.ilike.%${filter.query}%');
@@ -98,7 +100,16 @@ final adminUsersListProvider = FutureProvider.autoDispose<List<Map<String, dynam
   final to = from + filter.pageSize - 1;
 
   final res = await req.order('created_at', ascending: false).range(from, to);
-  return List<Map<String, dynamic>>.from(res);
+  return (res as List).map((item) {
+    final map = Map<String, dynamic>.from(item as Map);
+    final rawKyc = map['user_kyc'];
+    if (rawKyc is Map && (map['matric_number'] == null || (map['matric_number'] as String).isEmpty)) {
+      map['matric_number'] = rawKyc['matric_number'];
+    } else if (rawKyc is List && rawKyc.isNotEmpty && rawKyc.first is Map && (map['matric_number'] == null || (map['matric_number'] as String).isEmpty)) {
+      map['matric_number'] = (rawKyc.first as Map)['matric_number'];
+    }
+    return map;
+  }).toList();
 });
 
 class AdminUsersScreen extends ConsumerStatefulWidget {
