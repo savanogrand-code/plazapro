@@ -17,6 +17,7 @@ import '../../features/admin/screens/admin_listings_screen.dart';
 import '../../features/admin/screens/admin_food_screen.dart';
 import '../../features/admin/screens/admin_events_screen.dart';
 import '../../features/admin/screens/admin_academics_screen.dart';
+import '../../features/admin/screens/admin_academics_ingestion_screen.dart';
 import '../../features/admin/screens/admin_roommates_screen.dart';
 import '../../features/admin/screens/admin_announcements_screen.dart';
 import '../../features/admin/screens/admin_push_screen.dart';
@@ -252,6 +253,10 @@ final adminRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/admin/academics',
             builder: (context, state) => const AdminAcademicsScreen(),
+          ),
+          GoRoute(
+            path: '/admin/academics/ingest',
+            builder: (context, state) => const AdminAcademicsIngestionScreen(),
           ),
           GoRoute(
             path: '/admin/roommates',

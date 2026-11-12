@@ -59,6 +59,25 @@ class _AdminAcademicsScreenState extends ConsumerState<AdminAcademicsScreen> {
           },
         ),
         actions: [
+          ElevatedButton.icon(
+            onPressed: () {
+              HapticFeedback.lightImpact();
+              context.push('/admin/academics/ingest');
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: CampusColors.amber,
+              foregroundColor: CampusColors.onAmber,
+              elevation: 0,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CampusRadius.md)),
+            ),
+            icon: const Icon(Icons.auto_awesome_rounded, size: 16),
+            label: const Text(
+              '⚡ AI Bulk Ingest',
+              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+            ),
+          ),
+          const SizedBox(width: 8),
           IconButton(
             icon: Icon(Icons.refresh_rounded, color: textPrimary),
             tooltip: 'Refresh Materials',

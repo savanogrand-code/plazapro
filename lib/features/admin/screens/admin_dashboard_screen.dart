@@ -341,6 +341,14 @@ class AdminDashboardScreen extends ConsumerWidget {
             ),
             const SizedBox(height: CampusSpacing.sm),
             _CampusActionTile(
+              title: '⚡ AI Academic Ingestion Studio',
+              subtitle: 'Bulk scan, vision OCR, clean gold watermarking, and batch publishing',
+              icon: Icons.auto_awesome_rounded,
+              iconColor: CampusColors.amber,
+              onTap: () => context.push('/admin/academics/ingest'),
+            ),
+            const SizedBox(height: CampusSpacing.sm),
+            _CampusActionTile(
               title: 'Campus Events Moderation',
               subtitle: 'Review, approve, and verify student workshops, seminars, and events',
               icon: Icons.celebration_rounded,
