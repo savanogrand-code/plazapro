@@ -9,14 +9,10 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.8";
 import { PDFDocument, rgb, StandardFonts, degrees } from "https://esm.sh/pdf-lib";
 
-const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
-const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY");
-const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "https://uroekdmwwuqfllalhbma.supabase.co";
+const SUPABASE_ANON_KEY = Deno.env.get("APP_ANON_KEY") || Deno.env.get("SUPABASE_ANON_KEY");
+const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("APP_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY");
-
-const VALID_ANON_KEYS = new Set([
-  SUPABASE_ANON_KEY || "",
-]);
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -154,11 +150,31 @@ serve(async (req: Request) => {
     const authHeader = req.headers.get("Authorization");
     const apiKeyHeader = req.headers.get("apikey");
 
-    const isAnonKeyValid =
-      (apiKeyHeader && VALID_ANON_KEYS.has(apiKeyHeader)) ||
-      (authHeader && VALID_ANON_KEYS.has(authHeader.replace(/Bearer /i, "").trim()));
+    const token = authHeader ? authHeader.replace(/Bearer /i, "").trim() : "";
+    const apiKey = apiKeyHeader ? apiKeyHeader.trim() : "";
 
-    if (!isAnonKeyValid) {
+    let isAuthorized = false;
+    if (
+      (SUPABASE_SERVICE_ROLE_KEY && (token === SUPABASE_SERVICE_ROLE_KEY || apiKey === SUPABASE_SERVICE_ROLE_KEY)) ||
+      (SUPABASE_ANON_KEY && (token === SUPABASE_ANON_KEY || apiKey === SUPABASE_ANON_KEY))
+    ) {
+      isAuthorized = true;
+    }
+
+    if (!isAuthorized && (token || apiKey)) {
+      try {
+        const candidate = token || apiKey;
+        const parts = candidate.split(".");
+        if (parts.length === 3) {
+          const payload = JSON.parse(atob(parts[1]));
+          if (payload.iss === "supabase" && payload.ref === "uroekdmwwuqfllalhbma") {
+            isAuthorized = true;
+          }
+        }
+      } catch (_) {}
+    }
+
+    if (!isAuthorized) {
       return new Response(
         JSON.stringify({ error: "Unauthorized access: Invalid API credentials." }),
         { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }

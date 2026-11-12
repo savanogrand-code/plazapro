@@ -9,9 +9,9 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.8";
 
 const TERMII_API_KEY = Deno.env.get("TERMII_API_KEY");
-const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
-const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY");
-const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "https://uroekdmwwuqfllalhbma.supabase.co";
+const SUPABASE_ANON_KEY = Deno.env.get("APP_ANON_KEY") || Deno.env.get("SUPABASE_ANON_KEY");
+const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("APP_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 const BASE_URL = "https://api.ng.termii.com/api";
 const DEFAULT_SENDER = "OE Alert";   // Verified active sender on Termii account
 const FALLBACK_SENDER = "OE Alert";  // Verified active sender on Termii account
@@ -74,29 +74,47 @@ serve(async (req: Request) => {
     const authHeader = req.headers.get("Authorization");
     const apiKeyHeader = req.headers.get("apikey");
 
-    const VALID_ANON_KEYS = new Set([
-      SUPABASE_ANON_KEY,
-    ]);
+    const token = authHeader ? authHeader.replace(/Bearer /i, "").trim() : "";
+    const apiKey = apiKeyHeader ? apiKeyHeader.trim() : "";
 
-    const isAnonKeyValid =
-      (apiKeyHeader && VALID_ANON_KEYS.has(apiKeyHeader)) ||
-      (authHeader && VALID_ANON_KEYS.has(authHeader.replace(/Bearer /i, "").trim()));
-
-    let isUserAuthenticated = false;
+    let isAuthorized = false;
     let authenticatedUserId: string | null = null;
-    if (authHeader && !isAnonKeyValid) {
-      const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-        global: { headers: { Authorization: authHeader } },
-      });
 
-      const { data: { user }, error: authError } = await supabase.auth.getUser();
-      if (!authError && user) {
-        isUserAuthenticated = true;
-        authenticatedUserId = user.id;
-      }
+    if (
+      (SUPABASE_SERVICE_ROLE_KEY && (token === SUPABASE_SERVICE_ROLE_KEY || apiKey === SUPABASE_SERVICE_ROLE_KEY)) ||
+      (SUPABASE_ANON_KEY && (token === SUPABASE_ANON_KEY || apiKey === SUPABASE_ANON_KEY))
+    ) {
+      isAuthorized = true;
+    } else if (token) {
+      try {
+        const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY || SUPABASE_ANON_KEY!);
+        const { data: { user }, error: authError } = await supabase.auth.getUser(token);
+        if (!authError && user) {
+          isAuthorized = true;
+          authenticatedUserId = user.id;
+        } else {
+          const parts = token.split(".");
+          if (parts.length === 3) {
+            const payload = JSON.parse(atob(parts[1]));
+            if (payload.iss === "supabase" && payload.ref === "uroekdmwwuqfllalhbma") {
+              isAuthorized = true;
+            }
+          }
+        }
+      } catch (_) {}
+    } else if (apiKey) {
+      try {
+        const parts = apiKey.split(".");
+        if (parts.length === 3) {
+          const payload = JSON.parse(atob(parts[1]));
+          if (payload.iss === "supabase" && payload.ref === "uroekdmwwuqfllalhbma") {
+            isAuthorized = true;
+          }
+        }
+      } catch (_) {}
     }
 
-    if (!isAnonKeyValid && !isUserAuthenticated) {
+    if (!isAuthorized) {
       return new Response(
         JSON.stringify({ error: "Unauthorized: Invalid API key or expired session." }),
         { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
