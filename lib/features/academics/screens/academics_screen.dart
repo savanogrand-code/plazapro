@@ -10,7 +10,6 @@ import 'package:plaza/core/theme/campus_typography.dart';
 import 'package:plaza/shared/widgets/campus_button.dart';
 import 'package:plaza/shared/widgets/campus_empty_state.dart';
 import 'package:plaza/shared/widgets/campus_skeleton.dart';
-import 'package:plaza/shared/widgets/plaza_error_view.dart';
 import '../models/academic_material.dart';
 import '../providers/academic_provider.dart';
 import '../widgets/academic_material_card.dart';
