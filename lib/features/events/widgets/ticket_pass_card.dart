@@ -1,11 +1,3 @@
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
-import 'package:qr_flutter/qr_flutter.dart';
-import 'package:plaza/core/theme/app_theme.dart';
-import 'package:plaza/core/theme/app_colors.dart';
-import '../models/event_model.dart';
-
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';

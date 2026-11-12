@@ -624,7 +624,7 @@ class _ReticleCornerPainter extends CustomPainter {
 
     // Top-Right
     canvas.drawLine(Offset(size.width - len, 0), Offset(size.width, 0), paint);
-    canvas.drawLine(Offset(size.width, 0), const Offset(size.width, len), paint);
+    canvas.drawLine(Offset(size.width, 0), Offset(size.width, len), paint);
 
     // Bottom-Left
     canvas.drawLine(Offset(0, size.height - len), Offset(0, size.height), paint);
