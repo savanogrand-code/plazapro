@@ -35,8 +35,9 @@ class ChatBubble extends StatelessWidget {
     final isAudio = msg.content.startsWith('[AUDIO:http') && msg.content.endsWith(']');
     final audioUrl = isAudio ? msg.content.substring(7, msg.content.length - 1) : null;
 
-    final isMedia = msg.content.startsWith('[MEDIA:') && msg.content.endsWith(']');
-    final mediaUrl = isMedia ? msg.content.substring(7, msg.content.length - 1) : null;
+    final isMedia = (msg.content.startsWith('[MEDIA:') && msg.content.endsWith(']')) ||
+        (msg.mediaUrl != null && msg.mediaUrl!.isNotEmpty);
+    final mediaUrl = msg.mediaUrl ?? (isMedia ? msg.content.substring(7, msg.content.length - 1) : null);
 
     final isInquiry = msg.content.startsWith('[INQUIRY:') && msg.content.endsWith(']');
     final inquiryParts = isInquiry ? msg.content.substring(9, msg.content.length - 1).split('|') : null;

@@ -69,6 +69,8 @@ class ChatMessage {
   final String content;
   final bool isRead;
   final DateTime createdAt;
+  final String? mediaUrl;
+  final String? mediaType;
 
   ChatMessage({
     required this.id,
@@ -77,6 +79,8 @@ class ChatMessage {
     required this.content,
     this.isRead = false,
     required this.createdAt,
+    this.mediaUrl,
+    this.mediaType,
   });
 
   factory ChatMessage.fromJson(Map<String, dynamic> json) {
@@ -87,6 +91,8 @@ class ChatMessage {
       content: json['content'] as String,
       isRead: json['is_read'] as bool? ?? false,
       createdAt: DateTime.parse(json['created_at'] as String),
+      mediaUrl: json['media_url'] as String?,
+      mediaType: json['media_type'] as String?,
     );
   }
 }

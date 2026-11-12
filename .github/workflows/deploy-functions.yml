@@ -47,6 +47,7 @@ jobs:
             FCM_SERVER_KEY="${{ secrets.FCM_SERVER_KEY }}" \
             PAYSTACK_SECRET_KEY="${{ secrets.PAYSTACK_SECRET_KEY }}" \
             RESEND_API_KEY="${{ secrets.RESEND_API_KEY }}" \
+            SUPABASE_ANON_KEY="${{ secrets.SUPABASE_ANON_KEY }}" \
             SUPABASE_SERVICE_ROLE_KEY="${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}"
           supabase functions deploy send-sms --no-verify-jwt --yes
           supabase functions deploy send-email --no-verify-jwt --yes

@@ -129,17 +129,28 @@ class ChatRepository {
   Future<void> sendMessage(
     String conversationId,
     String senderId,
-    String content,
-  ) async {
-    await _client.from('messages').insert({
+    String content, {
+    String? mediaUrl,
+    String? mediaType,
+  }) async {
+    final payload = <String, dynamic>{
       'conversation_id': conversationId,
       'sender_id': senderId,
       'content': content,
-    });
+      if (mediaUrl != null) 'media_url': mediaUrl,
+      if (mediaType != null) 'media_type': mediaType,
+    };
 
+    await _client.from('messages').insert(payload);
+
+    final nowIso = DateTime.now().toUtc().toIso8601String();
     await _client
         .from('conversations')
-        .update({'last_message_at': DateTime.now().toUtc().toIso8601String()})
+        .update({
+          'last_message_at': nowIso,
+          'last_message_text': content,
+          'last_message_sender_id': senderId,
+        })
         .eq('id', conversationId);
 
     // Dispatch push notification to recipient asynchronously

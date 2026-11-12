@@ -152,7 +152,7 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
       final url = await ref
           .read(chatRepositoryProvider)
           .uploadChatMedia(widget.conversationId, xfile);
-      _sendMessage('[MEDIA:$url]');
+      _sendMessage('[MEDIA:$url]', url, 'image');
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(
@@ -331,7 +331,11 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
     }
   }
 
-  Future<void> _sendMessage([String? textOverride]) async {
+  Future<void> _sendMessage([
+    String? textOverride,
+    String? mediaUrl,
+    String? mediaType,
+  ]) async {
     if (_isSending) return;
     String text = textOverride ?? _messageController.text.trim();
     if (text.isEmpty) return;
@@ -353,9 +357,13 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
     if (textOverride == null) _messageController.clear();
 
     try {
-      await ref
-          .read(chatRepositoryProvider)
-          .sendMessage(widget.conversationId, user.id, text);
+      await ref.read(chatRepositoryProvider).sendMessage(
+            widget.conversationId,
+            user.id,
+            text,
+            mediaUrl: mediaUrl,
+            mediaType: mediaType,
+          );
     } catch (e) {
       if (textOverride == null && _messageController.text.isEmpty) {
         _messageController.text = text.replaceFirst('[SAFETY_FLAG] ', '');
