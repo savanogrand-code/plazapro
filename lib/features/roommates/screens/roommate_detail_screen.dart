@@ -18,6 +18,7 @@ import '../../../shared/widgets/plaza_avatar.dart';
 import '../models/roommate_model.dart';
 import '../utils/compatibility_calc.dart';
 import '../providers/roommate_provider.dart';
+import '../widgets/roommate_agreement_sheet.dart';
 
 class RoommateDetailScreen extends ConsumerWidget {
   final RoommateRequest request;
@@ -498,89 +499,141 @@ class RoommateDetailScreen extends ConsumerWidget {
           ],
 
           // ── Bottom Action Buttons ──
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () {
-                    final currentUserId = ref.read(authUserProvider).value?.id;
-                    if (currentUserId == null) {
-                      GuestPromptSheet.show(
-                        context,
-                        actionTitle: 'Sign in to Connect with Roommates',
-                        message: 'Sign in to send compatibility inquiries and chat with verified student roommates.',
-                      );
-                      return;
-                    }
-                    HapticFeedback.lightImpact();
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('🤝 Sent Roommate Interest to ${request.userName}!'),
-                        behavior: SnackBarBehavior.floating,
-                      ),
-                    );
-                  },
-                  icon: const Icon(Icons.waving_hand_rounded, size: 18),
-                  label: const Text('Send Interest', style: TextStyle(fontWeight: FontWeight.bold)),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    side: BorderSide(color: plaza.accent),
-                    foregroundColor: plaza.accent,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                flex: 2,
-                child: ElevatedButton.icon(
-                  onPressed: () async {
-                    final currentUserId = ref.read(authUserProvider).value?.id;
-                    if (currentUserId == null) {
-                      GuestPromptSheet.show(
-                        context,
-                        actionTitle: 'Sign in to Connect with Roommates',
-                        message: 'Sign in to send compatibility inquiries and chat with verified student roommates.',
-                      );
-                      return;
-                    }
+          Consumer(
+            builder: (context, ref, _) {
+              final currentUserId = ref.watch(authUserProvider).value?.id;
+              final handshakes = ref.watch(userHandshakesProvider).valueOrNull ?? [];
+              final existing = handshakes
+                  .where((h) =>
+                      h.requestId == request.id ||
+                      (h.senderId == currentUserId && h.receiverId == request.userId))
+                  .firstOrNull;
 
-                    HapticFeedback.mediumImpact();
+              final isAccepted = existing != null && existing.isAccepted;
+              final isPending = existing != null && existing.isPending;
 
-                    if (currentUserId == request.userId) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('This is your own roommate request!')),
-                      );
-                      return;
-                    }
+              return Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () {
+                        if (currentUserId == null) {
+                          GuestPromptSheet.show(
+                            context,
+                            actionTitle: 'Sign in to Connect with Roommates',
+                            message: 'Sign in to send compatibility inquiries and chat with verified student roommates.',
+                          );
+                          return;
+                        }
+                        if (currentUserId == request.userId) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('This is your own roommate listing!')),
+                          );
+                          return;
+                        }
 
-                    final convId = await ref
-                        .read(startChatControllerProvider.notifier)
-                        .startChat(
-                          listingId: request.id,
-                          listingType: 'housing',
-                          ownerId: request.userId,
-                          initialMessage: '👋 Hi ${request.userName.split(" ").first}, I saw your roommate profile on Plaza (${request.preferredLocation}, Budget: ₦${request.budgetMax.toInt()}) and I would like to connect!',
+                        if (isAccepted) {
+                          RoommateAgreementSheet.show(
+                            context,
+                            handshake: existing,
+                            request: request,
+                          );
+                          return;
+                        }
+
+                        if (isPending) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Handshake request already pending approval ⏳')),
+                          );
+                          return;
+                        }
+
+                        _showHandshakeModal(
+                          context,
+                          ref,
+                          matchResult.scorePercentage,
+                          matchResult.matchingHighlights,
                         );
+                      },
+                      icon: Icon(
+                        isAccepted
+                            ? Icons.description_outlined
+                            : (isPending ? Icons.hourglass_top_rounded : Icons.handshake_rounded),
+                        size: 18,
+                      ),
+                      label: Text(
+                        isAccepted
+                            ? 'Agreement 📜'
+                            : (isPending ? 'Pending ⏳' : 'Connect 🤝'),
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        side: BorderSide(
+                          color: isAccepted
+                              ? CampusColors.emerald
+                              : (isPending ? Colors.grey : plaza.accent),
+                        ),
+                        foregroundColor: isAccepted
+                            ? CampusColors.emerald
+                            : (isPending ? Colors.grey : plaza.accent),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    flex: 2,
+                    child: ElevatedButton.icon(
+                      onPressed: () async {
+                        final currentUserId = ref.read(authUserProvider).value?.id;
+                        if (currentUserId == null) {
+                          GuestPromptSheet.show(
+                            context,
+                            actionTitle: 'Sign in to Connect with Roommates',
+                            message: 'Sign in to send compatibility inquiries and chat with verified student roommates.',
+                          );
+                          return;
+                        }
 
-                    if (convId != null && context.mounted) {
-                      context.push('/chat/$convId', extra: request.userName);
-                    }
-                  },
-                  icon: const Icon(Icons.chat_bubble_rounded, size: 18),
-                  label: Text(
-                    'Chat ${request.userName.split(" ").first}',
-                    style: const TextStyle(fontWeight: FontWeight.w900),
+                        HapticFeedback.mediumImpact();
+
+                        if (currentUserId == request.userId) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('This is your own roommate request!')),
+                          );
+                          return;
+                        }
+
+                        final convId = await ref
+                            .read(startChatControllerProvider.notifier)
+                            .startChat(
+                              listingId: request.id,
+                              listingType: 'housing',
+                              ownerId: request.userId,
+                              initialMessage: '👋 Hi ${request.userName.split(" ").first}, I saw your roommate profile on Plaza (${request.preferredLocation}, Budget: ₦${request.budgetMax.toInt()}) and I would like to connect!',
+                            );
+
+                        if (convId != null && context.mounted) {
+                          context.push('/chat/$convId', extra: request.userName);
+                        }
+                      },
+                      icon: const Icon(Icons.chat_bubble_rounded, size: 18),
+                      label: Text(
+                        'Chat ${request.userName.split(" ").first}',
+                        style: const TextStyle(fontWeight: FontWeight.w900),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: plaza.accent,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      ),
+                    ),
                   ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: plaza.accent,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                  ),
-                ),
-              ),
-            ],
+                ],
+              );
+            },
           ),
           const SizedBox(height: 40),
         ],
@@ -614,6 +667,109 @@ class RoommateDetailScreen extends ConsumerWidget {
           ),
         ),
       ],
+    );
+  }
+
+  void _showHandshakeModal(
+    BuildContext context,
+    WidgetRef ref,
+    int matchScore,
+    List<String> highlights,
+  ) {
+    final noteController = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: Row(
+          children: [
+            const Icon(Icons.handshake_rounded, color: CampusColors.amber, size: 28),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'Connect with ${request.userName.split(" ").first}',
+                style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18),
+              ),
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: CampusColors.amber.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                '$matchScore% Compatibility Score ✨',
+                style: const TextStyle(color: CampusColors.amber, fontWeight: FontWeight.bold, fontSize: 12),
+              ),
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'Sending a handshake protects student privacy. Phone numbers and WhatsApp are revealed only after mutual acceptance.',
+              style: TextStyle(fontSize: 13, color: Colors.grey, height: 1.3),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: noteController,
+              maxLines: 3,
+              decoration: InputDecoration(
+                hintText: 'Introduce yourself (e.g. 300L student, quiet study, looking to move in next month)...',
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                contentPadding: const EdgeInsets.all(12),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              Navigator.pop(ctx);
+              final success = await ref.read(handshakeControllerProvider.notifier).sendHandshake(
+                    requestId: request.id,
+                    receiverId: request.userId,
+                    compatibilityScore: matchScore,
+                    sharedHighlights: highlights,
+                    introNote: noteController.text.trim(),
+                  );
+              if (context.mounted) {
+                if (success) {
+                  HapticFeedback.heavyImpact();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      backgroundColor: CampusColors.emerald,
+                      content: Text('🤝 Handshake request sent to ${request.userName}!'),
+                      behavior: SnackBarBehavior.floating,
+                    ),
+                  );
+                } else {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Could not send handshake or already sent!'),
+                      behavior: SnackBarBehavior.floating,
+                    ),
+                  );
+                }
+              }
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: CampusColors.amber,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+            child: const Text('Send Handshake 🤝', style: TextStyle(fontWeight: FontWeight.bold)),
+          ),
+        ],
+      ),
     );
   }
 }

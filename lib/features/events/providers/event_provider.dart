@@ -41,28 +41,47 @@ final eventAttendeesProvider =
   return repo.getEventAttendees(eventId);
 });
 
-class CheckInTicketController extends StateNotifier<AsyncValue<bool?>> {
+class CheckInTicketController extends StateNotifier<AsyncValue<TicketCheckInResult?>> {
   final EventRepository _repo;
   final Ref _ref;
 
   CheckInTicketController(this._repo, this._ref) : super(const AsyncValue.data(null));
 
   Future<bool> checkIn(String ticketCode, String eventId) async {
+    final res = await checkInAtomic(ticketCode: ticketCode, eventId: eventId);
+    return res.success;
+  }
+
+  Future<TicketCheckInResult> checkInAtomic({
+    required String ticketCode,
+    required String eventId,
+    String gateLabel = 'Main Gate',
+    String? scannerId,
+  }) async {
     state = const AsyncValue.loading();
     try {
-      final success = await _repo.checkInTicket(ticketCode);
+      final result = await _repo.checkInTicketAtomic(
+        ticketCode: ticketCode,
+        eventId: eventId,
+        gateLabel: gateLabel,
+        scannerId: scannerId,
+      );
       _ref.invalidate(eventAttendeesProvider(eventId));
-      state = AsyncValue.data(success);
-      return success;
+      state = AsyncValue.data(result);
+      return result;
     } catch (e, st) {
       state = AsyncValue.error(e, st);
-      return false;
+      return TicketCheckInResult(
+        success: false,
+        status: 'error',
+        message: e.toString(),
+      );
     }
   }
 }
 
 final checkInTicketControllerProvider =
-    StateNotifierProvider<CheckInTicketController, AsyncValue<bool?>>((ref) {
+    StateNotifierProvider<CheckInTicketController, AsyncValue<TicketCheckInResult?>>((ref) {
   return CheckInTicketController(ref.watch(eventRepositoryProvider), ref);
 });
 
@@ -90,7 +109,7 @@ final updateEventStatusControllerProvider =
   return UpdateEventStatusController(ref.watch(eventRepositoryProvider), ref);
 });
 
-class BookTicketController extends StateNotifier<AsyncValue<EventTicket?>> {
+class BookTicketController extends StateNotifier<AsyncValue<List<EventTicket>?>> {
   final EventRepository _repo;
   final Ref _ref;
 
@@ -101,31 +120,47 @@ class BookTicketController extends StateNotifier<AsyncValue<EventTicket?>> {
     required String ticketType,
     required int pricePaid,
   }) async {
+    final list = await bookMultipleTickets(
+      event: event,
+      ticketType: ticketType,
+      pricePaid: pricePaid,
+      quantity: 1,
+    );
+    return list.isNotEmpty ? list.first : null;
+  }
+
+  Future<List<EventTicket>> bookMultipleTickets({
+    required CampusEvent event,
+    required String ticketType,
+    required int pricePaid,
+    int quantity = 1,
+  }) async {
     state = const AsyncValue.loading();
     try {
       final user = _ref.read(authUserProvider).value;
       final profile = _ref.read(userProfileProvider).value;
 
-      final ticket = await _repo.bookTicket(
+      final tickets = await _repo.bookMultipleTickets(
         event: event,
         userId: user?.id ?? 'guest-user',
         userName: profile?.fullName ?? 'Campus Student',
         ticketType: ticketType,
         pricePaid: pricePaid,
+        quantity: quantity,
       );
 
       _ref.invalidate(userTicketsProvider);
-      state = AsyncValue.data(ticket);
-      return ticket;
+      state = AsyncValue.data(tickets);
+      return tickets;
     } catch (e, st) {
       state = AsyncValue.error(e, st);
-      return null;
+      return [];
     }
   }
 }
 
 final bookTicketControllerProvider =
-    StateNotifierProvider<BookTicketController, AsyncValue<EventTicket?>>((ref) {
+    StateNotifierProvider<BookTicketController, AsyncValue<List<EventTicket>?>>((ref) {
   return BookTicketController(ref.watch(eventRepositoryProvider), ref);
 });
 

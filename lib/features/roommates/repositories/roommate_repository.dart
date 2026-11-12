@@ -121,4 +121,98 @@ class RoommateRepository {
       rethrow;
     }
   }
+
+  Future<void> saveUserLifestyleHabits(String userId, RoommateHabits habits) async {
+    try {
+      await _client.from('profiles').update({
+        'lifestyle_habits': habits.toJson(),
+      }).eq('id', userId);
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  Future<RoommateHandshake> sendHandshakeRequest({
+    required String requestId,
+    required String senderId,
+    required String receiverId,
+    required int compatibilityScore,
+    required List<String> sharedHighlights,
+    String? introNote,
+  }) async {
+    try {
+      final payload = {
+        'request_id': requestId,
+        'sender_id': senderId,
+        'receiver_id': receiverId,
+        'status': 'pending',
+        'intro_note': introNote,
+        'compatibility_score': compatibilityScore,
+        'shared_highlights': sharedHighlights,
+        'created_at': DateTime.now().toIso8601String(),
+      };
+
+      final res = await _client.from('roommate_handshakes').insert(payload).select().single();
+      return RoommateHandshake.fromJson(res);
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  Future<List<RoommateHandshake>> getHandshakesForUser(String userId) async {
+    try {
+      final res = await _client
+          .from('roommate_handshakes')
+          .select('''
+            *,
+            sender:profiles!roommate_handshakes_sender_id_fkey(full_name, avatar_url, phone_number),
+            receiver:profiles!roommate_handshakes_receiver_id_fkey(full_name, avatar_url, phone_number),
+            request:roommate_requests(*)
+          ''')
+          .or('sender_id.eq.$userId,receiver_id.eq.$userId')
+          .order('created_at', ascending: false);
+
+      final list = (res as List<dynamic>).map((json) {
+        final map = Map<String, dynamic>.from(json as Map);
+        final sender = map['sender'] as Map<String, dynamic>?;
+        final receiver = map['receiver'] as Map<String, dynamic>?;
+
+        map['sender_name'] = sender?['full_name'];
+        map['sender_avatar'] = sender?['avatar_url'];
+        map['sender_phone'] = sender?['phone_number'];
+        map['receiver_name'] = receiver?['full_name'];
+        map['receiver_avatar'] = receiver?['avatar_url'];
+        map['receiver_phone'] = receiver?['phone_number'];
+
+        return RoommateHandshake.fromJson(map);
+      }).toList();
+
+      return list;
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<void> updateHandshakeStatus({
+    required String handshakeId,
+    required String status,
+    String? chatThreadId,
+  }) async {
+    try {
+      final updates = <String, dynamic>{
+        'status': status,
+        'updated_at': DateTime.now().toIso8601String(),
+      };
+      if (status == 'accepted') {
+        updates['accepted_at'] = DateTime.now().toIso8601String();
+      }
+      if (chatThreadId != null) {
+        updates['chat_thread_id'] = chatThreadId;
+      }
+
+      await _client.from('roommate_handshakes').update(updates).eq('id', handshakeId);
+    } catch (e) {
+      rethrow;
+    }
+  }
 }

@@ -46,6 +46,8 @@ import '../../features/events/screens/create_event_screen.dart';
 import '../../features/events/screens/my_tickets_screen.dart';
 import '../../features/events/screens/my_hosted_events_screen.dart';
 import '../../features/events/screens/manage_event_screen.dart';
+import '../../features/events/screens/claim_ticket_screen.dart';
+import '../../features/events/screens/gatekeeper_scanner_screen.dart';
 import '../../features/events/models/event_model.dart';
 import '../../features/events/repositories/event_repository.dart';
 import '../../features/roommates/screens/my_roommates_screen.dart';
@@ -356,6 +358,27 @@ final routerProvider = Provider<GoRouter>((ref) {
             );
           }
           return ManageEventScreen(event: event);
+        },
+      ),
+      GoRoute(
+        path: '/claim-ticket',
+        builder: (context, state) {
+          final code = state.uri.queryParameters['code'];
+          final token = state.uri.queryParameters['token'];
+          return ClaimTicketScreen(ticketCode: code, claimToken: token);
+        },
+      ),
+      GoRoute(
+        path: '/gatekeeper-scanner',
+        builder: (context, state) {
+          final event = state.extra as CampusEvent?;
+          final eventId = state.uri.queryParameters['eventId'];
+          final gate = state.uri.queryParameters['gate'];
+          return GatekeeperScannerScreen(
+            event: event,
+            eventId: eventId,
+            gateLabel: gate,
+          );
         },
       ),
       GoRoute(

@@ -33,6 +33,7 @@ class EventDetailScreen extends ConsumerStatefulWidget {
 
 class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
   String _selectedTier = 'free_rsvp';
+  int _quantity = 1;
   bool _isBooking = false;
   late Timer _timer;
   Duration _timeLeft = Duration.zero;
@@ -73,21 +74,24 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
     setState(() => _isBooking = true);
     HapticFeedback.mediumImpact();
 
-    int price = 0;
-    if (_selectedTier == 'regular') price = widget.event.regularPrice;
-    if (_selectedTier == 'vip') price = widget.event.vipPrice;
+    int singlePrice = 0;
+    if (_selectedTier == 'regular') singlePrice = widget.event.regularPrice;
+    if (_selectedTier == 'vip') singlePrice = widget.event.vipPrice;
+
+    final totalPrice = singlePrice * _quantity;
 
     // Route paid tickets through Paystack Checkout
-    if (price > 0) {
+    if (totalPrice > 0) {
       final verifyResult = await PaystackCheckoutSheet.show(
         context,
-        amount: price,
+        amount: totalPrice,
         purpose: 'event_ticket',
         title: 'Ticket: ${widget.event.title}',
-        subtitle: '${_selectedTier.toUpperCase()} Pass • ${widget.event.venue}',
+        subtitle: '$_quantity x ${_selectedTier.toUpperCase()} Pass${_quantity > 1 ? "es" : ""} • ${widget.event.venue}',
         metadata: {
           'event_id': widget.event.id,
           'ticket_type': _selectedTier,
+          'quantity': _quantity,
         },
       );
 
@@ -96,41 +100,40 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
 
       if (verifyResult != null && verifyResult.isSuccess && mounted) {
         ref.invalidate(userTicketsProvider);
-        EventTicket? ticket;
-        if (verifyResult.ticket != null) {
-          ticket = EventTicket.fromJson(verifyResult.ticket!);
-        } else {
-          ticket = await ref.read(bookTicketControllerProvider.notifier).bookTicket(
-                event: widget.event,
-                ticketType: _selectedTier,
-                pricePaid: price,
-              );
-        }
-        if (ticket != null && mounted) {
+        final tickets = await ref.read(bookTicketControllerProvider.notifier).bookMultipleTickets(
+              event: widget.event,
+              ticketType: _selectedTier,
+              pricePaid: totalPrice,
+              quantity: _quantity,
+            );
+
+        if (tickets.isNotEmpty && mounted) {
           HapticFeedback.heavyImpact();
-          _showTicketIssuedDialog(context, ticket);
+          _showTicketIssuedDialog(context, tickets);
         }
       }
       return;
     }
 
     // Free RSVP passes do not require payment
-    final ticket = await ref.read(bookTicketControllerProvider.notifier).bookTicket(
+    final tickets = await ref.read(bookTicketControllerProvider.notifier).bookMultipleTickets(
           event: widget.event,
           ticketType: _selectedTier,
-          pricePaid: price,
+          pricePaid: 0,
+          quantity: 1,
         );
 
     if (!mounted) return;
     setState(() => _isBooking = false);
 
-    if (ticket != null && mounted) {
+    if (tickets.isNotEmpty && mounted) {
       HapticFeedback.heavyImpact();
-      _showTicketIssuedDialog(context, ticket);
+      _showTicketIssuedDialog(context, tickets);
     }
   }
 
-  void _showTicketIssuedDialog(BuildContext context, EventTicket ticket) {
+  void _showTicketIssuedDialog(BuildContext context, List<EventTicket> tickets) {
+    final count = tickets.length;
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -139,7 +142,12 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
           children: [
             const Icon(Icons.check_circle_rounded, color: CampusColors.success, size: 28),
             const SizedBox(width: CampusSpacing.sm),
-            Text('Ticket Confirmed! 🎉', style: CampusTextStyles.headingMD()),
+            Expanded(
+              child: Text(
+                count > 1 ? '$count Tickets Confirmed! 🎉' : 'Ticket Confirmed! 🎉',
+                style: CampusTextStyles.headingMD(),
+              ),
+            ),
           ],
         ),
         content: Column(
@@ -147,16 +155,23 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Your pass for ${widget.event.title} is now in your Plaza ticket wallet.',
+              count > 1
+                  ? 'Your $count passes for ${widget.event.title} are ready in your Plaza digital wallet. You can share extra passes with friends directly via WhatsApp!'
+                  : 'Your pass for ${widget.event.title} is now in your Plaza ticket wallet.',
               style: CampusTextStyles.bodyMD(),
             ),
             const SizedBox(height: CampusSpacing.lg),
-            TicketPassCard(ticket: ticket),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 280),
+              child: SingleChildScrollView(
+                child: TicketPassCard(ticket: tickets.first),
+              ),
+            ),
             const SizedBox(height: CampusSpacing.lg),
             SizedBox(
               width: double.infinity,
               child: CampusButton(
-                label: 'View in My Tickets',
+                label: count > 1 ? 'View & Share Passes ($count)' : 'View in My Tickets',
                 onTap: () {
                   Navigator.pop(ctx);
                   context.push('/my-tickets');
@@ -471,14 +486,79 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                         isDark: isDark,
                       ),
                     ],
+                    const SizedBox(height: CampusSpacing.md),
+                    // Quantity Stepper
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: CampusSpacing.md, vertical: CampusSpacing.sm),
+                      decoration: BoxDecoration(
+                        color: cardBg,
+                        borderRadius: BorderRadius.circular(CampusRadius.lg),
+                        border: Border.all(color: borderColor),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Ticket Quantity',
+                                style: CampusTextStyles.headingSM(color: textPrimary),
+                              ),
+                              Text(
+                                'Buy for yourself & course mates',
+                                style: CampusTextStyles.bodySM(color: textSecondary),
+                              ),
+                            ],
+                          ),
+                          Row(
+                            children: [
+                              IconButton(
+                                icon: const Icon(Icons.remove_circle_outline_rounded),
+                                onPressed: _quantity > 1 ? () => setState(() => _quantity--) : null,
+                                color: CampusColors.amber,
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: CampusSpacing.md, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: CampusColors.amber.withValues(alpha: 0.15),
+                                  borderRadius: BorderRadius.circular(CampusRadius.sm),
+                                ),
+                                child: Text(
+                                  '$_quantity',
+                                  style: CampusTextStyles.headingSM(color: CampusColors.amber),
+                                ),
+                              ),
+                              IconButton(
+                                icon: const Icon(Icons.add_circle_outline_rounded),
+                                onPressed: _quantity < 5 ? () => setState(() => _quantity++) : null,
+                                color: CampusColors.amber,
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
                   ],
                   const SizedBox(height: CampusSpacing.xxl),
 
                   // Book Button
-                  CampusButton(
-                    label: widget.event.isFree ? 'RSVP for Free' : 'Get E-Ticket',
-                    isLoading: _isBooking,
-                    onTap: _handleBookTicket,
+                  Builder(
+                    builder: (context) {
+                      final singlePrice = _selectedTier == 'regular'
+                          ? widget.event.regularPrice
+                          : (_selectedTier == 'vip' ? widget.event.vipPrice : 0);
+                      final calculatedTotal = singlePrice * _quantity;
+                      final buttonLabel = widget.event.isFree
+                          ? 'RSVP for Free'
+                          : 'Get $_quantity E-Ticket${_quantity > 1 ? "s" : ""} • ${currencyFormatter.format(calculatedTotal)}';
+
+                      return CampusButton(
+                        label: buttonLabel,
+                        isLoading: _isBooking,
+                        onTap: _handleBookTicket,
+                      );
+                    },
                   ),
                   const SizedBox(height: 40),
                 ],

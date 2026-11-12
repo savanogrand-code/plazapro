@@ -11,6 +11,8 @@ import '../../../shared/widgets/plaza_empty_state.dart';
 import '../../../shared/widgets/plaza_skeleton.dart';
 import '../providers/roommate_provider.dart';
 import '../widgets/roommate_card.dart';
+import '../widgets/roommate_lifestyle_quiz_sheet.dart';
+import '../widgets/roommate_handshakes_sheet.dart';
 
 class RoommatesScreen extends ConsumerStatefulWidget {
   const RoommatesScreen({super.key});
@@ -88,6 +90,14 @@ class _RoommatesScreenState extends ConsumerState<RoommatesScreen> {
           ],
         ),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.handshake_rounded),
+            tooltip: 'Roommate Handshakes',
+            onPressed: () {
+              HapticFeedback.lightImpact();
+              RoommateHandshakesSheet.show(context);
+            },
+          ),
           IconButton(
             icon: const Icon(Icons.assignment_ind_outlined),
             tooltip: 'My Roommate Posts',
@@ -246,6 +256,67 @@ class _RoommatesScreenState extends ConsumerState<RoommatesScreen> {
               ),
             ),
             const SizedBox(height: 8),
+
+            // Lifestyle Compatibility Quiz Banner
+            Container(
+              margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    Colors.amber.shade700.withValues(alpha: 0.18),
+                    Colors.amber.shade500.withValues(alpha: 0.08),
+                  ],
+                ),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: Colors.amber.withValues(alpha: 0.3)),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: Colors.amber.withValues(alpha: 0.2),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(Icons.auto_awesome_rounded, color: Colors.amber, size: 20),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: const [
+                        Text(
+                          'Take 6-Step Lifestyle Quiz ✨',
+                          style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13),
+                        ),
+                        SizedBox(height: 2),
+                        Text(
+                          'Unlocks live % match scores with campus roommates',
+                          style: TextStyle(fontSize: 11, color: Colors.grey),
+                        ),
+                      ],
+                    ),
+                  ),
+                  ElevatedButton(
+                    onPressed: () {
+                      HapticFeedback.lightImpact();
+                      RoommateLifestyleQuizSheet.show(context);
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.amber.shade700,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    ),
+                    child: const Text('Start 🎯', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 6),
 
             // Feed Content
             Expanded(

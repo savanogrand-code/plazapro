@@ -6,10 +6,87 @@ import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_colors.dart';
 import '../models/event_model.dart';
 
-class TicketPassCard extends StatelessWidget {
-  final EventTicket ticket;
+import 'dart:async';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
+import 'package:qr_flutter/qr_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:plaza/core/theme/app_theme.dart';
+import 'package:plaza/core/theme/app_colors.dart';
+import 'package:plaza/core/constants/app_constants.dart';
+import '../models/event_model.dart';
 
-  const TicketPassCard({super.key, required this.ticket});
+class TicketPassCard extends StatefulWidget {
+  final EventTicket ticket;
+  final VoidCallback? onShare;
+
+  const TicketPassCard({super.key, required this.ticket, this.onShare});
+
+  @override
+  State<TicketPassCard> createState() => _TicketPassCardState();
+}
+
+class _TicketPassCardState extends State<TicketPassCard> with SingleTickerProviderStateMixin {
+  late AnimationController _pulseController;
+  late Animation<double> _pulseAnimation;
+  Timer? _clockTimer;
+  String _liveTime = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _pulseController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2400),
+    )..repeat(reverse: true);
+
+    _pulseAnimation = CurvedAnimation(
+      parent: _pulseController,
+      curve: Curves.easeInOut,
+    );
+
+    _updateLiveTime();
+    _clockTimer = Timer.periodic(const Duration(seconds: 1), (_) => _updateLiveTime());
+  }
+
+  void _updateLiveTime() {
+    final now = DateTime.now().toUtc();
+    if (mounted) {
+      setState(() {
+        _liveTime = DateFormat('HH:mm:ss').format(now);
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _pulseController.dispose();
+    _clockTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _shareOnWhatsApp() async {
+    HapticFeedback.lightImpact();
+    final ticket = widget.ticket;
+    final dateStr = DateFormat('EEE, MMM d, yyyy').format(ticket.eventDate);
+    final claimUrl = '${AppConstants.webAppUrl}/claim-ticket?code=${ticket.ticketCode}&token=${ticket.claimToken ?? ""}';
+
+    final text = '🎟️ *CAMPUS EVENT PASS - PLAZA*\n\n'
+        'Hey! Here is your official e-ticket pass for *${ticket.eventTitle}*.\n\n'
+        '📅 *Date:* $dateStr\n'
+        '⏰ *Time:* ${ticket.timeString ?? "4:00 PM"}\n'
+        '📍 *Venue:* ${ticket.venue}\n'
+        '🏷️ *Pass Tier:* ${ticket.ticketType.toUpperCase().replaceAll("_", " ")}\n'
+        '🔑 *Ticket Code:* `${ticket.ticketCode}`\n\n'
+        '📲 *Claim or View Online Pass:*\n$claimUrl\n\n'
+        'Show this code or open the link above for instant gate admission. Powered by Plaza.';
+
+    final uri = Uri.parse('https://wa.me/?text=${Uri.encodeComponent(text)}');
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -18,6 +95,7 @@ class TicketPassCard extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
     final currencyFormatter = NumberFormat.currency(symbol: '₦', decimalDigits: 0);
 
+    final ticket = widget.ticket;
     final dateStr = DateFormat('EEE, MMM d, yyyy').format(ticket.eventDate);
     final isValid = ticket.status == 'valid';
 
@@ -39,12 +117,60 @@ class TicketPassCard extends StatelessWidget {
       ),
       child: Column(
         children: [
+          // ── Dynamic Anti-Screenshot Live Security Ribbon ──
+          if (isValid)
+            AnimatedBuilder(
+              animation: _pulseAnimation,
+              builder: (context, _) {
+                final pulse = _pulseAnimation.value;
+                return Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        Color.lerp(const Color(0xFFD97706), const Color(0xFFF59E0B), pulse)!,
+                        Color.lerp(const Color(0xFFF59E0B), const Color(0xFFFCD34D), pulse)!,
+                        Color.lerp(const Color(0xFFD97706), const Color(0xFFB45309), pulse)!,
+                      ],
+                    ),
+                    borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.8 + (0.2 * pulse)),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'PLAZA LIVE PASS • UTC $_liveTime • ANTI-SCREENSHOT',
+                        style: const TextStyle(
+                          color: Color(0xFF1C1917),
+                          fontSize: 10,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 0.8,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+
           // ── Top Ticket Header ──
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               color: plaza.accent.withValues(alpha: 0.12),
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+              borderRadius: isValid
+                  ? BorderRadius.zero
+                  : const BorderRadius.vertical(top: Radius.circular(24)),
             ),
             child: Row(
               children: [
@@ -257,9 +383,28 @@ class TicketPassCard extends StatelessWidget {
                     ),
                   ),
                 ),
+                const SizedBox(height: 12),
+                // WhatsApp Share Action Button
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: _shareOnWhatsApp,
+                    icon: const Icon(Icons.share_rounded, size: 18, color: AppColors.whatsapp),
+                    label: const Text(
+                      'Share Pass via WhatsApp',
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.whatsapp,
+                      side: const BorderSide(color: AppColors.whatsapp, width: 1.2),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                    ),
+                  ),
+                ),
                 const SizedBox(height: 8),
                 const Text(
-                  'Present this QR ticket pass to the door organizer at venue check-in',
+                  'Present this QR ticket pass to the door gatekeeper at venue check-in',
                   style: TextStyle(fontSize: 11, color: Colors.grey),
                   textAlign: TextAlign.center,
                 ),

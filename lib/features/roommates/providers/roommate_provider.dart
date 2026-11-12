@@ -119,17 +119,107 @@ final deleteRoommateRequestControllerProvider =
   return DeleteRoommateRequestController(ref.watch(roommateRepositoryProvider), ref);
 });
 
-// Current user's default/cached habits for calculating compatibility
-final currentUserHabitsProvider = Provider<RoommateHabits>((ref) {
-  return const RoommateHabits(
-    sleep: 'night_owl',
-    cleanliness: 'neat',
-    studyNoise: 'music_ok',
-    visitors: 'weekends_only',
-    cooking: 'cook_together',
-    lifestyle: 'non_smoker',
-    genderPref: 'any',
-  );
+// Current user's habits for calculating compatibility
+class UserHabitsNotifier extends StateNotifier<RoommateHabits> {
+  final RoommateRepository _repo;
+  final Ref _ref;
+
+  UserHabitsNotifier(this._repo, this._ref)
+      : super(const RoommateHabits(
+          sleep: 'night_owl',
+          cleanliness: 'neat',
+          studyNoise: 'music_ok',
+          visitors: 'weekends_only',
+          cooking: 'cook_together',
+          lifestyle: 'non_smoker',
+          genderPref: 'any',
+        ));
+
+  Future<void> saveHabits(RoommateHabits habits) async {
+    state = habits;
+    final user = _ref.read(authUserProvider).value;
+    if (user != null) {
+      try {
+        await _repo.saveUserLifestyleHabits(user.id, habits);
+      } catch (_) {}
+    }
+    _ref.invalidate(roommateFeedProvider);
+  }
+}
+
+final currentUserHabitsProvider =
+    StateNotifierProvider<UserHabitsNotifier, RoommateHabits>((ref) {
+  return UserHabitsNotifier(ref.watch(roommateRepositoryProvider), ref);
+});
+
+final userHandshakesProvider = FutureProvider<List<RoommateHandshake>>((ref) async {
+  final user = ref.watch(authUserProvider).value;
+  if (user == null) return [];
+  final repo = ref.watch(roommateRepositoryProvider);
+  return repo.getHandshakesForUser(user.id);
+});
+
+class HandshakeController extends StateNotifier<AsyncValue<void>> {
+  final RoommateRepository _repo;
+  final Ref _ref;
+
+  HandshakeController(this._repo, this._ref) : super(const AsyncValue.data(null));
+
+  Future<bool> sendHandshake({
+    required String requestId,
+    required String receiverId,
+    required int compatibilityScore,
+    required List<String> sharedHighlights,
+    String? introNote,
+  }) async {
+    state = const AsyncValue.loading();
+    try {
+      final user = _ref.read(authUserProvider).value;
+      if (user == null) return false;
+
+      await _repo.sendHandshakeRequest(
+        requestId: requestId,
+        senderId: user.id,
+        receiverId: receiverId,
+        compatibilityScore: compatibilityScore,
+        sharedHighlights: sharedHighlights,
+        introNote: introNote,
+      );
+
+      _ref.invalidate(userHandshakesProvider);
+      state = const AsyncValue.data(null);
+      return true;
+    } catch (e, st) {
+      state = AsyncValue.error(e, st);
+      return false;
+    }
+  }
+
+  Future<bool> updateStatus({
+    required String handshakeId,
+    required String status,
+    String? chatThreadId,
+  }) async {
+    state = const AsyncValue.loading();
+    try {
+      await _repo.updateHandshakeStatus(
+        handshakeId: handshakeId,
+        status: status,
+        chatThreadId: chatThreadId,
+      );
+      _ref.invalidate(userHandshakesProvider);
+      state = const AsyncValue.data(null);
+      return true;
+    } catch (e, st) {
+      state = AsyncValue.error(e, st);
+      return false;
+    }
+  }
+}
+
+final handshakeControllerProvider =
+    StateNotifierProvider<HandshakeController, AsyncValue<void>>((ref) {
+  return HandshakeController(ref.watch(roommateRepositoryProvider), ref);
 });
 
 class CreateRoommateController extends StateNotifier<AsyncValue<void>> {

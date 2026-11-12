@@ -75,32 +75,64 @@ class EventRepository {
     required String ticketType,
     required int pricePaid,
   }) async {
-    final randCode = 'PLZ-EVT-${1000 + Random().nextInt(8999)}';
-    final ticketData = <String, dynamic>{
-      'id': 'tkt-${DateTime.now().millisecondsSinceEpoch}',
-      'event_id': event.id,
-      'event_title': event.title,
-      'venue': event.venue,
-      'event_date': event.eventDate.toIso8601String(),
-      'time_string': event.timeString,
-      'banner_url': event.bannerUrl,
-      'user_id': userId,
-      'user_name': userName,
-      'ticket_type': ticketType,
-      'price_paid': pricePaid,
-      'ticket_code': randCode,
-      'status': 'valid',
-      'purchased_at': DateTime.now().toIso8601String(),
-    };
+    final tickets = await bookMultipleTickets(
+      event: event,
+      userId: userId,
+      userName: userName,
+      ticketType: ticketType,
+      pricePaid: pricePaid,
+      quantity: 1,
+    );
+    return tickets.first;
+  }
+
+  Future<List<EventTicket>> bookMultipleTickets({
+    required CampusEvent event,
+    required String userId,
+    required String userName,
+    required String ticketType,
+    required int pricePaid,
+    int quantity = 1,
+  }) async {
+    final now = DateTime.now();
+    final random = Random();
+    final pricePerTicket = quantity > 0 ? (pricePaid / quantity).round() : pricePaid;
+
+    final List<Map<String, dynamic>> ticketsPayload = [];
+    for (int i = 0; i < quantity; i++) {
+      final randSuffix = 1000 + random.nextInt(8999);
+      final uniqueSalt = random.nextInt(99);
+      final code = 'PLZ-EVT-$randSuffix-$uniqueSalt';
+      final claimToken = 'CLM-${now.millisecondsSinceEpoch}-$i-${random.nextInt(9999)}';
+
+      ticketsPayload.add({
+        'event_id': event.id,
+        'event_title': event.title,
+        'venue': event.venue,
+        'event_date': event.eventDate.toIso8601String(),
+        'time_string': event.timeString,
+        'banner_url': event.bannerUrl,
+        'user_id': userId,
+        'user_name': userName,
+        'ticket_type': ticketType,
+        'price_paid': pricePerTicket,
+        'ticket_code': code,
+        'claim_token': claimToken,
+        'status': 'valid',
+        'purchased_at': now.toIso8601String(),
+      });
+    }
 
     try {
-      final res = await _client.from('event_tickets').insert(ticketData).select().single();
-      final ticket = EventTicket.fromJson(res);
+      final res = await _client.from('event_tickets').insert(ticketsPayload).select();
+      final list = (res as List<dynamic>)
+          .map((json) => EventTicket.fromJson(json as Map<String, dynamic>))
+          .toList();
 
       // Trigger Resend Event Ticket Confirmation Email in background
       try {
         final email = _client.auth.currentUser?.email;
-        if (email != null && email.isNotEmpty) {
+        if (email != null && email.isNotEmpty && list.isNotEmpty) {
           ResendService.sendEventTicketEmail(
             toEmail: email,
             userName: userName,
@@ -108,16 +140,71 @@ class EventRepository {
             venue: event.venue,
             eventDate: event.eventDate,
             timeString: event.timeString ?? '4:00 PM',
-            ticketCode: randCode,
+            ticketCode: list.map((t) => t.ticketCode).join(', '),
             ticketType: ticketType,
             pricePaid: pricePaid,
           );
         }
       } catch (_) {}
 
-      return ticket;
+      return list;
     } catch (e) {
       rethrow;
+    }
+  }
+
+  Future<TicketCheckInResult> checkInTicketAtomic({
+    required String ticketCode,
+    required String eventId,
+    String gateLabel = 'Main Gate',
+    String? scannerId,
+  }) async {
+    try {
+      final res = await _client.rpc('check_in_event_ticket', params: {
+        'p_ticket_code': ticketCode.trim().toUpperCase(),
+        'p_event_id': eventId,
+        'p_gate_label': gateLabel,
+        'p_scanner_id': scannerId,
+      });
+      return TicketCheckInResult.fromJson(Map<String, dynamic>.from(res as Map));
+    } catch (e) {
+      return TicketCheckInResult(
+        success: false,
+        status: 'error',
+        message: 'Network or scanner error: ${e.toString()}',
+      );
+    }
+  }
+
+  Future<Map<String, dynamic>> verifyGatekeeperPin({
+    required String eventId,
+    required String pin,
+  }) async {
+    try {
+      final res = await _client.rpc('verify_gatekeeper_pin', params: {
+        'p_event_id': eventId,
+        'p_pin': pin.trim(),
+      });
+      return Map<String, dynamic>.from(res as Map);
+    } catch (e) {
+      return {'valid': false, 'message': 'Verification failed: ${e.toString()}'};
+    }
+  }
+
+  Future<Map<String, dynamic>> claimTicket({
+    required String claimToken,
+    required String recipientUserId,
+    required String recipientUserName,
+  }) async {
+    try {
+      final res = await _client.rpc('claim_event_ticket', params: {
+        'p_claim_token': claimToken.trim(),
+        'p_recipient_user_id': recipientUserId,
+        'p_recipient_user_name': recipientUserName,
+      });
+      return Map<String, dynamic>.from(res as Map);
+    } catch (e) {
+      return {'success': false, 'message': 'Claim failed: ${e.toString()}'};
     }
   }
 

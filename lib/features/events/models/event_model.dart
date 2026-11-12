@@ -210,6 +210,12 @@ class EventTicket {
   final String ticketCode; // e.g. PLZ-EVT-9042
   final String status; // 'valid', 'used', 'cancelled'
   final DateTime purchasedAt;
+  final String? claimToken;
+  final String? claimedByUserId;
+  final String? transferredFromUserId;
+  final String? securityHash;
+  final DateTime? checkInAt;
+  final String? checkInGate;
 
   EventTicket({
     required this.id,
@@ -226,7 +232,16 @@ class EventTicket {
     required this.ticketCode,
     this.status = 'valid',
     required this.purchasedAt,
+    this.claimToken,
+    this.claimedByUserId,
+    this.transferredFromUserId,
+    this.securityHash,
+    this.checkInAt,
+    this.checkInGate,
   });
+
+  bool get isTransferred => transferredFromUserId != null;
+  bool get isClaimed => claimedByUserId != null;
 
   factory EventTicket.fromJson(Map<String, dynamic> json) {
     return EventTicket(
@@ -248,6 +263,14 @@ class EventTicket {
       purchasedAt: json['purchased_at'] != null
           ? DateTime.tryParse(json['purchased_at'].toString()) ?? DateTime.now()
           : DateTime.now(),
+      claimToken: json['claim_token'] as String?,
+      claimedByUserId: json['claimed_by_user_id'] as String?,
+      transferredFromUserId: json['transferred_from_user_id'] as String?,
+      securityHash: json['security_hash'] as String?,
+      checkInAt: json['check_in_at'] != null
+          ? DateTime.tryParse(json['check_in_at'].toString())
+          : null,
+      checkInGate: json['check_in_gate'] as String?,
     );
   }
 
@@ -267,6 +290,12 @@ class EventTicket {
       'ticket_code': ticketCode,
       'status': status,
       'purchased_at': purchasedAt.toIso8601String(),
+      if (claimToken != null) 'claim_token': claimToken,
+      if (claimedByUserId != null) 'claimed_by_user_id': claimedByUserId,
+      if (transferredFromUserId != null) 'transferred_from_user_id': transferredFromUserId,
+      if (securityHash != null) 'security_hash': securityHash,
+      if (checkInAt != null) 'check_in_at': checkInAt!.toIso8601String(),
+      if (checkInGate != null) 'check_in_gate': checkInGate,
     };
   }
 
@@ -285,6 +314,12 @@ class EventTicket {
     String? ticketCode,
     String? status,
     DateTime? purchasedAt,
+    String? claimToken,
+    String? claimedByUserId,
+    String? transferredFromUserId,
+    String? securityHash,
+    DateTime? checkInAt,
+    String? checkInGate,
   }) {
     return EventTicket(
       id: id ?? this.id,
@@ -301,6 +336,49 @@ class EventTicket {
       ticketCode: ticketCode ?? this.ticketCode,
       status: status ?? this.status,
       purchasedAt: purchasedAt ?? this.purchasedAt,
+      claimToken: claimToken ?? this.claimToken,
+      claimedByUserId: claimedByUserId ?? this.claimedByUserId,
+      transferredFromUserId: transferredFromUserId ?? this.transferredFromUserId,
+      securityHash: securityHash ?? this.securityHash,
+      checkInAt: checkInAt ?? this.checkInAt,
+      checkInGate: checkInGate ?? this.checkInGate,
+    );
+  }
+}
+
+class TicketCheckInResult {
+  final bool success;
+  final String status; // 'admitted', 'already_used', 'invalid', 'wrong_event'
+  final String message;
+  final String? attendeeName;
+  final String? ticketType;
+  final String? ticketCode;
+  final DateTime? checkInAt;
+  final String? checkInGate;
+
+  const TicketCheckInResult({
+    required this.success,
+    required this.status,
+    required this.message,
+    this.attendeeName,
+    this.ticketType,
+    this.ticketCode,
+    this.checkInAt,
+    this.checkInGate,
+  });
+
+  factory TicketCheckInResult.fromJson(Map<String, dynamic> json) {
+    return TicketCheckInResult(
+      success: json['success'] as bool? ?? false,
+      status: json['status'] as String? ?? 'invalid',
+      message: json['message'] as String? ?? '',
+      attendeeName: json['attendee_name'] as String?,
+      ticketType: json['ticket_type'] as String?,
+      ticketCode: json['ticket_code'] as String?,
+      checkInAt: json['check_in_at'] != null
+          ? DateTime.tryParse(json['check_in_at'].toString())
+          : null,
+      checkInGate: json['check_in_gate'] as String?,
     );
   }
 }

@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:plaza/core/theme/app_theme.dart';
+import 'package:plaza/features/auth/providers/auth_provider.dart';
 import '../models/event_model.dart';
 import '../providers/event_provider.dart';
 
@@ -35,16 +37,17 @@ class _ManageEventScreenState extends ConsumerState<ManageEventScreen> {
     setState(() => _isChecking = true);
     HapticFeedback.mediumImpact();
 
-    final success = await ref
+    final result = await ref
         .read(checkInTicketControllerProvider.notifier)
-        .checkIn(code, widget.event.id);
+        .checkInAtomic(ticketCode: code, eventId: widget.event.id, gateLabel: 'Organizer Desk');
 
     if (!mounted) return;
     setState(() => _isChecking = false);
 
     if (mounted) {
-      if (success) {
+      if (result.status == 'admitted') {
         _codeController.clear();
+        HapticFeedback.heavyImpact();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             backgroundColor: Colors.green.shade800,
@@ -54,7 +57,7 @@ class _ManageEventScreenState extends ConsumerState<ManageEventScreen> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'Ticket Valid! Attendee admitted for ${widget.event.title}',
+                    'Admitted: ${result.attendeeName ?? "Attendee"} (${result.ticketType?.toUpperCase() ?? "PASS"})',
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
@@ -63,15 +66,37 @@ class _ManageEventScreenState extends ConsumerState<ManageEventScreen> {
             behavior: SnackBarBehavior.floating,
           ),
         );
+      } else if (result.status == 'already_used') {
+        HapticFeedback.vibrate();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: Colors.orange.shade900,
+            content: Row(
+              children: [
+                const Icon(Icons.warning_amber_rounded, color: Colors.white),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    result.message,
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ],
+            ),
+            behavior: SnackBarBehavior.floating,
+            duration: const Duration(seconds: 4),
+          ),
+        );
       } else {
+        HapticFeedback.vibrate();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             backgroundColor: Colors.red.shade800,
-            content: const Row(
+            content: Row(
               children: [
-                Icon(Icons.error_outline_rounded, color: Colors.white),
-                SizedBox(width: 10),
-                Text('Invalid or expired ticket code!'),
+                const Icon(Icons.error_outline_rounded, color: Colors.white),
+                const SizedBox(width: 10),
+                Expanded(child: Text(result.message)),
               ],
             ),
             behavior: SnackBarBehavior.floating,
@@ -79,6 +104,15 @@ class _ManageEventScreenState extends ConsumerState<ManageEventScreen> {
         );
       }
     }
+  }
+
+  void _showGatekeeperPinSheet(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => _GatekeeperPinsSheet(event: widget.event),
+    );
   }
 
   @override
@@ -145,6 +179,45 @@ class _ManageEventScreenState extends ConsumerState<ManageEventScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          // ── Quick Scanner & Volunteer Door PIN Bar ──
+          Row(
+            children: [
+              Expanded(
+                flex: 3,
+                child: ElevatedButton.icon(
+                  onPressed: () {
+                    HapticFeedback.mediumImpact();
+                    context.push('/gatekeeper-scanner', extra: widget.event);
+                  },
+                  icon: const Icon(Icons.qr_code_scanner_rounded, size: 20),
+                  label: const Text('Launch Scanner 📷', style: TextStyle(fontWeight: FontWeight.w900)),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF059669),
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                flex: 2,
+                child: OutlinedButton.icon(
+                  onPressed: () => _showGatekeeperPinSheet(context),
+                  icon: const Icon(Icons.vpn_key_rounded, size: 18),
+                  label: const Text('Door PINs 🔑', style: TextStyle(fontWeight: FontWeight.bold)),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: plaza.accent,
+                    side: BorderSide(color: plaza.accent.withValues(alpha: 0.5)),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+
           // ── Door Ticket Check-In Box ──
           Container(
             padding: const EdgeInsets.all(18),
@@ -404,6 +477,233 @@ class _ManageEventScreenState extends ConsumerState<ManageEventScreen> {
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (err, _) => Center(child: Text('Error: $err')),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _GatekeeperPinsSheet extends ConsumerStatefulWidget {
+  final CampusEvent event;
+
+  const _GatekeeperPinsSheet({required this.event});
+
+  @override
+  ConsumerState<_GatekeeperPinsSheet> createState() => _GatekeeperPinsSheetState();
+}
+
+class _GatekeeperPinsSheetState extends ConsumerState<_GatekeeperPinsSheet> {
+  final TextEditingController _gateLabelController = TextEditingController(text: 'Main Gate');
+  List<Map<String, dynamic>> _pins = [];
+  bool _isLoading = true;
+  bool _isCreating = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPins();
+  }
+
+  @override
+  void dispose() {
+    _gateLabelController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadPins() async {
+    try {
+      // Query active pins for this event
+      final res = await Supabase.instance.client
+          .from('event_gatekeeper_pins')
+          .select()
+          .eq('event_id', widget.event.id)
+          .order('created_at', ascending: false);
+
+      if (mounted) {
+        setState(() {
+          _pins = List<Map<String, dynamic>>.from(res as List);
+          _isLoading = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _generatePin() async {
+    final gateLabel = _gateLabelController.text.trim();
+    if (gateLabel.isEmpty) return;
+
+    setState(() => _isCreating = true);
+    HapticFeedback.mediumImpact();
+
+    final pinCode = '${100000 + (DateTime.now().millisecondsSinceEpoch % 900000)}';
+    try {
+      final user = ref.read(authUserProvider).value;
+      await Supabase.instance.client.from('event_gatekeeper_pins').insert({
+        'event_id': widget.event.id,
+        'pin_code': pinCode,
+        'gate_label': gateLabel,
+        'created_by': user?.id,
+        'is_active': true,
+      });
+
+      await _loadPins();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not create PIN: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isCreating = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF0F172A) : Colors.white,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'Gatekeeper Door PINs 🔑',
+                style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18),
+              ),
+              IconButton(
+                icon: const Icon(Icons.close_rounded),
+                onPressed: () => Navigator.pop(context),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'Share 6-digit door PINs with volunteers & gate marshals to let them scan tickets without needing full organizer access.',
+            style: TextStyle(color: Colors.grey, fontSize: 13, height: 1.3),
+          ),
+          const SizedBox(height: 18),
+
+          // ── Create PIN Row ──
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _gateLabelController,
+                  decoration: InputDecoration(
+                    labelText: 'Gate / Door Label',
+                    hintText: 'e.g. Gate 1, VIP Door',
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              ElevatedButton.icon(
+                onPressed: _isCreating ? null : _generatePin,
+                icon: const Icon(Icons.add_rounded, size: 18),
+                label: const Text('New PIN'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.amber.shade700,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+
+          // ── Active PINs List ──
+          if (_isLoading)
+            const Center(child: Padding(padding: EdgeInsets.all(20), child: CircularProgressIndicator()))
+          else if (_pins.isEmpty)
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.black.withValues(alpha: 0.03),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: const Center(
+                child: Text('No active door PINs yet. Generate one above!'),
+              ),
+            )
+          else
+            ..._pins.map((pin) {
+              final code = pin['pin_code'] as String? ?? '000000';
+              final label = pin['gate_label'] as String? ?? 'Gate';
+
+              return Container(
+                margin: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                decoration: BoxDecoration(
+                  color: isDark ? Colors.white.withValues(alpha: 0.06) : Colors.black.withValues(alpha: 0.04),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: Colors.amber.withValues(alpha: 0.3)),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: Colors.amber.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Icon(Icons.vpn_key_rounded, size: 20, color: Colors.amber),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            label,
+                            style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14),
+                          ),
+                          Text(
+                            'PIN: $code',
+                            style: const TextStyle(
+                              fontFamily: 'monospace',
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                              color: Colors.amber,
+                              letterSpacing: 2,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.copy_rounded, size: 18),
+                      tooltip: 'Copy PIN invite link',
+                      onPressed: () {
+                        final invite = '🔑 Door Volunteer Access for "${widget.event.title}"\n'
+                            'Gate: $label\n'
+                            'PIN: $code\n'
+                            'Open Scanner: https://app.plazapro.shop/gatekeeper-scanner?eventId=${widget.event.id}&gate=${Uri.encodeComponent(label)}';
+                        Clipboard.setData(ClipboardData(text: invite));
+                        HapticFeedback.lightImpact();
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Copied Volunteer PIN invite message!')),
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              );
+            }),
+          const SizedBox(height: 16),
         ],
       ),
     );

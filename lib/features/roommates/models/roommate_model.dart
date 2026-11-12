@@ -256,3 +256,79 @@ class RoommateRequest {
     );
   }
 }
+
+class RoommateHandshake {
+  final String id;
+  final String requestId;
+  final String senderId;
+  final String receiverId;
+  final String status; // 'pending', 'accepted', 'declined', 'cancelled'
+  final String? introNote;
+  final int compatibilityScore;
+  final List<String> sharedHighlights;
+  final String? chatThreadId;
+  final DateTime createdAt;
+  final DateTime? acceptedAt;
+  final String? senderName;
+  final String? senderAvatar;
+  final String? senderPhone;
+  final String? receiverName;
+  final String? receiverAvatar;
+  final String? receiverPhone;
+  final RoommateRequest? request;
+
+  const RoommateHandshake({
+    required this.id,
+    required this.requestId,
+    required this.senderId,
+    required this.receiverId,
+    this.status = 'pending',
+    this.introNote,
+    this.compatibilityScore = 50,
+    this.sharedHighlights = const [],
+    this.chatThreadId,
+    required this.createdAt,
+    this.acceptedAt,
+    this.senderName,
+    this.senderAvatar,
+    this.senderPhone,
+    this.receiverName,
+    this.receiverAvatar,
+    this.receiverPhone,
+    this.request,
+  });
+
+  bool get isAccepted => status == 'accepted';
+  bool get isPending => status == 'pending';
+
+  factory RoommateHandshake.fromJson(Map<String, dynamic> json) {
+    return RoommateHandshake(
+      id: json['id'] as String? ?? '',
+      requestId: json['request_id'] as String? ?? '',
+      senderId: json['sender_id'] as String? ?? '',
+      receiverId: json['receiver_id'] as String? ?? '',
+      status: json['status'] as String? ?? 'pending',
+      introNote: json['intro_note'] as String?,
+      compatibilityScore: (json['compatibility_score'] as num?)?.toInt() ?? 50,
+      sharedHighlights: json['shared_highlights'] is List
+          ? (json['shared_highlights'] as List).map((e) => e.toString()).toList()
+          : [],
+      chatThreadId: json['chat_thread_id'] as String?,
+      createdAt: json['created_at'] != null
+          ? DateTime.tryParse(json['created_at'].toString()) ?? DateTime.now()
+          : DateTime.now(),
+      acceptedAt: json['accepted_at'] != null
+          ? DateTime.tryParse(json['accepted_at'].toString())
+          : null,
+      senderName: json['sender_name'] as String?,
+      senderAvatar: json['sender_avatar'] as String?,
+      senderPhone: json['sender_phone'] as String?,
+      receiverName: json['receiver_name'] as String?,
+      receiverAvatar: json['receiver_avatar'] as String?,
+      receiverPhone: json['receiver_phone'] as String?,
+      request: json['request'] != null
+          ? RoommateRequest.fromJson(json['request'] as Map<String, dynamic>)
+          : null,
+    );
+  }
+}
