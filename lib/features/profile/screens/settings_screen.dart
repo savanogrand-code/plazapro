@@ -749,6 +749,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               HapticFeedback.mediumImpact();
               await Supabase.instance.client.auth.signOut();
               ref.invalidate(authUserProvider);
+              ref.invalidate(userProfileProvider);
               if (context.mounted) {
                 context.go('/welcome');
               }

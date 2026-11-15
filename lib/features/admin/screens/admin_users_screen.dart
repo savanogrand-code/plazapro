@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -124,6 +125,13 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
   String _selectedRoleFilter = 'all'; // 'all', 'student', 'landlord', 'admin', 'suspended'
   String _selectedCampusFilter = 'all'; // 'all' or campus_id
   int _page = 0;
+  Timer? _debounceTimer;
+
+  @override
+  void dispose() {
+    _debounceTimer?.cancel();
+    super.dispose();
+  }
 
   void _applyFilter({int? page}) {
     if (page != null) _page = page;
@@ -200,8 +208,13 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
                   contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 ),
                 onChanged: (val) {
-                  setState(() => _searchQuery = val.toLowerCase().trim());
-                  _applyFilter(page: 0);
+                  _debounceTimer?.cancel();
+                  _debounceTimer = Timer(const Duration(milliseconds: 350), () {
+                    if (mounted) {
+                      setState(() => _searchQuery = val.toLowerCase().trim());
+                      _applyFilter(page: 0);
+                    }
+                  });
                 },
               ),
             ),
@@ -823,9 +836,32 @@ class AdminUserActionSheet extends ConsumerWidget {
   }
 
   Future<void> _suspendUser(BuildContext context, WidgetRef ref) async {
+    final isCurrentlySuspended = user['is_suspended'] == true;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(isCurrentlySuspended ? 'Reactivate Account?' : 'Suspend User Account?'),
+        content: Text(isCurrentlySuspended
+            ? 'Are you sure you want to lift the suspension for ${user['full_name'] ?? 'this user'}?'
+            : 'Are you sure you want to suspend ${user['full_name'] ?? 'this user'}? They will immediately lose access to their account.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: isCurrentlySuspended ? CampusColors.success : CampusColors.error,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(isCurrentlySuspended ? 'Reactivate' : 'Suspend Account'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+
     final supabase = Supabase.instance.client;
     try {
-      final isCurrentlySuspended = user['is_suspended'] == true;
       await supabase.from('profiles').update({'is_suspended': !isCurrentlySuspended}).eq('id', user['id']);
       if (context.mounted) {
         ref.invalidate(adminUsersListProvider);

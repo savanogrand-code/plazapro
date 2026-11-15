@@ -144,10 +144,10 @@
     window.addEventListener('flutter-first-frame', function() {
       removeSplashFromWeb();
     });
-    // Fallback safety timeout
+    // Extended fallback safety timeout for slow campus connections (30s)
     setTimeout(function() {
       removeSplashFromWeb();
-    }, 8000);
+    }, 30000);
   </script>
 </head>
 <body>

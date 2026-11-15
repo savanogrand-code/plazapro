@@ -60,14 +60,22 @@ class DocumentCacheService {
       if (streamedResponse.statusCode == 200) {
         final dir = await _cacheDirectory;
         if (dir == null) return null;
-        final file = File('${dir.path}/$materialId.pdf');
-        final sink = file.openWrite();
+        final tempFile = File('${dir.path}/$materialId.pdf.tmp');
+        final targetFile = File('${dir.path}/$materialId.pdf');
+        final sink = tempFile.openWrite();
         await streamedResponse.stream.pipe(sink);
 
-        if (metadata != null) {
-          await _saveMetadataToIndex(materialId, metadata);
+        if (await tempFile.exists() && (await tempFile.length()) > 0) {
+          if (await targetFile.exists()) {
+            await targetFile.delete();
+          }
+          await tempFile.rename(targetFile.path);
+          if (metadata != null) {
+            await _saveMetadataToIndex(materialId, metadata);
+          }
+          return targetFile.path;
         }
-        return file.path;
+        return null;
       }
     } catch (e) {
       debugPrint('Error downloading and caching document $materialId: $e');

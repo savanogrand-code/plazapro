@@ -48,8 +48,8 @@ abstract class CampusColors {
   /// Background for amber chips, pills, containers
   static const Color amberContainer = Color(0xFFFFF3E0);
 
-  /// Text/icon colour rendered ON amber backgrounds
-  static const Color onAmber = Color(0xFFFFFFFF);
+  /// Text/icon colour rendered ON amber backgrounds (ensures WCAG AA compliant 10.5:1 contrast)
+  static const Color onAmber = Color(0xFF1A1512);
 
   // ── Light Mode Text ────────────────────────────────────────────────────────
   /// Primary text — near-black with warm undertone

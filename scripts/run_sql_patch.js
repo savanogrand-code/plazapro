@@ -10,15 +10,21 @@ const fs = require('fs');
 const path = require('path');
 
 const PROJECT_REF = 'uroekdmwwuqfllalhbma';
-const PATCH_PATH = path.resolve(__dirname, '../database/20261111_security_and_flaws_patch.sql');
+const targetArg = process.argv.find(a => a.startsWith('--file='))?.split('=')[1] || (process.argv[2] && !process.argv[2].startsWith('--') ? process.argv[2] : null);
+const PATCH_PATH = targetArg ? path.resolve(process.cwd(), targetArg) : path.resolve(__dirname, '../supabase/migrations/20261115000000_security_flaws_and_hardening_patch.sql');
 const DB_HOST = 'aws-0-eu-west-1.pooler.supabase.com';
 const DB_PORT = 6543;
 const DB_USER = `postgres.${PROJECT_REF}`;
-const DB_PASS = process.env.SUPABASE_DB_PASSWORD || process.argv.find(a => a.startsWith('--password='))?.split('=')[1] || '5KghTeco9lsgHEl2';
+const DB_PASS = process.env.SUPABASE_DB_PASSWORD || process.argv.find(a => a.startsWith('--password='))?.split('=')[1];
+if (!DB_PASS) {
+  console.error('ERROR: SUPABASE_DB_PASSWORD environment variable or --password=<pass> argument is required.');
+  process.exit(1);
+}
 
 // Ensure pg module can be resolved from known locations
 const searchPaths = [
   path.resolve(__dirname, '../node_modules'),
+  '/data/data/com.termux/files/home/Bt-links/node_modules',
   '/data/data/com.termux/files/home/.gemini/antigravity-cli/brain/2b7aee30-84eb-4d27-aa10-39391e3ac3fb/scratch/node_modules'
 ];
 

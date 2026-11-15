@@ -1,6 +1,9 @@
 #!/bin/bash
 set -e
 
+# Trap directory swapping cleanup on unexpected exit or error
+trap 'if [ -d "web_student_tmp" ]; then rm -rf web && mv web_student_tmp web; fi' EXIT ERR
+
 echo "=== Cleaning and Initializing Build Directory ==="
 rm -rf build/web
 
@@ -33,6 +36,11 @@ DART_DEFINES=""
 [ -n "$SUPABASE_ANON_KEY" ] && DART_DEFINES="$DART_DEFINES --dart-define=SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY"
 [ -n "$PAYSTACK_PUBLIC_KEY" ] && DART_DEFINES="$DART_DEFINES --dart-define=PAYSTACK_PUBLIC_KEY=$PAYSTACK_PUBLIC_KEY"
 [ -n "$CLOUDINARY_CLOUD_NAME" ] && DART_DEFINES="$DART_DEFINES --dart-define=CLOUDINARY_CLOUD_NAME=$CLOUDINARY_CLOUD_NAME"
+[ -n "$CLOUDINARY_API_KEY" ] && DART_DEFINES="$DART_DEFINES --dart-define=CLOUDINARY_API_KEY=$CLOUDINARY_API_KEY"
+[ -n "$CLOUDINARY_UPLOAD_PRESET" ] && DART_DEFINES="$DART_DEFINES --dart-define=CLOUDINARY_UPLOAD_PRESET=$CLOUDINARY_UPLOAD_PRESET"
+[ -n "$RESEND_API_KEY" ] && DART_DEFINES="$DART_DEFINES --dart-define=RESEND_API_KEY=$RESEND_API_KEY"
+[ -n "$TERMII_API_KEY" ] && DART_DEFINES="$DART_DEFINES --dart-define=TERMII_API_KEY=$TERMII_API_KEY"
+[ -n "$WEB_APP_URL" ] && DART_DEFINES="$DART_DEFINES --dart-define=WEB_APP_URL=$WEB_APP_URL"
 
 echo "=== Building Flutter Student App (Web Release) ==="
 flutter build web \
@@ -83,6 +91,12 @@ cp -r build/staging_admin/* build/web/admin/
 # 3. Subdirectory /landing receives Landing Site (served at plazapro.shop)
 mkdir -p build/web/landing
 cp -r landing/* build/web/landing/
+
+# 4. Generate high-priority unified single-page app redirects
+cat << 'EOF' > build/web/_redirects
+/admin/*  /admin/index.html  200
+/*        /index.html        200
+EOF
 
 # Clean up temporary staging directories
 rm -rf build/staging_student build/staging_admin

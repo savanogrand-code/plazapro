@@ -594,16 +594,17 @@ class MyListingsScreen extends ConsumerWidget {
   }
 
   void _showEditHousingDialog(
-      BuildContext context, WidgetRef ref, HousingListing listing) {
+      BuildContext context, WidgetRef ref, HousingListing listing) async {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textPrimary = isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary;
     final titleController = TextEditingController(text: listing.title);
     final rentController = TextEditingController(text: listing.rentAmount.toString());
     final descController = TextEditingController(text: listing.description ?? '');
 
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
+    try {
+      await showDialog(
+        context: context,
+        builder: (ctx) => AlertDialog(
         backgroundColor: isDark ? CampusColors.surfaceDark : CampusColors.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CampusRadius.lg)),
         title: Text('Edit Accommodation', style: CampusTextStyles.headingMD(color: textPrimary)),
@@ -676,19 +677,25 @@ class MyListingsScreen extends ConsumerWidget {
         ],
       ),
     );
+    } finally {
+      titleController.dispose();
+      rentController.dispose();
+      descController.dispose();
+    }
   }
 
   void _showEditMarketplaceDialog(
-      BuildContext context, WidgetRef ref, MarketplaceListing listing) {
+      BuildContext context, WidgetRef ref, MarketplaceListing listing) async {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textPrimary = isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary;
     final titleController = TextEditingController(text: listing.title);
     final priceController = TextEditingController(text: listing.price.toString());
     final descController = TextEditingController(text: listing.description ?? '');
 
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
+    try {
+      await showDialog(
+        context: context,
+        builder: (ctx) => AlertDialog(
         backgroundColor: isDark ? CampusColors.surfaceDark : CampusColors.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CampusRadius.lg)),
         title: Text('Edit Marketplace Item', style: CampusTextStyles.headingMD(color: textPrimary)),
@@ -761,6 +768,11 @@ class MyListingsScreen extends ConsumerWidget {
         ],
       ),
     );
+    } finally {
+      titleController.dispose();
+      priceController.dispose();
+      descController.dispose();
+    }
   }
 
   void _showDeleteConfirmation(BuildContext context,

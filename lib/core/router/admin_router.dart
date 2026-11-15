@@ -92,8 +92,8 @@ final adminRouterProvider = Provider<GoRouter>((ref) {
 
       // ── PRIORITY 4: STAFF ACCESS AUTHORIZATION ──
       if (isStaff) {
-        // Staff on login/splash/access-denied -> take directly to dashboard
-        if (isLogin || isSplash || isAccessDenied) {
+        // Staff on login/splash -> take directly to dashboard
+        if (isLogin || isSplash) {
           return '/';
         }
         return null; // Grant access to all admin console routes

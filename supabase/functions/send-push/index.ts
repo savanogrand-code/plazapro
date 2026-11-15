@@ -45,8 +45,8 @@ serve(async (req: Request) => {
     let authenticatedUserId: string | null = null;
 
     if (
-      (SUPABASE_SERVICE_ROLE_KEY && (token === SUPABASE_SERVICE_ROLE_KEY || apiKey === SUPABASE_SERVICE_ROLE_KEY)) ||
-      (SUPABASE_ANON_KEY && (token === SUPABASE_ANON_KEY || apiKey === SUPABASE_ANON_KEY))
+      SUPABASE_SERVICE_ROLE_KEY &&
+      (token === SUPABASE_SERVICE_ROLE_KEY || apiKey === SUPABASE_SERVICE_ROLE_KEY)
     ) {
       isServiceRole = true;
     } else if (token) {
@@ -54,28 +54,7 @@ serve(async (req: Request) => {
       if (!authError && user) {
         isUserAuthenticated = true;
         authenticatedUserId = user.id;
-      } else {
-        try {
-          const parts = token.split(".");
-          if (parts.length === 3) {
-            const payload = JSON.parse(atob(parts[1]));
-            if (payload.iss === "supabase" && payload.ref === "uroekdmwwuqfllalhbma") {
-              isUserAuthenticated = true;
-              authenticatedUserId = payload.sub || null;
-            }
-          }
-        } catch (_) {}
       }
-    } else if (apiKey) {
-      try {
-        const parts = apiKey.split(".");
-        if (parts.length === 3) {
-          const payload = JSON.parse(atob(parts[1]));
-          if (payload.iss === "supabase" && payload.ref === "uroekdmwwuqfllalhbma") {
-            isServiceRole = true;
-          }
-        }
-      } catch (_) {}
     }
 
     if (!isServiceRole && !isUserAuthenticated) {

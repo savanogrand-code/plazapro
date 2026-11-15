@@ -32,7 +32,9 @@ class PlazaApp extends ConsumerWidget {
       themeMode: themeMode,
       routerConfig: router,
       builder: (context, child) {
-        return WebResponsiveWrapper(child: child ?? const SizedBox.shrink());
+        return SelectionArea(
+          child: WebResponsiveWrapper(child: child ?? const SizedBox.shrink()),
+        );
       },
     );
   }

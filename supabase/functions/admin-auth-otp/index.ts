@@ -77,7 +77,8 @@ serve(async (req: Request) => {
     const isStaff = profile && allowedRoles.includes(profile.role) && !profile.is_suspended;
 
     if (!isStaff) {
-      // Uniform generic response to prevent admin account enumeration
+      // Mitigate timing side-channel: equalize response duration with real email dispatch
+      await new Promise((resolve) => setTimeout(resolve, 600 + Math.floor(Math.random() * 300)));
       return new Response(
         JSON.stringify({
           success: true,

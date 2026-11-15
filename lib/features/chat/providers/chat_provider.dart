@@ -4,7 +4,7 @@ import '../models/chat_model.dart';
 import '../repositories/chat_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-final userConversationsStreamProvider = StreamProvider<List<Conversation>>((ref) {
+final userConversationsStreamProvider = StreamProvider.autoDispose<List<Conversation>>((ref) {
   final user = ref.watch(authUserProvider).value;
   if (user == null) return Stream.value([]);
 
@@ -26,7 +26,7 @@ class EnrichedConversation {
   });
 }
 
-final enrichedConversationsProvider = FutureProvider<List<EnrichedConversation>>((ref) async {
+final enrichedConversationsProvider = FutureProvider.autoDispose<List<EnrichedConversation>>((ref) async {
   final conversationsAsync = ref.watch(userConversationsStreamProvider);
   if (!conversationsAsync.hasValue) return [];
   
@@ -142,12 +142,12 @@ final enrichedConversationsProvider = FutureProvider<List<EnrichedConversation>>
 });
 
 final chatMessagesStreamProvider =
-    StreamProvider.family<List<ChatMessage>, String>((ref, conversationId) {
+    StreamProvider.autoDispose.family<List<ChatMessage>, String>((ref, conversationId) {
       final repo = ref.watch(chatRepositoryProvider);
       return repo.streamMessages(conversationId);
     });
 
-final unreadMessagesCountProvider = StreamProvider<int>((ref) {
+final unreadMessagesCountProvider = StreamProvider.autoDispose<int>((ref) {
   final user = ref.watch(authUserProvider).value;
   if (user == null) return Stream.value(0);
 
@@ -155,7 +155,7 @@ final unreadMessagesCountProvider = StreamProvider<int>((ref) {
   return repo.streamUnreadCount(user.id);
 });
 
-final conversationByIdProvider = Provider.family<AsyncValue<Conversation>, String>((ref, id) {
+final conversationByIdProvider = Provider.autoDispose.family<AsyncValue<Conversation>, String>((ref, id) {
   final conversationsAsync = ref.watch(userConversationsStreamProvider);
   return conversationsAsync.whenData((conversations) {
     return conversations.firstWhere((c) => c.id == id, orElse: () => throw Exception('Conversation not found'));

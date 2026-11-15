@@ -1164,13 +1164,16 @@ class _KycComparatorModalState extends ConsumerState<_KycComparatorModal> {
                     child: Center(
                       child: Transform.rotate(
                         angle: rotation * (math.pi / 2),
-                        child: CachedNetworkImage(
-                          imageUrl: url,
+                        child: Image.network(
+                          url,
                           fit: BoxFit.contain,
-                          placeholder: (ctx, u) => const Center(
-                            child: CircularProgressIndicator(color: CampusColors.amber, strokeWidth: 2),
-                          ),
-                          errorWidget: (ctx, u, err) => Center(
+                          loadingBuilder: (ctx, child, progress) {
+                            if (progress == null) return child;
+                            return const Center(
+                              child: CircularProgressIndicator(color: CampusColors.amber, strokeWidth: 2),
+                            );
+                          },
+                          errorBuilder: (ctx, err, stack) => Center(
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
@@ -1450,20 +1453,22 @@ class _DocPreviewTileState extends ConsumerState<_DocPreviewTile> {
                             borderRadius: BorderRadius.circular(CampusRadius.lg),
                             child: Transform.rotate(
                               angle: _rotation * (math.pi / 2),
-                              child: CachedNetworkImage(
-                                imageUrl: signedUrl,
-                                memCacheWidth: 1200,
+                              child: Image.network(
+                                signedUrl,
                                 fit: BoxFit.contain,
                                 width: double.infinity,
                                 height: 480,
-                                placeholder: (ctx, u) => Container(
-                                  color: isDark ? CampusColors.surfaceDark : Colors.white,
-                                  height: 360,
-                                  child: const Center(
-                                    child: CircularProgressIndicator(color: CampusColors.amber, strokeWidth: 2),
-                                  ),
-                                ),
-                                errorWidget: (ctx, u, err) => Container(
+                                loadingBuilder: (ctx, child, progress) {
+                                  if (progress == null) return child;
+                                  return Container(
+                                    color: isDark ? CampusColors.surfaceDark : Colors.white,
+                                    height: 360,
+                                    child: const Center(
+                                      child: CircularProgressIndicator(color: CampusColors.amber, strokeWidth: 2),
+                                    ),
+                                  );
+                                },
+                                errorBuilder: (ctx, err, stack) => Container(
                                   color: isDark ? CampusColors.surfaceDark : Colors.white,
                                   height: 360,
                                   child: Center(

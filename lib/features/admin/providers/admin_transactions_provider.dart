@@ -53,86 +53,11 @@ final adminTransactionsProvider = FutureProvider.autoDispose<List<AdminTransacti
         .from('transactions')
         .select()
         .order('created_at', ascending: false)
-        .limit(100);
+        .limit(200);
 
-    final list = (res as List).map((e) => AdminTransactionItem.fromJson(e)).toList();
-    if (list.isNotEmpty) return list;
-  } catch (_) {}
-
-  // Fallback seed transactions for initial preview if DB table has no rows
-  final now = DateTime.now();
-  return [
-    AdminTransactionItem(
-      id: 'tx-001',
-      reference: 'PLZ_BST_89214710',
-      userName: 'Emmanuel Garba',
-      userEmail: 'e.garba@fulafia.edu.ng',
-      amount: 2500,
-      status: 'success',
-      channel: 'card',
-      purpose: 'Listing Boost (7 Days)',
-      campus: 'FULAFIA',
-      createdAt: now.subtract(const Duration(minutes: 24)),
-    ),
-    AdminTransactionItem(
-      id: 'tx-002',
-      reference: 'PLZ_HST_38491022',
-      userName: 'Amina Danjuma',
-      userEmail: 'amina.d@fulafia.edu.ng',
-      amount: 45000,
-      status: 'success',
-      channel: 'bank_transfer',
-      purpose: 'Hostel Room Booking Deposit',
-      campus: 'FULAFIA',
-      createdAt: now.subtract(const Duration(hours: 2, minutes: 15)),
-    ),
-    AdminTransactionItem(
-      id: 'tx-003',
-      reference: 'PLZ_EVT_19284711',
-      userName: 'David Okoh',
-      userEmail: 'd.okoh@fulafia.edu.ng',
-      amount: 1500,
-      status: 'success',
-      channel: 'card',
-      purpose: 'Nacos Tech Summit 2026 Ticket',
-      campus: 'FULAFIA',
-      createdAt: now.subtract(const Duration(hours: 5)),
-    ),
-    AdminTransactionItem(
-      id: 'tx-004',
-      reference: 'PLZ_MKT_77219482',
-      userName: 'Grace Aliyu',
-      userEmail: 'grace.aliyu@fulafia.edu.ng',
-      amount: 8000,
-      status: 'pending',
-      channel: 'ussd',
-      purpose: 'Escrow Marketplace Purchase',
-      campus: 'FULAFIA',
-      createdAt: now.subtract(const Duration(hours: 8)),
-    ),
-    AdminTransactionItem(
-      id: 'tx-005',
-      reference: 'PLZ_BST_99182371',
-      userName: 'Ibrahim Musa',
-      userEmail: 'ibrahim.musa@fulafia.edu.ng',
-      amount: 1000,
-      status: 'failed',
-      channel: 'card',
-      purpose: 'Listing Boost (1 Day)',
-      campus: 'FULAFIA',
-      createdAt: now.subtract(const Duration(days: 1, hours: 2)),
-    ),
-    AdminTransactionItem(
-      id: 'tx-006',
-      reference: 'PLZ_HST_55214890',
-      userName: 'Sunday Yakubu',
-      userEmail: 's.yakubu@fulafia.edu.ng',
-      amount: 60000,
-      status: 'success',
-      channel: 'bank_transfer',
-      purpose: 'Hostel Annual Rent Deposit',
-      campus: 'FULAFIA',
-      createdAt: now.subtract(const Duration(days: 1, hours: 6)),
-    ),
-  ];
+    return (res as List).map((e) => AdminTransactionItem.fromJson(e)).toList();
+  } catch (e) {
+    debugPrint('Admin transactions fetch error: $e');
+    return [];
+  }
 });

@@ -100,12 +100,16 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
 
       if (verifyResult != null && verifyResult.isSuccess && mounted) {
         ref.invalidate(userTicketsProvider);
-        final tickets = await ref.read(bookTicketControllerProvider.notifier).bookMultipleTickets(
-              event: widget.event,
-              ticketType: _selectedTier,
-              pricePaid: totalPrice,
-              quantity: _quantity,
-            );
+        List<EventTicket> tickets = [];
+        if (verifyResult.ticket != null) {
+          try {
+            tickets.add(EventTicket.fromJson(verifyResult.ticket!));
+          } catch (_) {}
+        }
+        if (tickets.isEmpty) {
+          final userTickets = await ref.read(eventRepositoryProvider).getUserTickets();
+          tickets = userTickets.where((t) => t.paymentReference == verifyResult.reference).toList();
+        }
 
         if (tickets.isNotEmpty && mounted) {
           HapticFeedback.heavyImpact();

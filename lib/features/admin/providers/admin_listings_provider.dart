@@ -20,7 +20,7 @@ final adminMarketplaceListingsProvider = FutureProvider<List<MarketplaceListing>
         .from('marketplace_listings')
         .select()
         .order('created_at', ascending: false)
-        .limit(50);
+        .limit(200);
     return (res as List).map((e) => MarketplaceListing.fromJson(e)).toList();
   } catch (e) {
     return [];
@@ -33,7 +33,7 @@ final adminHousingListingsProvider = FutureProvider<List<HousingListing>>((ref) 
         .from('listings')
         .select()
         .order('created_at', ascending: false)
-        .limit(50);
+        .limit(200);
     return (res as List).map((e) => HousingListing.fromJson(e)).toList();
   } catch (e) {
     return [];

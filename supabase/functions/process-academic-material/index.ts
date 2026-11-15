@@ -154,24 +154,20 @@ serve(async (req: Request) => {
     const apiKey = apiKeyHeader ? apiKeyHeader.trim() : "";
 
     let isAuthorized = false;
+    let authenticatedUserId: string | null = null;
+
     if (
-      (SUPABASE_SERVICE_ROLE_KEY && (token === SUPABASE_SERVICE_ROLE_KEY || apiKey === SUPABASE_SERVICE_ROLE_KEY)) ||
-      (SUPABASE_ANON_KEY && (token === SUPABASE_ANON_KEY || apiKey === SUPABASE_ANON_KEY))
+      SUPABASE_SERVICE_ROLE_KEY &&
+      (token === SUPABASE_SERVICE_ROLE_KEY || apiKey === SUPABASE_SERVICE_ROLE_KEY)
     ) {
       isAuthorized = true;
-    }
-
-    if (!isAuthorized && (token || apiKey)) {
-      try {
-        const candidate = token || apiKey;
-        const parts = candidate.split(".");
-        if (parts.length === 3) {
-          const payload = JSON.parse(atob(parts[1]));
-          if (payload.iss === "supabase" && payload.ref === "uroekdmwwuqfllalhbma") {
-            isAuthorized = true;
-          }
-        }
-      } catch (_) {}
+    } else if (token) {
+      const supabaseAdmin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+      const { data: { user }, error: authError } = await supabaseAdmin.auth.getUser(token);
+      if (!authError && user) {
+        isAuthorized = true;
+        authenticatedUserId = user.id;
+      }
     }
 
     if (!isAuthorized) {

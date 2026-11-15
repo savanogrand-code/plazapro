@@ -55,12 +55,12 @@ dependencies:
   qr_flutter: ^4.1.0
   share_plus: ^13.3.0
   syncfusion_flutter_pdfviewer: ^35.1.41
+  image: ^4.3.0
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
-  image: ^4.3.0
 
 flutter:
   uses-material-design: true

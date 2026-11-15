@@ -94,7 +94,7 @@ async function fulfillPayment(
         .single();
 
       if (eventData) {
-        const randCode = `PLZ-EVT-${1000 + Math.floor(Math.random() * 8999)}`;
+        const randCode = `PLZ-EVT-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
         const ticketInsert = {
           event_id: eventData.id,
           event_title: eventData.title,
@@ -260,24 +260,6 @@ serve(async (req: Request) => {
           isAuthorized = true;
           authenticatedUserId = user.id;
           authenticatedUserEmail = user.email ?? null;
-        }
-      } catch (_) {}
-    }
-
-    // Also verify project JWT reference
-    if (!isAuthorized && (token || apiKey)) {
-      try {
-        const candidate = token || apiKey;
-        const parts = candidate.split(".");
-        if (parts.length === 3) {
-          const payload = JSON.parse(atob(parts[1]));
-          if (payload.iss === "supabase" && payload.ref === "uroekdmwwuqfllalhbma") {
-            isAuthorized = true;
-            if (payload.sub && payload.role === "authenticated") {
-              authenticatedUserId = payload.sub;
-              authenticatedUserEmail = payload.email ?? null;
-            }
-          }
         }
       } catch (_) {}
     }

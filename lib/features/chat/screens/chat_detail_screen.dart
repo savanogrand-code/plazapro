@@ -108,7 +108,7 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
       }
       await _audioRecorder.start(
         const RecordConfig(
-          encoder: kIsWeb ? AudioEncoder.opus : AudioEncoder.aacLc,
+          encoder: AudioEncoder.aacLc,
         ),
         path: filePath,
       );
@@ -277,8 +277,8 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
 
   Future<void> _uploadAndSendAudio(String filePath) async {
     try {
-      final ext = kIsWeb ? 'webm' : 'm4a';
-      final mime = kIsWeb ? 'audio/webm' : 'audio/mp4';
+      final ext = kIsWeb ? (filePath.endsWith('.webm') ? 'webm' : 'm4a') : 'm4a';
+      final mime = ext == 'webm' ? 'audio/webm' : 'audio/mp4';
       final fileName = 'audio_${DateTime.now().millisecondsSinceEpoch}.$ext';
       final client = Supabase.instance.client;
       String? publicUrl;

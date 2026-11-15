@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
+import 'package:image/image.dart' as img;
 import '../constants/app_constants.dart';
 
 class CloudinaryService {
@@ -110,6 +111,22 @@ class CloudinaryService {
     }
   }
 
+  static Future<Uint8List> _compressImageBytes(Uint8List originalBytes) async {
+    try {
+      final decoded = img.decodeImage(originalBytes);
+      if (decoded == null) return originalBytes;
+      if (decoded.width <= 1600 && originalBytes.lengthInBytes < 800 * 1024) {
+        return originalBytes;
+      }
+      final resized = decoded.width > 1600
+          ? img.copyResize(decoded, width: 1600)
+          : decoded;
+      return Uint8List.fromList(img.encodeJpg(resized, quality: 80));
+    } catch (_) {
+      return originalBytes;
+    }
+  }
+
   /// Uploads an image file to Cloudinary and returns the secure URL
   static Future<String?> uploadImage(XFile imageFile) async {
     try {
@@ -125,24 +142,16 @@ class CloudinaryService {
       request.fields['upload_preset'] = uploadPreset;
       request.fields['folder'] = 'chat_media';
 
-      if (kIsWeb) {
-        final bytes = await imageFile.readAsBytes();
-        request.files.add(
-          http.MultipartFile.fromBytes(
-            'file',
-            bytes,
-            filename: imageFile.name,
-          ),
-        );
-      } else {
-        request.files.add(
-          await http.MultipartFile.fromPath(
-            'file',
-            imageFile.path,
-            filename: imageFile.name,
-          ),
-        );
-      }
+      final rawBytes = await imageFile.readAsBytes();
+      final bytes = await _compressImageBytes(rawBytes);
+
+      request.files.add(
+        http.MultipartFile.fromBytes(
+          'file',
+          bytes,
+          filename: imageFile.name,
+        ),
+      );
 
       final streamedResponse = await request.send();
       final response = await http.Response.fromStream(streamedResponse);
@@ -173,24 +182,16 @@ class CloudinaryService {
       request.fields['upload_preset'] = 'plaza_listings';
       request.fields['folder'] = folder;
 
-      if (kIsWeb) {
-        final bytes = await imageFile.readAsBytes();
-        request.files.add(
-          http.MultipartFile.fromBytes(
-            'file',
-            bytes,
-            filename: imageFile.name,
-          ),
-        );
-      } else {
-        request.files.add(
-          await http.MultipartFile.fromPath(
-            'file',
-            imageFile.path,
-            filename: imageFile.name,
-          ),
-        );
-      }
+      final rawBytes = await imageFile.readAsBytes();
+      final bytes = await _compressImageBytes(rawBytes);
+
+      request.files.add(
+        http.MultipartFile.fromBytes(
+          'file',
+          bytes,
+          filename: imageFile.name,
+        ),
+      );
 
       final streamedResponse = await request.send();
       final response = await http.Response.fromStream(streamedResponse);
@@ -215,24 +216,16 @@ class CloudinaryService {
       request.fields['upload_preset'] = 'plaza_profiles';
       request.fields['folder'] = 'plaza/profiles';
 
-      if (kIsWeb) {
-        final bytes = await imageFile.readAsBytes();
-        request.files.add(
-          http.MultipartFile.fromBytes(
-            'file',
-            bytes,
-            filename: imageFile.name,
-          ),
-        );
-      } else {
-        request.files.add(
-          await http.MultipartFile.fromPath(
-            'file',
-            imageFile.path,
-            filename: imageFile.name,
-          ),
-        );
-      }
+      final rawBytes = await imageFile.readAsBytes();
+      final bytes = await _compressImageBytes(rawBytes);
+
+      request.files.add(
+        http.MultipartFile.fromBytes(
+          'file',
+          bytes,
+          filename: imageFile.name,
+        ),
+      );
 
       final streamedResponse = await request.send();
       final response = await http.Response.fromStream(streamedResponse);

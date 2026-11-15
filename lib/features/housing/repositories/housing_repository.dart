@@ -71,8 +71,10 @@ class HousingRepository {
     }
 
     if (query != null && query.trim().isNotEmpty) {
-      final q = query.trim();
-      queryBuilder = queryBuilder.or('title.ilike.%$q%,address.ilike.%$q%');
+      final q = query.trim().replaceAll(RegExp(r'[,().\\]'), ' ').trim();
+      if (q.isNotEmpty) {
+        queryBuilder = queryBuilder.or('title.ilike.%$q%,address.ilike.%$q%');
+      }
     }
 
     final isDefaultFeed = (query == null || query.trim().isEmpty) &&

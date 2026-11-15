@@ -303,13 +303,13 @@ class ChatRepository {
       final fileName = '$conversationId/${DateTime.now().millisecondsSinceEpoch}$extension';
       final bytes = await file.readAsBytes();
 
-      await _client.storage.from('marketplace-photos').uploadBinary(
+      await _client.storage.from('chat-media').uploadBinary(
             fileName,
             bytes,
             fileOptions: const FileOptions(cacheControl: '3600', upsert: true),
           );
 
-      return _client.storage.from('marketplace-photos').getPublicUrl(fileName);
+      return _client.storage.from('chat-media').getPublicUrl(fileName);
     } catch (e) {
       debugPrint('Chat media upload fallback error: $e');
       rethrow;

@@ -78,11 +78,12 @@ serve(async (req: Request) => {
     const apiKey = apiKeyHeader ? apiKeyHeader.trim() : "";
 
     let isAuthorized = false;
+    let isUserAuthenticated = false;
     let authenticatedUserId: string | null = null;
 
     if (
-      (SUPABASE_SERVICE_ROLE_KEY && (token === SUPABASE_SERVICE_ROLE_KEY || apiKey === SUPABASE_SERVICE_ROLE_KEY)) ||
-      (SUPABASE_ANON_KEY && (token === SUPABASE_ANON_KEY || apiKey === SUPABASE_ANON_KEY))
+      SUPABASE_SERVICE_ROLE_KEY &&
+      (token === SUPABASE_SERVICE_ROLE_KEY || apiKey === SUPABASE_SERVICE_ROLE_KEY)
     ) {
       isAuthorized = true;
     } else if (token) {
@@ -91,27 +92,13 @@ serve(async (req: Request) => {
         const { data: { user }, error: authError } = await supabase.auth.getUser(token);
         if (!authError && user) {
           isAuthorized = true;
+          isUserAuthenticated = true;
           authenticatedUserId = user.id;
-        } else {
-          const parts = token.split(".");
-          if (parts.length === 3) {
-            const payload = JSON.parse(atob(parts[1]));
-            if (payload.iss === "supabase" && payload.ref === "uroekdmwwuqfllalhbma") {
-              isAuthorized = true;
-            }
-          }
         }
       } catch (_) {}
-    } else if (apiKey) {
-      try {
-        const parts = apiKey.split(".");
-        if (parts.length === 3) {
-          const payload = JSON.parse(atob(parts[1]));
-          if (payload.iss === "supabase" && payload.ref === "uroekdmwwuqfllalhbma") {
-            isAuthorized = true;
-          }
-        }
-      } catch (_) {}
+    } else if (apiKey && SUPABASE_ANON_KEY && apiKey === SUPABASE_ANON_KEY) {
+      // Public phone verification request using anon key
+      isAuthorized = true;
     }
 
     if (!isAuthorized) {

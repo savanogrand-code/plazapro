@@ -426,7 +426,7 @@ class _PaystackCheckoutSheetState extends ConsumerState<PaystackCheckoutSheet> {
       await launchUrl(
         uri,
         mode: kIsWeb ? LaunchMode.platformDefault : LaunchMode.externalApplication,
-        webOnlyWindowName: kIsWeb ? '_blank' : null,
+        webOnlyWindowName: kIsWeb ? '_self' : null,
       );
     } catch (e) {
       debugPrint('Error launching Paystack URL: $e');
