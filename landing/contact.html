@@ -236,5 +236,17 @@
 
   <!-- JavaScript -->
   <script src="js/main.js"></script>
+  <script>
+    document.getElementById('contact-form')?.addEventListener('submit', function(e) {
+      e.preventDefault();
+      var form = e.target;
+      var name = form.name.value.trim();
+      var email = form.email.value.trim();
+      var message = form.message.value.trim();
+      var subject = encodeURIComponent('Plaza Inquiry: ' + name);
+      var body = encodeURIComponent('Name: ' + name + '\nEmail: ' + email + '\n\nMessage:\n' + message);
+      window.location.href = 'mailto:customer@plazapro.shop?subject=' + subject + '&body=' + body;
+    });
+  </script>
 </body>
 </html>

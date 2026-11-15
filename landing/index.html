@@ -8,19 +8,21 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
 
-  <!-- Force purge stale pre-launch caches & old service workers -->
+  <!-- OAuth Redirect Bridge: Forward auth redirects from plazapro.shop to app.plazapro.shop -->
   <script>
     (function() {
-      if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.getRegistrations().then(function(regs) {
-          for (var i = 0; i < regs.length; i++) { regs[i].unregister(); }
-        });
-      }
-      if ('caches' in window) {
-        caches.keys().then(function(keys) {
-          for (var i = 0; i < keys.length; i++) { caches.delete(keys[i]); }
-        });
-      }
+      try {
+        var url = new URL(window.location.href);
+        var hasCode = url.searchParams.has('code');
+        var hasError = url.searchParams.has('error');
+        var hasHashAuth = window.location.hash && (
+          window.location.hash.indexOf('access_token=') !== -1 ||
+          window.location.hash.indexOf('error=') !== -1
+        );
+        if (hasCode || hasError || hasHashAuth) {
+          window.location.replace('https://app.plazapro.shop/' + url.search + url.hash);
+        }
+      } catch (e) {}
     })();
   </script>
 
