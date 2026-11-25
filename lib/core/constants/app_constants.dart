@@ -8,12 +8,12 @@ class AppConstants {
   // Supabase Configuration (Public Client Safe)
   static const String supabaseUrl = String.fromEnvironment(
     'SUPABASE_URL',
-    defaultValue: 'https://uroekdmwwuqfllalhbma.supabase.co',
+    defaultValue: 'https://api.plazapro.shop',
   );
   static const String supabaseAnonKey = String.fromEnvironment(
     'SUPABASE_ANON_KEY',
     defaultValue:
-        'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVyb2VrZG13d3VxZmxsYWxoYm1hIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU4MTMwOTMsImV4cCI6MjEwMTM4OTA5M30.JdxGFWjr3JV4vV-tb6zuTpXiaoTz1xg1QAu5NH4PBSs',
+        'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlIiwiaWF0IjoxNzk1NTk1NzMxLCJleHAiOjE5NTMyNzU3MzF9.sdDNqPTFHEGud8_yi8qyIHchpuQew7_YNuF-tcauxdA',
   );
 
   // Resend Email API & Verified Senders (plazapro.shop)
