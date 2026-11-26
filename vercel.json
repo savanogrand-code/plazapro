@@ -4,17 +4,17 @@
   "redirects": [
     {
       "source": "/download",
-      "destination": "https://uroekdmwwuqfllalhbma.supabase.co/storage/v1/object/public/apps/plaza.apk",
+      "destination": "https://api.plazapro.shop/storage/v1/object/public/apps/plaza.apk",
       "permanent": false
     },
     {
       "source": "/download/plaza.apk",
-      "destination": "https://uroekdmwwuqfllalhbma.supabase.co/storage/v1/object/public/apps/plaza.apk",
+      "destination": "https://api.plazapro.shop/storage/v1/object/public/apps/plaza.apk",
       "permanent": false
     },
     {
       "source": "/plaza.apk",
-      "destination": "https://uroekdmwwuqfllalhbma.supabase.co/storage/v1/object/public/apps/plaza.apk",
+      "destination": "https://api.plazapro.shop/storage/v1/object/public/apps/plaza.apk",
       "permanent": false
     },
     {

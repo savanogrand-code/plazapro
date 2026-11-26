@@ -75,7 +75,7 @@ jobs:
           node -e '
           const fs = require("fs");
           async function upload(filePath, objectName) {
-            const url = `https://uroekdmwwuqfllalhbma.supabase.co/storage/v1/object/apps/${objectName}`;
+            const url = `https://api.plazapro.shop/storage/v1/object/apps/${objectName}`;
             const key = process.env.SUPABASE_KEY;
             const fileData = fs.readFileSync(filePath);
             console.log(`Uploading ${filePath} (${(fileData.length / (1024*1024)).toFixed(2)} MB) to ${objectName}...`);
