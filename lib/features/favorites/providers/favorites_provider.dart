@@ -78,7 +78,14 @@ final userFavoritesProvider = FutureProvider<List<FavoriteListing>>((
   return ref.watch(favoritesRepositoryProvider).getUserFavorites(user.id);
 });
 
+final optimisticFavoriteOverridesProvider =
+    StateProvider<Map<String, bool>>((ref) => {});
+
 final isFavoriteProvider = Provider.family<bool, String>((ref, listingId) {
+  final overrides = ref.watch(optimisticFavoriteOverridesProvider);
+  if (overrides.containsKey(listingId)) {
+    return overrides[listingId]!;
+  }
   final favorites = ref.watch(userFavoritesProvider).value ?? [];
   return favorites.any((f) => f.listingId == listingId);
 });
@@ -90,6 +97,18 @@ class ToggleFavoriteController extends StateNotifier<AsyncValue<void>> {
   ToggleFavoriteController(this._repo, this._ref)
     : super(const AsyncValue.data(null));
 
+  void _setOptimistic(String listingId, bool? value) {
+    final current = Map<String, bool>.from(
+      _ref.read(optimisticFavoriteOverridesProvider),
+    );
+    if (value == null) {
+      current.remove(listingId);
+    } else {
+      current[listingId] = value;
+    }
+    _ref.read(optimisticFavoriteOverridesProvider.notifier).state = current;
+  }
+
   Future<void> toggle(
     String listingId,
     String listingType,
@@ -99,15 +118,22 @@ class ToggleFavoriteController extends StateNotifier<AsyncValue<void>> {
     final user = _ref.read(authUserProvider).value;
     if (user == null) return;
 
-    await AsyncValue.guard(() async {
-      await _repo.toggleFavorite(
-        userId: user.id,
-        listingId: listingId,
-        listingType: listingType,
-        isCurrentlyFavorited: isCurrentlyFavorited,
-        collectionId: collectionId,
-      );
-      _ref.invalidate(userFavoritesProvider);
+    // Optimistic UI update: flip heart immediately before network round-trip
+    _setOptimistic(listingId, !isCurrentlyFavorited);
+
+    state = await AsyncValue.guard(() async {
+      try {
+        await _repo.toggleFavorite(
+          userId: user.id,
+          listingId: listingId,
+          listingType: listingType,
+          isCurrentlyFavorited: isCurrentlyFavorited,
+          collectionId: collectionId,
+        );
+        await _ref.refresh(userFavoritesProvider.future);
+      } finally {
+        _setOptimistic(listingId, null);
+      }
     });
   }
 
@@ -118,8 +144,7 @@ class ToggleFavoriteController extends StateNotifier<AsyncValue<void>> {
   }) async {
     final user = _ref.read(authUserProvider).value;
     if (user == null) return;
-    final favs = _ref.read(userFavoritesProvider).value ?? [];
-    final isCurrentlyFav = favs.any((f) => f.listingId == listingId);
+    final isCurrentlyFav = _ref.read(isFavoriteProvider(listingId));
     await toggle(listingId, listingType, isCurrentlyFav, collectionId: collectionId);
   }
 }

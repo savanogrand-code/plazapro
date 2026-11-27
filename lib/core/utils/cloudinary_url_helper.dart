@@ -1,6 +1,9 @@
-/// Helper to build optimized, secure Cloudinary delivery URLs with transformations.
+import '../constants/app_constants.dart';
+
+/// Helper to build optimized, secure Cloudinary & self-hosted Supabase imgproxy delivery URLs.
 class CloudinaryUrl {
   static const String cloudName = 'drjomxmbv';
+  static const String _legacyCloudHost = 'https://uroekdmwwuqfllalhbma.supabase.co';
 
   /// Validates whether a given URL string is usable as a remote image.
   static bool isValid(String? url) {
@@ -22,19 +25,62 @@ class CloudinaryUrl {
     return true;
   }
 
-  /// Normalizes URL to HTTPS to prevent Web mixed-content blocking.
+  /// Normalizes URL to HTTPS and migrates legacy cloud Supabase URLs to self-hosted.
   static String normalize(String url) {
-    final trimmed = url.trim();
+    var trimmed = url.trim();
     if (trimmed.startsWith('http://') && !trimmed.startsWith('http://localhost')) {
-      return 'https://${trimmed.substring(7)}';
+      trimmed = 'https://${trimmed.substring(7)}';
+    }
+    if (trimmed.startsWith(_legacyCloudHost)) {
+      trimmed = trimmed.replaceFirst(_legacyCloudHost, AppConstants.supabaseUrl);
     }
     return trimmed;
   }
 
-  /// Takes a raw Cloudinary URL and returns an optimized version with f_auto, q_auto, and width.
-  /// If [ecoMode] is true, uses q_auto:eco and compresses image weight by ~70%.
+  static bool _isSupabasePublicImage(String normalizedUrl) {
+    if (!normalizedUrl.contains('/storage/v1/object/public/')) return false;
+    if (normalizedUrl.contains('?')) return false;
+    final lower = normalizedUrl.toLowerCase();
+    return !lower.endsWith('.pdf') &&
+        !lower.endsWith('.mp4') &&
+        !lower.endsWith('.mov') &&
+        !lower.endsWith('.webm') &&
+        !lower.endsWith('.apk') &&
+        !lower.endsWith('.m4a') &&
+        !lower.endsWith('.mp3');
+  }
+
+  static String _supabaseRenderUrl(
+    String normalizedUrl, {
+    required int width,
+    int? height,
+    int quality = 75,
+    bool cover = false,
+  }) {
+    final renderBase = normalizedUrl.replaceFirst(
+      '/storage/v1/object/public/',
+      '/storage/v1/render/image/public/',
+    );
+    final params = <String>[
+      'width=$width',
+      if (height != null) 'height=$height',
+      if (cover) 'resize=cover',
+      'quality=$quality',
+    ];
+    return '$renderBase?${params.join('&')}';
+  }
+
+  /// Takes a raw Cloudinary or Supabase Storage URL and returns an optimized version.
+  /// If [ecoMode] is true, uses q_auto:eco (or quality=55 on imgproxy) to cut payload size.
   static String optimized(String url, {int width = 450, bool ecoMode = false}) {
     final normalized = normalize(url);
+    if (_isSupabasePublicImage(normalized)) {
+      return _supabaseRenderUrl(
+        normalized,
+        width: width,
+        quality: ecoMode ? 55 : 75,
+      );
+    }
     if (!normalized.contains('cloudinary.com')) return normalized;
 
     // Avoid stacking multiple transformation segments
@@ -47,9 +93,18 @@ class CloudinaryUrl {
     return normalized.replaceFirst('/upload/', '/upload/c_limit,w_$width,f_auto,$quality/');
   }
 
-  /// Avatar-specific: face-detected centered crop with rounded square/circle support
+  /// Avatar-specific: face-detected centered crop on Cloudinary or cover crop on imgproxy
   static String avatar(String url, {int size = 180, bool ecoMode = false}) {
     final normalized = normalize(url);
+    if (_isSupabasePublicImage(normalized)) {
+      return _supabaseRenderUrl(
+        normalized,
+        width: size,
+        height: size,
+        quality: ecoMode ? 55 : 75,
+        cover: true,
+      );
+    }
     if (!normalized.contains('cloudinary.com')) return normalized;
 
     if (normalized.contains('/upload/c_')) {
@@ -63,6 +118,9 @@ class CloudinaryUrl {
   /// Low-Quality Image Placeholder (LQIP) with high-blur for progressive loading
   static String lqip(String url) {
     final normalized = normalize(url);
+    if (_isSupabasePublicImage(normalized)) {
+      return _supabaseRenderUrl(normalized, width: 60, quality: 30);
+    }
     if (!normalized.contains('cloudinary.com')) return normalized;
 
     if (normalized.contains('/upload/c_')) {
