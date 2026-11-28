@@ -111,7 +111,10 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
           final userId = ref.read(authUserProvider).value?.id;
           if (userId != null) {
             final userTickets = await ref.read(eventRepositoryProvider).getUserTickets(userId);
-            tickets = userTickets.where((t) => t.paymentReference == verifyResult.reference).toList();
+            tickets = userTickets
+                .where((t) => t.eventId == widget.event.id)
+                .take(_quantity)
+                .toList();
           }
         }
 
