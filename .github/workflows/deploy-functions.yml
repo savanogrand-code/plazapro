@@ -1,4 +1,4 @@
-name: Deploy Supabase Edge Functions
+name: Deploy Self-Hosted Edge Functions
 
 on:
   push:
@@ -10,49 +10,33 @@ on:
 
 jobs:
   deploy-functions:
-    name: Deploy Edge Functions
+    name: Sync Edge Functions to Self-Hosted VPS
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
 
-      - name: Setup Supabase CLI
-        uses: supabase/setup-cli@v3
-        with:
-          version: latest
-
-      - name: Sync Supabase Auth SMTP with Resend
-        env:
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+      - name: Verify Edge Functions Structure
         run: |
-          if [ -n "$RESEND_API_KEY" ]; then
-            echo "Syncing Resend SMTP credentials to Supabase Auth..."
-            curl -s -f -X PATCH \
-              -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
-              -H "Content-Type: application/json" \
-              -d "{\"smtp_admin_email\":\"noreply@plazapro.shop\",\"smtp_sender_name\":\"Plaza Security\",\"smtp_host\":\"smtp.resend.com\",\"smtp_port\":\"587\",\"smtp_user\":\"resend\",\"smtp_pass\":\"$RESEND_API_KEY\"}" \
-              https://api.supabase.com/v1/projects/uroekdmwwuqfllalhbma/config/auth > /dev/null
-            echo "Supabase Auth Custom SMTP synced successfully."
-          fi
+          for fn in send-sms send-email admin-auth-otp send-push broadcast-launch paystack-checkout process-academic-material; do
+            test -f "supabase/functions/$fn/index.ts"
+          done
+          echo "All edge function entrypoints verified."
 
-      - name: Link and Deploy Functions
+      - name: Sync to Self-Hosted Supabase VPS (if SSH configured)
+        if: ${{ secrets.VPS_SSH_KEY != '' && secrets.VPS_HOST != '' }}
         env:
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER || 'root' }}
         run: |
-          supabase link --project-ref uroekdmwwuqfllalhbma
-          supabase secrets set --yes \
-            TERMII_API_KEY="${{ secrets.TERMII_API_KEY }}" \
-            FCM_SERVER_KEY="${{ secrets.FCM_SERVER_KEY }}" \
-            PAYSTACK_SECRET_KEY="${{ secrets.PAYSTACK_SECRET_KEY }}" \
-            RESEND_API_KEY="${{ secrets.RESEND_API_KEY }}" \
-            APP_ANON_KEY="${{ secrets.SUPABASE_ANON_KEY }}" \
-            APP_SERVICE_ROLE_KEY="${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}"
-          supabase functions deploy send-sms --no-verify-jwt --yes
-          supabase functions deploy send-email --no-verify-jwt --yes
-          supabase functions deploy admin-auth-otp --no-verify-jwt --yes
-          supabase functions deploy send-push --no-verify-jwt --yes
-          supabase functions deploy broadcast-launch --no-verify-jwt --yes
-          supabase functions deploy paystack-checkout --no-verify-jwt --yes
-          supabase functions deploy process-academic-material --no-verify-jwt --yes
+          mkdir -p ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -H "$VPS_HOST" >> ~/.ssh/known_hosts
+          rsync -az --delete \
+            --exclude='main' --exclude='hello' --exclude='deno.jsonc' \
+            -e "ssh -i ~/.ssh/id_deploy" \
+            supabase/functions/ "${VPS_USER}@${VPS_HOST}:/root/plaza-infra/supabase/volumes/functions/"
+          ssh -i ~/.ssh/id_deploy "${VPS_USER}@${VPS_HOST}" "docker restart supabase-edge-functions"

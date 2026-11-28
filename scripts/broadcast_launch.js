@@ -12,7 +12,7 @@
 const https = require('https');
 
 const TERMII_API_KEY = process.env.TERMII_API_KEY || '';
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://uroekdmwwuqfllalhbma.supabase.co';
+const SUPABASE_URL = process.env.SUPABASE_URL || 'https://api.plazapro.shop';
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 
 const isDryRun = process.argv.includes('--dry-run') || !process.argv.includes('--live');

@@ -9,13 +9,13 @@
 const fs = require('fs');
 const path = require('path');
 
-const PROJECT_REF = 'uroekdmwwuqfllalhbma';
 const targetArg = process.argv.find(a => a.startsWith('--file='))?.split('=')[1] || (process.argv[2] && !process.argv[2].startsWith('--') ? process.argv[2] : null);
 const PATCH_PATH = targetArg ? path.resolve(process.cwd(), targetArg) : path.resolve(__dirname, '../supabase/migrations/20261115000000_security_flaws_and_hardening_patch.sql');
-const DB_HOST = 'aws-0-eu-west-1.pooler.supabase.com';
-const DB_PORT = 6543;
-const DB_USER = `postgres.${PROJECT_REF}`;
-const DB_PASS = process.env.SUPABASE_DB_PASSWORD || process.argv.find(a => a.startsWith('--password='))?.split('=')[1];
+const DB_HOST = process.env.PGHOST || '127.0.0.1';
+const DB_PORT = parseInt(process.env.PGPORT || '5432', 10);
+const DB_USER = process.env.PGUSER || 'postgres';
+const DB_NAME = process.env.PGDATABASE || 'postgres';
+const DB_PASS = process.env.SUPABASE_DB_PASSWORD || process.env.PGPASSWORD || process.argv.find(a => a.startsWith('--password='))?.split('=')[1];
 if (!DB_PASS) {
   console.error('ERROR: SUPABASE_DB_PASSWORD environment variable or --password=<pass> argument is required.');
   process.exit(1);
@@ -58,13 +58,14 @@ async function runPatch() {
   console.log(`Size: ${sqlContent.length} bytes, Lines: ${sqlContent.split('\n').length}`);
   console.log(`Connecting to Supabase PostgreSQL at ${DB_HOST}:${DB_PORT} as ${DB_USER}...`);
 
+  const isLocal = DB_HOST === '127.0.0.1' || DB_HOST === 'localhost';
   const client = new pg.Client({
     host: DB_HOST,
     port: DB_PORT,
     user: DB_USER,
     password: DB_PASS,
-    database: 'postgres',
-    ssl: { rejectUnauthorized: false }
+    database: DB_NAME,
+    ssl: isLocal ? false : { rejectUnauthorized: false }
   });
 
   try {
