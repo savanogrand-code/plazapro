@@ -24,31 +24,16 @@ final myActiveMarketplaceProvider = FutureProvider.autoDispose.family<List<Marke
 
 final userStatsProvider = FutureProvider.autoDispose.family<Map<String, int>, String>((ref, userId) async {
   final supabase = Supabase.instance.client;
+  final raw = await supabase.rpc(
+    'get_user_listing_stats',
+    params: {'p_user_id': userId},
+  );
 
-  // TODO: Replace with Supabase RPC SUM() function for production scale
-  final housingRes = await supabase.from('listings').select('id, status, rent_amount').eq('owner_id', userId);
-  final marketplaceRes = await supabase.from('marketplace_listings').select('id, status, price').eq('seller_id', userId);
-
-  int soldCount = 0;
-  int totalRevenue = 0;
-
-  for (var h in housingRes) {
-    if (h['status'] == 'rented') {
-      soldCount++;
-      totalRevenue += (h['rent_amount'] as int? ?? 0);
-    }
-  }
-  for (var m in marketplaceRes) {
-    if (m['status'] == 'sold') {
-      soldCount++;
-      totalRevenue += (m['price'] as int? ?? 0);
-    }
-  }
-
+  final data = Map<String, dynamic>.from(raw as Map);
   return {
-    'total_listings': housingRes.length + marketplaceRes.length,
-    'sold_listings': soldCount,
-    'active_listings': (housingRes.length + marketplaceRes.length) - soldCount,
-    'total_revenue': totalRevenue,
+    'total_listings': (data['total_listings'] as num?)?.toInt() ?? 0,
+    'sold_listings': (data['sold_listings'] as num?)?.toInt() ?? 0,
+    'active_listings': (data['active_listings'] as num?)?.toInt() ?? 0,
+    'total_revenue': (data['total_revenue'] as num?)?.toInt() ?? 0,
   };
 });

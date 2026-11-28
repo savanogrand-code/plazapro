@@ -34,27 +34,24 @@ This phase establishes the foundational super-app loop for FULAFIA students and 
 
 ---
 
-## 🏗️ Phase 2: Community Expansion & Realtime Engine (Current Next Steps)
+## ✅ Phase 2: Community Expansion & Realtime Engine (Completed)
 
 * **Push Notifications & Live Heartbeats**
-  * Supabase Realtime WebSockets & FCM integration for instant chat messages and deal alerts.
-  * Alerts for saved search matches (e.g. "A new hostel matching your North Gate budget was just posted!").
+  * Supabase Realtime WebSockets & FCM integration (`send-push` edge function + course publish alerts).
 * **Campus Events & Ticketing**
-  * Unlock the **Events Module** (`/events`).
-  * Direct student ticketing with digital QR codes for campus entry check-in.
+  * **Events Module** (`/events`) with digital QR ticket passes and Gatekeeper scanner.
 * **Campus Study Vault**
-  * Unlock the **Academics Module** (`/study`).
-  * Department and course-code filtered past questions, lecture handouts, and slide reader.
+  * **Academics Module** (`/academics`) with department/course filtering, AI study assistant, and Offline Study Vault.
+* **Roommate Matching Engine**
+  * **Roommates Module** (`/roommates`) with lifestyle quiz & handshake requests.
 
 ---
 
-## 💰 Phase 3: Monetization & Campus Scaling (Months 3-6)
+## 🏗️ Phase 3: Monetization & Campus Scaling (In Progress)
 
 * **Premium Listing Placements**
-  * **Bump to Top:** Enable sellers and lodge owners to promote listings for high visibility.
-  * **Verified Host Subscriptions:** Monthly package for off-campus hostel managers with bulk listing tools.
+  * **Monetization Module** (`/monetization`) & Paystack checkout edge function (`paystack-checkout`).
 * **Campus Delivery & Food**
-  * Unlock the **Food Module** (`/food`).
-  * Ordering and WhatsApp checkout for campus student chefs and tuck shops.
+  * **Food Module** (`/food`) and **Services Module** (`/services`) implemented in app; ongoing vendor onboarding.
 * **In-App Escrow & Campus Wallet**
-  * Secure student escrow for high-value gear purchases (laptops, generators, phones).
+  * Server-side `transactions` & `payments` tables active; full escrow release workflows & production scale tuning ongoing.

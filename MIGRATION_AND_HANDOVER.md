@@ -72,38 +72,12 @@ agy --resume 58f9842b-6d18-4a99-b65c-db153998e650
 
 ---
 
-## 5. Next Steps for Contabo Server Migration
+## 5. Contabo Server Migration Status (Completed)
 
-To complete moving the backend from Supabase Cloud to this Contabo VPS:
+The self-hosted Supabase stack on this Contabo VPS is **live and healthy**:
 
-### Step A: Export Database Dump from Supabase Cloud
-Run the following on this server to pull the complete schema and data:
-```bash
-docker run --rm -v /root/plaza:/dump postgres:16 pg_dump \
-  -h aws-0-eu-west-1.pooler.supabase.com \
-  -p 6543 \
-  -U postgres.uroekdmwwuqfllalhbma \
-  -d postgres \
-  --clean --if-exists --no-owner --no-privileges \
-  -F c -f /dump/supabase_cloud_backup.dump
-```
-
-### Step B: Launch Self-Hosted Supabase Stack
-Deploy Supabase Docker Compose stack (PostgreSQL, GoTrue/Auth, PostgREST, Realtime, Storage, Kong, Studio):
-```bash
-cd /root/plaza/supabase/docker
-cp .env.example .env
-# Configure environment variables (POSTGRES_PASSWORD, JWT_SECRET, ANON_KEY, SERVICE_ROLE_KEY)
-docker compose up -d
-```
-
-### Step C: Restore Database Dump
-Restore the backup into the new local Postgres container:
-```bash
-docker exec -i supabase-db pg_restore \
-  -U postgres -d postgres --clean --if-exists /dump/supabase_cloud_backup.dump
-```
-
-### Step D: Expose via Cloudflare Tunnel or Caddy
-Route incoming traffic from `api.plazapro.shop` to Kong on port 8000.
-Flutter web and mobile apps will point `AppConstants.supabaseUrl` to `https://api.plazapro.shop`.
+* **API Gateway:** `https://api.plazapro.shop` routed via `plaza-tunnel` -> `supabase-envoy` (`:8000`).
+* **Database:** `supabase-db` (36 `public` tables migrated; `notify_waitlist_pioneer_email()` updated to `https://api.plazapro.shop/functions/v1/send-email`).
+* **Edge Functions:** `supabase-edge-functions` mounted from `/root/plaza-infra/supabase/volumes/functions`.
+* **Media Optimization:** `supabase-imgproxy` serving `/storage/v1/render/image/public/...` transforms.
+* **Cache:** `plaza-redis` on `127.0.0.1:6379`.
