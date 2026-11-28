@@ -25,12 +25,16 @@ jobs:
           echo "All edge function entrypoints verified."
 
       - name: Sync to Self-Hosted Supabase VPS (if SSH configured)
-        if: ${{ secrets.VPS_SSH_KEY != '' && secrets.VPS_HOST != '' }}
         env:
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
           VPS_HOST: ${{ secrets.VPS_HOST }}
-          VPS_USER: ${{ secrets.VPS_USER || 'root' }}
+          VPS_USER: ${{ secrets.VPS_USER }}
         run: |
+          if [ -z "$VPS_SSH_KEY" ] || [ -z "$VPS_HOST" ]; then
+            echo "VPS_SSH_KEY or VPS_HOST secret not set; skipping remote rsync."
+            exit 0
+          fi
+          USER_NAME="${VPS_USER:-root}"
           mkdir -p ~/.ssh
           printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/id_deploy
           chmod 600 ~/.ssh/id_deploy
@@ -38,5 +42,5 @@ jobs:
           rsync -az --delete \
             --exclude='main' --exclude='hello' --exclude='deno.jsonc' \
             -e "ssh -i ~/.ssh/id_deploy" \
-            supabase/functions/ "${VPS_USER}@${VPS_HOST}:/root/plaza-infra/supabase/volumes/functions/"
-          ssh -i ~/.ssh/id_deploy "${VPS_USER}@${VPS_HOST}" "docker restart supabase-edge-functions"
+            supabase/functions/ "${USER_NAME}@${VPS_HOST}:/root/plaza-infra/supabase/volumes/functions/"
+          ssh -i ~/.ssh/id_deploy "${USER_NAME}@${VPS_HOST}" "docker restart supabase-edge-functions"
