@@ -20,6 +20,7 @@ import 'package:plaza/shared/widgets/plaza_avatar.dart';
 import '../../../core/constants/app_constants.dart';
 import '../models/event_model.dart';
 import '../providers/event_provider.dart';
+import '../repositories/event_repository.dart';
 import '../widgets/ticket_pass_card.dart';
 
 class EventDetailScreen extends ConsumerStatefulWidget {

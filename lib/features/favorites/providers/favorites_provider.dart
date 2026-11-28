@@ -130,7 +130,7 @@ class ToggleFavoriteController extends StateNotifier<AsyncValue<void>> {
           isCurrentlyFavorited: isCurrentlyFavorited,
           collectionId: collectionId,
         );
-        await _ref.refresh(userFavoritesProvider.future);
+        final _ = await _ref.refresh(userFavoritesProvider.future);
       } finally {
         _setOptimistic(listingId, null);
       }
