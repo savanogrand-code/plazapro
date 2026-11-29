@@ -159,6 +159,36 @@ class MarketplaceRepository {
     return _client.storage.from(_bucketName).getPublicUrl(fileName);
   }
 
+  Future<String> uploadVideo(String userId, XFile file) async {
+    final bytes = await file.readAsBytes();
+    if (bytes.lengthInBytes > 50 * 1024 * 1024) {
+      throw Exception('Video exceeds the 50MB limit. Please trim or compress the video before uploading.');
+    }
+
+    try {
+      final cloudinaryUrl = await CloudinaryService.uploadVideo(file);
+      if (cloudinaryUrl != null) {
+        return cloudinaryUrl;
+      }
+    } catch (_) {
+      // Fallback to Supabase storage bucket
+    }
+
+    final rawExt = p.extension(file.name);
+    final extension = rawExt.isNotEmpty ? rawExt : '.mp4';
+    final fileName = '$userId/marketplace_video_${DateTime.now().millisecondsSinceEpoch}$extension';
+
+    await _client.storage
+        .from('listing-videos')
+        .uploadBinary(
+          fileName,
+          bytes,
+          fileOptions: const FileOptions(cacheControl: '3600', upsert: true, contentType: 'video/mp4'),
+        );
+
+    return _client.storage.from('listing-videos').getPublicUrl(fileName);
+  }
+
   Future<MarketplaceListing> createListing(Map<String, dynamic> data) async {
     final response = await _client
         .from('marketplace_listings')

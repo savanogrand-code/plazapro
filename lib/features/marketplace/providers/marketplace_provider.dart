@@ -184,6 +184,7 @@ class CreateMarketplaceListingController
     required String condition,
     required int price,
     required List<XFile> photos,
+    XFile? videoFile,
     String? description,
     String? locationText,
     double? latitude,
@@ -205,6 +206,11 @@ class CreateMarketplaceListingController
         photoUrls.add(url);
       }
 
+      String? videoUrl;
+      if (videoFile != null) {
+        videoUrl = await _repository.uploadVideo(user.id, videoFile);
+      }
+
       // Resolve coordinates and campus
       final activeCampus = _ref.read(activeCampusProvider);
       final finalCampusId = campusId ?? activeCampus.id;
@@ -219,6 +225,7 @@ class CreateMarketplaceListingController
         'condition': condition,
         'price': price,
         'photos': photoUrls,
+        if (videoUrl != null) 'video_url': videoUrl,
         if (description != null && description.isNotEmpty)
           'description': description,
         if (locationText != null && locationText.isNotEmpty)

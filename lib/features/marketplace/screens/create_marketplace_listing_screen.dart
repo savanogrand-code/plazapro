@@ -39,6 +39,7 @@ class _CreateMarketplaceListingScreenState
   String _category = 'electronics';
   String _condition = 'like_new';
   final List<XFile> _photos = [];
+  XFile? _videoFile;
   final _picker = ImagePicker();
 
   final Map<String, Map<String, dynamic>> _categories = {
@@ -141,6 +142,20 @@ class _CreateMarketplaceListingScreenState
     }
   }
 
+  Future<void> _pickVideo() async {
+    try {
+      final picked = await _picker.pickVideo(
+        source: ImageSource.gallery,
+        maxDuration: const Duration(minutes: 2),
+      );
+      if (picked != null) {
+        setState(() => _videoFile = picked);
+      }
+    } catch (e) {
+      _showError('Failed to pick video: $e');
+    }
+  }
+
   void _submit() {
     if (!_formKey.currentState!.validate()) {
       return;
@@ -166,6 +181,7 @@ class _CreateMarketplaceListingScreenState
           condition: _condition,
           price: price,
           photos: _photos,
+          videoFile: _videoFile,
           description: _descController.text.trim(),
           locationText: _locationController.text.trim(),
           latitude: _selectedLat,
@@ -427,6 +443,86 @@ class _CreateMarketplaceListingScreenState
                   style: TextStyle(color: Colors.grey.shade500, fontWeight: FontWeight.bold, fontSize: 13),
                 ),
               ],
+            ),
+          const SizedBox(height: 24),
+          const Text('Optional Item Video', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 6),
+          Text(
+            'Attach a quick video showing the item working (max 50MB, optional).',
+            style: TextStyle(color: isDark ? Colors.white54 : Colors.black54, fontSize: 13),
+          ),
+          const SizedBox(height: 12),
+          if (_videoFile == null)
+            GestureDetector(
+              onTap: _pickVideo,
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
+                decoration: BoxDecoration(
+                  color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.black.withValues(alpha: 0.03),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: isDark ? Colors.white24 : Colors.black26,
+                  ),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.video_call_rounded, size: 28, color: context.plaza.accent),
+                    const SizedBox(width: 10),
+                    const Text(
+                      'Import Video (Optional)',
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          else
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: context.plaza.accent.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: context.plaza.accent.withValues(alpha: 0.4)),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: context.plaza.accent,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(Icons.videocam_rounded, color: Colors.white, size: 20),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _videoFile!.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                        ),
+                        Text(
+                          'Video attached • Ready to upload',
+                          style: TextStyle(color: isDark ? Colors.white60 : Colors.black54, fontSize: 11),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close_rounded, size: 20),
+                    onPressed: () {
+                      HapticFeedback.lightImpact();
+                      setState(() => _videoFile = null);
+                    },
+                  ),
+                ],
+              ),
             ),
         ],
       ),

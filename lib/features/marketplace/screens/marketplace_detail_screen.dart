@@ -27,6 +27,7 @@ import 'package:plaza/shared/widgets/universal_share_sheet.dart';
 import 'package:plaza/shared/widgets/plaza_button.dart';
 import 'package:plaza/shared/widgets/plaza_badge.dart';
 import 'package:plaza/shared/widgets/guest_prompt_sheet.dart';
+import 'package:plaza/shared/widgets/video_tour_player.dart';
 import 'edit_marketplace_screen.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/currency_helper.dart';
@@ -48,10 +49,13 @@ class MarketplaceDetailScreen extends ConsumerStatefulWidget {
 
 class _MarketplaceDetailScreenState extends ConsumerState<MarketplaceDetailScreen> {
   int _currentPhotoIndex = 0;
+  bool _headerShowingVideo = false;
+  late final PageController _photoPageController = PageController();
   final ScrollController _scrollController = ScrollController();
 
   @override
   void dispose() {
+    _photoPageController.dispose();
     _scrollController.dispose();
     super.dispose();
   }
@@ -378,32 +382,53 @@ class _MarketplaceDetailScreenState extends ConsumerState<MarketplaceDetailScree
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
-                      // Photo Slider
-                      if (widget.listing.photos.isNotEmpty) ...[
+                      // Photo Slider or Video Player
+                      if (_headerShowingVideo && widget.listing.videoUrl != null && widget.listing.videoUrl!.isNotEmpty)
+                        VideoTourPlayer(
+                          videoUrl: widget.listing.videoUrl!,
+                          height: headerHeight,
+                          borderRadius: BorderRadius.zero,
+                          autoPlay: true,
+                        )
+                      else if (widget.listing.photos.isNotEmpty) ...[
                         PageView.builder(
+                          controller: _photoPageController,
                           itemCount: widget.listing.photos.length,
                           onPageChanged: (index) => setState(() => _currentPhotoIndex = index),
                           itemBuilder: (context, index) {
-                            return PlazaImage(
-                              imageUrl: widget.listing.photos[index],
-                              width: double.infinity,
-                              height: double.infinity,
-                              memCacheWidth: 1000,
-                              category: PlazaImageCategory.marketplace,
-                              fallbackLabel: widget.listing.title,
+                            return GestureDetector(
+                              onTap: () => _openFullScreenGallery(index),
+                              child: PlazaImage(
+                                imageUrl: widget.listing.photos[index],
+                                width: double.infinity,
+                                height: double.infinity,
+                                memCacheWidth: 1000,
+                                category: PlazaImageCategory.marketplace,
+                                fallbackLabel: widget.listing.title,
+                              ),
                             );
                           },
                         ),
-                        // Page indicator Pill
+                        // Page indicator + Fullscreen button Pill
                         Positioned(
                           bottom: 24,
                           right: 16,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                            decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.6), borderRadius: BorderRadius.circular(14)),
-                            child: Text(
-                              '${_currentPhotoIndex + 1} / ${widget.listing.photos.length}',
-                              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11),
+                          child: GestureDetector(
+                            onTap: () => _openFullScreenGallery(_currentPhotoIndex),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                              decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.65), borderRadius: BorderRadius.circular(14)),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(Icons.fullscreen_rounded, color: Colors.white, size: 15),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    '${_currentPhotoIndex + 1} / ${widget.listing.photos.length}',
+                                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
@@ -411,6 +436,37 @@ class _MarketplaceDetailScreenState extends ConsumerState<MarketplaceDetailScree
                         Container(
                           color: isDark ? Colors.grey.shade900 : Colors.grey.shade200,
                           child: Icon(Icons.shopping_bag_rounded, size: 80, color: isDark ? Colors.grey.shade800 : Colors.grey.shade400),
+                        ),
+
+                      // Photos / Video Switcher Pill
+                      if (widget.listing.videoUrl != null && widget.listing.videoUrl!.isNotEmpty)
+                        Positioned(
+                          bottom: 24,
+                          left: 16,
+                          child: Container(
+                            padding: const EdgeInsets.all(3),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.65),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                _buildMediaToggleChip(
+                                  label: 'Photos',
+                                  icon: Icons.photo_library_rounded,
+                                  selected: !_headerShowingVideo,
+                                  onTap: () => setState(() => _headerShowingVideo = false),
+                                ),
+                                _buildMediaToggleChip(
+                                  label: 'Video',
+                                  icon: Icons.videocam_rounded,
+                                  selected: _headerShowingVideo,
+                                  onTap: () => setState(() => _headerShowingVideo = true),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
 
                       // Bottom gradient overlay
@@ -869,6 +925,113 @@ class _MarketplaceDetailScreenState extends ConsumerState<MarketplaceDetailScree
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildMediaToggleChip({
+    required String label,
+    required IconData icon,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: selected ? Colors.white : Colors.transparent,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 13, color: selected ? Colors.black : Colors.white),
+            const SizedBox(width: 4),
+            Text(
+              label,
+              style: TextStyle(
+                color: selected ? Colors.black : Colors.white,
+                fontWeight: FontWeight.bold,
+                fontSize: 11,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _openFullScreenGallery(int initialIndex) {
+    if (widget.listing.photos.isEmpty) return;
+    HapticFeedback.lightImpact();
+    final photos = widget.listing.photos;
+    showDialog<void>(
+      context: context,
+      barrierColor: Colors.black,
+      builder: (ctx) {
+        int activeIndex = initialIndex;
+        final controller = PageController(initialPage: initialIndex);
+        return StatefulBuilder(
+          builder: (ctx, setDialogState) {
+            return Scaffold(
+              backgroundColor: Colors.black,
+              body: Stack(
+                children: [
+                  PageView.builder(
+                    controller: controller,
+                    itemCount: photos.length,
+                    onPageChanged: (idx) => setDialogState(() => activeIndex = idx),
+                    itemBuilder: (ctx, idx) {
+                      return InteractiveViewer(
+                        minScale: 1.0,
+                        maxScale: 4.0,
+                        child: Center(
+                          child: PlazaImage(
+                            imageUrl: photos[idx],
+                            width: double.infinity,
+                            height: double.infinity,
+                            fit: BoxFit.contain,
+                            memCacheWidth: 1600,
+                            category: PlazaImageCategory.marketplace,
+                            fallbackLabel: widget.listing.title,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                  Positioned(
+                    top: MediaQuery.of(ctx).padding.top + 12,
+                    left: 16,
+                    right: 16,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.65),
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: Text(
+                            '${activeIndex + 1} / ${photos.length}',
+                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: () => Navigator.of(ctx).pop(),
+                          style: IconButton.styleFrom(backgroundColor: Colors.black.withValues(alpha: 0.65)),
+                          icon: const Icon(Icons.close_rounded, color: Colors.white),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
     );
   }
 

@@ -8,6 +8,7 @@ class MarketplaceListing {
   final String condition; // new, like_new, used
   final String category; // phones, laptops, textbooks, furniture
   final List<String> photos;
+  final String? videoUrl;
   final String? locationText;
   final double? latitude;
   final double? longitude;
@@ -28,6 +29,7 @@ class MarketplaceListing {
     required this.condition,
     required this.category,
     this.photos = const [],
+    this.videoUrl,
     this.locationText,
     this.latitude,
     this.longitude,
@@ -54,6 +56,7 @@ class MarketplaceListing {
               ?.map((e) => e as String)
               .toList() ??
           [],
+      videoUrl: json['video_url'] as String?,
       locationText: json['location_text'] as String?,
       latitude: (json['latitude'] as num?)?.toDouble(),
       longitude: (json['longitude'] as num?)?.toDouble(),
@@ -77,6 +80,7 @@ class MarketplaceListing {
       'condition': condition,
       'category': category,
       'photos': photos,
+      if (videoUrl != null) 'video_url': videoUrl,
       if (locationText != null) 'location_text': locationText,
       if (latitude != null) 'latitude': latitude,
       if (longitude != null) 'longitude': longitude,
