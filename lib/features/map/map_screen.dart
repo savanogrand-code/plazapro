@@ -154,12 +154,22 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
   }
 
   LatLng _getListingPosition(dynamic listing, int index) {
-    if (listing.latitude != null && listing.longitude != null) {
-      return LatLng((listing.latitude as num).toDouble(), (listing.longitude as num).toDouble());
-    }
     final activeCampus = ref.read(activeCampusProvider);
-    final text = '${listing.address ?? ''} ${listing.locationText ?? ''} ${listing.title ?? ''}';
-    return CampusConfig.resolveCoordinatesForText(text, campus: activeCampus, seed: index);
+    if (listing is HousingListing) {
+      if (listing.latitude != null && listing.longitude != null) {
+        return LatLng(listing.latitude!, listing.longitude!);
+      }
+      final text = '${listing.address ?? ''} ${listing.title}';
+      return CampusConfig.resolveCoordinatesForText(text, campus: activeCampus, seed: index);
+    }
+    if (listing is MarketplaceListing) {
+      if (listing.latitude != null && listing.longitude != null) {
+        return LatLng(listing.latitude!, listing.longitude!);
+      }
+      final text = '${listing.locationText ?? ''} ${listing.title}';
+      return CampusConfig.resolveCoordinatesForText(text, campus: activeCampus, seed: index);
+    }
+    return CampusConfig.resolveCoordinatesForText('', campus: activeCampus, seed: index);
   }
 
   void _selectItem(dynamic item, String type, [LatLng? pos]) {
