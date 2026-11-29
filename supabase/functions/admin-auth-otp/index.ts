@@ -10,9 +10,9 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.8";
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "https://api.plazapro.shop";
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("APP_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-const SENDER_EMAIL = "Plaza Security <noreply@plazapro.shop>";
+const SENDER_EMAIL = "Plaza Security <security@noreply.plazapro.shop>";
 const FALLBACK_SENDER = "Plaza <onboarding@resend.dev>";
-const REPLY_TO = "customer@plazapro.shop";
+const REPLY_TO = "support@customer.plazapro.shop";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -221,6 +221,18 @@ serve(async (req: Request) => {
     }
 
     const resendResult = await resendResp.json();
+
+    try {
+      await supabaseAdmin.from("email_logs").insert({
+        recipient: cleanEmail,
+        sender: payload.from,
+        template_id: "admin_auth_otp",
+        subject: emailSubject,
+        resend_id: resendResult?.id || null,
+        status: resendResp.ok ? "sent" : "failed",
+        error_message: resendResp.ok ? null : JSON.stringify(resendResult),
+      });
+    } catch (_) {}
 
     return new Response(
       JSON.stringify({

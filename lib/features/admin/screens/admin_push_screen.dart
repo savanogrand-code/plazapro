@@ -84,28 +84,21 @@ class _AdminPushScreenState extends ConsumerState<AdminPushScreen> {
         }
 
         final users = await query;
-        // Process in bounded concurrent chunks with pacing to avoid exhausting browser sockets
-        const batchSize = 5;
-        for (var i = 0; i < users.length; i += batchSize) {
-          final batch = users.skip(i).take(batchSize);
-          await Future.wait(batch.map((u) async {
-            final email = u['email']?.toString();
-            final name = u['full_name']?.toString() ?? 'Campus Member';
-            if (email != null && email.isNotEmpty) {
-              await ResendService.sendBroadcastAnnouncementEmail(
-                toEmail: email,
-                userName: name,
-                title: title,
-                message: body,
-                category: _getSegmentName(_selectedSegment),
-                actionUrl: route.isNotEmpty ? route : null,
-              );
-            }
-          }));
-          if (i + batchSize < users.length) {
-            await Future.delayed(const Duration(milliseconds: 300));
+        final recipients = <Map<String, String>>[];
+        for (final u in users) {
+          final email = u['email']?.toString().trim();
+          final name = u['full_name']?.toString() ?? 'Campus Member';
+          if (email != null && email.isNotEmpty) {
+            recipients.add({'email': email, 'name': name});
           }
         }
+        await ResendService.sendBroadcastBatch(
+          recipients: recipients,
+          title: title,
+          message: body,
+          category: _getSegmentName(_selectedSegment),
+          actionUrl: route.isNotEmpty ? route : null,
+        );
       } catch (e) {
         debugPrint('Email broadcast error: $e');
       }
