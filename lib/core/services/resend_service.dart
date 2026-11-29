@@ -162,9 +162,13 @@ class ResendService {
     required String ticketType,
     required String venue,
     required DateTime eventDate,
+    String? timeString,
     required int pricePaid,
   }) {
-    final dateStr = DateFormat('EEE, MMM d, yyyy • h:mm a').format(eventDate);
+    final datePart = DateFormat('EEE, MMM d, yyyy').format(eventDate);
+    final timePart = (timeString != null && timeString.isNotEmpty)
+        ? timeString
+        : DateFormat('h:mm a').format(eventDate);
     return sendTemplate(
       to: toEmail,
       templateId: 'event_ticket',
@@ -174,7 +178,7 @@ class ResendService {
         'ticket_code': ticketCode,
         'ticket_type': ticketType,
         'venue': venue,
-        'event_date': dateStr,
+        'event_date': '$datePart • $timePart',
         'price_paid': pricePaid.toString(),
       },
       from: senderCustomer,
