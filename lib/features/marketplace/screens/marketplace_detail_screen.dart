@@ -386,8 +386,7 @@ class _MarketplaceDetailScreenState extends ConsumerState<MarketplaceDetailScree
                       if (_headerShowingVideo && widget.listing.videoUrl != null && widget.listing.videoUrl!.isNotEmpty)
                         VideoTourPlayer(
                           videoUrl: widget.listing.videoUrl!,
-                          height: headerHeight,
-                          borderRadius: BorderRadius.zero,
+                          posterUrl: widget.listing.photos.isNotEmpty ? widget.listing.photos.first : null,
                           autoPlay: true,
                         )
                       else if (widget.listing.photos.isNotEmpty) ...[
