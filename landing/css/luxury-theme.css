@@ -6,38 +6,38 @@
    ========================================================================== */
 
 :root {
-  /* Surface System */
-  --lux-bg: #070605;
-  --lux-bg-elevated: #0E0D0B;
-  --lux-bg-card: rgba(18, 16, 14, 0.75);
-  --lux-bg-card-hover: rgba(26, 23, 20, 0.9);
-  --lux-glass: rgba(255, 255, 255, 0.03);
-  --lux-glass-border: rgba(212, 175, 55, 0.16);
-  --lux-glass-border-hover: rgba(212, 175, 55, 0.42);
+  /* Surface System — Bright & Airy Verdant Light */
+  --lux-bg: #FCFBF8;
+  --lux-bg-elevated: #FFFFFF;
+  --lux-bg-card: #FFFFFF;
+  --lux-bg-card-hover: #FFFFFF;
+  --lux-glass: rgba(255, 255, 255, 0.88);
+  --lux-glass-border: #EAE4DA;
+  --lux-glass-border-hover: rgba(184, 107, 0, 0.35);
 
-  /* Gold & Metallic System */
-  --gold-primary: #D4AF37;
-  --gold-light: #F3E5AB;
-  --gold-bright: #FFDF73;
-  --gold-dark: #8C6D37;
-  --gold-glow: rgba(212, 175, 55, 0.22);
-  --gold-glow-subtle: rgba(212, 175, 55, 0.08);
-  --gold-gradient: linear-gradient(135deg, #F3E5AB 0%, #D4AF37 50%, #AA7C11 100%);
-  --gold-gradient-soft: linear-gradient(135deg, rgba(243, 229, 171, 0.15) 0%, rgba(212, 175, 55, 0.05) 100%);
-  --metallic-sheen: linear-gradient(105deg, transparent 20%, rgba(255, 255, 255, 0.18) 45%, rgba(243, 229, 171, 0.3) 50%, transparent 60%);
+  /* Campus Amber & Warm Accent System */
+  --gold-primary: #B86B00;
+  --gold-light: #FFF3E0;
+  --gold-bright: #D97706;
+  --gold-dark: #8C5100;
+  --gold-glow: rgba(184, 107, 0, 0.16);
+  --gold-glow-subtle: rgba(184, 107, 0, 0.08);
+  --gold-gradient: linear-gradient(135deg, #D97706 0%, #B86B00 100%);
+  --gold-gradient-soft: linear-gradient(135deg, rgba(217, 119, 6, 0.1) 0%, rgba(184, 107, 0, 0.04) 100%);
+  --metallic-sheen: linear-gradient(105deg, transparent 20%, rgba(255, 255, 255, 0.35) 50%, transparent 65%);
 
   /* Functional Accents */
-  --emerald-primary: #10B981;
-  --emerald-glow: rgba(16, 185, 129, 0.2);
-  --sapphire-blue: #3B82F6;
-  --amber-orange: #F97316;
-  --violet-purple: #8B5CF6;
+  --emerald-primary: #16A34A;
+  --emerald-glow: rgba(22, 163, 74, 0.14);
+  --sapphire-blue: #2563EB;
+  --amber-orange: #EA580C;
+  --violet-purple: #7C3AED;
 
   /* Typography Colors */
-  --lux-text-primary: #FDFBF7;
-  --lux-text-secondary: #A8A29E;
-  --lux-text-muted: #736E68;
-  --lux-text-gold: #D4AF37;
+  --lux-text-primary: #1C1917;
+  --lux-text-secondary: #57534E;
+  --lux-text-muted: #78716C;
+  --lux-text-gold: #B86B00;
 
   /* Typography Fonts */
   --font-serif: 'Instrument Serif', Georgia, serif;
@@ -405,16 +405,15 @@ body::after {
   color: var(--gold-light);
 }
 
-/* ─── VIP Waitlist Card ─────────────────────────────────────────────── */
+/* ─── VIP Waitlist / Live Market Card ───────────────────────────────── */
 .vip-form-card {
-  background: rgba(18, 16, 14, 0.8);
+  background: #FFFFFF;
   border: 1px solid var(--lux-glass-border);
   border-radius: var(--radius-xl);
   padding: 36px 32px;
   max-width: 580px;
   margin: 0 auto;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(243, 229, 171, 0.1);
-  backdrop-filter: blur(14px);
+  box-shadow: 0 12px 36px rgba(28, 25, 23, 0.06);
   text-align: left;
 }
 
@@ -762,8 +761,8 @@ body::after {
   align-items: center;
   gap: 16px;
   padding: 18px 22px;
-  background: rgba(18, 16, 14, 0.5);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: #FFFFFF;
+  border: 1px solid var(--lux-glass-border);
   border-radius: var(--radius-lg);
   cursor: pointer;
   text-align: left;
@@ -771,8 +770,8 @@ body::after {
 }
 
 .phone-tab-btn:hover {
-  background: rgba(26, 23, 20, 0.8);
-  border-color: rgba(212, 175, 55, 0.25);
+  background: #FFF8EE;
+  border-color: var(--lux-glass-border-hover);
 }
 
 .phone-tab-btn.active {
@@ -1145,9 +1144,9 @@ body::after {
 
 /* ─── Footer ─────────────────────────────────────────────────────────── */
 .lux-footer {
-  border-top: 1px solid rgba(212, 175, 55, 0.12);
+  border-top: 1px solid #EAE4DA;
   padding: 60px 0 40px;
-  background: #050403;
+  background: #F7F3EC;
   color: var(--lux-text-secondary);
   font-size: 0.88rem;
 }

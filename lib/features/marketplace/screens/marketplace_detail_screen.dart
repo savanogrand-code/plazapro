@@ -33,6 +33,7 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/currency_helper.dart';
 import '../../../shared/utils/plaza_share_formatter.dart';
 import '../models/marketplace_listing.dart';
+import 'package:plaza/core/services/funnel_tracker.dart';
 import 'package:plaza/features/monetization/widgets/boost_listing_bottom_sheet.dart';
 
 class MarketplaceDetailScreen extends ConsumerStatefulWidget {
@@ -52,6 +53,17 @@ class _MarketplaceDetailScreenState extends ConsumerState<MarketplaceDetailScree
   bool _headerShowingVideo = false;
   late final PageController _photoPageController = PageController();
   final ScrollController _scrollController = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    FunnelTracker.track(
+      'item_view',
+      listingId: widget.listing.id,
+      listingType: 'marketplace',
+      metadata: {'price': widget.listing.price, 'category': widget.listing.category},
+    );
+  }
 
   @override
   void dispose() {
@@ -311,6 +323,13 @@ class _MarketplaceDetailScreenState extends ConsumerState<MarketplaceDetailScree
                                         user.id,
                                         '💬 I have sent you an offer of ${currencyFormatter.format(amount)} for ${widget.listing.title}.',
                                       );
+
+                                  FunnelTracker.track(
+                                    'offer_sent',
+                                    listingId: widget.listing.id,
+                                    listingType: 'marketplace',
+                                    metadata: {'offer_amount': amount, 'asking_price': widget.listing.price},
+                                  );
 
                                   if (ctx.mounted) Navigator.pop(ctx);
                                   if (context.mounted) {
@@ -618,6 +637,50 @@ class _MarketplaceDetailScreenState extends ConsumerState<MarketplaceDetailScree
                         ),
                         const SizedBox(height: AppSpacing.md),
 
+                        // Safe Campus Meetup & 0% Fee Trust Banner
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: CampusColors.success.withValues(alpha: isDark ? 0.14 : 0.08),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: CampusColors.success.withValues(alpha: 0.25),
+                            ),
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Icon(Icons.verified_user_rounded, color: CampusColors.success, size: 18),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Text(
+                                      '0% Fee · Safe Campus Meetup',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w800,
+                                        fontSize: 12.5,
+                                        color: CampusColors.success,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      'Inspect item in person at public campus spots (Permanent Site Library, North Gate, or Student Union) before paying.',
+                                      style: TextStyle(
+                                        fontSize: 11.5,
+                                        height: 1.35,
+                                        color: isDark ? Colors.white70 : const Color(0xFF332D27),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+
                         // Location & Pickup Spot Card
                         if (widget.listing.locationText != null && widget.listing.locationText!.isNotEmpty)
                           Consumer(
@@ -904,6 +967,11 @@ class _MarketplaceDetailScreenState extends ConsumerState<MarketplaceDetailScree
                                               initialMessage: '[INQUIRY:marketplace|${widget.listing.id}|${widget.listing.title}|₦${widget.listing.price}|$photoUrl]',
                                             );
                                         if (convId != null && context.mounted) {
+                                          FunnelTracker.track(
+                                            'chat_started',
+                                            listingId: widget.listing.id,
+                                            listingType: 'marketplace',
+                                          );
                                           context.push('/chat/$convId', extra: widget.listing.title);
                                         } else if (context.mounted) {
                                           ScaffoldMessenger.of(context).showSnackBar(

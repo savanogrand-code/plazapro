@@ -17,7 +17,7 @@ class RoleSelectionScreen extends ConsumerStatefulWidget {
 }
 
 class _RoleSelectionScreenState extends ConsumerState<RoleSelectionScreen> {
-  String? _selectedRole;
+  String? _selectedRole = 'student';
 
   void _submit() {
     if (_selectedRole == null) return;

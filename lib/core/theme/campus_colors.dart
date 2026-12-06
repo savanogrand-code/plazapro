@@ -7,14 +7,14 @@ abstract class CampusColors {
   CampusColors._();
 
   // ── Light Mode Backgrounds ─────────────────────────────────────────────────
-  /// Main app background — warm cream
-  static const Color background = Color(0xFFFAF8F3);
+  /// Main app background — crisp warm-white
+  static const Color background = Color(0xFFFCFBF8);
 
   /// Card & sheet surface — clean white
   static const Color surface = Color(0xFFFFFFFF);
 
   /// Slightly elevated warm surface (e.g. input fields, inner cards)
-  static const Color surfaceVariant = Color(0xFFF5EFE6);
+  static const Color surfaceVariant = Color(0xFFF7F3EC);
 
   /// Amber-tinted highlight surface (e.g. featured sections)
   static const Color surfaceHighlight = Color(0xFFFFF8EE);

@@ -76,6 +76,7 @@ import '../../features/marketplace/screens/edit_marketplace_screen.dart';
 import '../../features/monetization/screens/payment_callback_screen.dart';
 import '../../shared/widgets/app_shell.dart';
 import '../../shared/widgets/plaza_empty_state.dart';
+import '../services/funnel_tracker.dart';
 import 'router_notifier.dart';
 
 final rootNavigatorKey = GlobalKey<NavigatorState>();
@@ -151,10 +152,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         return null;
       }
 
-      // If auth has finished loading and there's no user, /splash is not a safe refuge —
-      // send them to /welcome immediately.
+      // If auth has finished loading and there's no user, drop guests straight into
+      // live browse-first discovery (/explore) instead of an auth wall.
       if (user == null && !isAuthLoading && isGoingToSplash) {
-        return '/welcome';
+        FunnelTracker.track('app_guest_entry', metadata: {'from': 'splash'});
+        return '/explore';
       }
 
       // Only hold splash on genuine first-time uninitialized state
@@ -163,8 +165,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       }
 
       if (user == null) {
-        if (isGoingToRoot) return '/welcome';
-        return '/welcome';
+        if (isGoingToRoot) {
+          FunnelTracker.track('app_guest_entry', metadata: {'from': 'root'});
+          return '/explore';
+        }
+        return '/explore';
       }
 
       // If user is authenticated but profile is still loading for the very first time (no cache)

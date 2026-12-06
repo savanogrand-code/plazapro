@@ -36,12 +36,27 @@ jobs:
           flutter doctor -v
 
       - name: Setup Android Keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          mkdir -p /home/runner/.config/.android /home/runner/.android
-          keytool -genkey -v -keystore /home/runner/.android/debug.keystore \
-            -alias androiddebugkey -storepass android -keypass android -keyalg RSA -keysize 2048 -validity 10000 \
-            -dname "CN=Android Debug,O=Android,C=US" || true
-          cp -f /home/runner/.android/debug.keystore /home/runner/.config/.android/debug.keystore || true
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > /tmp/plaza-release.keystore
+            echo "KEYSTORE_PATH=/tmp/plaza-release.keystore" >> "$GITHUB_ENV"
+            echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+            echo "Configured production release keystore."
+          else
+            echo "::warning::Production keystore secrets (ANDROID_KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD) not set; falling back to ephemeral debug keystore."
+            mkdir -p /home/runner/.config/.android /home/runner/.android
+            keytool -genkey -v -keystore /home/runner/.android/debug.keystore \
+              -alias androiddebugkey -storepass android -keypass android -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US" || true
+            cp -f /home/runner/.android/debug.keystore /home/runner/.config/.android/debug.keystore || true
+          fi
 
       - name: Install Dependencies
         run: flutter pub get

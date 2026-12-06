@@ -6,19 +6,19 @@ class AppColors {
   AppColors._();
 
   // ─── Light Theme ───────────────────────────────────────────────────
-  static const Color lightBg = Color(0xFFFAF8F3);
+  static const Color lightBg = Color(0xFFFCFBF8);
   static const Color lightSurface = Color(0xFFFFFFFF);
   static const Color lightPrimary = Color(0xFF1C1917);
   static const Color lightAccent = Color(0xFFB86B00);
   static const Color lightTextPrimary = Color(0xFF1C1917);
   static const Color lightTextSecondary = Color(0xFF57534E);
-  static const Color lightBorder = Color(0xFFE9E1D5);
+  static const Color lightBorder = Color(0xFFEAE4DA);
 
   // ─── Light Theme Extended (refresh tokens) ─────────────────────────
   static const Color lightAccentSoft = Color(0xFFF8E8C8);
   static const Color lightAccentFaint = Color(0xFFFFFBF3);
-  static const Color lightSurfaceAlt = Color(0xFFF5F0E8);
-  static const Color lightShadow = Color(0x1A1C1917);
+  static const Color lightSurfaceAlt = Color(0xFFF7F3EC);
+  static const Color lightShadow = Color(0x0F1C1917);
 
   // ─── Dark Theme ────────────────────────────────────────────────────
   static const Color darkBg = Color(0xFF0C0B0A);

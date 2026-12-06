@@ -23,57 +23,34 @@ import '../housing/providers/housing_provider.dart';
 import '../housing/models/housing_listing.dart';
 import '../marketplace/providers/marketplace_provider.dart';
 import '../marketplace/models/marketplace_listing.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:plaza/core/providers/light_mode_provider.dart';
-
-/// Tile provider using [CachedNetworkImageProvider] to provide disk & memory caching
-class CachedNetworkTileProvider extends NetworkTileProvider {
-  CachedNetworkTileProvider({super.headers});
-
-  @override
-  ImageProvider getImage(TileCoordinates coordinates, TileLayer options) {
-    final url = getTileUrl(coordinates, options);
-    return CachedNetworkImageProvider(
-      url,
-      headers: headers,
-    );
-  }
-}
 
 String _getPrimaryTileUrl(bool isDark, {bool isSatellite = false, bool isSuperLight = false}) {
   final token = AppConstants.mapboxToken;
   if (token.isNotEmpty) {
-    final size = isSuperLight ? '256' : '512';
-    final retina = isSuperLight ? '' : '@2x';
     if (isSatellite) {
-      return 'https://api.mapbox.com/styles/v1/mapbox/satellite-streets-v12/tiles/$size/{z}/{x}/{y}$retina?access_token=$token';
+      return 'https://api.mapbox.com/styles/v1/mapbox/satellite-streets-v12/tiles/256/{z}/{x}/{y}?access_token=$token';
     }
     final styleId = isDark ? 'dark-v11' : 'outdoors-v12';
-    return 'https://api.mapbox.com/styles/v1/mapbox/$styleId/tiles/$size/{z}/{x}/{y}$retina?access_token=$token';
+    return 'https://api.mapbox.com/styles/v1/mapbox/$styleId/tiles/256/{z}/{x}/{y}?access_token=$token';
   }
   if (isSatellite) {
     return 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
   }
-  // High-performance CartoDB Voyager & Dark (256px in super light mode, 512px @2x standard)
-  final retina = isSuperLight ? '.png' : '@2x.png';
+  // CartoDB Voyager & Dark (standard 256px tiles with {s} subdomain balancing)
   return isDark
-      ? 'https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}$retina'
-      : 'https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}$retina';
+      ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png'
+      : 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png';
 }
 
 String _getFallbackTileUrl(bool isDark, {bool isSatellite = false, bool isSuperLight = false}) {
-  final token = AppConstants.mapboxToken;
-  if (token.isNotEmpty) {
-    if (isSatellite) {
-      return 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
-    }
-    final retina = isSuperLight ? '.png' : '@2x.png';
-    return isDark
-        ? 'https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}$retina'
-        : 'https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}$retina';
-  }
   if (isSatellite) {
     return 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+  }
+  if (AppConstants.mapboxToken.isNotEmpty) {
+    return isDark
+        ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png'
+        : 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png';
   }
   return 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 }
@@ -235,9 +212,23 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
       var permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied) {
         permission = await Geolocator.requestPermission();
-        if (permission == LocationPermission.denied) return;
+        if (permission == LocationPermission.denied) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Location permission is needed to center on you.')),
+            );
+          }
+          return;
+        }
       }
-      if (permission == LocationPermission.deniedForever) return;
+      if (permission == LocationPermission.deniedForever) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Location permission is blocked in browser/device settings.')),
+          );
+        }
+        return;
+      }
 
       final pos = await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(
@@ -307,13 +298,13 @@ class _MapScreenState extends ConsumerState<MapScreen> with TickerProviderStateM
                 key: ValueKey('tiles_${_isSatellite}_${isDark}_${ref.watch(superLightModeProvider)}'),
                 urlTemplate: _getPrimaryTileUrl(isDark, isSatellite: _isSatellite, isSuperLight: ref.watch(superLightModeProvider)),
                 fallbackUrl: _getFallbackTileUrl(isDark, isSatellite: _isSatellite, isSuperLight: ref.watch(superLightModeProvider)),
-                tileProvider: CachedNetworkTileProvider(),
+                tileProvider: NetworkTileProvider(),
                 subdomains: const ['a', 'b', 'c', 'd'],
                 userAgentPackageName: 'shop.plazapro.app',
-                maxZoom: 20,
-                tileSize: ref.watch(superLightModeProvider) ? 256 : 512,
-                zoomOffset: ref.watch(superLightModeProvider) ? 0 : -1,
-                retinaMode: !ref.watch(superLightModeProvider),
+                maxZoom: 19,
+                maxNativeZoom: 19,
+                tileSize: 256,
+                zoomOffset: 0,
               ),
 
               // ── User Location Pulse Marker ──

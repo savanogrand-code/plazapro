@@ -45,10 +45,10 @@ void main() {
       expect(deserialized.metadata['event_id'], 'evt_tech_fest_2026');
     });
 
-    test('PaystackService graceful mock fallback when uninitialized', () async {
+    test('PaystackService fails closed when Supabase is uninitialized', () async {
       final service = PaystackService(null);
 
-      // Test initializePayment fallback
+      // Test initializePayment fail-closed behavior
       final initResult = await service.initializePayment(
         amount: 1000,
         purpose: 'listing_bump',
@@ -56,16 +56,14 @@ void main() {
         metadata: {'listing_id': 'listing_123'},
       );
 
-      expect(initResult.isSuccess, isTrue);
-      expect(initResult.reference, isNotNull);
-      expect(initResult.reference, startsWith('PLZ_MOCK_'));
-      expect(initResult.authorizationUrl, contains('checkout.paystack.com/mock/'));
+      expect(initResult.isSuccess, isFalse);
+      expect(initResult.message, contains('unavailable'));
 
-      // Test verifyPayment fallback
-      final verifyResult = await service.verifyPayment(initResult.reference!);
-      expect(verifyResult.isSuccess, isTrue);
-      expect(verifyResult.status, 'success');
-      expect(verifyResult.reference, initResult.reference);
+      // Test verifyPayment fail-closed behavior
+      final verifyResult = await service.verifyPayment('PLZ_TEST_REF');
+      expect(verifyResult.isSuccess, isFalse);
+      expect(verifyResult.status, 'error');
+      expect(verifyResult.reference, 'PLZ_TEST_REF');
       expect(verifyResult.channel, 'card');
     });
 

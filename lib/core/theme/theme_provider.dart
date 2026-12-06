@@ -3,8 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Theme mode notifier that persists the user's light/dark preference.
+/// Defaults to bright, airy Light Mode for effortless readability.
 class ThemeModeNotifier extends StateNotifier<ThemeMode> {
-  ThemeModeNotifier() : super(ThemeMode.system) {
+  ThemeModeNotifier() : super(ThemeMode.light) {
     _loadTheme();
   }
 
@@ -16,7 +17,7 @@ class ThemeModeNotifier extends StateNotifier<ThemeMode> {
     if (value != null) {
       state = ThemeMode.values.firstWhere(
         (e) => e.name == value,
-        orElse: () => ThemeMode.system,
+        orElse: () => ThemeMode.light,
       );
     }
   }

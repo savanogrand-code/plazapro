@@ -104,6 +104,7 @@ class _AdminPushScreenState extends ConsumerState<AdminPushScreen> {
       }
     }
 
+    if (!mounted) return;
     _titleController.clear();
     _bodyController.clear();
     _routeController.clear();

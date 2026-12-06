@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'package:plaza/core/services/funnel_tracker.dart';
 import 'package:plaza/core/theme/app_colors.dart';
 import 'package:plaza/core/theme/app_theme.dart';
+import 'package:plaza/features/auth/providers/auth_provider.dart';
+import 'package:plaza/features/auth/widgets/phone_otp_bottom_sheet.dart';
 
-class GuestPromptSheet extends StatelessWidget {
+class GuestPromptSheet extends ConsumerWidget {
   final String actionTitle;
   final String? message;
 
@@ -22,6 +26,7 @@ class GuestPromptSheet extends StatelessWidget {
     String? message,
   }) {
     HapticFeedback.lightImpact();
+    FunnelTracker.track('auth_prompt_shown', metadata: {'action': actionTitle});
     return showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -34,9 +39,10 @@ class GuestPromptSheet extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final plaza = context.plaza;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final authLoading = ref.watch(authControllerProvider).isLoading;
 
     return Container(
       padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
@@ -107,15 +113,19 @@ class GuestPromptSheet extends StatelessWidget {
                 color: plaza.textSecondary,
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 20),
+            // 1-tap Google Sign-In
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
-                onPressed: () {
-                  HapticFeedback.lightImpact();
-                  Navigator.pop(context);
-                  context.push('/signup');
-                },
+                onPressed: authLoading
+                    ? null
+                    : () {
+                        HapticFeedback.lightImpact();
+                        FunnelTracker.track('auth_google_tapped', metadata: {'from': 'guest_sheet'});
+                        Navigator.pop(context);
+                        ref.read(authControllerProvider.notifier).signInWithGoogle();
+                      },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: plaza.accent,
                   foregroundColor: Colors.white,
@@ -125,53 +135,109 @@ class GuestPromptSheet extends StatelessWidget {
                     borderRadius: BorderRadius.circular(16),
                   ),
                 ),
-                child: const Text(
-                  'Create an Account',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 15,
-                  ),
+                child: const Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      'G',
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w900,
+                        color: Colors.white,
+                      ),
+                    ),
+                    SizedBox(width: 10),
+                    Text(
+                      'Continue with Google (1-Tap)',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 15,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
+            // 1-tap Phone OTP
             SizedBox(
               width: double.infinity,
-              child: OutlinedButton(
-                onPressed: () {
-                  HapticFeedback.lightImpact();
-                  Navigator.pop(context);
-                  context.push('/signin');
-                },
+              child: OutlinedButton.icon(
+                onPressed: authLoading
+                    ? null
+                    : () {
+                        HapticFeedback.lightImpact();
+                        FunnelTracker.track('auth_otp_tapped', metadata: {'from': 'guest_sheet'});
+                        Navigator.pop(context);
+                        PhoneOtpBottomSheet.show(context);
+                      },
+                icon: const Icon(Icons.phone_iphone_rounded, size: 18, color: AppColors.success),
+                label: Text(
+                  'Continue with Phone OTP (SMS)',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14.5,
+                    color: isDark ? Colors.white : const Color(0xFF1C1917),
+                  ),
+                ),
                 style: OutlinedButton.styleFrom(
                   backgroundColor: plaza.surfaceColor,
-                  foregroundColor: isDark ? Colors.white : const Color(0xFF1C1917),
-                  padding: const EdgeInsets.symmetric(vertical: 15),
+                  padding: const EdgeInsets.symmetric(vertical: 14),
                   side: BorderSide(color: plaza.borderColor),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
                   ),
                 ),
-                child: const Text(
-                  'Sign In to Existing Account',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 15,
-                  ),
-                ),
               ),
             ),
             const SizedBox(height: 12),
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(
-                'Continue Browsing as Guest',
-                style: TextStyle(
-                  fontSize: 13,
-                  color: plaza.textSecondary,
-                  fontWeight: FontWeight.w600,
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                TextButton(
+                  onPressed: () {
+                    HapticFeedback.lightImpact();
+                    Navigator.pop(context);
+                    context.push('/signup');
+                  },
+                  child: Text(
+                    'Use Email',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: plaza.accent,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
-              ),
+                Text('•', style: TextStyle(color: plaza.textSecondary)),
+                TextButton(
+                  onPressed: () {
+                    HapticFeedback.lightImpact();
+                    Navigator.pop(context);
+                    context.push('/signin');
+                  },
+                  child: Text(
+                    'Sign In',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: plaza.accent,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                Text('•', style: TextStyle(color: plaza.textSecondary)),
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: Text(
+                    'Keep Browsing',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: plaza.textSecondary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
         ),

@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
 import '../../../core/theme/campus_colors.dart';
+import '../../../core/theme/campus_shadows.dart';
 import '../../../core/theme/campus_typography.dart';
 import '../../../core/theme/campus_spacing.dart';
 import '../../../shared/widgets/campus_card.dart';
@@ -25,6 +26,7 @@ import '../../../features/academics/models/academic_material.dart';
 import '../../../features/events/providers/event_provider.dart';
 import '../../../features/food/providers/food_provider.dart';
 import '../../../features/food/models/food_model.dart';
+import '../../../features/auth/providers/auth_provider.dart';
 import '../../../shared/widgets/keep_alive_wrapper.dart';
 import '../../../shared/widgets/video_tour_player.dart';
 import '../../../core/utils/currency_helper.dart';
@@ -92,6 +94,28 @@ class ExploreScreen extends ConsumerWidget {
           ],
         ),
         actions: [
+          if (ref.watch(authUserProvider).value == null)
+            Padding(
+              padding: const EdgeInsets.only(right: 4),
+              child: TextButton(
+                onPressed: () {
+                  HapticFeedback.lightImpact();
+                  context.push('/signup');
+                },
+                style: TextButton.styleFrom(
+                  backgroundColor: plaza.accent.withValues(alpha: 0.12),
+                  foregroundColor: plaza.accent,
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                ),
+                child: const Text(
+                  'Sign In',
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800),
+                ),
+              ),
+            ),
           IconButton(
             icon: const Icon(Icons.map_outlined, size: 22),
             tooltip: 'Campus Map',
@@ -269,7 +293,90 @@ class ExploreScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 24),
 
-            // 3. Verified Hostels Near Campus Gate
+            // 3. Trending Student Marketplace Deals (Primary Wedge Hero)
+            _buildSectionHeader(
+              context,
+              title: 'Trending on Campus Marketplace',
+              actionLabel: 'Browse All Items',
+              onTap: () => context.push('/marketplace'),
+            ),
+            const SizedBox(height: 12),
+            marketplaceListingsAsync.when(
+              loading: () => SizedBox(
+                height: 200,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: 3,
+                  separatorBuilder: (_, _) => const SizedBox(width: 12),
+                  itemBuilder: (_, _) => Container(
+                    width: 140,
+                    decoration: BoxDecoration(
+                      color: plaza.surfaceColor,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: plaza.borderColor),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: const [
+                        PlazaSkeleton(width: 140, height: 100, radius: 0),
+                        Padding(
+                          padding: EdgeInsets.all(8),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              PlazaSkeleton(width: 90, height: 12),
+                              SizedBox(height: 6),
+                              PlazaSkeleton(width: 60, height: 12),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              error: (err, stack) => const SizedBox.shrink(),
+              data: (products) {
+                final campusProducts = products
+                    .where((p) => p.campusId == activeCampus.id || p.campusId.isEmpty)
+                    .toList();
+                final otherProducts = products
+                    .where((p) => p.campusId != activeCampus.id && p.campusId.isNotEmpty)
+                    .toList();
+                final displayProducts = campusProducts.length >= 6
+                    ? campusProducts
+                    : [...campusProducts, ...otherProducts];
+
+                if (displayProducts.isEmpty) {
+                  return _buildRichEmptySection(
+                    context: context,
+                    title: 'No campus items posted for ${activeCampus.shortName} yet',
+                    subtitle: 'Sell unused textbooks, electronics, gadgets, or appliances directly to peers.',
+                    icon: Icons.storefront_rounded,
+                    ctaLabel: 'Post an Item',
+                    onTap: () => context.push('/create-marketplace-listing'),
+                  );
+                }
+                return SizedBox(
+                  height: 224,
+                  child: ListView.separated(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    scrollDirection: Axis.horizontal,
+                    cacheExtent: 1200.0,
+                    itemCount: displayProducts.take(12).length,
+                    separatorBuilder: (context, index) => const SizedBox(width: 14),
+                    itemBuilder: (context, index) {
+                      final prod = displayProducts[index];
+                      return _buildMarketplaceCard(context, prod);
+                    },
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 24),
+
+            // 4. Verified Hostels Near Campus Gate
             _buildSectionHeader(
               context,
               title: 'Hostels Near ${activeCampus.shortName} Gate',
@@ -345,12 +452,13 @@ class ExploreScreen extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     SizedBox(
-                      height: 220,
+                      height: 238,
                       child: ListView.separated(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
                         scrollDirection: Axis.horizontal,
                         cacheExtent: 1200.0,
                         itemCount: displayListings.take(12).length,
-                        separatorBuilder: (context, index) => const SizedBox(width: 12),
+                        separatorBuilder: (context, index) => const SizedBox(width: 14),
                         itemBuilder: (context, index) {
                           final item = displayListings[index];
                           return _buildHousingCard(context, item);
@@ -381,88 +489,6 @@ class ExploreScreen extends ConsumerWidget {
                       ),
                     ],
                   ],
-                );
-              },
-            ),
-            const SizedBox(height: 24),
-
-            // 4. Trending Student Marketplace Deals
-            _buildSectionHeader(
-              context,
-              title: 'Trending on Campus Marketplace',
-              actionLabel: 'Browse All Items',
-              onTap: () => context.push('/marketplace'),
-            ),
-            const SizedBox(height: 12),
-            marketplaceListingsAsync.when(
-              loading: () => SizedBox(
-                height: 200,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: 3,
-                  separatorBuilder: (_, _) => const SizedBox(width: 12),
-                  itemBuilder: (_, _) => Container(
-                    width: 140,
-                    decoration: BoxDecoration(
-                      color: plaza.surfaceColor,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: plaza.borderColor),
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: const [
-                        PlazaSkeleton(width: 140, height: 100, radius: 0),
-                        Padding(
-                          padding: EdgeInsets.all(8),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              PlazaSkeleton(width: 90, height: 12),
-                              SizedBox(height: 6),
-                              PlazaSkeleton(width: 60, height: 12),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              error: (err, stack) => const SizedBox.shrink(),
-              data: (products) {
-                final campusProducts = products
-                    .where((p) => p.campusId == activeCampus.id || p.campusId.isEmpty)
-                    .toList();
-                final otherProducts = products
-                    .where((p) => p.campusId != activeCampus.id && p.campusId.isNotEmpty)
-                    .toList();
-                final displayProducts = campusProducts.length >= 6
-                    ? campusProducts
-                    : [...campusProducts, ...otherProducts];
-
-                if (displayProducts.isEmpty) {
-                  return _buildRichEmptySection(
-                    context: context,
-                    title: 'No campus items posted for ${activeCampus.shortName} yet',
-                    subtitle: 'Sell unused textbooks, electronics, gadgets, or appliances directly to peers.',
-                    icon: Icons.storefront_rounded,
-                    ctaLabel: 'Post an Item',
-                    onTap: () => context.push('/create-marketplace-listing'),
-                  );
-                }
-                return SizedBox(
-                  height: 200,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    cacheExtent: 1200.0,
-                    itemCount: displayProducts.take(12).length,
-                    separatorBuilder: (context, index) => const SizedBox(width: 12),
-                    itemBuilder: (context, index) {
-                      final prod = displayProducts[index];
-                      return _buildMarketplaceCard(context, prod);
-                    },
-                  ),
                 );
               },
             ),
@@ -787,17 +813,22 @@ class ExploreScreen extends ConsumerWidget {
 
   Widget _buildHousingCard(BuildContext context, HousingListing item) {
     final plaza = context.plaza;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final imageUrl = item.photos.isNotEmpty ? item.photos.first : '';
 
     return KeepAliveWrapper(
       child: GestureDetector(
         onTap: () => context.push('/listing/${item.id}', extra: item),
         child: Container(
-          width: 170,
+          width: 184,
           decoration: BoxDecoration(
             color: plaza.surfaceColor,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: plaza.borderColor),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: plaza.borderColor.withValues(alpha: isDark ? 0.8 : 0.65),
+              width: 0.8,
+            ),
+            boxShadow: isDark ? CampusShadows.none : CampusShadows.cardLight,
           ),
           clipBehavior: Clip.antiAlias,
           child: Column(
@@ -816,43 +847,47 @@ class ExploreScreen extends ConsumerWidget {
                     ),
                     if (item.isVerified)
                       Positioned(
-                        top: 8,
-                        left: 8,
+                        top: 10,
+                        left: 10,
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(
-                            color: Colors.green,
-                            borderRadius: BorderRadius.circular(6),
+                            color: CampusColors.success,
+                            borderRadius: BorderRadius.circular(999),
                           ),
-                          child: const Text('VERIFIED', style: TextStyle(color: Colors.white, fontSize: 8, fontWeight: FontWeight.bold)),
+                          child: const Text(
+                            'Verified',
+                            style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700),
+                          ),
                         ),
                       ),
                   ],
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.all(10),
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       item.title,
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, letterSpacing: -0.2),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 3),
                     Text(
                       PlazaCurrency.compact(item.rentAmount, period: 'yr'),
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 14,
                         fontWeight: FontWeight.w800,
                         color: plaza.accent,
                       ),
                     ),
+                    const SizedBox(height: 2),
                     Text(
                       item.address ?? 'Near Campus Gate',
-                      style: TextStyle(fontSize: 10, color: plaza.textSecondary),
+                      style: TextStyle(fontSize: 11, color: plaza.textSecondary),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -949,17 +984,22 @@ class ExploreScreen extends ConsumerWidget {
 
   Widget _buildMarketplaceCard(BuildContext context, MarketplaceListing item) {
     final plaza = context.plaza;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final imageUrl = item.photos.isNotEmpty ? item.photos.first : '';
 
     return KeepAliveWrapper(
       child: GestureDetector(
         onTap: () => context.push('/marketplace/${item.id}', extra: item),
         child: Container(
-          width: 140,
+          width: 172,
           decoration: BoxDecoration(
             color: plaza.surfaceColor,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: plaza.borderColor),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: plaza.borderColor.withValues(alpha: isDark ? 0.8 : 0.65),
+              width: 0.8,
+            ),
+            boxShadow: isDark ? CampusShadows.none : CampusShadows.cardLight,
           ),
           clipBehavior: Clip.antiAlias,
           child: Column(
@@ -975,23 +1015,31 @@ class ExploreScreen extends ConsumerWidget {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.all(8),
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       item.title,
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, letterSpacing: -0.2),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
+                    const SizedBox(height: 3),
                     Text(
                       PlazaCurrency.compact(item.price),
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: 14,
                         fontWeight: FontWeight.w800,
                         color: plaza.accent,
                       ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      item.locationText?.isNotEmpty == true ? item.locationText! : 'FULAFIA Campus',
+                      style: TextStyle(fontSize: 11, color: plaza.textSecondary),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ],
                 ),

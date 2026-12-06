@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/user_profile.dart';
 import '../repositories/auth_repository.dart';
+import '../../../core/services/funnel_tracker.dart';
 import '../../../core/services/resend_service.dart';
 
 /// Provides the current Supabase Auth User
@@ -39,14 +40,18 @@ class AuthController extends StateNotifier<AsyncValue<void>> {
 
   Future<void> signIn(String email, String password) async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(
-      () => _repository.signInWithEmail(email: email, password: password),
-    );
+    state = await AsyncValue.guard(() async {
+      await _repository.signInWithEmail(email: email, password: password);
+      FunnelTracker.track('auth_completed', metadata: {'method': 'email_signin'});
+    });
   }
 
   Future<void> signInWithGoogle() async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(() => _repository.signInWithGoogle());
+    state = await AsyncValue.guard(() async {
+      await _repository.signInWithGoogle();
+      FunnelTracker.track('auth_completed', metadata: {'method': 'google'});
+    });
   }
 
   Future<void> signUp(
@@ -63,6 +68,7 @@ class AuthController extends StateNotifier<AsyncValue<void>> {
         fullName: fullName,
         phoneNumber: phoneNumber,
       );
+      FunnelTracker.track('auth_completed', metadata: {'method': 'email_signup'});
       // Trigger Welcome Email in background
       try {
         ResendService.sendWelcomeEmail(

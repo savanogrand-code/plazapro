@@ -146,6 +146,7 @@ class _AdminAcademicsIngestionScreenState
         addedCount++;
       }
 
+      if (!mounted) return;
       setState(() {});
 
       if (addedCount > 0) {
@@ -158,6 +159,7 @@ class _AdminAcademicsIngestionScreenState
         _processQueue();
       }
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Error selecting files: $e'), backgroundColor: Colors.red),
       );

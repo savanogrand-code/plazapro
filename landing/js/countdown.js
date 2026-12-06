@@ -204,15 +204,148 @@
     });
   }
 
-  // ─── Live Pioneer Counter Simulation ─────────────────────────────────
-  const liveCountEl = document.getElementById('live-waitlist-count');
-  if (liveCountEl) {
-    let baseCount = 1284;
-    setInterval(function() {
-      if (Math.random() > 0.6) {
-        baseCount += 1;
-        liveCountEl.textContent = baseCount.toLocaleString();
+  // ─── Funnel Tracking Helper ──────────────────────────────────────────
+  const landingSessionId = (function() {
+    let sid = localStorage.getItem('plaza_funnel_sid');
+    if (!sid) {
+      sid = 'land_' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+      localStorage.setItem('plaza_funnel_sid', sid);
+    }
+    return sid;
+  })();
+
+  function trackLandingFunnel(eventName, extra) {
+    try {
+      const supabaseUrl = window.__PLAZA_CONFIG__?.supabaseUrl ?? '';
+      const anonKey = window.__PLAZA_CONFIG__?.supabaseAnonKey ?? '';
+      if (!supabaseUrl || !anonKey) return;
+      fetch(`${supabaseUrl}/rest/v1/funnel_events`, {
+        method: 'POST',
+        headers: {
+          'apikey': anonKey,
+          'Authorization': `Bearer ${anonKey}`,
+          'Content-Type': 'application/json',
+          'Prefer': 'return=minimal',
+        },
+        body: JSON.stringify({
+          session_id: landingSessionId,
+          event_name: eventName,
+          source: 'landing',
+          listing_id: extra?.listingId || null,
+          listing_type: extra?.listingType || null,
+          metadata: extra?.metadata || {},
+        }),
+      }).catch(() => {});
+    } catch (_) {}
+  }
+
+  trackLandingFunnel('landing_view');
+
+  // ─── Live Marketplace Preview Grid ──────────────────────────────────
+  let cachedMarketItems = [];
+
+  function formatNaira(amount) {
+    return '₦' + Number(amount || 0).toLocaleString('en-NG');
+  }
+
+  function renderMarketplaceGrid(items) {
+    const grid = document.getElementById('live-marketplace-grid');
+    if (!grid) return;
+    if (!items || items.length === 0) {
+      grid.innerHTML = `
+        <div style="grid-column:1/-1;text-align:center;padding:28px;color:var(--lux-text-secondary);">
+          No matching items found. <a href="https://app.plazapro.shop/marketplace" style="color:#D4AF37;font-weight:700;">Browse full Marketplace &rarr;</a>
+        </div>
+      `;
+      return;
+    }
+
+    grid.innerHTML = items.map(item => {
+      const photo = Array.isArray(item.photos) && item.photos.length > 0
+        ? item.photos[0]
+        : 'assets/images/app_icon.png';
+      const cond = String(item.condition || 'used').replace(/_/g, ' ').toUpperCase();
+      return `
+        <a href="https://app.plazapro.shop/marketplace/${encodeURIComponent(item.id)}"
+           data-item-id="${escapeHtml(item.id)}"
+           class="landing-market-card"
+           style="display:flex;flex-direction:column;background:#FFFFFF;border:1px solid #EAE4DA;box-shadow:0 4px 16px rgba(28,25,23,0.05);border-radius:18px;overflow:hidden;text-decoration:none;color:inherit;transition:transform 0.18s ease,box-shadow 0.18s ease;">
+          <div style="height:156px;background:#F7F3EC;overflow:hidden;position:relative;">
+            <img src="${escapeHtml(photo)}" alt="${escapeHtml(item.title)}" loading="lazy" style="width:100%;height:100%;object-fit:cover;">
+            <span style="position:absolute;top:10px;left:10px;background:rgba(255,255,255,0.92);color:#1C1917;font-size:0.68rem;font-weight:800;padding:4px 9px;border-radius:999px;border:1px solid #EAE4DA;">${escapeHtml(cond)}</span>
+          </div>
+          <div style="padding:14px;display:flex;flex-direction:column;gap:5px;flex:1;">
+            <div style="font-weight:700;font-size:0.95rem;color:#1C1917;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(item.title)}</div>
+            <div style="font-weight:800;font-size:1.05rem;color:#B86B00;">${formatNaira(item.price)}</div>
+            <div style="font-size:0.78rem;color:#57534E;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(item.location_text || 'FULAFIA Campus')}</div>
+          </div>
+        </a>
+      `;
+    }).join('');
+
+    grid.querySelectorAll('.landing-market-card').forEach(card => {
+      card.addEventListener('click', function() {
+        trackLandingFunnel('landing_item_click', {
+          listingId: this.getAttribute('data-item-id'),
+          listingType: 'marketplace',
+        });
+      });
+    });
+  }
+
+  async function fetchLiveMarketplace() {
+    try {
+      const supabaseUrl = window.__PLAZA_CONFIG__?.supabaseUrl ?? '';
+      const anonKey = window.__PLAZA_CONFIG__?.supabaseAnonKey ?? '';
+      if (!supabaseUrl || !anonKey) return;
+      const res = await fetch(
+        `${supabaseUrl}/rest/v1/marketplace_listings?select=id,title,price,condition,category,photos,location_text&status=eq.active&order=created_at.desc&limit=8`,
+        {
+          headers: {
+            'apikey': anonKey,
+            'Authorization': `Bearer ${anonKey}`,
+          },
+        }
+      );
+      if (res.ok) {
+        cachedMarketItems = await res.json();
+        renderMarketplaceGrid(cachedMarketItems);
       }
-    }, 14000);
+    } catch (_) {}
+  }
+  fetchLiveMarketplace();
+
+  const searchForm = document.getElementById('landing-search-form');
+  const searchInput = document.getElementById('landing-search-input');
+  if (searchForm && searchInput) {
+    searchInput.addEventListener('input', function() {
+      const q = this.value.trim().toLowerCase();
+      if (!q) {
+        renderMarketplaceGrid(cachedMarketItems);
+        return;
+      }
+      const filtered = cachedMarketItems.filter(item =>
+        String(item.title || '').toLowerCase().includes(q) ||
+        String(item.category || '').toLowerCase().includes(q) ||
+        String(item.location_text || '').toLowerCase().includes(q)
+      );
+      renderMarketplaceGrid(filtered);
+    });
+
+    searchForm.addEventListener('submit', function(e) {
+      e.preventDefault();
+      const q = searchInput.value.trim();
+      trackLandingFunnel('landing_search', { metadata: { query: q } });
+      window.location.href = q
+        ? `https://app.plazapro.shop/search?q=${encodeURIComponent(q)}`
+        : 'https://app.plazapro.shop/marketplace';
+    });
+  }
+
+  const heroCta = document.getElementById('hero-primary-cta');
+  if (heroCta) {
+    heroCta.addEventListener('click', function() {
+      trackLandingFunnel('landing_hero_cta_click');
+    });
   }
 })();

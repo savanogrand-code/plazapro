@@ -1,6 +1,44 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+class FunnelConversionStats {
+  final int landingViews;
+  final int landingClicks;
+  final int guestEntries;
+  final int itemViews;
+  final int authPrompts;
+  final int authCompleted;
+  final int offersAndChats;
+
+  const FunnelConversionStats({
+    this.landingViews = 0,
+    this.landingClicks = 0,
+    this.guestEntries = 0,
+    this.itemViews = 0,
+    this.authPrompts = 0,
+    this.authCompleted = 0,
+    this.offersAndChats = 0,
+  });
+}
+
+final funnelStatsProvider = FutureProvider.autoDispose<FunnelConversionStats>((ref) async {
+  try {
+    final res = await Supabase.instance.client.rpc('get_funnel_conversion_stats', params: {'days_back': 30});
+    if (res is Map) {
+      return FunnelConversionStats(
+        landingViews: (res['landing_views'] as num?)?.toInt() ?? 0,
+        landingClicks: (res['landing_clicks'] as num?)?.toInt() ?? 0,
+        guestEntries: (res['guest_entries'] as num?)?.toInt() ?? 0,
+        itemViews: (res['item_views'] as num?)?.toInt() ?? 0,
+        authPrompts: (res['auth_prompts'] as num?)?.toInt() ?? 0,
+        authCompleted: (res['auth_completed'] as num?)?.toInt() ?? 0,
+        offersAndChats: (res['offers_and_chats'] as num?)?.toInt() ?? 0,
+      );
+    }
+  } catch (_) {}
+  return const FunnelConversionStats();
+});
+
 class PlatformAnalyticsData {
   final int totalUsers;
   final int verifiedStudents;

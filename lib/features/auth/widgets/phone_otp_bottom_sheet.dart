@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'package:plaza/core/services/funnel_tracker.dart';
 import 'package:plaza/core/services/termii_service.dart';
 import 'package:plaza/core/theme/app_theme.dart';
 import '../providers/auth_provider.dart';
@@ -136,6 +137,7 @@ class _PhoneOtpBottomSheetState extends ConsumerState<PhoneOtpBottomSheet> {
               tokenHash: result.tokenHash!,
               type: OtpType.magiclink,
             );
+            FunnelTracker.track('auth_completed', metadata: {'method': 'phone_otp'});
           } catch (authError) {
             debugPrint('Error establishing session from tokenHash: $authError');
             setState(() => _errorMessage = 'Could not authenticate session. Please try again.');

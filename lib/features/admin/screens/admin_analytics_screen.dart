@@ -65,6 +65,7 @@ class AdminAnalyticsScreen extends ConsumerWidget {
             color: CampusColors.amber,
             onRefresh: () async {
               ref.invalidate(adminAnalyticsProvider);
+              ref.invalidate(funnelStatsProvider);
               await ref.read(adminAnalyticsProvider.future);
             },
             child: ListView(
@@ -73,6 +74,14 @@ class AdminAnalyticsScreen extends ConsumerWidget {
                 vertical: CampusSpacing.lg,
               ),
               children: [
+                // ── Live Conversion Funnel (30d) ──
+                ref.watch(funnelStatsProvider).when(
+                  data: (funnel) => _FunnelConversionCard(funnel: funnel, isDark: isDark),
+                  loading: () => const SizedBox.shrink(),
+                  error: (_, _) => const SizedBox.shrink(),
+                ),
+                const SizedBox(height: CampusSpacing.lg),
+
                 // ── KPI Highlights Grid ──
                 Row(
                   children: [
@@ -636,4 +645,87 @@ class _RevenueDonutPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _RevenueDonutPainter oldDelegate) => false;
+}
+
+class _FunnelConversionCard extends StatelessWidget {
+  final FunnelConversionStats funnel;
+  final bool isDark;
+
+  const _FunnelConversionCard({
+    required this.funnel,
+    required this.isDark,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final steps = [
+      ('Landing Views', funnel.landingViews, CampusColors.info),
+      ('Landing Clicks', funnel.landingClicks, CampusColors.amber),
+      ('App Guest Entries', funnel.guestEntries, CampusColors.info),
+      ('Item Views', funnel.itemViews, CampusColors.amber),
+      ('Auth Prompts', funnel.authPrompts, Colors.orange),
+      ('Auth Completed', funnel.authCompleted, CampusColors.success),
+      ('Offers / Chats / Inspections', funnel.offersAndChats, CampusColors.success),
+    ];
+
+    final maxVal = steps.map((s) => s.$2).fold<int>(1, (a, b) => a > b ? a : b);
+    final textPrimary = isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary;
+    final textSecondary = isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary;
+
+    return CampusCard(
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.filter_alt_rounded, color: CampusColors.amber, size: 20),
+              const SizedBox(width: 8),
+              Text(
+                'Conversion Funnel (Last 30 Days)',
+                style: CampusTextStyles.headingSM(color: textPrimary),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Unique sessions progressing from landing page to offer/chat/inspection',
+            style: CampusTextStyles.bodySM(color: textSecondary),
+          ),
+          const SizedBox(height: 14),
+          ...steps.map((step) {
+            final ratio = maxVal > 0 ? (step.$2 / maxVal).clamp(0.0, 1.0) : 0.0;
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(step.$1, style: CampusTextStyles.bodySM(color: textPrimary)),
+                      Text(
+                        '${step.$2}',
+                        style: CampusTextStyles.bodySM(color: step.$3).copyWith(fontWeight: FontWeight.w800),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: LinearProgressIndicator(
+                      value: ratio,
+                      minHeight: 7,
+                      backgroundColor: isDark ? Colors.white10 : Colors.black12,
+                      valueColor: AlwaysStoppedAnimation<Color>(step.$3),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }),
+        ],
+      ),
+    );
+  }
 }

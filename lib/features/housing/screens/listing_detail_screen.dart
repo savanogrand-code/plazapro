@@ -31,6 +31,7 @@ import '../../../core/utils/currency_helper.dart';
 import '../../../shared/utils/plaza_share_formatter.dart';
 import '../models/housing_listing.dart';
 import 'edit_housing_screen.dart';
+import 'package:plaza/core/services/funnel_tracker.dart';
 import 'package:plaza/features/monetization/widgets/boost_listing_bottom_sheet.dart';
 
 class ListingDetailScreen extends ConsumerStatefulWidget {
@@ -49,12 +50,32 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
   bool _bodyInlineVideoActive = false;
 
   @override
+  void initState() {
+    super.initState();
+    FunnelTracker.track(
+      'item_view',
+      listingId: widget.listing.id,
+      listingType: 'housing',
+      metadata: {'price': widget.listing.rentAmount, 'category': widget.listing.category},
+    );
+  }
+
+  @override
   void dispose() {
     _pageController.dispose();
     super.dispose();
   }
 
   void _openInspectionSheet(BuildContext context) {
+    final currentUserId = ref.read(authUserProvider).value?.id;
+    if (currentUserId == null) {
+      GuestPromptSheet.show(
+        context,
+        actionTitle: 'Sign in to Book Inspection',
+        message: 'Sign in in 1 tap to schedule a free lodge inspection with the verified caretaker.',
+      );
+      return;
+    }
     HapticFeedback.mediumImpact();
     showModalBottomSheet(
       context: context,
@@ -1710,6 +1731,12 @@ class _ScheduleInspectionSheetState extends ConsumerState<_ScheduleInspectionShe
                                 user.id,
                                 'Hi! I would like to schedule a lodge inspection for ${widget.listing.title} on $_selectedDay during the $_selectedTimeSlot slot. Is the caretaker available?',
                               );
+                          FunnelTracker.track(
+                            'inspection_requested',
+                            listingId: widget.listing.id,
+                            listingType: 'housing',
+                            metadata: {'day': _selectedDay, 'slot': _selectedTimeSlot},
+                          );
                           if (!context.mounted) return;
                           Navigator.pop(context);
                           context.push('/chat/$convId', extra: 'Inspection Scheduled: ${widget.listing.title}');

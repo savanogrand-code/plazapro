@@ -136,7 +136,9 @@ async function fulfillPayment(
   // 4. FULFILLMENT: LISTING BUMP / BOOST
   let updatedListing = null;
   if ((purpose === "listing_bump" || purpose === "listing_boost") && metadata?.listing_id) {
-    const bumpDays = parseInt(metadata.bump_days || "7", 10);
+    const BOOST_TIER_DAYS = new Set([3, 7, 14]);
+    const parsedDays = parseInt(String(metadata.bump_days || "7"), 10);
+    const bumpDays = BOOST_TIER_DAYS.has(parsedDays) ? parsedDays : 7;
     const featuredUntil = new Date(Date.now() + bumpDays * 24 * 60 * 60 * 1000).toISOString();
     const bumpedAt = new Date().toISOString();
 
@@ -241,19 +243,18 @@ serve(async (req: Request) => {
     const apiKey = apiKeyHeader ? apiKeyHeader.trim() : "";
 
     let isAuthorized = false;
+    let isServiceRole = false;
     let authenticatedUserId: string | null = null;
     let authenticatedUserEmail: string | null = null;
 
-    // Check service role or anon key
-    if (
-      (SUPABASE_SERVICE_ROLE_KEY && (token === SUPABASE_SERVICE_ROLE_KEY || apiKey === SUPABASE_SERVICE_ROLE_KEY)) ||
-      (SUPABASE_ANON_KEY && (token === SUPABASE_ANON_KEY || apiKey === SUPABASE_ANON_KEY))
-    ) {
+    // Check service role key first (for internal server-to-server calls)
+    if (SUPABASE_SERVICE_ROLE_KEY && (token === SUPABASE_SERVICE_ROLE_KEY || apiKey === SUPABASE_SERVICE_ROLE_KEY)) {
       isAuthorized = true;
+      isServiceRole = true;
     }
 
-    // Check user JWT token via Supabase Auth
-    if (!isAuthorized && token) {
+    // Check user JWT token via Supabase Auth (never trust anon key alone)
+    if (!isAuthorized && token && token !== SUPABASE_ANON_KEY) {
       try {
         const { data: { user }, error: authError } = await supabaseAdmin.auth.getUser(token);
         if (!authError && user) {
@@ -266,7 +267,7 @@ serve(async (req: Request) => {
 
     if (!isAuthorized) {
       return new Response(
-        JSON.stringify({ error: "Unauthorized: Invalid API key or session." }),
+        JSON.stringify({ error: "Unauthorized: Valid user session required." }),
         { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
@@ -312,13 +313,22 @@ serve(async (req: Request) => {
         } catch (_) {}
       }
 
-      // 2. Listing Boost / Bump: Support tier price
+      // 2. Listing Boost / Bump: Authoritative server-side tier pricing
+      const BOOST_TIER_PRICES_NGN: Record<number, number> = {
+        3: 500,
+        7: 1000,
+        14: 1800,
+      };
       if (purpose === "listing_bump" || purpose === "listing_boost") {
-        if (clientAmount && Number(clientAmount) > 0) {
-          unitPriceKobo = Math.round(Number(clientAmount) * 100);
-        } else {
-          unitPriceKobo = 1000 * 100; // 1,000 NGN default
+        const requestedDays = parseInt(String(metadata?.bump_days || "7"), 10);
+        const authoritativePriceNgn = BOOST_TIER_PRICES_NGN[requestedDays];
+        if (!authoritativePriceNgn) {
+          return new Response(
+            JSON.stringify({ error: "Invalid boost tier duration. Allowed tiers: 3, 7, or 14 days." }),
+            { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          );
         }
+        unitPriceKobo = authoritativePriceNgn * 100;
       }
 
       // 3. Fallback / General purpose: Use clientAmount
@@ -336,7 +346,7 @@ serve(async (req: Request) => {
       const amount = unitPriceKobo * (Number(quantity) || 1);
 
       const userEmail = email || authenticatedUserEmail || "student@plaza.app";
-      const userId = authenticatedUserId || metadata?.user_id;
+      const userId = isServiceRole ? (metadata?.user_id || authenticatedUserId) : authenticatedUserId;
       if (!userId) {
         return new Response(
           JSON.stringify({ error: "Missing user identification." }),
@@ -500,6 +510,24 @@ serve(async (req: Request) => {
             message: `Transaction ${txStatus}.`,
           }),
           { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      // Cross-check paid amount against recorded pending transaction (defense-in-depth)
+      const { data: txRecord } = await supabaseAdmin
+        .from("transactions")
+        .select("amount, buyer_id")
+        .eq("reference", reference)
+        .maybeSingle();
+
+      if (txRecord && typeof txRecord.amount === "number" && verifyData.data.amount < txRecord.amount * 100) {
+        return new Response(
+          JSON.stringify({
+            isSuccess: false,
+            status: "amount_mismatch",
+            message: "Paid amount does not match expected transaction total.",
+          }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
 

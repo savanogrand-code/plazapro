@@ -50,7 +50,14 @@ This phase establishes the foundational super-app loop for FULAFIA students and 
 ## 🏗️ Phase 3: Monetization & Campus Scaling (In Progress)
 
 * **Premium Listing Placements**
-  * **Monetization Module** (`/monetization`) & Paystack checkout edge function (`paystack-checkout`).
+  * **Monetization Module** (`/monetization`) & Paystack checkout edge function (`paystack-checkout`) with HMAC webhook verification, authoritative boost tier pricing, and user JWT enforcement.
+* **Email, Realtime & Media Upgrades (Completed)**
+  * Unified Resend verified subdomains, server templates, `email_logs`, and deal receipt triggers.
+  * Enabled `supabase_realtime` publication for `campus_announcements`, `conversations`, `messages`, `notifications`, and `offers`.
+  * Marketplace full-screen photo gallery viewer and optional item video upload/playback.
+* **Infrastructure & CI/CD Hardening (In Progress)**
+  * Self-hosted Supabase on Contabo VPS (`api.plazapro.shop`) with automated daily DB & storage backups (`/root/plaza-infra/scripts/backup.sh`).
+  * CI/CD (`security_check.yml`, `build-apk.yml`) with unit test execution, migration checks, and production Android keystore support.
 * **Campus Delivery & Food**
   * **Food Module** (`/food`) and **Services Module** (`/services`) implemented in app; ongoing vendor onboarding.
 * **In-App Escrow & Campus Wallet**

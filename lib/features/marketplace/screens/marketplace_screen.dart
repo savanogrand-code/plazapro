@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/campus_colors.dart';
 import '../../../core/theme/campus_typography.dart';
 import '../../../shared/widgets/campus_button.dart';
+import '../../../shared/widgets/guest_prompt_sheet.dart';
 import '../../auth/providers/auth_provider.dart';
 import 'marketplace_feed.dart';
 
@@ -13,6 +14,15 @@ class MarketplaceScreen extends ConsumerWidget {
 
   void _onSellPressed(BuildContext context, WidgetRef ref) {
     HapticFeedback.lightImpact();
+    final user = ref.read(authUserProvider).value;
+    if (user == null) {
+      GuestPromptSheet.show(
+        context,
+        actionTitle: 'Sign in to Sell on Plaza',
+        message: 'Create a free student account in 1 tap to post items at 0% commission.',
+      );
+      return;
+    }
     final profile = ref.read(userProfileProvider).value;
     if (profile?.verificationStatus != 'verified') {
       showDialog(

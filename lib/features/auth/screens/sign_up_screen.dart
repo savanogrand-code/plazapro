@@ -31,6 +31,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
   bool _agreedToTerms = false;
+  bool _showEmailForm = false;
   String _passwordStrength = 'Too short';
   int _strengthSegment = 0; // 0 to 4
   Color _strengthColor = Colors.grey;
@@ -314,7 +315,139 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
 
                 const SizedBox(height: 24),
 
-                // ── SECTION 1: STUDENT IDENTITY ──
+                // ── FASTEST 1-TAP SIGN UP (Google + Phone OTP) ──
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: authState.isLoading
+                        ? null
+                        : () {
+                            HapticFeedback.lightImpact();
+                            ref
+                                .read(authControllerProvider.notifier)
+                                .signInWithGoogle();
+                          },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: plaza.accent,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                    child: const Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          'G',
+                          style: TextStyle(
+                            fontFamily: 'sans-serif',
+                            fontSize: 18,
+                            fontWeight: FontWeight.w900,
+                            color: Colors.white,
+                          ),
+                        ),
+                        SizedBox(width: 10),
+                        Text(
+                          'Continue with Google (1-Tap)',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 15,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: () {
+                      HapticFeedback.lightImpact();
+                      PhoneOtpBottomSheet.show(context);
+                    },
+                    icon: Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: AppColors.success.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: const Icon(
+                        Icons.phone_iphone_rounded,
+                        size: 16,
+                        color: AppColors.success,
+                      ),
+                    ),
+                    label: Text(
+                      'Sign Up with Phone OTP (Termii SMS)',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 14,
+                        color: isDark ? Colors.white : const Color(0xFF1C1917),
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      backgroundColor: plaza.surfaceColor,
+                      padding: const EdgeInsets.symmetric(vertical: 15),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      side: BorderSide(color: plaza.borderColor, width: 1.2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 18),
+
+                // Expandable Email + Password fallback
+                InkWell(
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    setState(() => _showEmailForm = !_showEmailForm);
+                  },
+                  borderRadius: BorderRadius.circular(12),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Row(
+                      children: [
+                        Expanded(child: Divider(color: plaza.borderColor)),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                'OR USE EMAIL & PASSWORD',
+                                style: TextStyle(
+                                  color: plaza.textSecondary,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 1.1,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              Icon(
+                                _showEmailForm
+                                    ? Icons.keyboard_arrow_up_rounded
+                                    : Icons.keyboard_arrow_down_rounded,
+                                size: 18,
+                                color: plaza.textSecondary,
+                              ),
+                            ],
+                          ),
+                        ),
+                        Expanded(child: Divider(color: plaza.borderColor)),
+                      ],
+                    ),
+                  ),
+                ),
+
+                if (_showEmailForm) ...[
+                  const SizedBox(height: 16),
+                  // ── SECTION 1: STUDENT IDENTITY ──
                 Row(
                   children: [
                     Text(
@@ -734,119 +867,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                     onPressed: authState.isLoading ? null : _submit,
                   ),
                 ),
-                const SizedBox(height: 24),
-
-                // Divider
-                Row(
-                  children: [
-                    Expanded(child: Divider(color: plaza.borderColor)),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                      child: Text(
-                        'OR SIGN UP WITH',
-                        style: TextStyle(
-                          color: plaza.textSecondary,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 1.2,
-                        ),
-                      ),
-                    ),
-                    Expanded(child: Divider(color: plaza.borderColor)),
-                  ],
-                ),
-                const SizedBox(height: 20),
-
-                // Google Sign Up Button
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton(
-                    onPressed: authState.isLoading
-                        ? null
-                        : () {
-                            HapticFeedback.lightImpact();
-                            ref
-                                .read(authControllerProvider.notifier)
-                                .signInWithGoogle();
-                          },
-                    style: OutlinedButton.styleFrom(
-                      backgroundColor: plaza.surfaceColor,
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      side: BorderSide(color: plaza.borderColor, width: 1.2),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Container(
-                          width: 22,
-                          height: 22,
-                          alignment: Alignment.center,
-                          child: const Text(
-                            'G',
-                            style: TextStyle(
-                              fontFamily: 'sans-serif',
-                              fontSize: 18,
-                              fontWeight: FontWeight.w900,
-                              color: AppColors.error,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Text(
-                          'Sign Up with Google',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 14.5,
-                            color: isDark ? Colors.white : const Color(0xFF1C1917),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-
-                // Termii Phone OTP Button
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    onPressed: () {
-                      HapticFeedback.lightImpact();
-                      PhoneOtpBottomSheet.show(context);
-                    },
-                    icon: Container(
-                      padding: const EdgeInsets.all(4),
-                      decoration: BoxDecoration(
-                        color: AppColors.success.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: const Icon(
-                        Icons.phone_iphone_rounded,
-                        size: 16,
-                        color: AppColors.success,
-                      ),
-                    ),
-                    label: Text(
-                      'Sign Up with Phone OTP (Termii SMS)',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 14,
-                        color: isDark ? Colors.white : const Color(0xFF1C1917),
-                      ),
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      backgroundColor: plaza.surfaceColor,
-                      padding: const EdgeInsets.symmetric(vertical: 15),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      side: BorderSide(color: plaza.borderColor, width: 1.2),
-                    ),
-                  ),
-                ),
+                ], // end if (_showEmailForm)
                 const SizedBox(height: 26),
 
                 // Switch to Sign In
