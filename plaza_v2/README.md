@@ -90,3 +90,7 @@ Phase 3: Paystack, food and services, escrow.
 - **App:** `PushService` asks for permission only when the user opts in (inbox banner or Settings switch), registers the token on sign-in, removes it on sign-out, and opens `data.route` when a push is tapped.
 - **Web:** needs `--dart-define FCM_VAPID_KEY=...` (Firebase → Cloud Messaging → Web Push certificates). The service worker is `web/firebase-messaging-sw.js`.
 - **Android:** v2's package is `shop.plazapro.plaza`. Add an Android app with that package in Firebase (the existing one is `com.plaza.plaza`).
+
+## Privacy fix (`supabase/privacy_policies.sql`)
+
+Run with `bash apply_v2.sh privacy_policies.sql` on the server. Anonymous and signed-in users can read only safe profile columns. Email, phone, matric number, FCM token and KYC document links come only from `get_my_profile()` and `get_contact_phone()`. Rented, sold, delisted listings and pending events are no longer public. **This breaks v1's `select('*')` on profiles**, so ship v2 with it.

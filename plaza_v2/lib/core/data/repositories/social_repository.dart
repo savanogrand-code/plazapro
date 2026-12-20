@@ -74,10 +74,19 @@ class SocialRepository {
     if (uid == null) return [];
     final rows = await _db
         .from('roommate_handshakes')
-        .select('*, sender:profiles!roommate_handshakes_sender_id_fkey(full_name, avatar_url, phone_number), '
-            'receiver:profiles!roommate_handshakes_receiver_id_fkey(full_name, avatar_url, phone_number)')
+        .select('*, sender:profiles!roommate_handshakes_sender_id_fkey(full_name, avatar_url), '
+            'receiver:profiles!roommate_handshakes_receiver_id_fkey(full_name, avatar_url)')
         .or('sender_id.eq.$uid,receiver_id.eq.$uid')
         .order('created_at', ascending: false);
+    // Phone numbers are private; the server releases the other person's
+    // only once the request is accepted.
+    await Future.wait(rows.where((r) => r['status'] == 'accepted').map((r) async {
+      final theyAreSender = r['sender_id'] != uid;
+      final other = (theyAreSender ? r['sender_id'] : r['receiver_id']) as String;
+      final phone = await _db.rpc('get_contact_phone', params: {'p_user': other});
+      final key = theyAreSender ? 'sender' : 'receiver';
+      r[key] = {...?(r[key] as Map?)?.cast<String, dynamic>(), 'phone_number': phone};
+    }));
     return rows.map(Handshake.fromJson).toList();
   }
 

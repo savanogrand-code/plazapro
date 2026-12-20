@@ -13,15 +13,24 @@ class PlazaRepository {
   String? get uid => _db.auth.currentUser?.id;
 
   // ── Profiles ────────────────────────────────────────────
+  /// Columns anyone may read (see supabase/privacy_policies.sql). Private
+  /// ones (phone, email, KYC links…) come only from get_my_profile().
+  static const publicProfileCols =
+      'id,full_name,username,avatar_url,bio,faculty,department,level,role,campus_points,is_verified,verification_status,created_at';
+
   Future<Profile?> profile(String id) async {
-    final row = await _db.from('profiles').select().eq('id', id).maybeSingle();
+    if (id == uid) {
+      final rows = await _db.rpc('get_my_profile') as List;
+      return rows.isEmpty ? null : Profile.fromJson(Map<String, dynamic>.from(rows.first as Map));
+    }
+    final row = await _db.from('profiles').select(publicProfileCols).eq('id', id).maybeSingle();
     return row == null ? null : Profile.fromJson(row);
   }
 
   Future<Map<String, Profile>> profiles(Iterable<String> ids) async {
     final unique = ids.toSet().toList();
     if (unique.isEmpty) return {};
-    final rows = await _db.from('profiles').select().inFilter('id', unique);
+    final rows = await _db.from('profiles').select(publicProfileCols).inFilter('id', unique);
     return {for (final r in rows) r['id'] as String: Profile.fromJson(r)};
   }
 

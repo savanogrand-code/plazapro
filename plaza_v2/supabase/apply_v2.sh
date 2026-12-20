@@ -5,7 +5,7 @@
 set -euo pipefail
 DB=$(docker ps --format '{{.Names}}' | grep -E 'supabase[-_]db|^db$' | head -1)
 [ -n "$DB" ] || { echo "Supabase db container not found (docker ps)"; exit 1; }
-for f in claim_free_event_ticket.sql event_ticket_email_trigger.sql notifications.sql push.sql; do
+for f in ${@:-claim_free_event_ticket.sql event_ticket_email_trigger.sql notifications.sql push.sql}; do
   echo "== $f"
   docker exec -i "$DB" psql -v ON_ERROR_STOP=1 -U supabase_admin -d postgres --single-transaction < "$f"
 done
