@@ -82,3 +82,11 @@ Phase 3: Paystack, food and services, escrow.
 - Run `supabase/notifications.sql` on the server. It **removes the open INSERT policy** (any user could write fake notifications into anyone's inbox) and adds triggers for chat messages (bursts collapse into one), roommate requests and replies, tickets, and KYC decisions.
 - The app shows a live inbox (Realtime) at `/notifications`: a bell with an unread badge on Home, tap-to-open via `data.route`, swipe to delete, "Mark all read", and an on/off switch in Settings (`profiles.notifications_enabled`).
 - Push (FCM) is not wired yet.
+
+## Push notifications (FCM HTTP v1)
+
+- **Server:** `supabase/functions/send-push` has been rewritten. Every row inserted into `notifications` triggers `push.sql` → pg_net → `send-push` (`deliver`), which pushes to all of the user's devices (`push_tokens`, plus the old `profiles.fcm_token`) and deletes dead tokens. `send` and `broadcast` now need staff or the service role (before, any signed-in user could push to anyone).
+- **Secrets on the function:** `FCM_SERVICE_ACCOUNT` (full JSON from Firebase → Project settings → Service accounts → Generate new private key) and `SUPABASE_SERVICE_ROLE_KEY`.
+- **App:** `PushService` asks for permission only when the user opts in (inbox banner or Settings switch), registers the token on sign-in, removes it on sign-out, and opens `data.route` when a push is tapped.
+- **Web:** needs `--dart-define FCM_VAPID_KEY=...` (Firebase → Cloud Messaging → Web Push certificates). The service worker is `web/firebase-messaging-sw.js`.
+- **Android:** v2's package is `shop.plazapro.plaza`. Add an Android app with that package in Firebase (the existing one is `com.plaza.plaza`).
