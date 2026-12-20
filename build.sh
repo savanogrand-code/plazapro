@@ -38,8 +38,8 @@ DART_DEFINES=""
 [ -n "$CLOUDINARY_CLOUD_NAME" ] && DART_DEFINES="$DART_DEFINES --dart-define=CLOUDINARY_CLOUD_NAME=$CLOUDINARY_CLOUD_NAME"
 [ -n "$CLOUDINARY_API_KEY" ] && DART_DEFINES="$DART_DEFINES --dart-define=CLOUDINARY_API_KEY=$CLOUDINARY_API_KEY"
 [ -n "$CLOUDINARY_UPLOAD_PRESET" ] && DART_DEFINES="$DART_DEFINES --dart-define=CLOUDINARY_UPLOAD_PRESET=$CLOUDINARY_UPLOAD_PRESET"
-[ -n "$RESEND_API_KEY" ] && DART_DEFINES="$DART_DEFINES --dart-define=RESEND_API_KEY=$RESEND_API_KEY"
-[ -n "$TERMII_API_KEY" ] && DART_DEFINES="$DART_DEFINES --dart-define=TERMII_API_KEY=$TERMII_API_KEY"
+# RESEND_API_KEY and TERMII_API_KEY are server-only secrets (send-email / send-sms
+# edge functions). Never pass them as --dart-define: that embeds them in the web bundle.
 [ -n "$WEB_APP_URL" ] && DART_DEFINES="$DART_DEFINES --dart-define=WEB_APP_URL=$WEB_APP_URL"
 
 echo "=== Building Flutter Student App (Web Release) ==="

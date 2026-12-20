@@ -17,7 +17,6 @@ class AppConstants {
   );
 
   // Resend Email API & Verified Subdomains
-  static const String resendApiKey = String.fromEnvironment('RESEND_API_KEY');
   static const String emailNoreply = 'security@noreply.plazapro.shop';
   static const String emailNotification = 'alerts@notifications.plazapro.shop';
   static const String emailCustomer = 'support@customer.plazapro.shop';
@@ -38,7 +37,6 @@ class AppConstants {
   // N-Alert is Termii's pre-registered generic sender — whitelisted across all Nigerian
   // networks (MTN, Airtel, Glo, 9mobile) and bypasses carrier DND filtering.
   // OE Alert is a custom sender but frequently dropped silently by carriers.
-  static const String termiiApiKey = String.fromEnvironment('TERMII_API_KEY');
   static const String termiiDefaultSenderId = String.fromEnvironment(
     'TERMII_DEFAULT_SENDER_ID',
     defaultValue: 'OE Alert', // Approved active sender ID on BT-Links Termii account
