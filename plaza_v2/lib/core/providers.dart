@@ -1,0 +1,57 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'data/models/models.dart';
+import 'data/repositories/plaza_repository.dart';
+
+final supabaseProvider = Provider<SupabaseClient>((_) => Supabase.instance.client);
+final repoProvider = Provider((ref) => PlazaRepository(ref.watch(supabaseProvider)));
+
+final authStateProvider = StreamProvider<AuthState>((ref) => ref.watch(supabaseProvider).auth.onAuthStateChange);
+
+final currentUserIdProvider = Provider<String?>((ref) {
+  ref.watch(authStateProvider);
+  return ref.watch(supabaseProvider).auth.currentUser?.id;
+});
+
+final myProfileProvider = FutureProvider<Profile?>((ref) async {
+  final id = ref.watch(currentUserIdProvider);
+  return id == null ? null : ref.watch(repoProvider).profile(id);
+});
+
+final profileProvider = FutureProvider.family<Profile?, String>((ref, id) => ref.watch(repoProvider).profile(id));
+
+/// Saved-listing keys (`housing:<id>`), toggled optimistically.
+class FavoritesNotifier extends AsyncNotifier<Set<String>> {
+  @override
+  Future<Set<String>> build() {
+    ref.watch(currentUserIdProvider);
+    return ref.watch(repoProvider).favoriteKeys();
+  }
+
+  Future<void> toggle(Listing l) async {
+    final key = '${l.kind.name}:${l.id}';
+    final current = state.value ?? {};
+    final on = !current.contains(key);
+    state = AsyncData(on ? {...current, key} : ({...current}..remove(key)));
+    try {
+      await ref.read(repoProvider).setFavorite(l, on);
+      ref.invalidate(savedListingsProvider);
+    } catch (_) {
+      state = AsyncData(current); // roll back
+      rethrow;
+    }
+  }
+}
+
+final favoritesProvider = AsyncNotifierProvider<FavoritesNotifier, Set<String>>(FavoritesNotifier.new);
+final savedListingsProvider = FutureProvider((ref) => ref.watch(repoProvider).favoriteListings());
+final myListingsProvider = FutureProvider((ref) => ref.watch(repoProvider).myListings());
+
+final themeModeProvider = NotifierProvider<ThemeModeNotifier, ThemeModeSetting>(ThemeModeNotifier.new);
+enum ThemeModeSetting { system, light, dark }
+
+class ThemeModeNotifier extends Notifier<ThemeModeSetting> {
+  @override
+  ThemeModeSetting build() => ThemeModeSetting.system;
+  void set(ThemeModeSetting m) => state = m;
+}

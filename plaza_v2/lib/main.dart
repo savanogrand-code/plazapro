@@ -1,0 +1,54 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'core/config/env.dart';
+import 'core/providers.dart';
+import 'core/router/router.dart';
+import 'core/theme/theme.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  if (Env.isConfigured) {
+    await Supabase.initialize(url: Env.supabaseUrl, publishableKey: Env.supabaseAnonKey);
+    runApp(const ProviderScope(child: PlazaApp()));
+  } else {
+    runApp(const _MissingConfig());
+  }
+}
+
+class PlazaApp extends ConsumerWidget {
+  const PlazaApp({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final mode = switch (ref.watch(themeModeProvider)) {
+      ThemeModeSetting.light => ThemeMode.light,
+      ThemeModeSetting.dark => ThemeMode.dark,
+      ThemeModeSetting.system => ThemeMode.system,
+    };
+    return MaterialApp.router(
+      title: 'Plaza',
+      debugShowCheckedModeBanner: false,
+      theme: PlazaTheme.light(),
+      darkTheme: PlazaTheme.dark(),
+      themeMode: mode,
+      routerConfig: ref.watch(routerProvider),
+    );
+  }
+}
+
+class _MissingConfig extends StatelessWidget {
+  const _MissingConfig();
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+        theme: PlazaTheme.light(),
+        home: const Scaffold(
+          body: Center(
+            child: Padding(
+              padding: EdgeInsets.all(32),
+              child: Text('SUPABASE_ANON_KEY is missing.\nRun with --dart-define-from-file=../.env', textAlign: TextAlign.center),
+            ),
+          ),
+        ),
+      );
+}
