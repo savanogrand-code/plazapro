@@ -76,3 +76,9 @@ Phase 3: Paystack, food and services, escrow.
 - **Paid event tickets:** choose Regular or VIP, pay, then go straight to the QR pass.
 - **Listing boosts:** owners pick 3, 7 or 14 days (₦500, ₦1,000 or ₦1,800). These tiers must match `BOOST_TIERS` in the function.
 - **Server fixes in `supabase/functions/paystack-checkout`:** the function now requires a user JWT, takes event and boost prices from the server, validates events (active, not past, capacity), and no longer overwrites `event_id`/`listing_id` with undefined (this was why paid tickets and boosts were never fulfilled). **Redeploy the function** on the server for these to take effect.
+
+## Notifications
+
+- Run `supabase/notifications.sql` on the server. It **removes the open INSERT policy** (any user could write fake notifications into anyone's inbox) and adds triggers for chat messages (bursts collapse into one), roommate requests and replies, tickets, and KYC decisions.
+- The app shows a live inbox (Realtime) at `/notifications`: a bell with an unread badge on Home, tap-to-open via `data.route`, swipe to delete, "Mark all read", and an on/off switch in Settings (`profiles.notifications_enabled`).
+- Push (FCM) is not wired yet.

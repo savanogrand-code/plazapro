@@ -294,6 +294,17 @@ class SettingsScreen extends ConsumerWidget {
           ListTile(leading: const Icon(Icons.person_outline), title: const Text('Edit profile'), trailing: const Icon(Icons.chevron_right), onTap: () => context.push('/profile/edit')),
           ListTile(leading: const Icon(Icons.verified_user_outlined), title: const Text('Verification'), trailing: const Icon(Icons.chevron_right), onTap: () => context.push('/verification')),
           ListTile(leading: const Icon(Icons.favorite_border), title: const Text('Saved'), trailing: const Icon(Icons.chevron_right), onTap: () => context.push('/saved')),
+          ListTile(leading: const Icon(Icons.notifications_none_rounded), title: const Text('Notifications'), trailing: const Icon(Icons.chevron_right), onTap: () => context.push('/notifications')),
+          SwitchListTile(
+            secondary: const Icon(Icons.campaign_outlined),
+            title: const Text('In-app alerts'),
+            subtitle: const Text('Messages, roommate requests, tickets, verification'),
+            value: ref.watch(myProfileProvider).value?.notificationsEnabled ?? true,
+            onChanged: (v) async {
+              await ref.read(notificationRepoProvider).setEnabled(v);
+              ref.invalidate(myProfileProvider);
+            },
+          ),
         ]),
         group('ABOUT', [
           const ListTile(leading: Icon(Icons.info_outline), title: Text('Plaza for FULAFIA'), subtitle: Text('BT-LINKS CYBER VENTURES · BN 8626419')),

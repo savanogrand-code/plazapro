@@ -15,6 +15,7 @@ import '../../features/verification/verification_screen.dart';
 import '../../features/roommates/roommate_screens.dart';
 import '../../features/events/event_screens.dart';
 import '../../features/map/housing_map_screen.dart';
+import '../../features/notifications/notification_screens.dart';
 import '../data/models/models.dart';
 import '../providers.dart';
 
@@ -57,6 +58,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/housing/:id', builder: (_, s) => HousingDetailScreen(id: s.pathParameters['id']!)),
       GoRoute(path: '/market/:id', builder: (_, s) => MarketDetailScreen(id: s.pathParameters['id']!)),
       GoRoute(path: '/chats/:id', builder: (_, s) => ChatThreadScreen(id: s.pathParameters['id']!)),
+      GoRoute(path: '/notifications', builder: (_, _) => const NotificationsScreen()),
       GoRoute(path: '/saved', builder: (_, _) => const SavedScreen()),
       GoRoute(path: '/roommates', builder: (_, _) => const RoommatesScreen()),
       GoRoute(path: '/roommates/new', builder: (_, _) => const CreateRoommateScreen()),

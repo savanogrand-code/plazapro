@@ -4,6 +4,8 @@ import 'data/models/models.dart';
 import 'data/repositories/plaza_repository.dart';
 import 'data/repositories/social_repository.dart';
 import 'data/repositories/payment_repository.dart';
+import 'data/repositories/notification_repository.dart';
+import 'data/models/notification.dart';
 
 final supabaseProvider = Provider<SupabaseClient>((_) => Supabase.instance.client);
 final repoProvider = Provider((ref) => PlazaRepository(ref.watch(supabaseProvider)));
@@ -80,3 +82,14 @@ final verificationStateProvider = Provider<VerificationState>((ref) {
     _ => VerificationState.unverified,
   };
 });
+
+final notificationRepoProvider = Provider((ref) => NotificationRepository(ref.watch(supabaseProvider)));
+
+/// Live inbox, newest first. Re-subscribes when the user changes.
+final notificationsProvider = StreamProvider<List<PlazaNotification>>((ref) {
+  ref.watch(currentUserIdProvider);
+  return ref.watch(notificationRepoProvider).watch().map((l) => l.reversed.toList());
+});
+
+final unreadCountProvider = Provider<int>(
+    (ref) => ref.watch(notificationsProvider).value?.where((n) => !n.isRead).length ?? 0);

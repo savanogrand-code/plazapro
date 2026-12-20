@@ -7,6 +7,7 @@ import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/listing_card.dart';
 import '../../core/widgets/ui.dart';
+import '../notifications/notification_screens.dart';
 
 final homeHousingProvider = FutureProvider((ref) => ref.watch(repoProvider).housing(limit: 10));
 final homeMarketProvider = FutureProvider((ref) => ref.watch(repoProvider).market(limit: 10));
@@ -50,6 +51,7 @@ class HomeScreen extends ConsumerWidget {
                     onPressed: () => context.push('/saved'),
                     icon: const Icon(Icons.favorite_border_rounded),
                   ),
+                  if (ref.watch(currentUserIdProvider) != null) const NotificationBell(),
                 ]),
               ),
             ),

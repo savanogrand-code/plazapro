@@ -31,6 +31,7 @@ class Profile {
   final int campusPoints;
   final DateTime createdAt;
   String? rejectionReason;
+  bool notificationsEnabled = true;
 
   String get displayName => (fullName?.trim().isNotEmpty ?? false) ? fullName! : (username ?? 'Plaza user');
   String get initials {
@@ -53,7 +54,8 @@ class Profile {
         verificationStatus: j['verification_status'] as String? ?? 'unverified',
         campusPoints: j['campus_points'] as int? ?? 0,
         createdAt: _date(j['created_at']),
-      )..rejectionReason = j['rejection_reason'] as String?;
+      )..rejectionReason = j['rejection_reason'] as String?
+        ..notificationsEnabled = j['notifications_enabled'] as bool? ?? true;
 }
 
 /// Common surface for anything shown in a listing card.
