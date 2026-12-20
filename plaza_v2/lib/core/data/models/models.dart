@@ -30,6 +30,7 @@ class Profile {
   final String verificationStatus;
   final int campusPoints;
   final DateTime createdAt;
+  String? rejectionReason;
 
   String get displayName => (fullName?.trim().isNotEmpty ?? false) ? fullName! : (username ?? 'Plaza user');
   String get initials {
@@ -52,7 +53,7 @@ class Profile {
         verificationStatus: j['verification_status'] as String? ?? 'unverified',
         campusPoints: j['campus_points'] as int? ?? 0,
         createdAt: _date(j['created_at']),
-      );
+      )..rejectionReason = j['rejection_reason'] as String?;
 }
 
 /// Common surface for anything shown in a listing card.
@@ -266,3 +267,18 @@ class Favorite {
   factory Favorite.fromJson(Map<String, dynamic> j) =>
       Favorite(listingId: j['listing_id'] as String, listingType: j['listing_type'] as String);
 }
+
+class KycSubmission {
+  KycSubmission({required this.status, this.submittedAt, this.rejectionReason});
+  final String status; // pending | approved | verified | rejected
+  final DateTime? submittedAt;
+  final String? rejectionReason;
+
+  factory KycSubmission.fromJson(Map<String, dynamic> j) => KycSubmission(
+        status: j['status'] as String? ?? 'pending',
+        submittedAt: j['submitted_at'] == null ? null : DateTime.tryParse(j['submitted_at'].toString()),
+        rejectionReason: j['rejection_reason'] as String?,
+      );
+}
+
+enum VerificationState { unverified, pending, verified, rejected }

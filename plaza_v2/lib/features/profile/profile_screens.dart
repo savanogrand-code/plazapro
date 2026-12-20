@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
+import '../../core/data/models/models.dart';
 import '../../core/providers.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
@@ -33,7 +35,30 @@ class ProfileScreen extends ConsumerWidget {
           child: CustomScrollView(slivers: [
             SliverToBoxAdapter(
               child: Column(children: [
-                Avatar(url: p?.avatarUrl, initials: p?.initials ?? '·', size: 92),
+                Semantics(
+                  button: true,
+                  label: 'Change profile photo',
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: () => changeAvatar(context, ref),
+                    child: Stack(children: [
+                      Avatar(url: p?.avatarUrl, initials: p?.initials ?? '·', size: 92),
+                      Positioned(
+                        right: 0,
+                        bottom: 0,
+                        child: Container(
+                          padding: const EdgeInsets.all(6),
+                          decoration: BoxDecoration(
+                            color: context.colors.primary,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: context.theme.scaffoldBackgroundColor, width: 3),
+                          ),
+                          child: Icon(Icons.photo_camera_rounded, size: 14, color: context.colors.onPrimary),
+                        ),
+                      ),
+                    ]),
+                  ),
+                ),
                 const SizedBox(height: 14),
                 Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                   Flexible(child: Text(p?.displayName ?? 'Your profile', style: context.text.headlineLarge, textAlign: TextAlign.center)),
@@ -47,14 +72,8 @@ class ProfileScreen extends ConsumerWidget {
                   [p?.department, if (p?.level != null) '${p!.level} Level'].whereType<String>().join(' · ').ifEmpty('FULAFIA community'),
                   style: context.text.bodyMedium?.copyWith(color: context.plaza.muted),
                 ),
-                if (!(p?.isVerified ?? false)) ...[
-                  const SizedBox(height: 14),
-                  Tag(
-                    p?.verificationStatus == 'pending' ? 'Verification in review' : 'Not verified yet',
-                    tone: p?.verificationStatus == 'pending' ? BadgeTone.accent : BadgeTone.neutral,
-                    icon: Icons.badge_outlined,
-                  ),
-                ],
+                const SizedBox(height: 14),
+                const _VerificationBanner(),
                 const SizedBox(height: 22),
                 Padding(
                   padding: PSpace.page,
@@ -98,6 +117,43 @@ class ProfileScreen extends ConsumerWidget {
           ]),
         ),
       ),
+    );
+  }
+}
+
+Future<void> changeAvatar(BuildContext context, WidgetRef ref) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final f = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 85, maxWidth: 800, maxHeight: 800);
+  if (f == null) return;
+  messenger.showSnackBar(const SnackBar(content: Text('Updating photo…')));
+  try {
+    await ref.read(repoProvider).uploadAvatar(f.name, await f.readAsBytes());
+    ref.invalidate(myProfileProvider);
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(content: Text('Profile photo updated')));
+  } catch (_) {
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(content: Text("Couldn't update photo")));
+  }
+}
+
+class _VerificationBanner extends ConsumerWidget {
+  const _VerificationBanner();
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(verificationStateProvider);
+    final (label, tone, icon) = switch (s) {
+      VerificationState.verified => ('Verified member', BadgeTone.verified, Icons.verified_rounded),
+      VerificationState.pending => ('Verification in review', BadgeTone.accent, Icons.hourglass_top_rounded),
+      VerificationState.rejected => ('Verification needs attention · Fix', BadgeTone.neutral, Icons.error_outline_rounded),
+      VerificationState.unverified => ('Get verified →', BadgeTone.accent, Icons.badge_outlined),
+    };
+    return InkWell(
+      borderRadius: PRadius.all(PRadius.sm),
+      onTap: () => context.push('/verification'),
+      child: Tag(label, tone: tone, icon: icon),
     );
   }
 }
@@ -167,6 +223,16 @@ class _EditProfileState extends ConsumerState<EditProfileScreen> {
           const SizedBox(width: 8),
         ]),
         body: ListView(padding: const EdgeInsets.all(20), children: [
+          Center(
+            child: Consumer(builder: (context, ref, _) {
+              final p = ref.watch(myProfileProvider).value;
+              return Column(children: [
+                Avatar(url: p?.avatarUrl, initials: p?.initials ?? '·', size: 88),
+                TextButton(onPressed: () => changeAvatar(context, ref), child: const Text('Change photo')),
+              ]);
+            }),
+          ),
+          const SizedBox(height: 12),
           _field('Full name', _name),
           _field('Department', _dept),
           Padding(
@@ -226,6 +292,7 @@ class SettingsScreen extends ConsumerWidget {
         ]),
         group('ACCOUNT', [
           ListTile(leading: const Icon(Icons.person_outline), title: const Text('Edit profile'), trailing: const Icon(Icons.chevron_right), onTap: () => context.push('/profile/edit')),
+          ListTile(leading: const Icon(Icons.verified_user_outlined), title: const Text('Verification'), trailing: const Icon(Icons.chevron_right), onTap: () => context.push('/verification')),
           ListTile(leading: const Icon(Icons.favorite_border), title: const Text('Saved'), trailing: const Icon(Icons.chevron_right), onTap: () => context.push('/saved')),
         ]),
         group('ABOUT', [

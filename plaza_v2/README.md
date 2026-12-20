@@ -31,6 +31,7 @@ lib/
     saved/      favourites, filterable by type
     profile/    stats, my listings, edit profile, settings (theme, sign out)
     create/     create sheet + one form for housing and marketplace listings, with photo upload
+    verification/ student track (ID + selfie + matric) and host track (NIN + property proof)
 ```
 
 ## Design changes from v1 (Verdant 2.0)
@@ -41,7 +42,13 @@ lib/
 - The layout adapts to screen width: a bottom bar on phones, a navigation rail at 840px and wider, and a two-column detail page on desktop.
 
 ## Not built yet (next passes)
-Phase 1: student ID verification and avatar upload.
 Phase 2: roommates, events and ticketing, academics, push notifications.
 Phase 3: Paystack, food and services, escrow.
 In the app, the Roommates and Events entries show "coming in the next update".
+
+## Verification and avatars
+- Documents upload to the **private** `verification-docs` bucket, saved as `<uid>/<type>-<ts>.<ext>`. Only the object path goes into `user_kyc`, never a long-lived signed URL. Admin tools should create short-lived signed URLs when someone needs to view a document.
+- The submission is upserted into `user_kyc` (`status = 'pending'`).
+- The status shown in the app comes from `profiles.is_verified` / `verification_status` (set by admins) combined with the user's `user_kyc.status`.
+- **Known server behaviour:** the `trg_protect_profile_roles` trigger stops non-admins from changing `profiles.verification_status`. v1 tried to set it to `pending` on submit, so v1 submissions threw an error after the KYC row was saved. v2 treats that profile update as best-effort and doesn't depend on it.
+- Avatars upload to the public `avatars` bucket as `<uid>-<ts>.<ext>` (the same naming as v1), and `profiles.avatar_url` is updated.

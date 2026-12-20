@@ -201,6 +201,52 @@ class PlazaRepository {
     return bucket.getPublicUrl(key);
   }
 
+  Future<String> uploadAvatar(String fileName, Uint8List bytes) async {
+    final ext = fileName.contains('.') ? fileName.substring(fileName.lastIndexOf('.')) : '.jpg';
+    final key = '$uid-${DateTime.now().millisecondsSinceEpoch}$ext';
+    final bucket = _db.storage.from('avatars');
+    await bucket.uploadBinary(key, bytes, fileOptions: const FileOptions(upsert: true));
+    final url = bucket.getPublicUrl(key);
+    await _db.from('profiles').update({'avatar_url': url}).eq('id', uid!);
+    return url;
+  }
+
+  // ── Verification (KYC) ──────────────────────────────────
+  /// Uploads to the private `verification-docs` bucket and returns the
+  /// object path. Admins view it through short-lived signed URLs.
+  Future<String> uploadKycDocument(String docType, String fileName, Uint8List bytes) async {
+    final ext = fileName.contains('.') ? fileName.substring(fileName.lastIndexOf('.')) : '.jpg';
+    final key = '$uid/$docType-${DateTime.now().millisecondsSinceEpoch}$ext';
+    await _db.storage
+        .from('verification-docs')
+        .uploadBinary(key, bytes, fileOptions: const FileOptions(upsert: true));
+    return key;
+  }
+
+  Future<KycSubmission?> myKyc() async {
+    if (uid == null) return null;
+    try {
+      final r = await _db.from('user_kyc').select().eq('user_id', uid!).maybeSingle();
+      return r == null ? null : KycSubmission.fromJson(r);
+    } catch (_) {
+      return null; // table unreadable under RLS: fall back to profile status
+    }
+  }
+
+  Future<void> submitKyc(Map<String, String> fields) async {
+    await _db.from('user_kyc').upsert({
+      'user_id': uid,
+      'status': 'pending',
+      'submitted_at': DateTime.now().toUtc().toIso8601String(),
+      ...fields,
+    });
+    // The profile-protection trigger only lets admins change
+    // verification_status, so this is best-effort. user_kyc is the source of truth.
+    try {
+      await _db.from('profiles').update({'verification_status': 'pending'}).eq('id', uid!);
+    } catch (_) {}
+  }
+
   static String _escape(String s) => s.replaceAll(RegExp(r'[%_,()]'), ' ').trim();
 }
 

@@ -11,6 +11,7 @@ import '../../features/marketplace/market_screens.dart';
 import '../../features/profile/profile_screens.dart';
 import '../../features/saved/saved_screen.dart';
 import '../../features/shell/app_shell.dart';
+import '../../features/verification/verification_screen.dart';
 import '../data/models/models.dart';
 import '../providers.dart';
 
@@ -53,6 +54,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/market/:id', builder: (_, s) => MarketDetailScreen(id: s.pathParameters['id']!)),
       GoRoute(path: '/chats/:id', builder: (_, s) => ChatThreadScreen(id: s.pathParameters['id']!)),
       GoRoute(path: '/saved', builder: (_, _) => const SavedScreen()),
+      GoRoute(path: '/verification', builder: (_, _) => const VerificationScreen()),
       GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
       GoRoute(path: '/profile/edit', builder: (_, _) => const EditProfileScreen()),
       GoRoute(path: '/create/housing', builder: (_, _) => const CreateListingScreen(kind: ListingKind.housing)),

@@ -55,3 +55,22 @@ class ThemeModeNotifier extends Notifier<ThemeModeSetting> {
   ThemeModeSetting build() => ThemeModeSetting.system;
   void set(ThemeModeSetting m) => state = m;
 }
+
+final myKycProvider = FutureProvider<KycSubmission?>((ref) {
+  ref.watch(currentUserIdProvider);
+  return ref.watch(repoProvider).myKyc();
+});
+
+/// Combines the profile flags (set by admins) with the user's own KYC row.
+final verificationStateProvider = Provider<VerificationState>((ref) {
+  final p = ref.watch(myProfileProvider).value;
+  final k = ref.watch(myKycProvider).value;
+  if (p?.isVerified == true || {'approved', 'verified'}.contains(p?.verificationStatus)) return VerificationState.verified;
+  final s = k?.status ?? p?.verificationStatus;
+  return switch (s) {
+    'approved' || 'verified' => VerificationState.verified,
+    'pending' => VerificationState.pending,
+    'rejected' => VerificationState.rejected,
+    _ => VerificationState.unverified,
+  };
+});
