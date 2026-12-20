@@ -12,6 +12,8 @@ class Env {
       String.fromEnvironment('CLOUDINARY_LISTING_PRESET', defaultValue: 'plaza_listings');
   /// Public (pk.) Mapbox token. For production builds use a URL-restricted token.
   static const mapboxToken = String.fromEnvironment('MAPBOX_TOKEN');
+  /// Web push only: Firebase console → Cloud Messaging → Web Push certificates.
+  static const fcmVapidKey = String.fromEnvironment('FCM_VAPID_KEY');
   static const campusLat = 8.506, campusLng = 8.5227; // FULAFIA, from Mapbox geocoding
   static const campusId = 'fulafia';
 

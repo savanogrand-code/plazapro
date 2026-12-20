@@ -8,6 +8,8 @@ import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/listing_card.dart';
 import '../../core/widgets/ui.dart';
+import '../../core/services/push_service.dart';
+import 'package:firebase_messaging/firebase_messaging.dart' show AuthorizationStatus;
 import '../chat/chat_screens.dart';
 
 class ProfileScreen extends ConsumerWidget {
@@ -295,6 +297,28 @@ class SettingsScreen extends ConsumerWidget {
           ListTile(leading: const Icon(Icons.verified_user_outlined), title: const Text('Verification'), trailing: const Icon(Icons.chevron_right), onTap: () => context.push('/verification')),
           ListTile(leading: const Icon(Icons.favorite_border), title: const Text('Saved'), trailing: const Icon(Icons.chevron_right), onTap: () => context.push('/saved')),
           ListTile(leading: const Icon(Icons.notifications_none_rounded), title: const Text('Notifications'), trailing: const Icon(Icons.chevron_right), onTap: () => context.push('/notifications')),
+          if (PushService.supported)
+            SwitchListTile(
+              secondary: const Icon(Icons.phone_iphone_rounded),
+              title: const Text('Push notifications'),
+              subtitle: Text(switch (ref.watch(pushStatusProvider).value) {
+                AuthorizationStatus.denied => 'Blocked. Allow Plaza in your device or browser settings.',
+                AuthorizationStatus.authorized || AuthorizationStatus.provisional => 'On for this device',
+                _ => 'Get alerts when the app is closed',
+              }),
+              value: switch (ref.watch(pushStatusProvider).value) {
+                AuthorizationStatus.authorized || AuthorizationStatus.provisional => true,
+                _ => false,
+              },
+              onChanged: (v) async {
+                if (v) {
+                  await ref.read(pushServiceProvider).enable();
+                } else {
+                  await ref.read(pushServiceProvider).unregister();
+                }
+                ref.invalidate(pushStatusProvider);
+              },
+            ),
           SwitchListTile(
             secondary: const Icon(Icons.campaign_outlined),
             title: const Text('In-app alerts'),
@@ -314,6 +338,7 @@ class SettingsScreen extends ConsumerWidget {
           child: OutlinedButton(
             style: OutlinedButton.styleFrom(foregroundColor: context.colors.error),
             onPressed: () async {
+              await ref.read(pushServiceProvider).unregister();
               await ref.read(supabaseProvider).auth.signOut();
               if (context.mounted) context.go('/welcome');
             },

@@ -5,6 +5,7 @@ import 'core/config/env.dart';
 import 'core/providers.dart';
 import 'core/router/router.dart';
 import 'core/theme/theme.dart';
+import 'core/services/push_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -21,6 +22,11 @@ class PlazaApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Register this device for push whenever someone signs in (only if they
+    // already granted permission; the prompt itself is opt-in from the UI).
+    ref.listen(currentUserIdProvider, (prev, next) {
+      if (next != null && next != prev) ref.read(pushServiceProvider).syncIfGranted();
+    });
     final mode = switch (ref.watch(themeModeProvider)) {
       ThemeModeSetting.light => ThemeMode.light,
       ThemeModeSetting.dark => ThemeMode.dark,

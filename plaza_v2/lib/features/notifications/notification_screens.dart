@@ -6,6 +6,8 @@ import '../../core/providers.dart';
 import '../../core/theme/theme.dart';
 import '../../core/utils/format.dart';
 import '../../core/widgets/ui.dart';
+import '../../core/services/push_service.dart';
+import 'package:firebase_messaging/firebase_messaging.dart' show AuthorizationStatus;
 
 ({IconData icon, bool accent}) _look(String type) => switch (type) {
       'chat' => (icon: Icons.chat_bubble_outline_rounded, accent: true),
@@ -63,6 +65,7 @@ class NotificationsScreen extends ConsumerWidget {
                 groups.putIfAbsent(_bucket(n.createdAt), () => []).add(n);
               }
               return ListView(padding: const EdgeInsets.only(bottom: 40), children: [
+                const _PushBanner(),
                 for (final g in groups.entries) ...[
                   Padding(
                     padding: const EdgeInsets.fromLTRB(20, 16, 20, 6),
@@ -164,4 +167,35 @@ class _SkeletonRow extends StatelessWidget {
           ])),
         ]),
       );
+}
+
+/// Soft prompt to turn on push, shown until permission is decided.
+class _PushBanner extends ConsumerWidget {
+  const _PushBanner();
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (!PushService.supported) return const SizedBox.shrink();
+    final s = ref.watch(pushStatusProvider).value;
+    if (s != AuthorizationStatus.notDetermined) return const SizedBox.shrink();
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
+      decoration: BoxDecoration(color: context.plaza.accentSoft, borderRadius: BorderRadius.circular(16)),
+      child: Row(children: [
+        Icon(Icons.notifications_active_outlined, color: context.plaza.accentText),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text("Don't miss replies and tickets. Turn on push notifications.",
+              style: context.text.bodyMedium?.copyWith(color: context.plaza.accentText)),
+        ),
+        TextButton(
+          onPressed: () async {
+            await ref.read(pushServiceProvider).enable();
+            ref.invalidate(pushStatusProvider);
+          },
+          child: const Text('Turn on'),
+        ),
+      ]),
+    );
+  }
 }
