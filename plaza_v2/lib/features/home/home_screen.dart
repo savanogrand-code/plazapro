@@ -76,11 +76,11 @@ class HomeScreen extends ConsumerWidget {
 class _QuickActions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    final items = [
+    final items = <(IconData, String, String)>[
       (Icons.apartment_rounded, 'Lodges', '/housing'),
       (Icons.storefront_rounded, 'Market', '/market'),
-      (Icons.people_alt_rounded, 'Roommates', null),
-      (Icons.event_rounded, 'Events', null),
+      (Icons.people_alt_rounded, 'Roommates', '/roommates'),
+      (Icons.event_rounded, 'Events', '/events'),
     ];
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
@@ -89,9 +89,7 @@ class _QuickActions extends StatelessWidget {
           Expanded(
             child: InkWell(
               borderRadius: PRadius.all(PRadius.md),
-              onTap: () => route != null
-                  ? context.go(route)
-                  : ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$label is coming in the next update'))),
+              onTap: () => route == '/housing' || route == '/market' ? context.go(route) : context.push(route),
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 child: Column(children: [

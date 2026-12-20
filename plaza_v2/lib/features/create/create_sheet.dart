@@ -20,8 +20,8 @@ void showCreateSheet(BuildContext context) {
       final items = [
         (Icons.add_home_work_outlined, 'List a place', 'Lodge, room or apartment', '/create/housing'),
         (Icons.sell_outlined, 'Sell an item', 'Gadgets, books, furniture', '/create/item'),
-        (Icons.people_alt_outlined, 'Find roommates', 'Share rent with students', null),
-        (Icons.event_outlined, 'Post an event', 'Parties, talks, meetups', null),
+        (Icons.people_alt_outlined, 'Find roommates', 'Share rent with students', '/roommates/new'),
+        (Icons.event_outlined, 'Post an event', 'Parties, talks, meetups', '/events/new'),
       ];
       return SafeArea(
         child: Padding(

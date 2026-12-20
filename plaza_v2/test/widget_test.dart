@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plaza/core/utils/format.dart';
 import 'package:plaza/core/utils/image_url.dart';
+import 'package:plaza/core/data/models/social.dart';
 
 void main() {
   test('naira formatting', () {
@@ -30,6 +31,21 @@ void main() {
       expect(optimizedImageUrl('https://example.com/a.jpg', width: 300), 'https://example.com/a.jpg');
       expect(optimizedImageUrl('https://api.plazapro.shop/storage/v1/object/public/v/a.mp4', width: 300),
           'https://api.plazapro.shop/storage/v1/object/public/v/a.mp4');
+    });
+  });
+
+  group('Habits.compare', () {
+    test('identical habits score 100', () {
+      expect(const Habits().compare(const Habits()).score, 100);
+    });
+    test('clashes score lower than flexible differences', () {
+      const a = Habits(sleep: 'early_bird', cleanliness: 'neat');
+      const clash = Habits(sleep: 'night_owl', cleanliness: 'relaxed');
+      const flex = Habits(sleep: 'flexible', cleanliness: 'moderate');
+      expect(a.compare(clash).score, lessThan(a.compare(flex).score));
+    });
+    test('gender preference is not scored', () {
+      expect(const Habits(genderPref: 'male_only').compare(const Habits(genderPref: 'female_only')).score, 100);
     });
   });
 }

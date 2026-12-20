@@ -42,9 +42,8 @@ lib/
 - The layout adapts to screen width: a bottom bar on phones, a navigation rail at 840px and wider, and a two-column detail page on desktop.
 
 ## Not built yet (next passes)
-Phase 2: roommates, events and ticketing, academics, push notifications.
+Phase 2: academics, push notifications, paid tickets (with Paystack), gatekeeper scanner.
 Phase 3: Paystack, food and services, escrow.
-In the app, the Roommates and Events entries show "coming in the next update".
 
 ## Verification and avatars
 - Documents upload to the **private** `verification-docs` bucket, saved as `<uid>/<type>-<ts>.<ext>`. Only the object path goes into `user_kyc`, never a long-lived signed URL. Admin tools should create short-lived signed URLs when someone needs to view a document.
@@ -56,3 +55,9 @@ In the app, the Roommates and Events entries show "coming in the next update".
 ## Images (Cloudinary `drjomxmbv`)
 - **Upload:** listing photos are uploaded unsigned through the `plaza_listings` preset (the one v1 uses) into `plaza/marketplace` or `plaza/listings`. If Cloudinary fails, the photo goes to the Supabase `marketplace-photos` bucket instead. Override with `CLOUDINARY_CLOUD_NAME` / `CLOUDINARY_LISTING_PRESET`.
 - **Delivery:** `NetImage` measures the space each image is drawn in. `optimizedImageUrl` then requests `f_auto,q_auto,c_limit,w_N` from Cloudinary, or `/storage/v1/render/image/...` from imgproxy for Supabase images. Widths are rounded up to 160px steps so nearby sizes reuse the same cached version, which keeps Cloudinary transformation counts low on the Free plan.
+
+## Roommates and events
+- **Roommates:** uses `roommate_requests` and `roommate_handshakes`. Each person has one active post (posting again closes the older one). The match score compares 6 lifestyle habits: an exact match scores full points, a flexible answer on either side scores 60%, and a clash scores 0. Gender preference isn't scored. When a handshake is accepted, both people see each other's phone number (as in v1).
+- **Events:** uses `campus_events` (browse, create, banner upload via Cloudinary) and `event_tickets` (read only) to show a QR pass.
+- **Free RSVP needs `supabase/claim_free_event_ticket.sql` applied on the server.** Since the 2026-11-15 hardening patch, the app can't create tickets directly, so free events had no way to issue one (v1's free booking fails for this reason). The function issues one ticket per user, for free events only, within capacity. Until it's applied, the app shows "Free RSVP isn't switched on yet".
+- Paid tickets keep using the existing `paystack-checkout` function. The checkout screen in the app comes with the Phase 3 payments work.

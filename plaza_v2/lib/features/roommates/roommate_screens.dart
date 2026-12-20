@@ -1,0 +1,610 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../core/data/models/social.dart';
+import '../../core/providers.dart';
+import '../../core/theme/theme.dart';
+import '../../core/theme/tokens.dart';
+import '../../core/utils/format.dart';
+import '../../core/widgets/ui.dart';
+
+typedef RoommateQuery = ({bool? hasRoom, String? gender});
+
+final roommateFeedProvider = FutureProvider.family<List<RoommatePost>, RoommateQuery>(
+    (ref, q) => ref.watch(socialRepoProvider).roommates(hasRoom: q.hasRoom, gender: q.gender));
+final roommateByIdProvider = FutureProvider.family<RoommatePost?, String>((ref, id) => ref.watch(socialRepoProvider).roommateById(id));
+final myRoommatePostProvider = FutureProvider<RoommatePost?>((ref) {
+  ref.watch(currentUserIdProvider);
+  return ref.watch(socialRepoProvider).myActiveRoommatePost();
+});
+final handshakesProvider = FutureProvider<List<Handshake>>((ref) {
+  ref.watch(currentUserIdProvider);
+  return ref.watch(socialRepoProvider).handshakes();
+});
+
+/// My habits come from my own active post; without one there is nothing to compare.
+({int score, List<String> shared})? _match(WidgetRef ref, RoommatePost other) {
+  final mine = ref.watch(myRoommatePostProvider).value;
+  if (mine == null || mine.userId == other.userId) return null;
+  return mine.habits.compare(other.habits);
+}
+
+class RoommatesScreen extends ConsumerStatefulWidget {
+  const RoommatesScreen({super.key});
+  @override
+  ConsumerState<RoommatesScreen> createState() => _RoommatesState();
+}
+
+class _RoommatesState extends ConsumerState<RoommatesScreen> {
+  bool? _hasRoom;
+  String? _gender;
+
+  @override
+  Widget build(BuildContext context) {
+    final q = (hasRoom: _hasRoom, gender: _gender);
+    final feed = ref.watch(roommateFeedProvider(q));
+    final mine = ref.watch(myRoommatePostProvider);
+    final pending = ref.watch(handshakesProvider).value?.where((h) => h.status == 'pending' && h.receiverId == ref.watch(currentUserIdProvider)).length ?? 0;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('Roommates', style: context.text.headlineMedium),
+        actions: [
+          IconButton(
+            tooltip: 'Requests',
+            onPressed: () => context.push('/roommates/requests'),
+            icon: Badge(isLabelVisible: pending > 0, label: Text('$pending'), child: const Icon(Icons.handshake_outlined)),
+          ),
+          const SizedBox(width: 4),
+        ],
+      ),
+      body: RefreshIndicator(
+        onRefresh: () async {
+          ref.invalidate(myRoommatePostProvider);
+          ref.invalidate(handshakesProvider);
+          ref.invalidate(roommateFeedProvider(q));
+          await ref.read(roommateFeedProvider(q).future);
+        },
+        child: CustomScrollView(slivers: [
+          SliverToBoxAdapter(
+            child: mine.when(
+              loading: () => const SizedBox(height: 8),
+              error: (_, _) => const SizedBox.shrink(),
+              data: (p) => p == null
+                  ? Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+                      child: Container(
+                        padding: const EdgeInsets.all(18),
+                        decoration: BoxDecoration(color: context.plaza.accentSoft, borderRadius: PRadius.all(PRadius.lg)),
+                        child: Row(children: [
+                          Expanded(
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text('See your match scores', style: context.text.titleMedium),
+                              const SizedBox(height: 4),
+                              Text('Answer 7 quick lifestyle questions and post what you\'re looking for.',
+                                  style: context.text.bodySmall?.copyWith(color: context.plaza.accentText)),
+                            ]),
+                          ),
+                          const SizedBox(width: 12),
+                          FilledButton(
+                            style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+                            onPressed: () => context.push('/roommates/new'),
+                            child: const Text('Start'),
+                          ),
+                        ]),
+                      ),
+                    )
+                  : const SizedBox(height: 8),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: SizedBox(
+              height: 40,
+              child: ListView(scrollDirection: Axis.horizontal, padding: PSpace.page, children: [
+                Pill(label: 'Everyone', selected: _hasRoom == null, onTap: () => setState(() => _hasRoom = null)),
+                const SizedBox(width: 8),
+                Pill(label: 'Has a room', icon: Icons.key_rounded, selected: _hasRoom == true, onTap: () => setState(() => _hasRoom = true)),
+                const SizedBox(width: 8),
+                Pill(label: 'Looking for a room', selected: _hasRoom == false, onTap: () => setState(() => _hasRoom = false)),
+                const SizedBox(width: 16),
+                Pill(label: 'Female', selected: _gender == 'female', onTap: () => setState(() => _gender = _gender == 'female' ? null : 'female')),
+                const SizedBox(width: 8),
+                Pill(label: 'Male', selected: _gender == 'male', onTap: () => setState(() => _gender = _gender == 'male' ? null : 'male')),
+              ]),
+            ),
+          ),
+          const SliverToBoxAdapter(child: SizedBox(height: 12)),
+          ...feed.when(
+            loading: () => [
+              SliverList.separated(
+                itemCount: 4,
+                separatorBuilder: (_, _) => const SizedBox(height: 12),
+                itemBuilder: (_, _) => const Padding(padding: PSpace.page, child: Skeleton(height: 150, radius: PRadius.lg)),
+              ),
+            ],
+            error: (_, _) => [SliverFillRemaining(child: ErrorState(onRetry: () => ref.invalidate(roommateFeedProvider(q))))],
+            data: (all) {
+              final me = ref.watch(currentUserIdProvider);
+              final list = all.where((p) => p.userId != me).toList()
+                ..sort((a, b) => (_match(ref, b)?.score ?? 0).compareTo(_match(ref, a)?.score ?? 0));
+              if (list.isEmpty) {
+                return [
+                  const SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: EmptyState(icon: Icons.people_outline_rounded, title: 'No one here yet', message: 'Post your own request and others will find you.'),
+                  ),
+                ];
+              }
+              return [
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 100),
+                  sliver: SliverList.separated(
+                    itemCount: list.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 12),
+                    itemBuilder: (_, i) => _RoommateCard(list[i], match: _match(ref, list[i])),
+                  ),
+                ),
+              ];
+            },
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+class MatchRing extends StatelessWidget {
+  const MatchRing(this.score, {super.key, this.size = 52});
+  final int score;
+  final double size;
+  @override
+  Widget build(BuildContext context) {
+    final c = score >= 75 ? context.plaza.verified : score >= 50 ? context.plaza.accentText : context.plaza.muted;
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Stack(alignment: Alignment.center, children: [
+        SizedBox.expand(child: CircularProgressIndicator(value: score / 100, strokeWidth: 4, color: c, backgroundColor: context.plaza.sunken)),
+        Text('$score%', style: TextStyle(fontWeight: FontWeight.w800, fontSize: size * .25, color: c)),
+      ]),
+    );
+  }
+}
+
+class _RoommateCard extends StatelessWidget {
+  const _RoommateCard(this.p, {this.match});
+  final RoommatePost p;
+  final ({int score, List<String> shared})? match;
+
+  @override
+  Widget build(BuildContext context) {
+    final name = p.userName ?? 'Student';
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => context.push('/roommates/${p.id}'),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Avatar(url: p.userAvatar, initials: name.isEmpty ? '·' : name[0].toUpperCase(), size: 48),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    Flexible(child: Text(name, style: context.text.titleMedium, overflow: TextOverflow.ellipsis)),
+                    if (p.isVerified) ...[const SizedBox(width: 4), Icon(Icons.verified_rounded, size: 15, color: context.plaza.verified)],
+                  ]),
+                  Text([p.department, if (p.level != null) '${p.level}L'].whereType<String>().join(' · ').ifEmptyThen('FULAFIA'),
+                      style: context.text.bodySmall),
+                ]),
+              ),
+              if (match != null) MatchRing(match!.score),
+            ]),
+            const SizedBox(height: 12),
+            Wrap(spacing: 6, runSpacing: 6, children: [
+              Tag(p.hasRoom ? 'Has a room' : 'Needs a room', tone: p.hasRoom ? BadgeTone.verified : BadgeTone.accent, icon: p.hasRoom ? Icons.key_rounded : Icons.search_rounded),
+              if (p.budgetMax > 0) Tag('≤ ${naira(p.budgetMax)}'),
+              if (p.preferredLocation != null) Tag(p.preferredLocation!, icon: Icons.place_outlined),
+            ]),
+            if ((p.bioNote ?? '').isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Text(p.bioNote!, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.text.bodyMedium?.copyWith(color: context.plaza.muted)),
+            ],
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+extension on String {
+  String ifEmptyThen(String o) => isEmpty ? o : this;
+}
+
+class RoommateDetailScreen extends ConsumerWidget {
+  const RoommateDetailScreen({super.key, required this.id});
+  final String id;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final me = ref.watch(currentUserIdProvider);
+    return ref.watch(roommateByIdProvider(id)).when(
+          loading: () => Scaffold(appBar: AppBar(), body: const Center(child: CircularProgressIndicator())),
+          error: (_, _) => Scaffold(appBar: AppBar(), body: ErrorState(onRetry: () => ref.invalidate(roommateByIdProvider(id)))),
+          data: (p) {
+            if (p == null) return Scaffold(appBar: AppBar(), body: const EmptyState(icon: Icons.search_off_rounded, title: 'Post not found'));
+            final match = _match(ref, p);
+            final mineToo = p.userId == me;
+            final already = ref.watch(handshakesProvider).value?.any((h) => h.requestId == p.id && h.senderId == me) ?? false;
+            final h = p.habits.toJson();
+            return Scaffold(
+              appBar: AppBar(),
+              body: ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 120), children: [
+                Row(children: [
+                  Avatar(url: p.userAvatar, initials: (p.userName ?? '·')[0].toUpperCase(), size: 72),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(p.userName ?? 'Student', style: context.text.headlineMedium),
+                      Text([p.department, if (p.level != null) '${p.level} Level', if (p.gender != null) titleCase(p.gender!)].whereType<String>().join(' · '),
+                          style: context.text.bodyMedium?.copyWith(color: context.plaza.muted)),
+                    ]),
+                  ),
+                ]),
+                if (match != null) ...[
+                  const SizedBox(height: 20),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Row(children: [
+                        MatchRing(match.score, size: 64),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text('Lifestyle match', style: context.text.titleMedium),
+                            const SizedBox(height: 4),
+                            Text(match.shared.isEmpty ? 'Different habits, but flexible on some.' : 'You both: ${match.shared.join(', ')}',
+                                style: context.text.bodySmall),
+                          ]),
+                        ),
+                      ]),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 20),
+                Wrap(spacing: 6, runSpacing: 6, children: [
+                  Tag(p.hasRoom ? 'Has a room${p.roomType != null ? ' · ${titleCase(p.roomType!)}' : ''}' : 'Looking for a room',
+                      tone: p.hasRoom ? BadgeTone.verified : BadgeTone.accent),
+                  if (p.budgetMax > 0) Tag('Budget up to ${naira(p.budgetMax)}'),
+                  if (p.preferredLocation != null) Tag(p.preferredLocation!, icon: Icons.place_outlined),
+                  if (p.moveInTimeline != null) Tag('Move in: ${titleCase(p.moveInTimeline!)}', icon: Icons.event_outlined),
+                ]),
+                if ((p.bioNote ?? '').isNotEmpty) ...[
+                  const SizedBox(height: 20),
+                  Text('About', style: context.text.headlineSmall),
+                  const SizedBox(height: 6),
+                  Text(p.bioNote!, style: context.text.bodyLarge),
+                ],
+                const SizedBox(height: 20),
+                Text('Living style', style: context.text.headlineSmall),
+                const SizedBox(height: 8),
+                Card(
+                  child: Column(children: [
+                    for (final (i, k) in Habits.questions.keys.indexed) ...[
+                      if (i > 0) const Divider(indent: 16),
+                      ListTile(
+                        dense: true,
+                        title: Text(Habits.questions[k]!, style: context.text.bodySmall),
+                        trailing: Text(Habits.options[k]![h[k]] ?? '-', style: context.text.titleSmall),
+                      ),
+                    ],
+                  ]),
+                ),
+              ]),
+              bottomNavigationBar: SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+                  child: mineToo
+                      ? OutlinedButton(
+                          onPressed: () async {
+                            await ref.read(socialRepoProvider).closeRoommatePost(p.id);
+                            ref.invalidate(myRoommatePostProvider);
+                            ref.invalidate(roommateFeedProvider);
+                            if (context.mounted) context.pop();
+                          },
+                          child: const Text('Close my post'),
+                        )
+                      : FilledButton.icon(
+                          onPressed: already ? null : () => _handshakeSheet(context, ref, p, match),
+                          icon: const Icon(Icons.handshake_outlined),
+                          label: Text(already ? 'Request sent' : 'Send a handshake'),
+                        ),
+                ),
+              ),
+            );
+          },
+        );
+  }
+}
+
+Future<void> _handshakeSheet(BuildContext context, WidgetRef ref, RoommatePost p, ({int score, List<String> shared})? match) async {
+  if (ref.read(myRoommatePostProvider).value == null) {
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Post your own request first'),
+        content: const Text('People want to see your habits before accepting. It takes about a minute.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Not now')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Create post')),
+        ],
+      ),
+    );
+    if (go == true && context.mounted) context.push('/roommates/new');
+    return;
+  }
+  final note = TextEditingController();
+  final sent = await showModalBottomSheet<bool>(
+    context: context,
+    isScrollControlled: true,
+    builder: (c) => Padding(
+      padding: EdgeInsets.fromLTRB(20, 0, 20, MediaQuery.viewInsetsOf(c).bottom + 20),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Say hi to ${p.userName?.split(' ').first ?? 'them'}', style: c.text.headlineSmall),
+        const SizedBox(height: 6),
+        Text('If they accept, you\'ll both see each other\'s phone number.', style: c.text.bodySmall),
+        const SizedBox(height: 16),
+        TextField(
+          controller: note,
+          maxLines: 3,
+          maxLength: 240,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: const InputDecoration(hintText: 'I\'m in 200L Computer Science and I keep my space tidy…'),
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton(
+            onPressed: () async {
+              try {
+                await ref.read(socialRepoProvider).sendHandshake(
+                      to: p,
+                      score: match?.score ?? 0,
+                      shared: match?.shared ?? const [],
+                      note: note.text.trim().isEmpty ? null : note.text.trim(),
+                    );
+                if (c.mounted) Navigator.pop(c, true);
+              } catch (_) {
+                if (c.mounted) Navigator.pop(c, false);
+              }
+            },
+            child: const Text('Send handshake'),
+          ),
+        ),
+      ]),
+    ),
+  );
+  ref.invalidate(handshakesProvider);
+  if (context.mounted && sent != null) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(sent ? 'Handshake sent' : "Couldn't send. Try again.")));
+  }
+}
+
+class HandshakesScreen extends ConsumerWidget {
+  const HandshakesScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final me = ref.watch(currentUserIdProvider);
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Handshakes'),
+          bottom: TabBar(
+            indicatorColor: context.colors.primary,
+            labelColor: context.colors.onSurface,
+            unselectedLabelColor: context.plaza.muted,
+            tabs: const [Tab(text: 'Received'), Tab(text: 'Sent')],
+          ),
+        ),
+        body: ref.watch(handshakesProvider).when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (_, _) => ErrorState(onRetry: () => ref.invalidate(handshakesProvider)),
+              data: (all) => TabBarView(children: [
+                _HandshakeList(all.where((h) => h.receiverId == me).toList(), incoming: true),
+                _HandshakeList(all.where((h) => h.senderId == me).toList(), incoming: false),
+              ]),
+            ),
+      ),
+    );
+  }
+}
+
+class _HandshakeList extends ConsumerWidget {
+  const _HandshakeList(this.items, {required this.incoming});
+  final List<Handshake> items;
+  final bool incoming;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (items.isEmpty) {
+      return EmptyState(
+        icon: Icons.handshake_outlined,
+        title: incoming ? 'No requests yet' : 'You haven\'t sent any',
+        message: incoming ? 'When someone wants to room with you, it shows up here.' : 'Browse roommates and send a handshake.',
+      );
+    }
+    return ListView.separated(
+      padding: const EdgeInsets.all(20),
+      itemCount: items.length,
+      separatorBuilder: (_, _) => const SizedBox(height: 12),
+      itemBuilder: (_, i) {
+        final h = items[i];
+        final name = (incoming ? h.senderName : h.receiverName) ?? 'Student';
+        final avatar = incoming ? h.senderAvatar : h.receiverAvatar;
+        final phone = incoming ? h.senderPhone : h.receiverPhone;
+        return Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Avatar(url: avatar, initials: name[0].toUpperCase(), size: 44),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(name, style: context.text.titleMedium),
+                    Text(timeAgo(h.createdAt), style: context.text.bodySmall),
+                  ]),
+                ),
+                if (h.score > 0) MatchRing(h.score, size: 44),
+              ]),
+              if (h.introNote != null) ...[const SizedBox(height: 10), Text('“${h.introNote}”', style: context.text.bodyMedium)],
+              const SizedBox(height: 12),
+              switch (h.status) {
+                'accepted' => Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(color: context.plaza.verifiedSoft, borderRadius: PRadius.all(PRadius.md)),
+                    child: Row(children: [
+                      Icon(Icons.check_circle_rounded, color: context.plaza.verified, size: 20),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text(phone == null ? 'Accepted' : 'Accepted · $phone', style: context.text.titleSmall)),
+                      if (phone != null)
+                        IconButton(
+                          tooltip: 'Copy number',
+                          icon: const Icon(Icons.copy_rounded, size: 18),
+                          onPressed: () {
+                            Clipboard.setData(ClipboardData(text: phone));
+                            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Number copied')));
+                          },
+                        ),
+                    ]),
+                  ),
+                'declined' => Tag('Declined'),
+                _ when incoming => Row(children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () async {
+                          await ref.read(socialRepoProvider).respondHandshake(h.id, false);
+                          ref.invalidate(handshakesProvider);
+                        },
+                        child: const Text('Decline'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: FilledButton(
+                        onPressed: () async {
+                          await ref.read(socialRepoProvider).respondHandshake(h.id, true);
+                          ref.invalidate(handshakesProvider);
+                        },
+                        child: const Text('Accept'),
+                      ),
+                    ),
+                  ]),
+                _ => const Tag('Waiting for reply', tone: BadgeTone.accent, icon: Icons.schedule_rounded),
+              },
+            ]),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class CreateRoommateScreen extends ConsumerStatefulWidget {
+  const CreateRoommateScreen({super.key});
+  @override
+  ConsumerState<CreateRoommateScreen> createState() => _CreateRoommateState();
+}
+
+class _CreateRoommateState extends ConsumerState<CreateRoommateScreen> {
+  bool _hasRoom = false;
+  String? _gender;
+  String _timeline = 'this_session';
+  Habits _habits = const Habits();
+  final _budget = TextEditingController();
+  final _location = TextEditingController();
+  final _bio = TextEditingController();
+  bool _busy = false;
+
+  Future<void> _submit() async {
+    final me = ref.read(myProfileProvider).value;
+    if (me == null || _gender == null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Choose your gender to continue')));
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      final id = await ref.read(socialRepoProvider).createRoommatePost(me, {
+        'gender': _gender,
+        'has_room': _hasRoom,
+        'budget_max': int.tryParse(_budget.text.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0,
+        'preferred_location': _location.text.trim().isEmpty ? null : _location.text.trim(),
+        'move_in_timeline': _timeline,
+        'habits': _habits.toJson(),
+        'bio_note': _bio.text.trim(),
+        'is_verified': false,
+      });
+      ref.invalidate(myRoommatePostProvider);
+      ref.invalidate(roommateFeedProvider);
+      if (mounted) context.pushReplacement('/roommates/$id');
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Couldn't post. Try again.")));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Widget _choice(String label, Map<String, String> opts, String value, ValueChanged<String> onPick) => Padding(
+        padding: const EdgeInsets.only(bottom: 20),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(label, style: context.text.titleSmall),
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final e in opts.entries) ChoiceChip(label: Text(e.value), selected: value == e.key, onSelected: (_) => onPick(e.key)),
+          ]),
+        ]),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final h = _habits.toJson();
+    return Scaffold(
+      appBar: AppBar(title: const Text('Find a roommate')),
+      body: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 120), children: [
+        Text('The basics', style: context.text.headlineSmall),
+        const SizedBox(height: 12),
+        _choice('Your situation', const {'no': 'I need a room', 'yes': 'I have a room to share'}, _hasRoom ? 'yes' : 'no',
+            (v) => setState(() => _hasRoom = v == 'yes')),
+        _choice('Your gender', const {'female': 'Female', 'male': 'Male'}, _gender ?? '', (v) => setState(() => _gender = v)),
+        _choice('Move in', const {'asap': 'ASAP', 'this_session': 'This session', 'next_session': 'Next session'}, _timeline,
+            (v) => setState(() => _timeline = v)),
+        TextField(controller: _budget, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Your max budget (your share)', prefixText: '₦ ')),
+        const SizedBox(height: 16),
+        TextField(controller: _location, decoration: const InputDecoration(labelText: 'Preferred area', hintText: 'North Gate, Permanent Site…')),
+        const SizedBox(height: 28),
+        Text('How you live', style: context.text.headlineSmall),
+        const SizedBox(height: 4),
+        Text('Be honest. This is what your match score is based on.', style: context.text.bodySmall),
+        const SizedBox(height: 16),
+        for (final k in Habits.questions.keys) _choice(Habits.questions[k]!, Habits.options[k]!, h[k]!, (v) => setState(() => _habits = _habits.copyWithKey(k, v))),
+        TextField(
+          controller: _bio,
+          maxLines: 4,
+          maxLength: 300,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: const InputDecoration(labelText: 'A short note about you', alignLabelWithHint: true),
+        ),
+      ]),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+          child: FilledButton(onPressed: _busy ? null : _submit, child: Text(_busy ? 'Posting…' : 'Post request')),
+        ),
+      ),
+    );
+  }
+}

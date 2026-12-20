@@ -1,0 +1,137 @@
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../config/env.dart';
+import '../models/models.dart';
+import '../models/social.dart';
+
+class SocialRepository {
+  SocialRepository(this._db);
+  final SupabaseClient _db;
+  String? get uid => _db.auth.currentUser?.id;
+
+  // ── Roommates ───────────────────────────────────────────
+  Future<List<RoommatePost>> roommates({bool? hasRoom, String? gender}) async {
+    var q = _db.from('roommate_requests').select().eq('campus_id', Env.campusId).eq('status', 'active');
+    if (hasRoom != null) q = q.eq('has_room', hasRoom);
+    if (gender != null) q = q.eq('gender', gender);
+    final rows = await q.order('created_at', ascending: false).limit(60);
+    return rows.map(RoommatePost.fromJson).toList();
+  }
+
+  Future<RoommatePost?> roommateById(String id) async {
+    final r = await _db.from('roommate_requests').select().eq('id', id).maybeSingle();
+    return r == null ? null : RoommatePost.fromJson(r);
+  }
+
+  Future<RoommatePost?> myActiveRoommatePost() async {
+    if (uid == null) return null;
+    final r = await _db
+        .from('roommate_requests')
+        .select()
+        .eq('user_id', uid!)
+        .eq('status', 'active')
+        .order('created_at', ascending: false)
+        .limit(1)
+        .maybeSingle();
+    return r == null ? null : RoommatePost.fromJson(r);
+  }
+
+  Future<String> createRoommatePost(Profile me, Map<String, dynamic> data) async {
+    // One active post per person: close older ones first.
+    await _db.from('roommate_requests').update({'status': 'closed'}).eq('user_id', uid!).eq('status', 'active');
+    final r = await _db
+        .from('roommate_requests')
+        .insert({
+          ...data,
+          'user_id': uid,
+          'campus_id': Env.campusId,
+          'user_name': me.displayName,
+          'user_avatar': me.avatarUrl,
+          'department': me.department,
+          'level': me.level,
+          'status': 'active',
+        })
+        .select('id')
+        .single();
+    return r['id'] as String;
+  }
+
+  Future<void> closeRoommatePost(String id) =>
+      _db.from('roommate_requests').update({'status': 'closed'}).eq('id', id);
+
+  Future<void> sendHandshake({required RoommatePost to, required int score, required List<String> shared, String? note}) async {
+    await _db.from('roommate_handshakes').insert({
+      'request_id': to.id,
+      'sender_id': uid,
+      'receiver_id': to.userId,
+      'status': 'pending',
+      'intro_note': note,
+      'compatibility_score': score,
+      'shared_highlights': shared,
+    });
+  }
+
+  Future<List<Handshake>> handshakes() async {
+    if (uid == null) return [];
+    final rows = await _db
+        .from('roommate_handshakes')
+        .select('*, sender:profiles!roommate_handshakes_sender_id_fkey(full_name, avatar_url, phone_number), '
+            'receiver:profiles!roommate_handshakes_receiver_id_fkey(full_name, avatar_url, phone_number)')
+        .or('sender_id.eq.$uid,receiver_id.eq.$uid')
+        .order('created_at', ascending: false);
+    return rows.map(Handshake.fromJson).toList();
+  }
+
+  Future<void> respondHandshake(String id, bool accept) => _db.from('roommate_handshakes').update({
+        'status': accept ? 'accepted' : 'declined',
+        if (accept) 'accepted_at': DateTime.now().toUtc().toIso8601String(),
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      }).eq('id', id);
+
+  // ── Events ──────────────────────────────────────────────
+  Future<List<CampusEvent>> events({String? category}) async {
+    var q = _db
+        .from('campus_events')
+        .select()
+        .eq('campus_id', Env.campusId)
+        .eq('status', 'active')
+        .gte('event_date', DateTime.now().subtract(const Duration(hours: 12)).toUtc().toIso8601String());
+    if (category != null) q = q.eq('category', category);
+    final rows = await q.order('event_date').limit(60);
+    return rows.map(CampusEvent.fromJson).toList();
+  }
+
+  Future<CampusEvent?> eventById(String id) async {
+    final r = await _db.from('campus_events').select().eq('id', id).maybeSingle();
+    return r == null ? null : CampusEvent.fromJson(r);
+  }
+
+  Future<String> createEvent(Profile me, Map<String, dynamic> data) async {
+    final r = await _db
+        .from('campus_events')
+        .insert({
+          ...data,
+          'organizer_id': uid,
+          'organizer_name': me.displayName,
+          'organizer_avatar': me.avatarUrl,
+          'campus_id': Env.campusId,
+          'status': 'active',
+        })
+        .select('id')
+        .single();
+    return r['id'] as String;
+  }
+
+  Future<List<EventTicket>> myTickets() async {
+    if (uid == null) return [];
+    final rows = await _db.from('event_tickets').select().eq('user_id', uid!).order('event_date');
+    return rows.map(EventTicket.fromJson).toList();
+  }
+
+  /// Free RSVP through the `claim_free_event_ticket` RPC (see
+  /// plaza_v2/supabase/claim_free_event_ticket.sql). Direct inserts into
+  /// event_tickets are blocked by RLS since the 2026-11-15 hardening patch.
+  Future<EventTicket> rsvpFree(String eventId, String userName) async {
+    final res = await _db.rpc('claim_free_event_ticket', params: {'p_event_id': eventId, 'p_user_name': userName});
+    return EventTicket.fromJson(Map<String, dynamic>.from(res as Map));
+  }
+}

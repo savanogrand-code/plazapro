@@ -2,9 +2,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'data/models/models.dart';
 import 'data/repositories/plaza_repository.dart';
+import 'data/repositories/social_repository.dart';
 
 final supabaseProvider = Provider<SupabaseClient>((_) => Supabase.instance.client);
 final repoProvider = Provider((ref) => PlazaRepository(ref.watch(supabaseProvider)));
+
+final socialRepoProvider = Provider((ref) => SocialRepository(ref.watch(supabaseProvider)));
 
 final authStateProvider = StreamProvider<AuthState>((ref) => ref.watch(supabaseProvider).auth.onAuthStateChange);
 

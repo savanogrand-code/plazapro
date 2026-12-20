@@ -12,6 +12,8 @@ import '../../features/profile/profile_screens.dart';
 import '../../features/saved/saved_screen.dart';
 import '../../features/shell/app_shell.dart';
 import '../../features/verification/verification_screen.dart';
+import '../../features/roommates/roommate_screens.dart';
+import '../../features/events/event_screens.dart';
 import '../data/models/models.dart';
 import '../providers.dart';
 
@@ -23,7 +25,7 @@ class _AuthListenable extends ChangeNotifier {
 }
 
 const _public = {'/welcome', '/sign-in', '/sign-up'};
-const _guestBrowsable = ['/housing', '/market']; // let visitors look around
+const _guestBrowsable = ['/housing', '/market', '/events']; // let visitors look around
 
 final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
@@ -54,6 +56,15 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/market/:id', builder: (_, s) => MarketDetailScreen(id: s.pathParameters['id']!)),
       GoRoute(path: '/chats/:id', builder: (_, s) => ChatThreadScreen(id: s.pathParameters['id']!)),
       GoRoute(path: '/saved', builder: (_, _) => const SavedScreen()),
+      GoRoute(path: '/roommates', builder: (_, _) => const RoommatesScreen()),
+      GoRoute(path: '/roommates/new', builder: (_, _) => const CreateRoommateScreen()),
+      GoRoute(path: '/roommates/requests', builder: (_, _) => const HandshakesScreen()),
+      GoRoute(path: '/roommates/:id', builder: (_, s) => RoommateDetailScreen(id: s.pathParameters['id']!)),
+      GoRoute(path: '/events', builder: (_, _) => const EventsScreen()),
+      GoRoute(path: '/events/new', builder: (_, _) => const CreateEventScreen()),
+      GoRoute(path: '/events/:id', builder: (_, s) => EventDetailScreen(id: s.pathParameters['id']!)),
+      GoRoute(path: '/tickets', builder: (_, _) => const TicketsScreen()),
+      GoRoute(path: '/tickets/:id', builder: (_, s) => TicketPassScreen(id: s.pathParameters['id']!)),
       GoRoute(path: '/verification', builder: (_, _) => const VerificationScreen()),
       GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
       GoRoute(path: '/profile/edit', builder: (_, _) => const EditProfileScreen()),
