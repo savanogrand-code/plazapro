@@ -10,6 +10,9 @@ class Env {
       String.fromEnvironment('CLOUDINARY_CLOUD_NAME', defaultValue: 'drjomxmbv');
   static const cloudinaryListingPreset =
       String.fromEnvironment('CLOUDINARY_LISTING_PRESET', defaultValue: 'plaza_listings');
+  /// Public (pk.) Mapbox token. For production builds use a URL-restricted token.
+  static const mapboxToken = String.fromEnvironment('MAPBOX_TOKEN');
+  static const campusLat = 8.506, campusLng = 8.5227; // FULAFIA, from Mapbox geocoding
   static const campusId = 'fulafia';
 
   static bool get isConfigured => supabaseAnonKey.isNotEmpty;

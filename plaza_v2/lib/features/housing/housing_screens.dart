@@ -1,6 +1,10 @@
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
+import '../../core/widgets/plaza_map.dart';
 import '../../core/data/models/models.dart';
 import '../../core/providers.dart';
 import '../../core/theme/theme.dart';
@@ -53,6 +57,17 @@ class _HousingScreenState extends ConsumerState<HousingScreen> {
           SliverAppBar(
             pinned: true,
             expandedHeight: 108,
+            actions: [
+              Padding(
+                padding: const EdgeInsets.only(right: 12),
+                child: FilledButton.tonalIcon(
+                  onPressed: () => context.push('/housing/map'),
+                  icon: const Icon(Icons.map_outlined, size: 18),
+                  label: const Text('Map'),
+                  style: FilledButton.styleFrom(minimumSize: const Size(0, 40), backgroundColor: context.plaza.accentSoft, foregroundColor: context.plaza.accentText),
+                ),
+              ),
+            ],
             flexibleSpace: FlexibleSpaceBar(
               titlePadding: const EdgeInsetsDirectional.only(start: 20, bottom: 14),
               title: Text('Housing', style: context.text.headlineMedium),
@@ -137,6 +152,22 @@ class HousingDetailScreen extends ConsumerWidget {
                     if (l.availabilityDate != null)
                       (Icons.event_available_outlined, 'Available from', '${l.availabilityDate!.day}/${l.availabilityDate!.month}/${l.availabilityDate!.year}'),
                   ],
+                  map: l.latitude == null || l.longitude == null
+                      ? null
+                      : (
+                          widget: PlazaMap(
+                            center: LatLng(l.latitude!, l.longitude!),
+                            zoom: 15.5,
+                            interactive: false,
+                            layers: [
+                              MarkerLayer(markers: [
+                                campusMarker(context),
+                                Marker(point: LatLng(l.latitude!, l.longitude!), width: 44, height: 44, alignment: Alignment.topCenter, child: const PlazaPin()),
+                              ]),
+                            ],
+                          ),
+                          caption: distanceFromCampus(l.latitude!, l.longitude!),
+                        ),
                   chips: l.amenities.map(titleCase).toList(),
                   chipsTitle: 'Amenities',
                   extraTitle: l.houseRules == null ? null : 'House rules',

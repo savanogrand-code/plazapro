@@ -23,6 +23,7 @@ class ListingDetail extends ConsumerStatefulWidget {
     this.extraBody,
     this.primaryAction,
     this.ownerAction,
+    this.map,
   });
 
   final Listing listing;
@@ -32,6 +33,7 @@ class ListingDetail extends ConsumerStatefulWidget {
   final List<String> chips;
   final String? chipsTitle, extraTitle, extraBody, primaryAction;
   final ({String label, Future<void> Function() run})? ownerAction;
+  final ({Widget widget, String caption})? map;
 
   @override
   ConsumerState<ListingDetail> createState() => _ListingDetailState();
@@ -117,6 +119,15 @@ class _ListingDetailState extends ConsumerState<ListingDetail> {
         Text('About', style: context.text.headlineSmall),
         const SizedBox(height: 8),
         Text(l.description!, style: context.text.bodyLarge),
+      ],
+      if (widget.map != null) ...[
+        const SizedBox(height: 24),
+        Row(children: [
+          Expanded(child: Text('Location', style: context.text.headlineSmall)),
+          Tag(widget.map!.caption, icon: Icons.directions_walk_rounded),
+        ]),
+        const SizedBox(height: 10),
+        ClipRRect(borderRadius: PRadius.all(PRadius.lg), child: SizedBox(height: 180, child: widget.map!.widget)),
       ],
       if (widget.chips.isNotEmpty) ...[
         const SizedBox(height: 24),

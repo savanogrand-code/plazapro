@@ -61,3 +61,10 @@ Phase 3: Paystack, food and services, escrow.
 - **Events:** uses `campus_events` (browse, create, banner upload via Cloudinary) and `event_tickets` (read only) to show a QR pass.
 - **Free RSVP needs `supabase/claim_free_event_ticket.sql` applied on the server.** Since the 2026-11-15 hardening patch, the app can't create tickets directly, so free events had no way to issue one (v1's free booking fails for this reason). The function issues one ticket per user, for free events only, within capacity. Until it's applied, the app shows "Free RSVP isn't switched on yet".
 - Paid tickets keep using the existing `paystack-checkout` function. The checkout screen in the app comes with the Phase 3 payments work.
+
+## Map (Mapbox)
+- Pass `MAPBOX_TOKEN` (already in `.env.example`). Tiles are Mapbox `light-v11` / `dark-v11`, switching with the app theme, drawn with `flutter_map`. The "© Mapbox © OpenStreetMap" credit is required by Mapbox's terms.
+- `/housing/map`: price pins for every lodge that has coordinates, with a category filter. Tapping a pin shows a preview card with the distance from campus. Lodges without a pin are counted.
+- The housing detail page shows a small map when coordinates exist. The "List a place" form has a pin picker that saves `latitude` / `longitude` (existing columns).
+- The campus centre (8.506, 8.5227) comes from Mapbox geocoding.
+- **For the production web build, use a URL-restricted token** (account.mapbox.com → Tokens → URL restrictions: `app.plazapro.shop`). The default public token works anywhere and bills your account.

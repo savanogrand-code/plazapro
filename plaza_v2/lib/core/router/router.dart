@@ -14,6 +14,7 @@ import '../../features/shell/app_shell.dart';
 import '../../features/verification/verification_screen.dart';
 import '../../features/roommates/roommate_screens.dart';
 import '../../features/events/event_screens.dart';
+import '../../features/map/housing_map_screen.dart';
 import '../data/models/models.dart';
 import '../providers.dart';
 
@@ -52,6 +53,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(routes: [GoRoute(path: '/profile', builder: (_, _) => const ProfileScreen())]),
         ],
       ),
+      GoRoute(path: '/housing/map', builder: (_, _) => const HousingMapScreen()),
       GoRoute(path: '/housing/:id', builder: (_, s) => HousingDetailScreen(id: s.pathParameters['id']!)),
       GoRoute(path: '/market/:id', builder: (_, s) => MarketDetailScreen(id: s.pathParameters['id']!)),
       GoRoute(path: '/chats/:id', builder: (_, s) => ChatThreadScreen(id: s.pathParameters['id']!)),

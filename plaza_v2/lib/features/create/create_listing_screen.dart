@@ -7,7 +7,10 @@ import '../../core/providers.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/format.dart';
+import 'package:latlong2/latlong.dart';
+import '../../core/widgets/plaza_map.dart';
 import '../housing/housing_screens.dart';
+import '../map/housing_map_screen.dart';
 import '../marketplace/market_screens.dart';
 
 /// One form for both listing types; fields switch on [kind].
@@ -31,6 +34,7 @@ class _CreateListingState extends ConsumerState<CreateListingScreen> {
   bool _noIncrement = false;
   final _amenities = <String>{};
   bool _busy = false;
+  LatLng? _pin;
 
   bool get _housing => widget.kind == ListingKind.housing;
   static const _amenityOptions = ['water', 'electricity', 'prepaid_meter', 'security', 'fenced', 'tiled', 'wardrobe', 'kitchen', 'parking', 'wifi'];
@@ -66,6 +70,8 @@ class _CreateListingState extends ConsumerState<CreateListingScreen> {
           'amenities': _amenities.toList(),
           'no_sudden_increment': _noIncrement,
           'photos': urls,
+          if (_pin != null) 'latitude': _pin!.latitude,
+          if (_pin != null) 'longitude': _pin!.longitude,
         });
         ref.invalidate(housingFeedProvider);
       } else {
@@ -204,6 +210,17 @@ class _CreateListingState extends ConsumerState<CreateListingScreen> {
             decoration: InputDecoration(labelText: _housing ? 'Address / area' : 'Meet-up spot', hintText: _housing ? 'Behind Permanent Site gate' : 'Faculty of Science'),
             validator: (v) => _housing && (v ?? '').trim().isEmpty ? 'Where is it?' : null,
           ),
+          if (_housing) ...[
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              icon: Icon(_pin == null ? Icons.add_location_alt_outlined : Icons.location_on_rounded, color: _pin == null ? null : context.colors.primary),
+              label: Text(_pin == null ? 'Pin it on the map (recommended)' : 'Pinned · ${distanceFromCampus(_pin!.latitude, _pin!.longitude)}'),
+              onPressed: () async {
+                final p = await Navigator.of(context).push<LatLng>(MaterialPageRoute(builder: (_) => LocationPickerScreen(initial: _pin)));
+                if (p != null) setState(() => _pin = p);
+              },
+            ),
+          ],
           const SizedBox(height: 16),
           TextFormField(
             controller: _desc,
