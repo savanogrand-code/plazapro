@@ -11,6 +11,7 @@ import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/format.dart';
 import '../../core/widgets/ui.dart';
+import '../payments/checkout_sheet.dart';
 
 final eventFeedProvider = FutureProvider.family<List<CampusEvent>, String?>((ref, c) => ref.watch(socialRepoProvider).events(category: c));
 final eventByIdProvider = FutureProvider.family<CampusEvent?, String>((ref, id) => ref.watch(socialRepoProvider).eventById(id));
@@ -168,6 +169,51 @@ class _EventDetailState extends ConsumerState<EventDetailScreen> {
     }
   }
 
+  Future<void> _buy(CampusEvent e) async {
+    if (ref.read(currentUserIdProvider) == null) return context.go('/welcome');
+    var tier = 'regular';
+    if (e.vipPrice > 0) {
+      final picked = await showModalBottomSheet<String>(
+        context: context,
+        builder: (c) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Choose a pass', style: c.text.headlineSmall),
+              const SizedBox(height: 12),
+              for (final (id, label, price) in [('regular', 'Regular', e.regularPrice), ('vip', 'VIP', e.vipPrice)])
+                Card(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  child: ListTile(
+                    title: Text(label, style: c.text.titleMedium),
+                    trailing: Text(naira(price), style: c.text.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                    onTap: () => Navigator.pop(c, id),
+                  ),
+                ),
+            ]),
+          ),
+        ),
+      );
+      if (picked == null) return;
+      tier = picked;
+    }
+    if (!mounted) return;
+    final me = ref.read(myProfileProvider).value;
+    final r = await showCheckout(
+      context,
+      title: '${tier == 'vip' ? 'VIP' : 'Regular'} pass',
+      subtitle: '${e.title} · ${e.venue}',
+      amount: tier == 'vip' ? e.vipPrice : e.regularPrice,
+      purpose: 'event_ticket',
+      metadata: {'event_id': e.id, 'ticket_type': tier, 'user_name': me?.displayName ?? 'Student'},
+    );
+    if (r == null || !r.ok) return;
+    ref.invalidate(myTicketsProvider);
+    ref.invalidate(eventByIdProvider(e.id));
+    final id = r.ticket?['id'] as String?;
+    if (mounted && id != null) context.push('/tickets/$id');
+  }
+
   @override
   Widget build(BuildContext context) {
     return ref.watch(eventByIdProvider(widget.id)).when(
@@ -188,11 +234,7 @@ class _EventDetailState extends ConsumerState<EventDetailScreen> {
             } else if (e.isFree) {
               cta = FilledButton(onPressed: _busy ? null : () => _rsvp(e), child: Text(_busy ? 'Reserving…' : 'RSVP for free'));
             } else {
-              cta = OutlinedButton(
-                onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Paid ticketing with Paystack is coming in the payments update'))),
-                child: Text('Tickets from ${naira(e.regularPrice)}'),
-              );
+              cta = FilledButton(onPressed: () => _buy(e), child: Text('Get tickets · from ${naira(e.regularPrice)}'));
             }
 
             return Scaffold(
@@ -566,7 +608,7 @@ class _CreateEventState extends ConsumerState<CreateEventScreen> {
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             title: const Text('Free event'),
-            subtitle: Text(_free ? 'Guests RSVP and get a QR pass' : 'Paid ticket sales go live with the payments update'),
+            subtitle: Text(_free ? 'Guests RSVP and get a QR pass' : 'Guests pay with Paystack and get a QR pass'),
             value: _free,
             onChanged: (v) => setState(() => _free = v),
           ),

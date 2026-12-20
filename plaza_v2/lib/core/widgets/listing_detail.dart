@@ -7,6 +7,7 @@ import '../theme/theme.dart';
 import '../theme/tokens.dart';
 import 'listing_card.dart';
 import 'ui.dart';
+import '../../features/payments/checkout_sheet.dart';
 
 typedef Fact = (IconData icon, String label, String value);
 
@@ -218,17 +219,37 @@ class _ListingDetailState extends ConsumerState<ListingDetail> {
             ]),
       bottomNavigationBar: _BottomBar(
         child: isOwner
-            ? (widget.ownerAction == null
-                ? Text('This is your listing', textAlign: TextAlign.center, style: context.text.titleMedium)
-                : OutlinedButton(
+            ? Row(children: [
+                if (widget.ownerAction != null) ...[
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () async {
+                        await widget.ownerAction!.run();
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Updated')));
+                        }
+                      },
+                      child: Text(widget.ownerAction!.label),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                ],
+                Expanded(
+                  child: FilledButton.icon(
                     onPressed: () async {
-                      await widget.ownerAction!.run();
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Updated')));
+                      final ok = await showBoostSheet(context, listingId: l.id, listingType: l.kind.name, title: l.title);
+                      if (ok) {
+                        ref.invalidate(myListingsProvider);
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Boost is live. Your listing is now featured.')));
+                        }
                       }
                     },
-                    child: Text(widget.ownerAction!.label),
-                  ))
+                    icon: const Icon(Icons.bolt_rounded, size: 20),
+                    label: Text(l.isFeatured ? 'Extend boost' : 'Boost'),
+                  ),
+                ),
+              ])
             : widget.primaryAction == null
                 ? Text('No longer available', textAlign: TextAlign.center, style: context.text.titleMedium)
                 : FilledButton.icon(

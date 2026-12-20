@@ -68,3 +68,11 @@ Phase 3: Paystack, food and services, escrow.
 - The housing detail page shows a small map when coordinates exist. The "List a place" form has a pin picker that saves `latitude` / `longitude` (existing columns).
 - The campus centre (8.506, 8.5227) comes from Mapbox geocoding.
 - **For the production web build, use a URL-restricted token** (account.mapbox.com → Tokens → URL restrictions: `app.plazapro.shop`). The default public token works anywhere and bills your account.
+
+## Payments (Paystack)
+
+- `PaymentRepository` calls the `paystack-checkout` edge function (`initialize` / `verify`). Prices are set by the server, never by the app.
+- `showCheckout` opens Paystack's hosted page, then confirms on app resume, every 6s for ~3 min, or when the user taps "I've paid".
+- **Paid event tickets:** choose Regular or VIP, pay, then go straight to the QR pass.
+- **Listing boosts:** owners pick 3, 7 or 14 days (₦500, ₦1,000 or ₦1,800). These tiers must match `BOOST_TIERS` in the function.
+- **Server fixes in `supabase/functions/paystack-checkout`:** the function now requires a user JWT, takes event and boost prices from the server, validates events (active, not past, capacity), and no longer overwrites `event_id`/`listing_id` with undefined (this was why paid tickets and boosts were never fulfilled). **Redeploy the function** on the server for these to take effect.
