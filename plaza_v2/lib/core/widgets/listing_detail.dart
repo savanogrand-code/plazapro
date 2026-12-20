@@ -7,6 +7,8 @@ import '../theme/theme.dart';
 import '../theme/tokens.dart';
 import 'listing_card.dart';
 import 'ui.dart';
+import '../utils/format.dart';
+import '../utils/share.dart';
 import '../../features/payments/checkout_sheet.dart';
 
 typedef Fact = (IconData icon, String label, String value);
@@ -197,7 +199,22 @@ class _ListingDetailState extends ConsumerState<ListingDetail> {
             ),
           ),
         ),
-        actions: [Padding(padding: const EdgeInsets.only(right: 12), child: SaveButton(l))],
+        actions: [
+          CircleAvatar(
+            backgroundColor: Colors.white.withValues(alpha: .92),
+            child: Builder(
+              builder: (bctx) => IconButton(
+                tooltip: 'Share',
+                icon: const Icon(Icons.ios_share_rounded, color: PColors.ink, size: 20),
+                onPressed: () => sharePlaza(bctx,
+                    path: '/${l.kind == ListingKind.housing ? 'housing' : 'market'}/${l.id}',
+                    text: '${l.title} · ${naira(l.price)} on Plaza'),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Padding(padding: const EdgeInsets.only(right: 12), child: SaveButton(l)),
+        ],
       ),
       body: wide
           ? Center(

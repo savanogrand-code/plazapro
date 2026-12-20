@@ -11,6 +11,8 @@ class Env {
   static const cloudinaryListingPreset =
       String.fromEnvironment('CLOUDINARY_LISTING_PRESET', defaultValue: 'plaza_listings');
   /// Public (pk.) Mapbox token. For production builds use a URL-restricted token.
+  /// Public share pages (plaza_share, Next.js).
+  static const shareUrl = String.fromEnvironment('SHARE_URL', defaultValue: 'https://go.plazapro.shop');
   static const mapboxToken = String.fromEnvironment('MAPBOX_TOKEN');
   /// Web push only: Firebase console → Cloud Messaging → Web Push certificates.
   static const fcmVapidKey = String.fromEnvironment('FCM_VAPID_KEY');

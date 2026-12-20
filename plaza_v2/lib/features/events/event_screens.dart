@@ -12,6 +12,7 @@ import '../../core/theme/tokens.dart';
 import '../../core/utils/format.dart';
 import '../../core/widgets/ui.dart';
 import '../payments/checkout_sheet.dart';
+import '../../core/utils/share.dart';
 
 final eventFeedProvider = FutureProvider.family<List<CampusEvent>, String?>((ref, c) => ref.watch(socialRepoProvider).events(category: c));
 final eventByIdProvider = FutureProvider.family<CampusEvent?, String>((ref, id) => ref.watch(socialRepoProvider).eventById(id));
@@ -242,6 +243,15 @@ class _EventDetailState extends ConsumerState<EventDetailScreen> {
                 SliverAppBar(
                   expandedHeight: 260,
                   pinned: true,
+                  actions: [
+                    Builder(
+                      builder: (bctx) => IconButton(
+                        tooltip: 'Share',
+                        icon: const Icon(Icons.ios_share_rounded),
+                        onPressed: () => sharePlaza(bctx, path: '/events/${e.id}', text: '${e.title} · ${_priceLabel(e)} on Plaza'),
+                      ),
+                    ),
+                  ],
                   flexibleSpace: FlexibleSpaceBar(background: NetImage(e.bannerUrl, icon: Icons.celebration_outlined)),
                 ),
                 SliverPadding(
