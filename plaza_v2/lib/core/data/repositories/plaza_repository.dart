@@ -2,6 +2,7 @@ import 'dart:typed_data';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../config/env.dart';
 import '../models/models.dart';
+import 'cloudinary_uploader.dart';
 
 /// Single data gateway for Phase 1. Every query is scoped to the campus and
 /// relies on the RLS policies already live on the server.
@@ -193,7 +194,15 @@ class PlazaRepository {
       .eq('is_read', false);
 
   // ── Storage ─────────────────────────────────────────────
-  Future<String> uploadPhoto(String fileName, Uint8List bytes) async {
+  /// Listing photos go to Cloudinary (plaza/marketplace or plaza/listings,
+  /// as in v1), falling back to the Supabase bucket if Cloudinary is unreachable.
+  Future<String> uploadPhoto(String fileName, Uint8List bytes, {ListingKind kind = ListingKind.marketplace}) async {
+    final cdn = await CloudinaryUploader.uploadImage(
+      bytes,
+      fileName: fileName,
+      folder: kind == ListingKind.housing ? 'plaza/listings' : 'plaza/marketplace',
+    );
+    if (cdn != null) return cdn;
     final safe = fileName.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
     final key = '$uid/${DateTime.now().millisecondsSinceEpoch}_$safe';
     final bucket = _db.storage.from('marketplace-photos');

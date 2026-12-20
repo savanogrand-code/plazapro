@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import '../theme/theme.dart';
 import '../theme/tokens.dart';
+import '../utils/image_url.dart';
 
 /// Network image with a warm placeholder and graceful failure.
 class NetImage extends StatelessWidget {
@@ -20,13 +21,19 @@ class NetImage extends StatelessWidget {
     );
     final child = (url == null || url!.isEmpty)
         ? fallback
-        : CachedNetworkImage(
-            imageUrl: url!,
-            fit: fit,
-            fadeInDuration: PMotion.base,
-            placeholder: (_, _) => Container(color: context.plaza.sunken),
-            errorWidget: (_, _, _) => fallback,
-          );
+        : LayoutBuilder(builder: (context, c) {
+            final dpr = MediaQuery.devicePixelRatioOf(context);
+            final logical = c.hasBoundedWidth ? c.maxWidth : (c.hasBoundedHeight ? c.maxHeight : 800.0);
+            final px = (logical * dpr).round();
+            return CachedNetworkImage(
+              imageUrl: optimizedImageUrl(url!, width: px),
+              fit: fit,
+              memCacheWidth: px > 0 ? px : null,
+              fadeInDuration: PMotion.base,
+              placeholder: (_, _) => Container(color: context.plaza.sunken),
+              errorWidget: (_, _, _) => fallback,
+            );
+          });
     return radius == 0 ? child : ClipRRect(borderRadius: PRadius.all(radius), child: child);
   }
 }

@@ -51,7 +51,7 @@ class _CreateListingState extends ConsumerState<CreateListingScreen> {
     try {
       final urls = <String>[];
       for (final f in _photos) {
-        urls.add(await repo.uploadPhoto(f.name, await f.readAsBytes()));
+        urls.add(await repo.uploadPhoto(f.name, await f.readAsBytes(), kind: widget.kind));
       }
       final price = int.parse(_price.text.replaceAll(RegExp(r'[^0-9]'), ''));
       final String id;

@@ -52,3 +52,7 @@ In the app, the Roommates and Events entries show "coming in the next update".
 - The status shown in the app comes from `profiles.is_verified` / `verification_status` (set by admins) combined with the user's `user_kyc.status`.
 - **Known server behaviour:** the `trg_protect_profile_roles` trigger stops non-admins from changing `profiles.verification_status`. v1 tried to set it to `pending` on submit, so v1 submissions threw an error after the KYC row was saved. v2 treats that profile update as best-effort and doesn't depend on it.
 - Avatars upload to the public `avatars` bucket as `<uid>-<ts>.<ext>` (the same naming as v1), and `profiles.avatar_url` is updated.
+
+## Images (Cloudinary `drjomxmbv`)
+- **Upload:** listing photos are uploaded unsigned through the `plaza_listings` preset (the one v1 uses) into `plaza/marketplace` or `plaza/listings`. If Cloudinary fails, the photo goes to the Supabase `marketplace-photos` bucket instead. Override with `CLOUDINARY_CLOUD_NAME` / `CLOUDINARY_LISTING_PRESET`.
+- **Delivery:** `NetImage` measures the space each image is drawn in. `optimizedImageUrl` then requests `f_auto,q_auto,c_limit,w_N` from Cloudinary, or `/storage/v1/render/image/...` from imgproxy for Supabase images. Widths are rounded up to 160px steps so nearby sizes reuse the same cached version, which keeps Cloudinary transformation counts low on the Free plan.
