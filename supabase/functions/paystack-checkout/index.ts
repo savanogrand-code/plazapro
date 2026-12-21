@@ -6,7 +6,7 @@
 // ==============================================================================
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.8";
+import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.39.8";
 
 const PAYSTACK_SECRET_KEY = Deno.env.get("PAYSTACK_SECRET_KEY");
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
@@ -39,7 +39,7 @@ async function verifyPaystackSignature(rawBody: string, signature: string, secre
 }
 
 async function fulfillPayment(
-  supabaseAdmin: ReturnType<typeof createClient>,
+  supabaseAdmin: SupabaseClient,
   reference: string,
   amountKobo: number,
   channel: string,
