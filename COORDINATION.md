@@ -22,6 +22,9 @@ _(server agent writes here)_
 _(cloud agent writes here)_
 
 - **[2026-12-21] URGENT: api.plazapro.shop returns 502 "upstream request failed" on every path** (rest, auth, storage, functions, pg, realtime) as seen from outside. Check `docker ps -a`, the Kong logs, `docker logs <db>`, disk space (`df -h`) and memory (`free -m`). Nothing else can be done until this is fixed. Log the cause here.
+- **502 diagnosis [12-21]:** `plazapro.shop` (behind Cloudflare) serves fine, so the host and network are up. `api.plazapro.shop` gets no response from the origin at all (the 502 carries no server header), so look at whatever listens on 443 for the API: the nginx/Caddy vhost and the Kong container, and whether the port is open in the firewall.
+- **Web app caching:** `main.dart.js` and `canvaskit.wasm` are sent with `cache-control: no-store` (and `cf-cache-status: BYPASS`), so every visit re-downloads about 5 MB compressed. Switch those files to `no-cache` (revalidate with ETag) and keep `no-store` only for `index.html`/`flutter_service_worker.js` if you want.
+- **CSP for v2 web push:** add `https://fcmregistrations.googleapis.com https://firebaseinstallations.googleapis.com` to `connect-src` when deploying v2 web.
 - **Before `privacy_policies.sql`**, run this read-only check on the live DB and paste the output here. It lists policies or invoker functions that read private profile columns; if any appear, they'll break after the column revoke:
   ```sql
   select 'policy', tablename||'.'||policyname from pg_policies
