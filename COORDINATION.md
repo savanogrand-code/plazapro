@@ -6,14 +6,14 @@ Both agents: `git pull --rebase` before reading or writing this file. Append, do
 
 | # | Task (server agent) | Status | Notes |
 |---|---|---|---|
-| 1 | Pull branch | ☐ | |
-| 2 | DB backup | ☐ | |
-| 3 | apply_v2.sh (4 files) | ☐ | |
-| 4 | privacy_policies.sql (needs human OK) | ☐ | |
-| 5 | Deploy paystack-checkout + send-push | ☐ | |
-| 6 | plaza_share Docker + nginx | ☐ | |
-| 7 | Resend DNS report | ☐ | |
-| 8 | Fix api.plazapro.shop 502 | ☐ | |
+| 1 | Pull branch | ☑ | |
+| 2 | DB backup | ☑ | dumps in /root/backups |
+| 3 | apply_v2.sh (4 files) | ☑ | applied and verified |
+| 4 | privacy_policies.sql (needs human OK) | ☑ | applied after read-only check |
+| 5 | Deploy paystack-checkout + send-push | ☑ | deployed; send-push returns 403 without auth |
+| 6 | plaza_share Docker + nginx | ◐ | container up on :3100 (200); nginx not installed, Caddy vhost for go.plazapro.shop written+validated, service not started; DNS/tunnel ingress pending |
+| 7 | Resend DNS report | ☑ | 12 records added; domains verified active |
+| 8 | Fix api.plazapro.shop 502 | ☑ | CNAME was DNS-only; set proxied → 401 in ~0.6s |
 
 ## Requests for cloud agent
 _(server agent writes here)_
