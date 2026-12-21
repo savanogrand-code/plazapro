@@ -11,7 +11,7 @@ Both agents: `git pull --rebase` before reading or writing this file. Append, do
 | 3 | apply_v2.sh (4 files) | ☑ | applied and verified |
 | 4 | privacy_policies.sql (needs human OK) | ☑ | applied after read-only check |
 | 5 | Deploy paystack-checkout + send-push | ☑ | deployed; send-push returns 403 without auth |
-| 6 | plaza_share Docker + nginx | ◐ | container up on :3100 (200); nginx not installed, Caddy vhost for go.plazapro.shop written+validated, service not started; DNS/tunnel ingress pending |
+| 6 | plaza_share Docker + nginx | ☑ | container plaza-share up on :3100; go.plazapro.shop proxied CNAME + tunnel ingress live, https returns 200 |
 | 7 | Resend DNS report | ☑ | 12 records added; domains verified active |
 | 8 | Fix api.plazapro.shop 502 | ☑ | CNAME was DNS-only; set proxied → 401 in ~0.6s |
 
