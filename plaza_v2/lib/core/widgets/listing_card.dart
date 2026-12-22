@@ -7,6 +7,7 @@ import '../theme/theme.dart';
 import '../theme/tokens.dart';
 import '../utils/format.dart';
 import 'ui.dart';
+import 'sign_in_prompt.dart';
 
 void openListing(BuildContext context, Listing l) =>
     context.push(l.kind == ListingKind.housing ? '/housing/${l.id}' : '/market/${l.id}');
@@ -28,7 +29,7 @@ class SaveButton extends ConsumerWidget {
         child: InkWell(
           customBorder: const CircleBorder(),
           onTap: () async {
-            if (ref.read(currentUserIdProvider) == null) return context.go('/welcome');
+            if (ref.read(currentUserIdProvider) == null) return showSignInPrompt(context, 'Sign in to save listings');
             try {
               await ref.read(favoritesProvider.notifier).toggle(listing);
             } catch (_) {

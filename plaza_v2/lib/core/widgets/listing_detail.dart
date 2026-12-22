@@ -7,6 +7,8 @@ import '../theme/theme.dart';
 import '../theme/tokens.dart';
 import 'listing_card.dart';
 import 'ui.dart';
+import 'sign_in_prompt.dart';
+import '../config/env.dart';
 import '../utils/format.dart';
 import '../utils/share.dart';
 import '../../features/payments/checkout_sheet.dart';
@@ -47,7 +49,7 @@ class _ListingDetailState extends ConsumerState<ListingDetail> {
   bool _opening = false;
 
   Future<void> _message() async {
-    if (ref.read(currentUserIdProvider) == null) return context.go('/welcome');
+    if (ref.read(currentUserIdProvider) == null) return showSignInPrompt(context, 'Sign in to message the seller');
     setState(() => _opening = true);
     try {
       final c = await ref.read(repoProvider).openConversation(listing: widget.listing);
@@ -251,7 +253,7 @@ class _ListingDetailState extends ConsumerState<ListingDetail> {
                   ),
                   const SizedBox(width: 10),
                 ],
-                Expanded(
+                if (!Env.lite) Expanded(
                   child: FilledButton.icon(
                     onPressed: () async {
                       final ok = await showBoostSheet(context, listingId: l.id, listingType: l.kind.name, title: l.title);

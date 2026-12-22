@@ -1,3 +1,4 @@
+import '../config/env.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -28,6 +29,8 @@ class _AuthListenable extends ChangeNotifier {
 
 const _public = {'/welcome', '/sign-in', '/sign-up'};
 const _guestBrowsable = ['/housing', '/market', '/events']; // let visitors look around
+// Lite web only: paths that need the Android app.
+const _appOnly = ['/events', '/create', '/verify', '/roommates/new'];
 
 final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
@@ -37,6 +40,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       final signedIn = ref.read(currentUserIdProvider) != null;
       final loc = state.matchedLocation;
       if (signedIn && _public.contains(loc)) return '/';
+      if (Env.lite && _appOnly.any(loc.startsWith)) return '/';
+      if (Env.lite && loc == '/') return null; // home is open to visitors on the web
       if (!signedIn && !_public.contains(loc) && !_guestBrowsable.any(loc.startsWith)) return '/welcome';
       return null;
     },

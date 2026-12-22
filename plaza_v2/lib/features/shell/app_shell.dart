@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/theme/theme.dart';
 import '../create/create_sheet.dart';
+import '../../core/config/env.dart';
+import '../../core/widgets/get_app_banner.dart';
 
 /// Bottom navigation on phones, a navigation rail on tablets/desktop web.
 class AppShell extends StatelessWidget {
@@ -38,20 +40,20 @@ class AppShell extends StatelessWidget {
             labelType: NavigationRailLabelType.all,
             backgroundColor: context.colors.surface,
             indicatorColor: context.plaza.accentSoft,
-            leading: Padding(padding: const EdgeInsets.symmetric(vertical: 16), child: fab),
+            leading: Env.lite ? null : Padding(padding: const EdgeInsets.symmetric(vertical: 16), child: fab),
             destinations: [
               for (final d in _dest) NavigationRailDestination(icon: Icon(d.$1), selectedIcon: Icon(d.$2), label: Text(d.$3)),
             ],
           ),
           VerticalDivider(width: 1, color: context.plaza.line),
-          Expanded(child: shell),
+          Expanded(child: Column(children: [if (Env.lite) const GetAppBanner(), Expanded(child: shell)])),
         ]),
       );
     }
 
     return Scaffold(
-      body: shell,
-      floatingActionButton: shell.currentIndex == 3 ? null : fab,
+      body: Column(children: [if (Env.lite) const GetAppBanner(), Expanded(child: shell)]),
+      floatingActionButton: Env.lite || shell.currentIndex == 3 ? null : fab,
       bottomNavigationBar: DecoratedBox(
         decoration: BoxDecoration(border: Border(top: BorderSide(color: context.plaza.line))),
         child: NavigationBar(

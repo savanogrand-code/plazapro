@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 /// Build-time configuration. Run with:
 ///   flutter run --dart-define-from-file=../.env
 class Env {
@@ -15,6 +16,10 @@ class Env {
   static const shareUrl = String.fromEnvironment('SHARE_URL', defaultValue: 'https://go.plazapro.shop');
   static const mapboxToken = String.fromEnvironment('MAPBOX_TOKEN');
   /// Web push only: Firebase console → Cloud Messaging → Web Push certificates.
+  /// Lite web: browsing, search, listings, profiles, sign-in and chat only.
+  /// Posting, uploads, payments, events and push live in the Android app.
+  static const lite = bool.fromEnvironment('LITE', defaultValue: kIsWeb);
+  static const appUrl = String.fromEnvironment('APP_URL', defaultValue: 'https://plazapro.shop/app');
   static const fcmVapidKey = String.fromEnvironment('FCM_VAPID_KEY');
   static const campusLat = 8.506, campusLng = 8.5227; // FULAFIA, from Mapbox geocoding
   static const campusId = 'fulafia';

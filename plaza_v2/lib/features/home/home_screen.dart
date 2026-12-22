@@ -8,6 +8,7 @@ import '../../core/theme/tokens.dart';
 import '../../core/widgets/listing_card.dart';
 import '../../core/widgets/ui.dart';
 import '../notifications/notification_screens.dart';
+import '../../core/config/env.dart';
 
 final homeHousingProvider = FutureProvider((ref) => ref.watch(repoProvider).housing(limit: 10));
 final homeMarketProvider = FutureProvider((ref) => ref.watch(repoProvider).market(limit: 10));
@@ -83,7 +84,7 @@ class _QuickActions extends StatelessWidget {
       (Icons.apartment_outlined, 'Lodges', '/housing'),
       (Icons.storefront_outlined, 'Market', '/market'),
       (Icons.people_outline_rounded, 'Roommates', '/roommates'),
-      (Icons.event_outlined, 'Events', '/events'),
+      if (!Env.lite) (Icons.event_outlined, 'Events', '/events'),
     ];
     final p = context.plaza;
     return SizedBox(
