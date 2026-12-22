@@ -3,7 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../housing/models/housing_listing.dart';
 import '../../marketplace/models/marketplace_listing.dart';
 import '../../services/models/service_model.dart';
-import '../../services/repositories/service_repository.dart';
+import 'admin_campus_provider.dart';
 
 enum AdminListingTab {
   marketplace,
@@ -15,10 +15,12 @@ final adminListingTabProvider = StateProvider<AdminListingTab>((ref) => AdminLis
 final adminListingSearchProvider = StateProvider<String>((ref) => '');
 
 final adminMarketplaceListingsProvider = FutureProvider<List<MarketplaceListing>>((ref) async {
+  final campus = ref.watch(adminCampusProvider);
   try {
     final res = await Supabase.instance.client
         .from('marketplace_listings')
         .select()
+        .inCampus(campus)
         .order('created_at', ascending: false)
         .limit(200);
     return (res as List).map((e) => MarketplaceListing.fromJson(e)).toList();
@@ -28,10 +30,12 @@ final adminMarketplaceListingsProvider = FutureProvider<List<MarketplaceListing>
 });
 
 final adminHousingListingsProvider = FutureProvider<List<HousingListing>>((ref) async {
+  final campus = ref.watch(adminCampusProvider);
   try {
     final res = await Supabase.instance.client
         .from('listings')
         .select()
+        .inCampus(campus)
         .order('created_at', ascending: false)
         .limit(200);
     return (res as List).map((e) => HousingListing.fromJson(e)).toList();
@@ -41,8 +45,13 @@ final adminHousingListingsProvider = FutureProvider<List<HousingListing>>((ref) 
 });
 
 final adminServicesListingsProvider = FutureProvider<List<CampusService>>((ref) async {
-  final repo = ref.watch(serviceRepositoryProvider);
-  return repo.getServices();
+  final rows = await Supabase.instance.client
+      .from('campus_services')
+      .select()
+      .inCampus(ref.watch(adminCampusProvider))
+      .order('created_at', ascending: false)
+      .limit(200);
+  return rows.map(CampusService.fromJson).toList();
 });
 
 class AdminListingsController extends StateNotifier<AsyncValue<void>> {

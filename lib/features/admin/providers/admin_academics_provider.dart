@@ -1,21 +1,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../academics/models/academic_material.dart';
-import '../../academics/repositories/academic_repository.dart';
+import 'admin_campus_provider.dart';
 
 final adminAcademicsListProvider = FutureProvider.autoDispose<List<AcademicMaterial>>((ref) async {
-  try {
-    final res = await Supabase.instance.client
-        .from('academic_materials')
-        .select()
-        .order('created_at', ascending: false);
-    return (res as List<dynamic>)
-        .map((j) => AcademicMaterial.fromJson(j as Map<String, dynamic>))
-        .toList();
-  } catch (_) {
-    final repo = ref.watch(academicRepositoryProvider);
-    return repo.getMaterials();
-  }
+  final rows = await Supabase.instance.client
+      .from('academic_materials')
+      .select()
+      .inCampus(ref.watch(adminCampusProvider))
+      .order('created_at', ascending: false);
+  return rows.map(AcademicMaterial.fromJson).toList();
 });
 
 class AdminAcademicsController extends StateNotifier<AsyncValue<void>> {

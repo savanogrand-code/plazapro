@@ -8,12 +8,12 @@ import 'package:intl/intl.dart' hide TextDirection;
 import 'package:plaza/core/theme/campus_colors.dart';
 import 'package:plaza/core/theme/campus_typography.dart';
 import 'package:plaza/core/theme/campus_spacing.dart';
-import 'package:plaza/core/providers/campus_provider.dart';
 import 'package:plaza/core/models/campus_model.dart';
 import 'package:plaza/shared/widgets/campus_card.dart';
 import 'package:plaza/shared/widgets/campus_empty_state.dart';
 import '../models/campus_announcement.dart';
 import '../providers/announcement_provider.dart';
+import '../providers/admin_campus_provider.dart';
 
 class AdminAnnouncementsScreen extends ConsumerStatefulWidget {
   const AdminAnnouncementsScreen({super.key});
@@ -73,7 +73,7 @@ class _AdminAnnouncementsScreenState extends ConsumerState<AdminAnnouncementsScr
     _scheduledStart = null;
     _scheduledEnd = null;
     _targetAudience = null;
-    _targetCampusId = ref.read(activeCampusProvider).id;
+    _targetCampusId = ref.read(adminCampusProvider);
     _priority = AnnouncementPriority.info;
     _category = 'General Notice';
 
@@ -139,7 +139,7 @@ class _AdminAnnouncementsScreenState extends ConsumerState<AdminAnnouncementsScr
                         isDark: isDark,
                         onTap: () => setModalState(() => _targetCampusId = null),
                       ),
-                      ...CampusModel.defaultCampuses.take(4).map((c) => _buildChipChoice(
+                      ...(ref.read(adminCampusesProvider).value ?? const <CampusModel>[]).where((c) => c.isActive || c.id == _targetCampusId).map((c) => _buildChipChoice(
                             label: c.shortName,
                             isSelected: _targetCampusId == c.id,
                             isDark: isDark,
@@ -458,7 +458,7 @@ class _AdminAnnouncementsScreenState extends ConsumerState<AdminAnnouncementsScr
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final announcements = ref.watch(announcementsProvider);
+    final announcements = ref.watch(adminAnnouncementsProvider);
     final activeCount = announcements.where((a) => a.isActive).length;
     final totalImpressions = announcements.fold<int>(0, (sum, a) => sum + a.impressionCount);
 

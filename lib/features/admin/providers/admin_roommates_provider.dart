@@ -2,10 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../roommates/models/roommate_model.dart';
 import '../../roommates/repositories/roommate_repository.dart';
+import 'admin_campus_provider.dart';
 
 final adminRoommatesListProvider = FutureProvider.autoDispose<List<RoommateRequest>>((ref) async {
   final repo = ref.watch(roommateRepositoryProvider);
-  return repo.getRoommateRequests();
+  return repo.getRoommateRequests(campusId: ref.watch(adminCampusProvider), limit: 200);
 });
 
 class AdminRoommatesController extends StateNotifier<AsyncValue<void>> {

@@ -12,6 +12,7 @@ import 'package:plaza/core/services/resend_service.dart';
 import 'package:plaza/core/services/push_notification_service.dart';
 import 'package:plaza/shared/widgets/campus_card.dart';
 import '../providers/admin_audit_provider.dart';
+import '../providers/admin_campus_provider.dart';
 
 class AdminPushScreen extends ConsumerStatefulWidget {
   const AdminPushScreen({super.key});
@@ -51,30 +52,47 @@ class _AdminPushScreenState extends ConsumerState<AdminPushScreen> {
       return;
     }
 
+    // Push can't be aimed at one campus yet, so with a campus chosen only the
+    // email goes out. Sending the push would reach every campus.
+    final campus = ref.read(adminCampusProvider);
+    if (campus != null && !_sendEmailAlso) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Push goes to every campus. Turn on email to reach one campus, or choose All campuses.'),
+          backgroundColor: CampusColors.error,
+        ),
+      );
+      return;
+    }
+    final audience = '${_getSegmentName(_selectedSegment)}, ${adminCampusLabel(ref, campus)}';
+
     HapticFeedback.mediumImpact();
 
     // Log to admin audit trail
     ref.read(adminAuditLogProvider.notifier).recordAction(
           adminName: 'Chief Admin',
-          action: _sendEmailAlso ? 'Sent Push & Resend Email Broadcast' : 'Sent Targeted Push Notification',
-          target: 'Audience: ${_getSegmentName(_selectedSegment)} ("$title")',
+          action: campus != null ? 'Sent Campus Email Broadcast' : _sendEmailAlso ? 'Sent Push & Resend Email Broadcast' : 'Sent Targeted Push Notification',
+          target: 'Audience: $audience ("$title")',
           category: 'Broadcast',
         );
 
     // Dispatch FCM & in-app push notification broadcast
-    ref.read(pushNotificationServiceProvider).sendBroadcastNotification(
+    if (campus == null) {
+      ref.read(pushNotificationServiceProvider).sendBroadcastNotification(
           title: title,
           body: body,
           segment: _selectedSegment,
           type: 'system',
           data: route.isNotEmpty ? {'route': route} : null,
         );
+    }
 
     // If Resend email broadcast is enabled — query audience segment
+    var emailFailed = false;
     if (_sendEmailAlso) {
       try {
         final client = Supabase.instance.client;
-        var query = client.rpc<List<Map<String, dynamic>>>('admin_profiles').not('email', 'is', null);
+        var query = client.rpc<List<Map<String, dynamic>>>('admin_profiles').not('email', 'is', null).inCampus(campus);
         if (_selectedSegment == 'students') {
           query = query.or('role.eq.student,role.eq.user');
         } else if (_selectedSegment == 'landlords') {
@@ -92,16 +110,29 @@ class _AdminPushScreenState extends ConsumerState<AdminPushScreen> {
             recipients.add({'email': email, 'name': name});
           }
         }
-        await ResendService.sendBroadcastBatch(
+        final result = await ResendService.sendBroadcastBatch(
           recipients: recipients,
           title: title,
           message: body,
           category: _getSegmentName(_selectedSegment),
           actionUrl: route.isNotEmpty ? route : null,
         );
+        emailFailed = !result.isSuccess;
       } catch (e) {
         debugPrint('Email broadcast error: $e');
+        emailFailed = true;
       }
+    }
+
+    if (!mounted) return;
+    if (emailFailed) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(campus == null ? 'Push sent, but the email failed. Some people may not have received it.' : "The email failed. Some people may not have received it."),
+          backgroundColor: CampusColors.error,
+        ),
+      );
+      return;
     }
 
     _titleController.clear();
@@ -110,9 +141,11 @@ class _AdminPushScreenState extends ConsumerState<AdminPushScreen> {
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(_sendEmailAlso
-            ? '🚀 Push & Resend email queued for ${_getSegmentName(_selectedSegment)}!'
-            : '🚀 Push notification dispatched to ${_getSegmentName(_selectedSegment)}!'),
+        content: Text(campus != null
+            ? 'Email queued for $audience.'
+            : _sendEmailAlso
+                ? 'Push and email queued for $audience.'
+                : 'Push sent to $audience.'),
         backgroundColor: CampusColors.success,
       ),
     );
@@ -182,7 +215,9 @@ class _AdminPushScreenState extends ConsumerState<AdminPushScreen> {
                 const SizedBox(width: 14),
                 Expanded(
                   child: Text(
-                    'Push notifications trigger instant lock-screen alerts via Firebase Cloud Messaging (FCM) on student mobile devices.',
+                    ref.watch(adminCampusProvider) == null
+                        ? 'Going to: every campus.'
+                        : 'Going to: ${adminCampusLabel(ref, ref.watch(adminCampusProvider))} only, by email. Push can only be sent to every campus.',
                     style: CampusTextStyles.bodySM(color: textSecondary),
                   ),
                 ),

@@ -2,10 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../events/models/event_model.dart';
 import '../../events/repositories/event_repository.dart';
+import 'admin_campus_provider.dart';
 
 final adminEventsListProvider = FutureProvider.autoDispose<List<CampusEvent>>((ref) async {
   final repo = ref.watch(eventRepositoryProvider);
-  return repo.getEvents();
+  return repo.getEvents(campusId: ref.watch(adminCampusProvider), limit: 200);
 });
 
 class AdminEventsController extends StateNotifier<AsyncValue<void>> {

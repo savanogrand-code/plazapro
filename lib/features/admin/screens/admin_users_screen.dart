@@ -11,26 +11,23 @@ import '../../../core/theme/campus_colors.dart';
 import '../../../core/theme/campus_typography.dart';
 import '../../../core/theme/campus_spacing.dart';
 import '../../../core/utils/cloudinary_url_helper.dart';
-import '../../../core/providers/campus_provider.dart';
-import '../../../core/models/campus_model.dart';
 import '../../../shared/widgets/campus_card.dart';
 import '../../../shared/widgets/campus_empty_state.dart';
 import '../../profile/models/campus_badge.dart';
 import '../../profile/providers/achievement_provider.dart';
 import '../providers/admin_audit_provider.dart';
+import '../providers/admin_campus_provider.dart';
 import '../repositories/admin_repository.dart' show fetchKycByUser;
 
 class AdminUsersFilter {
   final String query;
   final String role;
-  final String campusId;
   final int page;
   final int pageSize;
 
   const AdminUsersFilter({
     this.query = '',
     this.role = 'all',
-    this.campusId = 'all',
     this.page = 0,
     this.pageSize = 50,
   });
@@ -38,14 +35,12 @@ class AdminUsersFilter {
   AdminUsersFilter copyWith({
     String? query,
     String? role,
-    String? campusId,
     int? page,
     int? pageSize,
   }) {
     return AdminUsersFilter(
       query: query ?? this.query,
       role: role ?? this.role,
-      campusId: campusId ?? this.campusId,
       page: page ?? this.page,
       pageSize: pageSize ?? this.pageSize,
     );
@@ -58,7 +53,6 @@ class AdminUsersFilter {
           runtimeType == other.runtimeType &&
           query == other.query &&
           role == other.role &&
-          campusId == other.campusId &&
           page == other.page &&
           pageSize == other.pageSize;
 
@@ -66,7 +60,6 @@ class AdminUsersFilter {
   int get hashCode =>
       query.hashCode ^
       role.hashCode ^
-      campusId.hashCode ^
       page.hashCode ^
       pageSize.hashCode;
 }
@@ -93,9 +86,7 @@ final adminUsersListProvider = FutureProvider.autoDispose<List<Map<String, dynam
     req = req.eq('role', filter.role);
   }
 
-  if (filter.campusId != 'all') {
-    req = req.eq('campus_id', filter.campusId);
-  }
+  req = req.inCampus(ref.watch(adminCampusProvider));
 
   final from = filter.page * filter.pageSize;
   final to = from + filter.pageSize - 1;
@@ -125,7 +116,6 @@ class AdminUsersScreen extends ConsumerStatefulWidget {
 class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
   String _searchQuery = '';
   String _selectedRoleFilter = 'all'; // 'all', 'student', 'landlord', 'admin', 'suspended'
-  String _selectedCampusFilter = 'all'; // 'all' or campus_id
   int _page = 0;
   Timer? _debounceTimer;
 
@@ -140,7 +130,6 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
     ref.read(adminUsersFilterProvider.notifier).state = AdminUsersFilter(
       query: _searchQuery,
       role: _selectedRoleFilter,
-      campusId: _selectedCampusFilter,
       page: _page,
       pageSize: 50,
     );
@@ -150,7 +139,7 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final usersState = ref.watch(adminUsersListProvider);
-    final activeCampus = ref.watch(activeCampusProvider);
+    ref.listen(adminCampusProvider, (_, _) => _applyFilter(page: 0));
 
     final bg = isDark ? CampusColors.backgroundDark : CampusColors.background;
     final surface = isDark ? CampusColors.surfaceDark : CampusColors.surface;
@@ -222,26 +211,6 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
             ),
           ),
 
-          // Campus Filter Row
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: CampusSpacing.pagePadding, vertical: 4),
-            child: Row(
-              children: [
-                _buildCampusChip('all', 'All Campuses'),
-                const SizedBox(width: 6),
-                _buildCampusChip(activeCampus.id, '${activeCampus.shortName} (Active)'),
-                const SizedBox(width: 6),
-                ...CampusModel.defaultCampuses
-                    .where((c) => c.id != activeCampus.id)
-                    .map((c) => Padding(
-                          padding: const EdgeInsets.only(right: 6),
-                          child: _buildCampusChip(c.id, c.shortName),
-                        )),
-              ],
-            ),
-          ),
-
           // Role Filter Chips
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
@@ -271,7 +240,6 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
                   final email = (u['email'] ?? '').toString().toLowerCase();
                   final matric = (u['matric_number'] ?? '').toString().toLowerCase();
                   final role = (u['role'] ?? '').toString().toLowerCase();
-                  final campus = (u['campus_id'] ?? 'fulafia').toString().toLowerCase();
                   final isAdmin = u['is_admin'] == true || role == 'admin' || role == 'super_admin';
                   final isSuspended = u['is_suspended'] == true;
 
@@ -282,11 +250,6 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
                         matric.contains(_searchQuery) ||
                         role.contains(_searchQuery);
                     if (!matches) return false;
-                  }
-
-                  // Campus filter
-                  if (_selectedCampusFilter != 'all' && campus != _selectedCampusFilter.toLowerCase()) {
-                    return false;
                   }
 
                   // Role filter
@@ -315,7 +278,6 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
                         setState(() {
                           _searchQuery = '';
                           _selectedRoleFilter = 'all';
-                          _selectedCampusFilter = 'all';
                         });
                       },
                     ),
@@ -488,38 +450,6 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildCampusChip(String key, String label) {
-    final isSelected = _selectedCampusFilter == key;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return InkWell(
-      onTap: () {
-        HapticFeedback.selectionClick();
-        setState(() => _selectedCampusFilter = key);
-        _applyFilter(page: 0);
-      },
-      borderRadius: BorderRadius.circular(CampusRadius.full),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? CampusColors.amber.withAlpha(isDark ? 45 : 30)
-              : (isDark ? CampusColors.surfaceVariantDark : CampusColors.surfaceVariant),
-          borderRadius: BorderRadius.circular(CampusRadius.full),
-          border: Border.all(
-            color: isSelected ? CampusColors.amber : (isDark ? CampusColors.borderDark : CampusColors.border),
-          ),
-        ),
-        child: Text(
-          label,
-          style: CampusTextStyles.labelSM(
-            color: isSelected ? CampusColors.amber : (isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary),
-          ),
-        ),
       ),
     );
   }

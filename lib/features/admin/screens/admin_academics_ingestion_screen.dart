@@ -7,7 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import 'package:plaza/core/providers/campus_provider.dart';
+import '../providers/admin_campus_provider.dart';
 import 'package:plaza/core/services/push_notification_service.dart';
 import 'package:plaza/core/theme/campus_colors.dart';
 import 'package:plaza/core/theme/campus_typography.dart';
@@ -116,7 +116,17 @@ class _AdminAcademicsIngestionScreenState
   ];
 
   // ── 1. Pick Multiple Documents (PDF, Word, Images) ──
+  /// Materials belong to one campus, so "All campuses" can't be used here.
+  bool _campusChosen() {
+    if (ref.read(adminCampusProvider) != null) return true;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Choose a campus in the menu first. Materials are added to one campus.'), backgroundColor: CampusColors.error),
+    );
+    return false;
+  }
+
   Future<void> _pickFiles() async {
+    if (!_campusChosen()) return;
     HapticFeedback.lightImpact();
     try {
       final files = await FilePicker.pickFiles(
@@ -187,7 +197,7 @@ class _AdminAcademicsIngestionScreenState
               fileType: item.fileFormat == 'PDF' ? 'application/pdf' : 'image/jpeg',
               uploaderName: 'System Admin',
               uploaderId: user?.id,
-              campusId: 'fulafia',
+              campusId: ref.read(adminCampusProvider) ?? 'fulafia',
             );
 
         if (!mounted) return;
@@ -306,6 +316,7 @@ class _AdminAcademicsIngestionScreenState
 
   // ── 4. Batch Publish All Ready Materials to Live Library ──
   Future<void> _publishBatch() async {
+    if (!_campusChosen()) return;
     final itemsToPublish = _stagedItems
         .where((it) =>
             it.isSelected &&
@@ -326,7 +337,7 @@ class _AdminAcademicsIngestionScreenState
     try {
       final client = Supabase.instance.client;
       final profile = ref.read(userProfileProvider).value;
-      final activeCampus = ref.read(activeCampusProvider);
+      final campusId = ref.read(adminCampusProvider)!;
       final user = ref.read(authUserProvider).value;
 
       int publishedCount = 0;
@@ -352,7 +363,7 @@ class _AdminAcademicsIngestionScreenState
           'course_title': item.courseTitle.trim(),
           'faculty': item.faculty,
           'department': item.department,
-          'campus_id': activeCampus.id,
+          'campus_id': campusId,
           'level': item.level,
           'material_type': item.materialType.name,
           'file_url': finalUrl,

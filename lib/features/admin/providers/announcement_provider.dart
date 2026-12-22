@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:plaza/core/providers/campus_provider.dart';
 import '../models/campus_announcement.dart';
+import 'admin_campus_provider.dart';
 
 final announcementsStreamProvider = StreamProvider.autoDispose<List<CampusAnnouncement>>((ref) {
   return Supabase.instance.client
@@ -53,10 +54,8 @@ class AnnouncementNotifier extends StateNotifier<List<CampusAnnouncement>> {
         'scheduled_start': scheduledStart?.toIso8601String(),
         'scheduled_end': scheduledEnd?.toIso8601String(),
         'target_audience': targetAudience,
+        'campus_id': campusId, // sent even when null (every campus): the column defaults to fulafia
       };
-      if (campusId != null) {
-        insertData['campus_id'] = campusId;
-      }
 
       final res = await _supabase.from('campus_announcements').insert(insertData).select().single();
 
@@ -135,6 +134,13 @@ class AnnouncementNotifier extends StateNotifier<List<CampusAnnouncement>> {
 final announcementsProvider =
     StateNotifierProvider<AnnouncementNotifier, List<CampusAnnouncement>>((ref) {
   return AnnouncementNotifier(Supabase.instance.client);
+});
+
+/// Announcements people on the chosen campus see, including those for every campus.
+final adminAnnouncementsProvider = Provider<List<CampusAnnouncement>>((ref) {
+  final campus = ref.watch(adminCampusProvider);
+  final all = ref.watch(announcementsProvider);
+  return campus == null ? all : all.where((a) => a.campusId == null || a.campusId == 'all' || a.campusId == campus).toList();
 });
 
 final activeAnnouncementsProvider = Provider<List<CampusAnnouncement>>((ref) {

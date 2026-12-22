@@ -16,6 +16,7 @@ import 'package:plaza/core/services/resend_service.dart';
 import 'package:plaza/shared/widgets/campus_card.dart';
 import 'package:plaza/shared/widgets/campus_empty_state.dart';
 import '../providers/admin_provider.dart';
+import '../providers/admin_campus_provider.dart';
 import '../../auth/models/user_profile.dart';
 import '../../verification/repositories/verification_repository.dart';
 
@@ -42,7 +43,6 @@ class _AdminVerificationsScreenState extends ConsumerState<AdminVerificationsScr
   final _searchController = TextEditingController();
   String _searchQuery = '';
   String _selectedRole = 'all';
-  String _selectedCampus = 'all';
 
   final List<String> _statusTabs = const ['pending', 'verified', 'rejected', 'all'];
 
@@ -69,16 +69,14 @@ class _AdminVerificationsScreenState extends ConsumerState<AdminVerificationsScr
         .copyWith(status: status, page: 0);
   }
 
-  void _updateFilter({String? role, String? campusId, String? search}) {
+  void _updateFilter({String? role, String? search}) {
     if (role != null) _selectedRole = role;
-    if (campusId != null) _selectedCampus = campusId;
     if (search != null) _searchQuery = search;
 
     ref.read(adminVerificationsFilterProvider.notifier).state = ref
         .read(adminVerificationsFilterProvider)
         .copyWith(
           role: _selectedRole,
-          campusId: _selectedCampus,
           search: _searchQuery,
           page: 0,
         );
@@ -95,6 +93,7 @@ class _AdminVerificationsScreenState extends ConsumerState<AdminVerificationsScr
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    ref.listen(adminCampusProvider, (_, _) => _updateFilter());
     final verificationsAsync = ref.watch(adminVerificationsListProvider);
     final countsAsync = ref.watch(adminVerificationsCountsProvider);
 
@@ -413,12 +412,6 @@ class _AdminVerificationsScreenState extends ConsumerState<AdminVerificationsScr
               _buildFilterChip('Students Only', _selectedRole == 'student', () => _updateFilter(role: 'student'), isDark, border, textPrimary, textSecondary),
               const SizedBox(width: 8),
               _buildFilterChip('Landlords & Vendors', _selectedRole == 'landlord', () => _updateFilter(role: 'landlord'), isDark, border, textPrimary, textSecondary),
-              const SizedBox(width: 16),
-              Container(width: 1, height: 20, color: border),
-              const SizedBox(width: 16),
-              _buildFilterChip('All Campuses', _selectedCampus == 'all', () => _updateFilter(campusId: 'all'), isDark, border, textPrimary, textSecondary),
-              const SizedBox(width: 8),
-              _buildFilterChip('FULAFIA', _selectedCampus == 'fulafia', () => _updateFilter(campusId: 'fulafia'), isDark, border, textPrimary, textSecondary),
             ],
           ),
         ),

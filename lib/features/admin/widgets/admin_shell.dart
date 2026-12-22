@@ -7,110 +7,26 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../core/theme/campus_colors.dart';
 import '../../../core/theme/campus_typography.dart';
 import '../../../core/theme/campus_spacing.dart';
-import '../../../core/providers/campus_provider.dart';
-import '../../../core/models/campus_model.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../providers/admin_campus_provider.dart';
 
 class AdminShell extends ConsumerWidget {
   final Widget child;
   const AdminShell({super.key, required this.child});
 
-  void _showCampusSwitcherDialog(BuildContext context, WidgetRef ref) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final activeCampus = ref.read(activeCampusProvider);
-    final surface = isDark ? CampusColors.surfaceDark : CampusColors.surface;
-    final textPrimary = isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary;
-    final textSecondary = isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary;
-    final border = isDark ? CampusColors.borderDark : CampusColors.border;
-
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => Container(
-        padding: const EdgeInsets.all(CampusSpacing.lg),
-        decoration: BoxDecoration(
-          color: surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(CampusRadius.xl)),
-          border: Border(top: BorderSide(color: border)),
-        ),
-        child: SafeArea(
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: border,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: CampusSpacing.md),
-                Text('Switch Operational Campus', style: CampusTextStyles.headingLG(color: textPrimary)),
-                const SizedBox(height: 4),
-                Text(
-                  'Scope platform administration metrics and content to a specific campus.',
-                  style: CampusTextStyles.bodySM(color: textSecondary),
-                ),
-                const SizedBox(height: CampusSpacing.lg),
-                ...CampusModel.defaultCampuses.map((campus) {
-                  final isSelected = activeCampus.id == campus.id;
-                  return ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: Container(
-                      width: 32,
-                      height: 32,
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? CampusColors.amber.withAlpha(isDark ? 40 : 25)
-                            : (isDark ? CampusColors.surfaceVariantDark : CampusColors.surfaceVariant),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        Icons.account_balance_rounded,
-                        size: 16,
-                        color: isSelected ? CampusColors.amber : textSecondary,
-                      ),
-                    ),
-                    title: Text(
-                      campus.name,
-                      style: CampusTextStyles.headingSM(
-                        color: isSelected ? CampusColors.amber : textPrimary,
-                      ),
-                    ),
-                    subtitle: Text(
-                      '${campus.shortName} • ${campus.city}, ${campus.state}',
-                      style: CampusTextStyles.bodySM(color: textSecondary),
-                    ),
-                    trailing: isSelected
-                        ? const Icon(Icons.check_circle_rounded, color: CampusColors.amber, size: 20)
-                        : null,
-                    onTap: () async {
-                      HapticFeedback.selectionClick();
-                      await ref.read(activeCampusProvider.notifier).setCampus(campus);
-                      if (ctx.mounted) Navigator.pop(ctx);
-                    },
-                  );
-                }),
-                const SizedBox(height: 10),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  void _showCampusSwitcherDialog(BuildContext context, WidgetRef ref) => showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
+        builder: (_) => const _CampusSheet(),
+      );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final profile = ref.watch(userProfileProvider).value;
     final user = ref.watch(authUserProvider).value;
-    final activeCampus = ref.watch(activeCampusProvider);
+    final activeCampus = adminCampusLabel(ref, ref.watch(adminCampusProvider));
     final currentRoute = GoRouterState.of(context).uri.path;
     final isWide = MediaQuery.of(context).size.width >= 960;
     final isSuperAdmin = profile?.role == 'super_admin';
@@ -119,6 +35,7 @@ class AdminShell extends ConsumerWidget {
       _NavItem('Dashboard', Icons.dashboard_outlined, Icons.dashboard_rounded, '/'),
       _NavItem('Verifications', Icons.verified_user_outlined, Icons.verified_user_rounded, '/verifications'),
       _NavItem('Reports', Icons.gavel_outlined, Icons.gavel_rounded, '/reports'),
+      _NavItem('Campuses', Icons.account_balance_outlined, Icons.account_balance_rounded, '/campuses'),
       _NavItem('Users', Icons.group_outlined, Icons.group_rounded, '/users'),
       _NavItem('Listings', Icons.storefront_outlined, Icons.storefront_rounded, '/listings'),
       _NavItem('Transactions', Icons.receipt_long_outlined, Icons.receipt_long_rounded, '/transactions'),
@@ -222,7 +139,7 @@ class AdminShell extends ConsumerWidget {
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
-                                    activeCampus.shortName,
+                                    activeCampus,
                                     style: CampusTextStyles.labelMD(
                                       color: isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary,
                                     ),
@@ -401,7 +318,7 @@ class AdminShell extends ConsumerWidget {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Text(activeCampus.shortName, style: CampusTextStyles.labelSM(color: CampusColors.amber)),
+                                Text(activeCampus, style: CampusTextStyles.labelSM(color: CampusColors.amber)),
                                 const SizedBox(width: 4),
                                 const Icon(Icons.keyboard_arrow_down_rounded, size: 14, color: CampusColors.amber),
                               ],
@@ -449,7 +366,7 @@ class AdminShell extends ConsumerWidget {
                                 const Icon(Icons.school_rounded, size: 16, color: CampusColors.amber),
                                 const SizedBox(width: 6),
                                 Text(
-                                  'Campus: ${activeCampus.shortName}',
+                                  'Campus: ${activeCampus}',
                                   style: CampusTextStyles.labelSM(color: CampusColors.amber),
                                 ),
                                 const Icon(Icons.arrow_drop_down_rounded, size: 18, color: CampusColors.amber),
@@ -489,4 +406,50 @@ class _NavItem {
   final String route;
 
   const _NavItem(this.label, this.icon, this.activeIcon, this.route);
+}
+
+/// Chooses the campus every page follows.
+class _CampusSheet extends ConsumerWidget {
+  const _CampusSheet();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final text = isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary;
+    final muted = isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary;
+    final chosen = ref.watch(adminCampusProvider);
+    final campuses = ref.watch(adminCampusesProvider);
+
+    Widget row(String? id, String name, String detail) => ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(name, style: CampusTextStyles.headingSM(color: text)),
+          subtitle: Text(detail, style: CampusTextStyles.bodySM(color: muted)),
+          trailing: chosen == id ? const Icon(Icons.check_rounded, color: CampusColors.amber) : null,
+          selected: chosen == id,
+          onTap: () {
+            ref.read(adminCampusProvider.notifier).choose(id);
+            Navigator.pop(context);
+          },
+        );
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(CampusSpacing.lg),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Which campus do you want to manage?', style: CampusTextStyles.headingLG(color: text)),
+          const SizedBox(height: 4),
+          Text('Admin team and audit trail always show every campus.', style: CampusTextStyles.bodySM(color: muted)),
+          const SizedBox(height: CampusSpacing.md),
+          row(null, 'All campuses', 'Everything on Plaza'),
+          for (final c in campuses.value ?? const [])
+            row(c.id, c.name, '${c.shortName} · ${c.isActive ? 'Open' : 'Closed'}'),
+          if (campuses.isLoading) const LinearProgressIndicator(),
+          if (campuses.hasError)
+            TextButton(onPressed: () => ref.invalidate(adminCampusesProvider), child: const Text("Couldn't load the campuses. Try again")),
+        ],
+      ),
+    );
+  }
 }
