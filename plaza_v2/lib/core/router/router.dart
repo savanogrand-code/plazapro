@@ -2,6 +2,7 @@ import '../config/env.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../features/auth/auth_screens.dart';
 import '../../features/auth/welcome_screen.dart';
 import '../../features/chat/chat_screens.dart' deferred as chat;
@@ -27,6 +28,22 @@ import 'package:supabase_flutter/supabase_flutter.dart' show AuthChangeEvent;
 /// True after opening a password-reset link, until a new password is saved.
 bool passwordRecovery = false;
 
+/// Page to open after coming back from Google, kept across the round trip.
+String? _pendingReturn;
+const _returnKey = 'auth_return';
+
+Future<void> rememberReturn(String path) async {
+  _pendingReturn = path;
+  await (await SharedPreferences.getInstance()).setString(_returnKey, path);
+}
+
+/// Call at start-up, before the router is created.
+Future<void> restoreReturn() async {
+  final prefs = await SharedPreferences.getInstance();
+  _pendingReturn = prefs.getString(_returnKey);
+  await prefs.remove(_returnKey);
+}
+
 /// Re-runs redirects whenever auth changes.
 class _AuthListenable extends ChangeNotifier {
   _AuthListenable(Ref ref) {
@@ -48,6 +65,18 @@ final routerProvider = Provider<GoRouter>((ref) {
       final signedIn = ref.read(currentUserIdProvider) != null;
       final loc = state.uri.path;
       if (passwordRecovery && signedIn) return loc == '/new-password' ? null : '/new-password';
+      // Email confirmed but no name yet: finish creating the account first.
+      final user = ref.read(supabaseProvider).auth.currentUser;
+      final name = user?.userMetadata?['full_name'] ?? user?.userMetadata?['name'];
+      final unfinished = signedIn && (name == null || '$name'.trim().isEmpty);
+      if (unfinished) return loc == '/finish' ? null : withReturn('/finish', _public.contains(loc) ? returnPath(state.uri) : state.uri.toString());
+      if (loc == '/finish') return returnPath(state.uri);
+      if (loc == '/' && !signedIn && state.uri.queryParameters.containsKey('error')) return '/sign-in?problem=google';
+      if (signedIn && _pendingReturn != null) {
+        final to = returnPath(Uri(queryParameters: {'from': _pendingReturn}));
+        _pendingReturn = null;
+        if (loc == '/' || _public.contains(loc)) return to;
+      }
       final moved = legacyRoute(loc);
       if (moved != null) return moved;
       if (signedIn && _public.contains(loc)) return returnPath(state.uri);
@@ -64,6 +93,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/welcome', builder: (_, _) => const WelcomeScreen()),
       GoRoute(path: '/sign-in', builder: (_, _) => const SignInScreen()),
       GoRoute(path: '/sign-up', builder: (_, _) => const SignUpScreen()),
+      GoRoute(path: '/finish', builder: (_, _) => const FinishAccountScreen()),
       GoRoute(path: '/new-password', builder: (_, _) => const NewPasswordScreen()),
       GoRoute(path: '/get-app', builder: (_, _) => const GetAppScreen()),
       StatefulShellRoute.indexedStack(
