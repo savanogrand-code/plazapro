@@ -7,6 +7,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'admin_app.dart';
 import 'core/constants/app_constants.dart';
+import 'features/admin/providers/admin_campus_provider.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -36,6 +37,8 @@ void main() async {
     url: AppConstants.supabaseUrl,
     publishableKey: AppConstants.supabaseAnonKey,
   );
+
+  await restoreAdminCampus();
 
   runApp(const ProviderScope(child: PlazaAdminApp()));
 }

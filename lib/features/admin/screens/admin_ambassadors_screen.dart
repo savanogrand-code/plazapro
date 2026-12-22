@@ -13,6 +13,7 @@ import 'package:plaza/core/utils/cloudinary_url_helper.dart';
 import 'package:plaza/shared/widgets/campus_card.dart';
 import 'package:plaza/shared/widgets/campus_empty_state.dart';
 import '../providers/admin_audit_provider.dart';
+import '../providers/admin_campus_provider.dart';
 
 class CampusAmbassadorItem {
   final String id;
@@ -49,7 +50,7 @@ class CampusAmbassadorItem {
     return CampusAmbassadorItem(
       id: json['id']?.toString() ?? '',
       studentName: profile?['full_name']?.toString() ?? json['student_name']?.toString() ?? json['full_name']?.toString() ?? 'Student Rep',
-      studentEmail: profile?['email']?.toString() ?? json['student_email']?.toString() ?? json['email']?.toString() ?? 'rep@fulafia.edu.ng',
+      studentEmail: profile?['email']?.toString() ?? json['student_email']?.toString() ?? json['email']?.toString() ?? '',
       avatarUrl: profile?['avatar_url']?.toString() ?? json['avatar_url']?.toString(),
       referralCode: json['referral_code']?.toString() ?? 'CAMPUS-REP',
       campus: json['campus_id']?.toString() ?? json['campus']?.toString() ?? 'FULAFIA',
@@ -67,70 +68,17 @@ class CampusAmbassadorItem {
 final adminAmbassadorsProvider = FutureProvider.autoDispose<List<CampusAmbassadorItem>>((ref) async {
   final supabase = Supabase.instance.client;
 
-  try {
-    final res = await supabase
-        .from('campus_ambassadors')
-        .select('*, profiles(full_name, email, avatar_url)')
-        .order('total_referrals', ascending: false);
-
-    final list = (res as List).map((e) => CampusAmbassadorItem.fromJson(e)).toList();
-    if (list.isNotEmpty) return list;
-  } catch (e) {
-    debugPrint('Error loading campus ambassadors from database: $e');
-  }
-
-  // Fallback initial campus ambassador seed data for FULAFIA launch
-  final now = DateTime.now();
-  return [
-    CampusAmbassadorItem(
-      id: 'amb-1',
-      studentName: 'Chisom Obi',
-      studentEmail: 'chisom.obi@fulafia.edu.ng',
-      referralCode: 'FULAFIA-CHISOM',
-      campus: 'FULAFIA',
-      referralCount: 64,
-      totalEarned: 32000,
-      commissionRate: 10.0,
-      isActive: true,
-      joinedAt: now.subtract(const Duration(days: 30)),
-    ),
-    CampusAmbassadorItem(
-      id: 'amb-2',
-      studentName: 'Bello Haruna',
-      studentEmail: 'bello.h@fulafia.edu.ng',
-      referralCode: 'FULAFIA-BELLO',
-      campus: 'FULAFIA',
-      referralCount: 41,
-      totalEarned: 20500,
-      commissionRate: 10.0,
-      isActive: true,
-      joinedAt: now.subtract(const Duration(days: 22)),
-    ),
-    CampusAmbassadorItem(
-      id: 'amb-3',
-      studentName: 'Fatima Zarah',
-      studentEmail: 'f.zarah@fulafia.edu.ng',
-      referralCode: 'FULAFIA-ZARAH',
-      campus: 'FULAFIA',
-      referralCount: 28,
-      totalEarned: 14000,
-      commissionRate: 10.0,
-      isActive: true,
-      joinedAt: now.subtract(const Duration(days: 14)),
-    ),
-    CampusAmbassadorItem(
-      id: 'amb-4',
-      studentName: 'Kalu Emeka',
-      studentEmail: 'kalu.emeka@fulafia.edu.ng',
-      referralCode: 'FULAFIA-EMEKA',
-      campus: 'FULAFIA',
-      referralCount: 12,
-      totalEarned: 6000,
-      commissionRate: 10.0,
-      isActive: false,
-      joinedAt: now.subtract(const Duration(days: 8)),
-    ),
-  ];
+  final rows = await supabase
+      .from('campus_ambassadors')
+      .select()
+      .inCampus(ref.watch(adminCampusProvider))
+      .order('total_referrals', ascending: false);
+  final ids = [for (final r in rows) ?(r['user_id'] as String?)];
+  final people = ids.isEmpty
+      ? const <Map<String, dynamic>>[]
+      : await supabase.rpc<List<Map<String, dynamic>>>('admin_profiles').inFilter('id', ids);
+  final byId = {for (final p in people) p['id']: p};
+  return [for (final r in rows) CampusAmbassadorItem.fromJson({...r, 'profiles': byId[r['user_id']]})];
 });
 
 class AdminAmbassadorsScreen extends ConsumerStatefulWidget {
@@ -316,9 +264,9 @@ class _AdminAmbassadorsScreenState extends ConsumerState<AdminAmbassadorsScreen>
 
     try {
       final userRes = await supabase
-          .from('profiles')
+          .rpc<List<Map<String, dynamic>>>('admin_profiles') // email is private in profiles
+          .eq('email', email.toLowerCase())
           .select('id, full_name, campus_id')
-          .eq('email', email)
           .maybeSingle();
 
       if (userRes == null) {

@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'admin_campus_provider.dart';
+
 class AdminTransactionItem {
   final String id;
   final String reference;
@@ -48,11 +50,13 @@ class AdminTransactionItem {
 
 final adminTransactionsProvider = FutureProvider.autoDispose<List<AdminTransactionItem>>((ref) async {
   final supabase = Supabase.instance.client;
+  final campus = ref.watch(adminCampusProvider);
 
   try {
     final res = await supabase
         .from('transactions')
         .select()
+        .inCampus(campus)
         .order('created_at', ascending: false)
         .limit(200);
 

@@ -8,9 +8,9 @@ import 'package:plaza/core/theme/campus_colors.dart';
 import 'package:plaza/core/theme/campus_typography.dart';
 import 'package:plaza/core/theme/campus_spacing.dart';
 import 'package:plaza/shared/widgets/campus_card.dart';
-import 'package:plaza/core/providers/campus_provider.dart';
 import 'package:plaza/features/auth/providers/auth_provider.dart';
 import '../providers/admin_provider.dart';
+import '../providers/admin_campus_provider.dart';
 import '../providers/announcement_provider.dart';
 
 class AdminDashboardScreen extends ConsumerWidget {
@@ -21,8 +21,8 @@ class AdminDashboardScreen extends ConsumerWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final statsState = ref.watch(adminStatsProvider);
-    final activeAnnouncements = ref.watch(activeAnnouncementsProvider);
-    final activeCampus = ref.watch(activeCampusProvider);
+    final activeAnnouncements = ref.watch(adminAnnouncementsProvider).where((a) => a.isActive);
+    final activeCampus = adminCampusLabel(ref, ref.watch(adminCampusProvider));
     final profile = ref.watch(userProfileProvider).value;
     final isSuperAdmin = profile?.role == 'super_admin';
 
@@ -77,7 +77,7 @@ class AdminDashboardScreen extends ConsumerWidget {
                   ),
                   const SizedBox(width: 5),
                   Text(
-                    activeCampus.shortName,
+                    activeCampus,
                     style: CampusTextStyles.labelSM(color: CampusColors.amber),
                   ),
                 ],
@@ -142,7 +142,7 @@ class AdminDashboardScreen extends ConsumerWidget {
                     onTap: () => context.push('/admin/users'),
                   ),
                   _KpiStatCard(
-                    title: 'Active Listings',
+                    title: 'Listings',
                     count: stats['total_listings'] ?? 0,
                     icon: Icons.storefront_rounded,
                     accentColor: CampusColors.info,
@@ -259,12 +259,12 @@ class AdminDashboardScreen extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Platform Growth & Analytics',
+                          'Analytics',
                           style: CampusTextStyles.headingSM(color: textPrimary),
                         ),
                         const SizedBox(height: 3),
                         Text(
-                          'View user signups, listings by category, and transaction volume',
+                          'New people each week and what is on Plaza',
                           style: CampusTextStyles.bodySM(color: textSecondary),
                         ),
                       ],

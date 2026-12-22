@@ -12,6 +12,7 @@ import '../constants/app_constants.dart';
 import '../../features/admin/screens/admin_dashboard_screen.dart';
 import '../../features/admin/screens/admin_verifications_screen.dart';
 import '../../features/admin/screens/admin_reports_screen.dart';
+import '../../features/admin/screens/admin_campuses_screen.dart';
 import '../../features/admin/screens/admin_users_screen.dart';
 import '../../features/admin/screens/admin_listings_screen.dart';
 import '../../features/admin/screens/admin_food_screen.dart';
@@ -168,6 +169,10 @@ final adminRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/reports',
             builder: (context, state) => const AdminReportsScreen(),
+          ),
+          GoRoute(
+            path: '/campuses',
+            builder: (context, state) => const AdminCampusesScreen(),
           ),
           GoRoute(
             path: '/users',

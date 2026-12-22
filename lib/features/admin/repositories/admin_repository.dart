@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../auth/models/user_profile.dart';
+import '../providers/admin_campus_provider.dart' show CampusScope;
 
 /// KYC rows keyed by user id. user_kyc has no foreign key to profiles, so it
 /// cannot be embedded in a profiles query.
@@ -22,33 +23,36 @@ class AdminRepository {
   AdminRepository(this._supabase);
 
   // ── Stats — Optimized using Postgres COUNT aggregations ───────────────────────
-  Future<Map<String, int>> getDashboardStats() async {
+  Future<Map<String, int>> getDashboardStats({String? campusId}) async {
     try {
       final results = await Future.wait([
         _supabase
             .from('profiles')
             .count(CountOption.exact)
+            .inCampus(campusId)
             .eq('verification_status', 'pending'),
-        _supabase
-            .from('reports')
-            .count(CountOption.exact)
-            .eq('status', 'pending'),
+        getPendingReports(campusId: campusId).then((r) => r.length),
         _supabase
             .from('profiles')
-            .count(CountOption.exact),
+            .count(CountOption.exact)
+            .inCampus(campusId),
         _supabase
             .from('listings')
-            .count(CountOption.exact),
+            .count(CountOption.exact)
+            .inCampus(campusId),
         _supabase
             .from('marketplace_listings')
-            .count(CountOption.exact),
+            .count(CountOption.exact)
+            .inCampus(campusId),
         _supabase
             .from('profiles')
             .count(CountOption.exact)
+            .inCampus(campusId)
             .eq('is_verified', true),
         _supabase
             .from('transactions')
-            .count(CountOption.exact),
+            .count(CountOption.exact)
+            .inCampus(campusId),
       ]);
 
       return {
@@ -72,14 +76,14 @@ class AdminRepository {
   }
 
   // ── Verification Counts for Tab Badges ─────────────────────────────────────────
-  Future<Map<String, int>> getVerificationCounts({String campusId = 'all'}) async {
+  Future<Map<String, int>> getVerificationCounts({String? campusId}) async {
     try {
       var pendingQuery = _supabase.from('profiles').count(CountOption.exact).eq('verification_status', 'pending');
       var verifiedQuery = _supabase.from('profiles').count(CountOption.exact).or('verification_status.eq.verified,verification_status.eq.approved,is_verified.eq.true');
       var rejectedQuery = _supabase.from('profiles').count(CountOption.exact).eq('verification_status', 'rejected');
       var totalQuery = _supabase.from('profiles').count(CountOption.exact);
 
-      if (campusId != 'all') {
+      if (campusId != null) {
         pendingQuery = pendingQuery.eq('campus_id', campusId);
         verifiedQuery = verifiedQuery.eq('campus_id', campusId);
         rejectedQuery = rejectedQuery.eq('campus_id', campusId);
@@ -113,7 +117,7 @@ class AdminRepository {
   Future<List<UserProfile>> getVerifications({
     String status = 'pending', // 'pending', 'verified', 'rejected', 'all'
     String role = 'all',       // 'all', 'student', 'landlord', 'vendor', 'admin'
-    String campusId = 'all',
+    String? campusId,
     String search = '',
     int limit = 50,
     int offset = 0,
@@ -142,7 +146,7 @@ class AdminRepository {
     }
 
     // Campus filter
-    if (campusId != 'all') {
+    if (campusId != null) {
       query = query.eq('campus_id', campusId);
     }
 
@@ -264,14 +268,18 @@ class AdminRepository {
   }
 
   // ── Reports ───────────────────────────────────────────────────────────────────
-  Future<List<Map<String, dynamic>>> getPendingReports() async {
-    final response = await _supabase
-        .from('reports')
-        .select('*, profiles:reporter_id (full_name, role)')
-        .eq('status', 'pending')
-        .order('created_at', ascending: false);
-
-    return List<Map<String, dynamic>>.from(response);
+  /// A report belongs to the campus of the person who sent it. Reports have no
+  /// foreign key to profiles, so the reporters are fetched separately.
+  Future<List<Map<String, dynamic>>> getPendingReports({String? campusId}) async {
+    final reports = await _supabase.from('reports').select().eq('status', 'pending').order('created_at', ascending: false);
+    final ids = {for (final r in reports) ?(r['reporter_id'] as String?)};
+    if (ids.isEmpty) return campusId == null ? reports : [];
+    final people = await _supabase.from('profiles').select('id, full_name, role, campus_id').inFilter('id', ids.toList());
+    final byId = {for (final p in people) p['id']: p};
+    return [
+      for (final r in reports)
+        if (campusId == null || byId[r['reporter_id']]?['campus_id'] == campusId) {...r, 'profiles': byId[r['reporter_id']]},
+    ];
   }
 
   Future<void> updateReportStatus(String reportId, String status) async {

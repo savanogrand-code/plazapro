@@ -223,9 +223,9 @@ class _AdminTeamScreenState extends ConsumerState<AdminTeamScreen> {
 
     try {
       final userRes = await supabase
-          .from('profiles')
+          .rpc<List<Map<String, dynamic>>>('admin_profiles') // email is private in profiles
+          .eq('email', email.toLowerCase())
           .select('id, full_name, role')
-          .eq('email', email)
           .maybeSingle();
 
       if (userRes == null) {

@@ -2,10 +2,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../food/models/food_model.dart';
 import '../../food/repositories/food_repository.dart';
+import 'admin_campus_provider.dart';
 
 final adminChefsListProvider = FutureProvider<List<KitchenChef>>((ref) async {
-  final repo = ref.watch(foodRepositoryProvider);
-  return repo.getChefs();
+  final rows = await Supabase.instance.client
+      .from('kitchen_chefs')
+      .select()
+      .inCampus(ref.watch(adminCampusProvider))
+      .order('rating', ascending: false)
+      .limit(200);
+  return rows.map(KitchenChef.fromJson).toList();
 });
 
 final adminAllFoodItemsProvider = FutureProvider<List<FoodItem>>((ref) async {
