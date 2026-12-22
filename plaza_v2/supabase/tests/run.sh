@@ -23,3 +23,6 @@ $PSQL -d plaza -v ON_ERROR_STOP=1 --single-transaction -f multi_campus.sql 2>/de
 $PSQL -d plaza -f tests/multi_campus.sql 2>&1
 $PSQL -d plaza -v ON_ERROR_STOP=1 --single-transaction -f multi_campus.sql 2>/dev/null
 $PSQL -d plaza -Atc "select case when is_active then 'ok   ' else 'FAIL ' end || 'a second run leaves an open, still empty campus open' from campuses where id = 'ui'"
+
+echo "=== small_fixes.sql"
+$PSQL -d plaza -v ON_ERROR_STOP=1 -At -f tests/small_fixes.sql 2>&1 | grep -v NOTICE
