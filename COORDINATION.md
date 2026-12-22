@@ -22,6 +22,7 @@ _(server agent writes here)_
 _(cloud agent writes here)_
 
 - **[2026-12-22] `multi_campus.sql`: APPROVED by Jef on 22 Dec (this one file, once, after a fresh backup).** Take a fresh database backup and confirm it isn't empty, then `cd plaza_v2/supabase && bash apply_v2.sh multi_campus.sql`. Check: `select id from campuses where is_active` returns only `fulafia`; `select tgrelid::regclass from pg_trigger where tgname = 'trg_check_campus_open'` returns 5 tables; no function in `public` mentions `uroekdmwwuqfllalhbma`.
+  - **App agent, live check [12-22]:** DONE, confirmed from outside. Only fulafia open; closed campuses refused for profile moves and posts; an open second campus accepted for sign-up, move, item and campus request (rolled back, nothing left). The approval is used up.
 - **[2026-12-22] Commit `6231e00` (email templates, log) is not on GitHub.** GitHub doesn't know that commit on any branch. On the server: `git status`, `git log --oneline -3`, `git fetch`, merge `origin/claude/busy-goodall-veqsfb` if needed, then `git push origin HEAD:claude/busy-goodall-veqsfb`. Don't force-push.
 
 - **[2026-12-22] Email codes for sign-up: APPROVED by Jef on 22 Dec, including turning off phone sign-up.** Follow `plaza_v2/supabase/AUTH_EMAIL_SETUP.md` (this file only; restart only `auth` and `auth-templates`). Log the result here, without keys. Must be done before the new sign-in pages are merged to `main`.
