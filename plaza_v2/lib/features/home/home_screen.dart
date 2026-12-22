@@ -7,6 +7,7 @@ import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/listing_card.dart';
 import '../../core/widgets/ui.dart';
+import '../campus/campus_picker.dart';
 import '../notifications/notification_screens.dart';
 import '../../core/config/env.dart';
 import '../../core/widgets/plaza_logo.dart';
@@ -57,9 +58,14 @@ class HomeScreen extends ConsumerWidget {
           ),
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 2, 16, 12),
-              child: Text('${_greeting()}${firstName != null ? ', $firstName' : ''}',
-                  style: context.text.bodyMedium?.copyWith(color: context.plaza.muted)),
+              padding: const EdgeInsets.fromLTRB(16, 0, 10, 8),
+              child: Row(children: [
+                Expanded(
+                  child: Text('${_greeting()}${firstName != null ? ', $firstName' : ''}',
+                      maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text.bodyMedium?.copyWith(color: context.plaza.muted)),
+                ),
+                const CampusChip(),
+              ]),
             ),
           ),
           SliverToBoxAdapter(child: SearchField(hint: 'Search lodges, gadgets, books…', readOnly: true, onTap: () => context.go('/market'))),

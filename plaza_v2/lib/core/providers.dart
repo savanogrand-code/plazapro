@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'campus.dart';
 import 'data/models/models.dart';
 import 'data/repositories/plaza_repository.dart';
 import 'data/repositories/social_repository.dart';
@@ -8,9 +9,9 @@ import 'data/repositories/notification_repository.dart';
 import 'data/models/notification.dart';
 
 final supabaseProvider = Provider<SupabaseClient>((_) => Supabase.instance.client);
-final repoProvider = Provider((ref) => PlazaRepository(ref.watch(supabaseProvider)));
+final repoProvider = Provider((ref) => PlazaRepository(ref.watch(supabaseProvider), ref.watch(campusProvider.select((c) => c.id))));
 
-final socialRepoProvider = Provider((ref) => SocialRepository(ref.watch(supabaseProvider)));
+final socialRepoProvider = Provider((ref) => SocialRepository(ref.watch(supabaseProvider), ref.watch(campusProvider.select((c) => c.id))));
 
 final paymentRepoProvider = Provider((ref) => PaymentRepository(ref.watch(supabaseProvider)));
 

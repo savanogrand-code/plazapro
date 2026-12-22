@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../core/data/models/models.dart';
 import '../../core/providers.dart';
+import '../../core/campus.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/format.dart';
@@ -96,6 +97,7 @@ class _CreateListingState extends ConsumerState<CreateListingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final home = campusOf(ref, ref.watch(myProfileProvider).value?.campusId); // posts go to your own campus
     final cats = Map.of(_housing ? housingCategories : marketCategories)..remove(null);
     return Scaffold(
       appBar: AppBar(title: Text(_housing ? 'List a place' : 'Sell an item')),
@@ -213,9 +215,9 @@ class _CreateListingState extends ConsumerState<CreateListingScreen> {
             const SizedBox(height: 12),
             OutlinedButton.icon(
               icon: Icon(_pin == null ? Icons.add_location_alt_outlined : Icons.location_on_rounded, color: _pin == null ? null : context.colors.primary),
-              label: Text(_pin == null ? 'Pin it on the map (recommended)' : 'Pinned · ${distanceFromCampus(_pin!.latitude, _pin!.longitude)}'),
+              label: Text(_pin == null ? 'Pin it on the map (recommended)' : 'Pinned · ${distanceFromCampus(_pin!.latitude, _pin!.longitude, home)}'),
               onPressed: () async {
-                final p = await Navigator.of(context).push<LatLng>(MaterialPageRoute(builder: (_) => LocationPickerScreen(initial: _pin)));
+                final p = await Navigator.of(context).push<LatLng>(MaterialPageRoute(builder: (_) => LocationPickerScreen(initial: _pin, campus: home)));
                 if (p != null) setState(() => _pin = p);
               },
             ),

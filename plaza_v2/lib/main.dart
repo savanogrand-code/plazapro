@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'core/campus.dart';
 import 'core/config/env.dart';
 import 'core/providers.dart';
 import 'core/router/router.dart';
@@ -17,6 +18,7 @@ Future<void> main() async {
   if (Env.isConfigured) {
     await Supabase.initialize(url: Env.supabaseUrl, publishableKey: Env.supabaseAnonKey);
     await restoreReturn();
+    await restoreCampus();
     runApp(const ProviderScope(child: PlazaApp()));
   } else {
     runApp(const _MissingConfig());
@@ -35,6 +37,7 @@ class PlazaApp extends ConsumerWidget {
         if (next != null && next != prev) ref.read(pushServiceProvider).syncIfGranted();
       });
     }
+    ref.listen(myProfileProvider, (_, me) => ref.read(campusProvider.notifier).followProfile(me.value?.campusId));
     final mode = switch (ref.watch(themeModeProvider)) {
       ThemeModeSetting.light => ThemeMode.light,
       ThemeModeSetting.dark => ThemeMode.dark,

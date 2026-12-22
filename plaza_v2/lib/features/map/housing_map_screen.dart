@@ -3,6 +3,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import '../../core/data/models/models.dart';
+import '../../core/campus.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/format.dart';
@@ -27,6 +28,8 @@ class _HousingMapState extends ConsumerState<HousingMapScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final campus = ref.watch(campusProvider);
+    final center = LatLng(campus.lat, campus.lng);
     final q = (category: _category, verifiedOnly: false, query: '');
     final feed = ref.watch(housingFeedProvider(q));
     final all = feed.value ?? const <HousingListing>[];
@@ -36,10 +39,11 @@ class _HousingMapState extends ConsumerState<HousingMapScreen> {
       body: Stack(children: [
         PlazaMap(
           controller: _map,
+          center: center,
           onTap: (_) => setState(() => _selected = null),
           layers: [
             MarkerLayer(markers: [
-              campusMarker(context),
+              campusMarker(context, campus),
               for (final l in pinned)
                 Marker(
                   point: LatLng(l.latitude!, l.longitude!),
@@ -99,7 +103,7 @@ class _HousingMapState extends ConsumerState<HousingMapScreen> {
             tooltip: 'Back to campus',
             backgroundColor: context.colors.surface,
             foregroundColor: context.colors.onSurface,
-            onPressed: () => _map.move(campus, 14.5),
+            onPressed: () => _map.move(center, 14.5),
             child: const Icon(Icons.my_location_rounded),
           ),
         ),
@@ -151,11 +155,11 @@ class _PricePin extends StatelessWidget {
   }
 }
 
-class _SelectedCard extends StatelessWidget {
+class _SelectedCard extends ConsumerWidget {
   const _SelectedCard(this.l);
   final HousingListing l;
   @override
-  Widget build(BuildContext context) => Material(
+  Widget build(BuildContext context, WidgetRef ref) => Material(
         color: context.colors.surface,
         borderRadius: PRadius.all(PRadius.lg),
         elevation: 6,
@@ -177,7 +181,7 @@ class _SelectedCard extends StatelessWidget {
                     Row(children: [
                       Icon(Icons.directions_walk_rounded, size: 14, color: context.plaza.muted),
                       const SizedBox(width: 4),
-                      Expanded(child: Text(distanceFromCampus(l.latitude!, l.longitude!), style: context.text.bodySmall)),
+                      Expanded(child: Text(distanceFromCampus(l.latitude!, l.longitude!, campusOf(ref, l.campusId)), style: context.text.bodySmall)),
                     ]),
                     const SizedBox(height: 6),
                     Wrap(spacing: 6, children: [
@@ -195,15 +199,16 @@ class _SelectedCard extends StatelessWidget {
 
 /// Full-screen picker used by the create-listing form.
 class LocationPickerScreen extends StatefulWidget {
-  const LocationPickerScreen({super.key, this.initial});
+  const LocationPickerScreen({super.key, this.initial, required this.campus});
   final LatLng? initial;
+  final Campus campus;
   @override
   State<LocationPickerScreen> createState() => _LocationPickerState();
 }
 
 class _LocationPickerState extends State<LocationPickerScreen> {
   final _map = MapController();
-  late LatLng _center = widget.initial ?? campus;
+  late LatLng _center = widget.initial ?? LatLng(widget.campus.lat, widget.campus.lng);
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -214,7 +219,7 @@ class _LocationPickerState extends State<LocationPickerScreen> {
             center: _center,
             zoom: 16,
             layers: [
-              MarkerLayer(markers: [campusMarker(context)]),
+              MarkerLayer(markers: [campusMarker(context, widget.campus)]),
             ],
           ),
           // Fixed centre pin; the map moves underneath it.

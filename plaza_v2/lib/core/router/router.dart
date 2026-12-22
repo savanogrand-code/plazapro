@@ -71,7 +71,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       final name = user?.userMetadata?['full_name'] ?? user?.userMetadata?['name'];
       final unfinished = signedIn && (name == null || '$name'.trim().isEmpty);
       if (unfinished) return loc == '/finish' ? null : withReturn('/finish', _public.contains(loc) ? returnPath(state.uri) : state.uri.toString());
-      if (loc == '/finish') return returnPath(state.uri);
+      // New Google accounts already have a name, so ask for the campus on its own.
+      final isNew = user != null && DateTime.now().difference(DateTime.parse(user.createdAt)) < const Duration(days: 1);
+      if (isNew && user.userMetadata?['campus_id'] == null) {
+        return loc == '/choose-campus' ? null : withReturn('/choose-campus', _public.contains(loc) ? returnPath(state.uri) : state.uri.toString());
+      }
+      if (loc == '/finish' || loc == '/choose-campus') return returnPath(state.uri);
       if (loc == '/' && !signedIn && state.uri.queryParameters.containsKey('error')) return '/sign-in?problem=google';
       if (signedIn && _pendingReturn != null) {
         final to = returnPath(Uri(queryParameters: {'from': _pendingReturn}));
@@ -95,6 +100,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/sign-in', builder: (_, _) => const SignInScreen()),
       GoRoute(path: '/sign-up', builder: (_, _) => const SignUpScreen()),
       GoRoute(path: '/finish', builder: (_, _) => const FinishAccountScreen()),
+      GoRoute(path: '/choose-campus', builder: (_, _) => const ChooseCampusScreen()),
       GoRoute(path: '/new-password', builder: (_, _) => const NewPasswordScreen()),
       GoRoute(path: '/get-app', builder: (_, _) => const GetAppScreen()),
       StatefulShellRoute.indexedStack(
