@@ -73,12 +73,13 @@ class PlazaTheme {
         GoogleFonts.instrumentSerif(fontSize: size, height: height, color: ink, letterSpacing: -0.3);
 
     final text = body.copyWith(
-      displayLarge: serif(48),
-      displayMedium: serif(40),
-      displaySmall: serif(34),
-      headlineLarge: serif(30),
-      headlineMedium: serif(26),
-      headlineSmall: serif(22, height: 1.2),
+      // Serif is reserved for the brand wordmark and a few big moments.
+      displayLarge: serif(44),
+      displayMedium: serif(36),
+      displaySmall: body.headlineSmall?.copyWith(fontSize: 26, fontWeight: FontWeight.w700, height: 1.2, letterSpacing: -0.4),
+      headlineLarge: body.headlineLarge?.copyWith(fontSize: 24, fontWeight: FontWeight.w700, height: 1.2, letterSpacing: -0.4),
+      headlineMedium: body.headlineMedium?.copyWith(fontSize: 21, fontWeight: FontWeight.w700, height: 1.25, letterSpacing: -0.3),
+      headlineSmall: body.headlineSmall?.copyWith(fontSize: 18, fontWeight: FontWeight.w700, height: 1.3, letterSpacing: -0.2),
       titleLarge: body.titleLarge?.copyWith(fontSize: 18, fontWeight: FontWeight.w700, letterSpacing: -0.2),
       titleMedium: body.titleMedium?.copyWith(fontSize: 15, fontWeight: FontWeight.w600),
       titleSmall: body.titleSmall?.copyWith(fontSize: 13, fontWeight: FontWeight.w600),
@@ -98,7 +99,7 @@ class PlazaTheme {
       scaffoldBackgroundColor: bg,
       textTheme: text,
       extensions: [ext],
-      splashFactory: InkSparkle.splashFactory,
+      splashFactory: InkRipple.splashFactory,
       appBarTheme: AppBarTheme(
         backgroundColor: bg,
         surfaceTintColor: Colors.transparent,
@@ -156,8 +157,8 @@ class PlazaTheme {
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: surface,
         surfaceTintColor: Colors.transparent,
-        indicatorColor: ext.accentSoft,
-        height: 68,
+        indicatorColor: Colors.transparent,
+        height: 62,
         labelTextStyle: WidgetStateProperty.resolveWith((s) => text.labelSmall!.copyWith(
               letterSpacing: 0.2,
               color: s.contains(WidgetState.selected) ? ink : ext.muted,
@@ -180,8 +181,24 @@ class PlazaTheme {
         shape: rounded,
       ),
       pageTransitionsTheme: const PageTransitionsTheme(builders: {
-        TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
+        TargetPlatform.android: _QuietFade(),
+        TargetPlatform.iOS: _QuietFade(),
+        TargetPlatform.linux: _QuietFade(),
+        TargetPlatform.macOS: _QuietFade(),
+        TargetPlatform.windows: _QuietFade(),
+        TargetPlatform.fuchsia: _QuietFade(),
       }),
     );
   }
+}
+
+/// A short cross-fade between pages: no slide, zoom or bounce.
+class _QuietFade extends PageTransitionsBuilder {
+  const _QuietFade();
+  @override
+  Duration get transitionDuration => PMotion.base;
+  @override
+  Widget buildTransitions<T>(PageRoute<T> route, BuildContext context, Animation<double> animation,
+          Animation<double> secondaryAnimation, Widget child) =>
+      FadeTransition(opacity: CurvedAnimation(parent: animation, curve: PMotion.curve), child: child);
 }

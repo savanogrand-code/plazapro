@@ -75,7 +75,7 @@ class _ListingDetailState extends ConsumerState<ListingDetail> {
           onPageChanged: (i) => setState(() => _page = i),
           itemBuilder: (_, i) => GestureDetector(
             onTap: photos[i] == null ? null : () => _openViewer(context, l.photos, i),
-            child: i == 0 ? Hero(tag: 'cover-${l.id}', child: NetImage(photos[i])) : NetImage(photos[i]),
+            child: i == 0 ? NetImage(photos[i]) : NetImage(photos[i]),
           ),
         ),
         if (photos.length > 1)

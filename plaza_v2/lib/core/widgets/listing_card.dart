@@ -38,16 +38,11 @@ class SaveButton extends ConsumerWidget {
             }
           },
           child: Padding(
-            padding: const EdgeInsets.all(8),
-            child: AnimatedSwitcher(
-              duration: PMotion.fast,
-              transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
-              child: Icon(
-                saved ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                key: ValueKey(saved),
-                size: 20,
-                color: saved ? PColors.amber : (onImage ? PColors.ink : context.colors.onSurface),
-              ),
+            padding: const EdgeInsets.all(7),
+            child: Icon(
+              saved ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+              size: 18,
+              color: saved ? PColors.amber : (onImage ? PColors.ink : context.colors.onSurface),
             ),
           ),
         ),
@@ -69,47 +64,48 @@ class ListingCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = listing;
     final sold = l is MarketItem && l.isSold;
+    final muted = context.plaza.muted;
     return SizedBox(
       width: width,
       child: InkWell(
-        borderRadius: PRadius.all(PRadius.lg),
+        borderRadius: PRadius.all(PRadius.md),
         onTap: () => openListing(context, l),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           AspectRatio(
-            aspectRatio: 4 / 3.4,
+            aspectRatio: 1,
             child: Stack(fit: StackFit.expand, children: [
-              Hero(tag: 'cover-${l.id}', child: NetImage(l.cover, radius: PRadius.lg)),
+              NetImage(l.cover, radius: PRadius.md),
               if (sold)
                 ClipRRect(
-                  borderRadius: PRadius.all(PRadius.lg),
-                  child: Container(color: Colors.black.withValues(alpha: .45), alignment: Alignment.center,
-                      child: const Tag('SOLD', tone: BadgeTone.dark)),
+                  borderRadius: PRadius.all(PRadius.md),
+                  child: Container(
+                    color: Colors.black.withValues(alpha: .4),
+                    alignment: Alignment.center,
+                    child: Text('Sold', style: context.text.titleMedium?.copyWith(color: Colors.white)),
+                  ),
                 ),
-              Positioned(
-                left: 10,
-                top: 10,
-                child: Wrap(spacing: 6, children: [
-                  if (l.isFeatured) const Tag('Featured', tone: BadgeTone.accent, icon: Icons.bolt_rounded),
-                  if (l.isVerified) const Tag('Verified', tone: BadgeTone.verified, icon: Icons.verified_rounded),
-                ]),
-              ),
-              Positioned(right: 8, top: 8, child: SaveButton(l)),
+              Positioned(right: 6, top: 6, child: SaveButton(l)),
             ]),
           ),
-          const SizedBox(height: 10),
-          Text(priceLine(l), style: context.text.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-          const SizedBox(height: 2),
-          Text(l.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text.bodyMedium),
-          if (l.place != null) ...[
-            const SizedBox(height: 2),
-            Row(children: [
-              Icon(Icons.place_outlined, size: 13, color: context.plaza.muted),
-              const SizedBox(width: 3),
-              Expanded(
-                child: Text(l.place!, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text.bodySmall),
-              ),
-            ]),
-          ],
+          const SizedBox(height: 8),
+          Text(priceLine(l), style: context.text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 1),
+          Row(children: [
+            Flexible(
+              child: Text(l.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text.bodyMedium),
+            ),
+            if (l.isVerified) ...[
+              const SizedBox(width: 4),
+              Icon(Icons.verified_rounded, size: 14, color: context.plaza.verified, semanticLabel: 'Verified'),
+            ],
+          ]),
+          const SizedBox(height: 1),
+          Text(
+            [if (l.isFeatured) 'Featured', if (l.place != null) l.place!].join(' · '),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.text.bodySmall?.copyWith(color: muted),
+          ),
         ]),
       ),
     );
@@ -123,7 +119,7 @@ class ListingCardSkeleton extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox(
         width: width,
         child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          AspectRatio(aspectRatio: 4 / 3.4, child: Skeleton(radius: PRadius.lg)),
+          AspectRatio(aspectRatio: 1, child: Skeleton(radius: PRadius.md)),
           SizedBox(height: 10),
           Skeleton(width: 90),
           SizedBox(height: 6),
@@ -143,13 +139,13 @@ class ListingGrid extends StatelessWidget {
     final w = MediaQuery.sizeOf(context).width;
     final cols = w > 1100 ? 4 : w > 720 ? 3 : 2;
     return SliverPadding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 100),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
       sliver: SliverGrid(
         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: cols,
-          mainAxisSpacing: 20,
-          crossAxisSpacing: 14,
-          childAspectRatio: .72,
+          mainAxisSpacing: 18,
+          crossAxisSpacing: 12,
+          childAspectRatio: .74,
         ),
         delegate: SliverChildBuilderDelegate(
           (_, i) => loading ? const ListingCardSkeleton() : ListingCard(items[i]),

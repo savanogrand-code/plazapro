@@ -55,11 +55,8 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
         child: CustomScrollView(slivers: [
           SliverAppBar(
             pinned: true,
-            expandedHeight: 108,
-            flexibleSpace: FlexibleSpaceBar(
-              titlePadding: const EdgeInsetsDirectional.only(start: 20, bottom: 14),
-              title: Text('Marketplace', style: context.text.headlineMedium),
-            ),
+            titleSpacing: 16,
+            title: Text('Marketplace', style: context.text.headlineMedium),
           ),
           SliverToBoxAdapter(
             child: SearchField(
@@ -70,7 +67,7 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
               },
             ),
           ),
-          const SliverToBoxAdapter(child: SizedBox(height: 14)),
+          const SliverToBoxAdapter(child: SizedBox(height: 12)),
           SliverToBoxAdapter(
             child: PillRow(options: marketCategories, selected: _category, onSelect: (v) => setState(() => _category = v)),
           ),

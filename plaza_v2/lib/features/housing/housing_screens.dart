@@ -56,22 +56,18 @@ class _HousingScreenState extends ConsumerState<HousingScreen> {
         child: CustomScrollView(slivers: [
           SliverAppBar(
             pinned: true,
-            expandedHeight: 108,
+            titleSpacing: 16,
+            title: Text('Housing', style: context.text.headlineMedium),
             actions: [
               Padding(
                 padding: const EdgeInsets.only(right: 12),
-                child: FilledButton.tonalIcon(
+                child: TextButton.icon(
                   onPressed: () => context.push('/housing/map'),
                   icon: const Icon(Icons.map_outlined, size: 18),
                   label: const Text('Map'),
-                  style: FilledButton.styleFrom(minimumSize: const Size(0, 40), backgroundColor: context.plaza.accentSoft, foregroundColor: context.plaza.accentText),
                 ),
               ),
             ],
-            flexibleSpace: FlexibleSpaceBar(
-              titlePadding: const EdgeInsetsDirectional.only(start: 20, bottom: 14),
-              title: Text('Housing', style: context.text.headlineMedium),
-            ),
           ),
           SliverToBoxAdapter(
             child: SearchField(
@@ -82,7 +78,7 @@ class _HousingScreenState extends ConsumerState<HousingScreen> {
               },
             ),
           ),
-          const SliverToBoxAdapter(child: SizedBox(height: 14)),
+          const SliverToBoxAdapter(child: SizedBox(height: 12)),
           SliverToBoxAdapter(
             child: PillRow(options: housingCategories, selected: _category, onSelect: (v) => setState(() => _category = v)),
           ),

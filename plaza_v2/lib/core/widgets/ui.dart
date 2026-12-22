@@ -29,7 +29,7 @@ class NetImage extends StatelessWidget {
               imageUrl: optimizedImageUrl(url!, width: px),
               fit: fit,
               memCacheWidth: px > 0 ? px : null,
-              fadeInDuration: PMotion.base,
+              fadeInDuration: PMotion.fast,
               placeholder: (_, _) => Container(color: context.plaza.sunken),
               errorWidget: (_, _, _) => fallback,
             );
@@ -76,14 +76,13 @@ class Pill extends StatelessWidget {
       selected: selected,
       button: true,
       child: Material(
-        color: selected ? context.colors.onSurface : context.colors.surface,
-        shape: StadiumBorder(side: BorderSide(color: selected ? Colors.transparent : p.line)),
+        color: selected ? context.colors.onSurface : p.sunken,
+        shape: RoundedRectangleBorder(borderRadius: PRadius.all(PRadius.sm)),
         child: InkWell(
-          customBorder: const StadiumBorder(),
+          borderRadius: PRadius.all(PRadius.sm),
           onTap: onTap,
-          child: AnimatedPadding(
-            duration: PMotion.fast,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               if (icon != null) ...[Icon(icon, size: 16, color: selected ? context.colors.surface : fg), const SizedBox(width: 6)],
               Text(label,
@@ -106,7 +105,7 @@ class PillRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final entries = options.entries.toList();
     return SizedBox(
-      height: 40,
+      height: 36,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: PSpace.page,
@@ -158,7 +157,7 @@ class SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 28, 12, 12),
+        padding: const EdgeInsets.fromLTRB(16, 28, 8, 10),
         child: Row(children: [
           Expanded(child: Text(title, style: context.text.headlineSmall)),
           if (action != null) TextButton(onPressed: onAction, child: Text(action!)),
@@ -224,7 +223,7 @@ class Skeleton extends StatefulWidget {
 }
 
 class _SkeletonState extends State<Skeleton> with SingleTickerProviderStateMixin {
-  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))..repeat(reverse: true);
+  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400))..repeat(reverse: true);
   @override
   void dispose() {
     _c.dispose();
@@ -233,7 +232,7 @@ class _SkeletonState extends State<Skeleton> with SingleTickerProviderStateMixin
 
   @override
   Widget build(BuildContext context) => FadeTransition(
-        opacity: Tween(begin: .45, end: 1.0).animate(_c),
+        opacity: Tween(begin: .7, end: 1.0).animate(_c),
         child: Container(
           height: widget.height,
           width: widget.width,

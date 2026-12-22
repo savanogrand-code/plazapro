@@ -36,18 +36,19 @@ class PColors {
 class PSpace {
   PSpace._();
   static const xs = 4.0, sm = 8.0, md = 12.0, lg = 16.0, xl = 24.0, xxl = 32.0, xxxl = 48.0;
-  static const page = EdgeInsets.symmetric(horizontal: 20);
+  static const page = EdgeInsets.symmetric(horizontal: 16);
 }
 
 class PRadius {
   PRadius._();
-  static const sm = 8.0, md = 12.0, lg = 16.0, xl = 24.0, pill = 999.0;
+  static const sm = 6.0, md = 10.0, lg = 12.0, xl = 16.0, pill = 999.0;
   static BorderRadius all(double r) => BorderRadius.circular(r);
 }
 
 class PMotion {
   PMotion._();
-  static const fast = Duration(milliseconds: 150);
-  static const base = Duration(milliseconds: 240);
-  static const curve = Curves.easeOutCubic;
+  // Quiet motion: short, plain fades. No scaling, sliding or bouncing.
+  static const fast = Duration(milliseconds: 120);
+  static const base = Duration(milliseconds: 160);
+  static const curve = Curves.easeOut;
 }
