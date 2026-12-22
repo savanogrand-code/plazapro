@@ -3,7 +3,7 @@ create table public.offers (id uuid primary key default gen_random_uuid(), conve
 create table public.reviews (id uuid primary key default gen_random_uuid(), deal_id uuid references offers(id) on delete set null, listing_id uuid, listing_type text default 'marketplace', reviewer_id uuid not null, reviewee_id uuid not null, rating int not null check (rating between 1 and 5), comment text, created_at timestamptz default now(), target_user_id uuid);
 create function sync_review() returns trigger language plpgsql as $$ begin new.target_user_id := coalesce(new.target_user_id, new.reviewee_id); return new; end $$;
 create trigger trg_sync_review_columns before insert on reviews for each row execute function sync_review();
-create function sync_offer() returns trigger language plpgsql as $$ begin new.offer_amount := coalesce(new.offer_amount, new.amount); return new; end $$;
+create function sync_offer() returns trigger language plpgsql as $$ begin new.offer_amount := coalesce(new.offer_amount, new.amount); new.amount := coalesce(new.amount, new.offer_amount); return new; end $$;
 create trigger trg_sync_offer_columns before insert or update on offers for each row execute function sync_offer();
 alter table offers enable row level security; alter table reviews enable row level security;
 grant all on offers, reviews to anon, authenticated;
@@ -44,6 +44,9 @@ select pg_temp.ok('or already confirmed', pg_temp.try('B', pg_temp.offer('1', 'p
 select pg_temp.ok('an offer to someone who isn''t the seller is refused', pg_temp.try('B', pg_temp.offer('1', 'pending', '5000', 'd')), 'refused');
 select pg_temp.ok('a zero amount is refused', pg_temp.try('B', pg_temp.offer('1', 'pending', '0')), 'refused');
 select pg_temp.ok('"NaN" is refused', pg_temp.try('B', pg_temp.offer('1', 'pending', 'NaN')), 'refused');
+select pg_temp.ok('an offer with only offer_amount -5 is refused', pg_temp.try('B', replace(pg_temp.offer('1', 'pending', '-5'), ', amount)', ', offer_amount)')), 'refused');
+select pg_temp.ok('an offer with only offer_amount NaN is refused', pg_temp.try('B', replace(pg_temp.offer('1', 'pending', 'NaN'), ', amount)', ', offer_amount)')), 'refused');
+select pg_temp.ok('an offer with only offer_amount 1e15 is refused', pg_temp.try('B', replace(pg_temp.offer('1', 'pending', '1e15'), ', amount)', ', offer_amount)')), 'refused');
 select pg_temp.ok('a normal offer works', pg_temp.try('B', pg_temp.offer('1')), '1');
 select pg_temp.ok('no review before the deal is done', pg_temp.try('B', pg_temp.review('1', 'b', 'c')), 'refused');
 select pg_temp.ok('the buyer can''t accept their own offer', pg_temp.try('B', pg_temp.up('1', 'status = ''accepted''')), 'refused');

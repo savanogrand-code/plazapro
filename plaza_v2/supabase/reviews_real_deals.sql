@@ -18,7 +18,8 @@ begin
       raise exception 'A new offer must start as pending.' using errcode = '42501';
     end if;
     -- "NaN" counts as larger than every number, so the upper limit refuses it too
-    if not (new.amount > 0 and new.amount <= 1000000000)
+    -- An empty amount is refused here, because a later trigger would fill it from offer_amount unchecked
+    if new.amount is null or not (new.amount > 0 and new.amount <= 1000000000)
        or new.offer_amount <> new.amount then
       raise exception 'Enter a valid amount.' using errcode = '42501';
     end if;
