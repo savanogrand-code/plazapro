@@ -70,15 +70,15 @@ final myKycProvider = FutureProvider<KycSubmission?>((ref) {
   return ref.watch(repoProvider).myKyc();
 });
 
-/// Combines the profile flags (set by admins) with the user's own KYC row.
+/// The profile says who is verified, because only an admin's decision can change that.
+/// The user's own check says the rest.
 final verificationStateProvider = Provider<VerificationState>((ref) {
   final p = ref.watch(myProfileProvider).value;
   final k = ref.watch(myKycProvider).value;
   if (p?.isVerified == true || {'approved', 'verified'}.contains(p?.verificationStatus)) return VerificationState.verified;
   final s = k?.status ?? p?.verificationStatus;
   return switch (s) {
-    'approved' || 'verified' => VerificationState.verified,
-    'pending' => VerificationState.pending,
+    'approved' || 'verified' || 'pending' => VerificationState.pending,
     'rejected' => VerificationState.rejected,
     _ => VerificationState.unverified,
   };

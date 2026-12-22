@@ -264,9 +264,17 @@ class PlazaRepository {
     final key = '$uid/$docType-${DateTime.now().millisecondsSinceEpoch}$ext';
     await _db.storage
         .from('verification-docs')
-        .uploadBinary(key, bytes, fileOptions: const FileOptions(upsert: true));
+        .uploadBinary(key, bytes, fileOptions: FileOptions(contentType: _imageType(ext)));
     return key;
   }
+
+  static String _imageType(String ext) => switch (ext.toLowerCase()) {
+        '.png' => 'image/png',
+        '.webp' => 'image/webp',
+        '.heic' => 'image/heic',
+        '.heif' => 'image/heif',
+        _ => 'image/jpeg',
+      };
 
   Future<KycSubmission?> myKyc() async {
     if (uid == null) return null;
@@ -285,10 +293,15 @@ class PlazaRepository {
       'submitted_at': DateTime.now().toUtc().toIso8601String(),
       ...fields,
     });
-    // The profile-protection trigger only lets admins change
-    // verification_status, so this is best-effort. user_kyc is the source of truth.
+    // The database does this too (kyc_rules.sql)
     try {
       await _db.from('profiles').update({'verification_status': 'pending'}).eq('id', uid!);
+    } catch (_) {}
+    // Photos from earlier tries aren't needed any more. The database keeps the ones in review.
+    try {
+      final bucket = _db.storage.from('verification-docs');
+      final old = [for (final f in await bucket.list(path: uid)) '$uid/${f.name}']..removeWhere(fields.values.contains);
+      if (old.isNotEmpty) await bucket.remove(old);
     } catch (_) {}
   }
 

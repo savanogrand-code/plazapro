@@ -271,8 +271,8 @@ class _LegalTermsSheetState extends ConsumerState<LegalTermsSheet>
         _buildSectionTitle('2. Document Security & Student Verification', plaza),
         _buildParagraph(
           'Student ID cards, NIN slips, and authorization documents submitted for identity verification are '
-          'encrypted at rest using industry-standard protocols. Documents are accessible solely to authorized '
-          'trust and safety personnel and are never sold to external third parties.',
+          'kept in private storage. Only you and Plaza administrators can open them, and they are never sold. '
+          'Once a decision is made, you can ask us to delete them at compliance@plazapro.shop.',
           plaza,
         ),
         _buildSectionTitle('3. Contact Visibility', plaza),

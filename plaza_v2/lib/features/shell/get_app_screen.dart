@@ -31,7 +31,7 @@ class GetAppScreen extends StatelessWidget {
                     ? 'The link may be old or the item was removed.'
                     : notFound
                     ? 'The link may be old. If it was for food, study materials, services or tickets, try the Plaza app.'
-                    : 'Posting, payments, events, tickets and verification work in the Android app. You can browse and chat here.',
+                    : 'Posting, payments, events and tickets work in the Android app. You can browse, chat and get verified here.',
                 style: context.text.bodyLarge?.copyWith(color: context.plaza.muted),
               ),
               const SizedBox(height: 24),

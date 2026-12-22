@@ -862,7 +862,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               Navigator.pop(ctx);
               final userId = Supabase.instance.client.auth.currentUser?.id;
               if (userId != null) {
-                await Supabase.instance.client.from('profiles').delete().eq('id', userId);
+                final db = Supabase.instance.client;
+                await db.from('profiles').delete().eq('id', userId);
+                // The ID check went with the profile, so its photos can go too
+                try {
+                  final docs = db.storage.from('verification-docs');
+                  final files = await docs.list(path: userId);
+                  if (files.isNotEmpty) await docs.remove([for (final f in files) '$userId/${f.name}']);
+                } catch (_) {}
                 await Supabase.instance.client.auth.signOut();
                 ref.invalidate(authUserProvider);
                 if (context.mounted) {

@@ -15,10 +15,10 @@ void main() {
   });
 
   test('app-only pages', () {
-    for (final p in ['/events', '/events/1', '/create/item', '/verification', '/tickets', '/roommates/new']) {
+    for (final p in ['/events', '/events/1', '/create/item', '/tickets', '/roommates/new']) {
       expect(isAppOnly(p), isTrue, reason: p);
     }
-    for (final p in ['/', '/market', '/roommates', '/roommates/newton', '/chats/1']) {
+    for (final p in ['/', '/market', '/roommates', '/roommates/newton', '/chats/1', '/verification']) {
       expect(isAppOnly(p), isFalse, reason: p);
     }
   });

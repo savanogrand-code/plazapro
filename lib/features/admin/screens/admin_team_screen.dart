@@ -118,7 +118,7 @@ class _AdminTeamScreenState extends ConsumerState<AdminTeamScreen> {
                       child: _buildRoleChoice(
                         role: 'moderator',
                         title: 'Moderator',
-                        desc: 'Review verifications, delist items, resolve reports',
+                        desc: 'Delist items, resolve reports',
                         isSelected: _selectedRole == 'moderator',
                         isDark: isDark,
                         onTap: () => setModalState(() => _selectedRole = 'moderator'),
