@@ -8,7 +8,10 @@ import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/format.dart';
 import '../../core/utils/voice_note.dart';
+import '../../core/widgets/listing_card.dart';
 import '../../core/widgets/ui.dart';
+import '../housing/housing_screens.dart' show housingByIdProvider;
+import '../marketplace/market_screens.dart' show marketByIdProvider;
 import 'voice_note_player.dart';
 
 final conversationsProvider = StreamProvider<List<Conversation>>((ref) {
@@ -24,7 +27,8 @@ final chatPeopleProvider = FutureProvider<Map<String, Profile>>((ref) async {
 });
 
 final messagesProvider = StreamProvider.family<List<Message>, String>((ref, id) => ref.watch(repoProvider).messages(id));
-final conversationProvider = FutureProvider.family<Conversation?, String>((ref, id) => ref.watch(repoProvider).conversationById(id));
+// Not kept: a chat moves to the newest listing when it's reopened from one
+final conversationProvider = FutureProvider.autoDispose.family<Conversation?, String>((ref, id) => ref.watch(repoProvider).conversationById(id));
 
 class ChatsScreen extends ConsumerStatefulWidget {
   const ChatsScreen({super.key});
@@ -160,7 +164,6 @@ class _ChatThreadState extends ConsumerState<ChatThreadScreen> {
   Widget build(BuildContext context) {
     final me = ref.watch(currentUserIdProvider)!;
     final conv = ref.watch(conversationProvider(widget.id)).value;
-    final other = conv == null ? null : ref.watch(profileProvider(conv.otherUser(me))).value;
 
     ref.listen(messagesProvider(widget.id), (_, next) {
       final last = next.value?.lastOrNull;
@@ -173,23 +176,11 @@ class _ChatThreadState extends ConsumerState<ChatThreadScreen> {
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 0,
-        title: Row(children: [
-          Avatar(url: other?.avatarUrl, initials: other?.initials ?? '·', size: 36),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(other?.displayName ?? '', style: context.text.titleMedium, overflow: TextOverflow.ellipsis),
-              if (conv != null)
-                InkWell(
-                  onTap: () => context.push(conv.listingType == 'housing' ? '/housing/${conv.listingId}' : '/market/${conv.listingId}'),
-                  child: Text('View listing', style: context.text.bodySmall?.copyWith(color: context.plaza.accentText, fontWeight: FontWeight.w600)),
-                ),
-            ]),
-          ),
-        ]),
+        title: conv == null ? null : _PersonHeader(conv.otherUser(me)),
         bottom: PreferredSize(preferredSize: const Size.fromHeight(1), child: Divider(color: context.plaza.line)),
       ),
       body: Column(children: [
+        if (conv != null) _ListingStrip(conv),
         Expanded(
           child: ref.watch(messagesProvider(widget.id)).when(
                 loading: () => const Center(child: CircularProgressIndicator()),
@@ -244,6 +235,93 @@ class _ChatThreadState extends ConsumerState<ChatThreadScreen> {
           ),
         ),
       ]),
+    );
+  }
+}
+
+/// Who you're talking to. Opens their public profile.
+class _PersonHeader extends ConsumerWidget {
+  const _PersonHeader(this.id);
+  final String id;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final person = ref.watch(profileProvider(id));
+    final p = person.value;
+    if (p == null && person.isLoading) {
+      return const Row(children: [Skeleton(width: 40, height: 40, radius: 20), SizedBox(width: 12), Skeleton(width: 130)]);
+    }
+    return InkWell(
+      borderRadius: PRadius.all(PRadius.md),
+      onTap: () => context.push('/people/$id'),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(children: [
+          Avatar(url: p?.avatarUrl, initials: p?.initials ?? '·', size: 40),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Flexible(child: Text(p?.displayName ?? 'Plaza user', style: context.text.titleMedium, overflow: TextOverflow.ellipsis)),
+                if (p?.isVerified ?? false) ...[
+                  const SizedBox(width: 5),
+                  Icon(Icons.verified_rounded, size: 16, color: context.plaza.verified, semanticLabel: 'Verified'),
+                ],
+              ]),
+              Text('View profile', style: context.text.bodySmall?.copyWith(color: context.plaza.accentText, fontWeight: FontWeight.w600)),
+            ]),
+          ),
+          const SizedBox(width: 12),
+        ]),
+      ),
+    );
+  }
+}
+
+/// The lodge or item the chat is about.
+class _ListingStrip extends ConsumerWidget {
+  const _ListingStrip(this.conv);
+  final Conversation conv;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AsyncValue<Listing?> found;
+    switch (conv.listingType) {
+      case 'housing':
+        found = ref.watch(housingByIdProvider(conv.listingId));
+      case 'marketplace':
+        found = ref.watch(marketByIdProvider(conv.listingId));
+      default:
+        return const SizedBox.shrink();
+    }
+    if (!found.hasValue) return const SizedBox.shrink(); // loading or offline: the chat still works
+    final l = found.value;
+    return Material(
+      color: context.colors.surface,
+      shape: Border(bottom: BorderSide(color: context.plaza.line)),
+      child: InkWell(
+        onTap: l == null ? null : () => openListing(context, l),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: l == null
+              ? Row(children: [
+                  Icon(Icons.info_outline_rounded, size: 18, color: context.plaza.muted),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text('This listing is no longer available', style: context.text.bodyMedium?.copyWith(color: context.plaza.muted))),
+                ])
+              : Row(children: [
+                  SizedBox.square(dimension: 40, child: NetImage(l.photos.firstOrNull, radius: PRadius.sm)),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(l.title, style: context.text.bodyMedium?.copyWith(fontWeight: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis),
+                      Text(naira(l.price), style: context.text.bodySmall),
+                    ]),
+                  ),
+                  Icon(Icons.chevron_right_rounded, color: context.plaza.muted),
+                ]),
+        ),
+      ),
     );
   }
 }

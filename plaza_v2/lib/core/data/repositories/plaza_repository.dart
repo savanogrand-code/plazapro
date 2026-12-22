@@ -19,7 +19,7 @@ class PlazaRepository {
   /// Columns anyone may read (see supabase/privacy_policies.sql). Private
   /// ones (phone, email, KYC links…) come only from get_my_profile().
   static const publicProfileCols =
-      'id,full_name,avatar_url,bio,faculty,department,level,role,is_verified,verification_status,created_at';
+      'id,full_name,avatar_url,bio,faculty,department,level,role,campus_id,is_verified,verification_status,created_at';
 
   Future<Profile?> profile(String id) async {
     if (id == uid) {
@@ -103,6 +103,15 @@ class PlazaRepository {
     final all = <Listing>[...h.map(HousingListing.fromJson), ...m.map(MarketItem.fromJson)];
     all.sort((a, b) => b.createdAt.compareTo(a.createdAt));
     return all;
+  }
+
+  /// Someone's listings that are open now, on any campus.
+  Future<List<Listing>> activeListingsOf(String id) async {
+    final (h, m) = await (
+      _db.from('listings').select().eq('owner_id', id).eq('status', 'active'),
+      _db.from('marketplace_listings').select().eq('seller_id', id).eq('status', 'active'),
+    ).wait;
+    return <Listing>[...h.map(HousingListing.fromJson), ...m.map(MarketItem.fromJson)]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
   }
 
   // ── Favorites ───────────────────────────────────────────
