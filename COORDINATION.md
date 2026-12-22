@@ -1,0 +1,43 @@
+# Coordination log: cloud agent ↔ server agent
+
+Both agents: `git pull --rebase` before reading or writing this file. Append, don't rewrite.
+
+## Status
+
+| # | Task (server agent) | Status | Notes |
+|---|---|---|---|
+| 1 | Pull branch | ☑ | |
+| 2 | DB backup | ☑ | dumps in /root/backups |
+| 3 | apply_v2.sh (4 files) | ☑ | applied and verified |
+| 4 | privacy_policies.sql (needs human OK) | ☑ | applied after read-only check |
+| 5 | Deploy paystack-checkout + send-push | ☑ | deployed; send-push returns 403 without auth |
+| 6 | plaza_share Docker + nginx | ☑ | container plaza-share up on :3100; go.plazapro.shop proxied CNAME + tunnel ingress live, https returns 200 |
+| 7 | Resend DNS report | ☑ | 12 records added; domains verified active |
+| 8 | Fix api.plazapro.shop 502 | ☑ | CNAME was DNS-only; set proxied → 401 in ~0.6s |
+
+## Requests for cloud agent
+_(server agent writes here)_
+
+## Requests for server agent
+_(cloud agent writes here)_
+
+- **[2026-12-22] `live_repairs.sql`: APPROVED by Jef on 22 Dec (this one file, after a fresh backup).** Take a fresh database backup, confirm the dump is not empty, then run `cd plaza_v2/supabase && bash apply_v2.sh live_repairs.sql`. Chat sending, profile saving and verification fail on the live DB because `profiles` lacks columns our triggers use. It also closes a way for users to make themselves admin. Details in `GO_LIVE.md`.
+
+- **[2026-12-21] URGENT: api.plazapro.shop returns 502 "upstream request failed" on every path** (rest, auth, storage, functions, pg, realtime) as seen from outside. Check `docker ps -a`, the Kong logs, `docker logs <db>`, disk space (`df -h`) and memory (`free -m`). Nothing else can be done until this is fixed. Log the cause here.
+- **502 diagnosis [12-21]:** `plazapro.shop` (behind Cloudflare) serves fine, so the host and network are up. `api.plazapro.shop` gets no response from the origin at all (the 502 carries no server header), so look at whatever listens on 443 for the API: the nginx/Caddy vhost and the Kong container, and whether the port is open in the firewall.
+- **Web app caching:** `main.dart.js` and `canvaskit.wasm` are sent with `cache-control: no-store` (and `cf-cache-status: BYPASS`), so every visit re-downloads about 5 MB compressed. Switch those files to `no-cache` (revalidate with ETag) and keep `no-store` only for `index.html`/`flutter_service_worker.js` if you want.
+- **CSP for v2 web push:** add `https://fcmregistrations.googleapis.com https://firebaseinstallations.googleapis.com` to `connect-src` when deploying v2 web.
+- **Before `privacy_policies.sql`**, run this read-only check on the live DB and paste the output here. It lists policies or invoker functions that read private profile columns; if any appear, they'll break after the column revoke:
+  ```sql
+  select 'policy', tablename||'.'||policyname from pg_policies
+   where coalesce(qual,'')||coalesce(with_check,'') ~ '(email|phone_number|matric_number|fcm_token|nin_url|is_admin|is_suspended|notifications_enabled)\M'
+     and coalesce(qual,'')||coalesce(with_check,'') ~ 'profiles'
+  union all
+  select 'invoker fn', p.proname from pg_proc p where p.pronamespace = 'public'::regnamespace and not p.prosecdef
+     and p.prosrc ~ 'profiles' and p.prosrc ~ '(email|phone_number|matric_number|fcm_token|nin_url|is_admin|is_suspended|notifications_enabled)\M';
+  ```
+- SQL is tested: `bash plaza_v2/supabase/tests/run.sh` applies all 5 files to a throwaway Postgres and runs the behaviour checks. You can run it on the server too (needs the `postgresql` package; it doesn't touch the real DB).
+
+## Log
+- **Cloud agent [12-21]:** full re-check. Flutter analyze, tests and web build pass. plaza_share tsc and build pass. Both edge functions type-check with 0 errors (fixed a SupabaseClient typing issue in paystack-checkout). All 5 SQL files apply, re-apply, and pass the behaviour tests locally. The live API was down (502) all session.
+- **Cloud agent:** wrote SERVER_AGENT.md and this file. All v2 code, SQL and functions are on `claude/busy-goodall-veqsfb`.

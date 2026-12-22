@@ -1,0 +1,83 @@
+import "server-only";
+
+const URL_ = process.env.SUPABASE_URL ?? "https://api.plazapro.shop";
+const KEY = process.env.SUPABASE_ANON_KEY ?? "";
+export const SITE_URL = process.env.SITE_URL ?? "https://go.plazapro.shop";
+export const APP_URL = process.env.APP_URL ?? "https://plazapro.shop";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** One row from PostgREST, cached 5 min. Only explicitly listed columns. */
+async function one<T>(table: string, id: string, select: string): Promise<T | null> {
+  if (!UUID.test(id)) return null;
+  const res = await fetch(`${URL_}/rest/v1/${table}?id=eq.${id}&select=${encodeURIComponent(select)}&limit=1`, {
+    headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, Accept: "application/json" },
+    next: { revalidate: 300, tags: [`${table}:${id}`] },
+  });
+  if (!res.ok) return null;
+  const rows = (await res.json()) as T[];
+  return rows[0] ?? null;
+}
+
+// Never select phone numbers, emails or anything private: these pages are public.
+export type Person = { full_name: string | null; avatar_url: string | null; is_verified: boolean | null };
+const PERSON = "full_name,avatar_url,is_verified";
+
+export type Housing = {
+  id: string; title: string; description: string | null; category: string | null; rent_amount: number | null;
+  rent_period: string | null; address: string | null; location: string | null; amenities: string[] | null;
+  photos: string[] | null; status: string; is_verified: boolean | null; room_type: string | null; lodge_name: string | null;
+  owner: Person | null;
+};
+export const getHousing = (id: string) =>
+  one<Housing>("listings", id,
+    `id,title,description,category,rent_amount,rent_period,address,location,amenities,photos,status,is_verified,room_type,lodge_name,owner:profiles!listings_owner_id_fkey(${PERSON})`);
+
+export type Item = {
+  id: string; title: string; description: string | null; price: number | null; condition: string | null;
+  category: string | null; photos: string[] | null; location_text: string | null; status: string; seller: Person | null;
+};
+export const getItem = (id: string) =>
+  one<Item>("marketplace_listings", id,
+    `id,title,description,price,condition,category,photos,location_text,status,seller:profiles!marketplace_listings_seller_id_fkey(${PERSON})`);
+
+export type CampusEvent = {
+  id: string; title: string; description: string | null; category: string | null; venue: string | null;
+  event_date: string; time_string: string | null; banner_url: string | null; is_free: boolean; regular_price: number | null;
+  vip_price: number | null; capacity: number | null; attendees_count: number | null; status: string | null;
+  organizer_name: string | null; is_organizer_verified: boolean | null;
+};
+export const getEvent = (id: string) =>
+  one<CampusEvent>("campus_events", id,
+    "id,title,description,category,venue,event_date,time_string,banner_url,is_free,regular_price,vip_price,capacity,attendees_count,status,organizer_name,is_organizer_verified");
+
+// ── formatting ──
+export const naira = (n: number | null | undefined) =>
+  n == null ? "" : "₦" + Math.round(n).toLocaleString("en-NG");
+export const period = (p: string | null) =>
+  ({ yearly: "/ year", annually: "/ year", monthly: "/ month", semester: "/ semester", session: "/ session" } as Record<string, string>)[p ?? ""] ?? "";
+export const clip = (s: string | null | undefined, n = 155) => {
+  const t = (s ?? "").replace(/\s+/g, " ").trim();
+  return t.length > n ? t.slice(0, n - 1).trimEnd() + "…" : t;
+};
+/** Cloudinary: resize + auto format. Other hosts pass through. */
+export const img = (url: string | null | undefined, w: number) => {
+  if (!url) return null;
+  return url.includes("res.cloudinary.com") && url.includes("/upload/")
+    ? url.replace("/upload/", `/upload/f_auto,q_auto,c_limit,w_${w}/`)
+    : url;
+};
+export const eventWhen = (iso: string, time?: string | null) => {
+  const d = new Date(iso);
+  const day = d.toLocaleDateString("en-NG", { weekday: "short", day: "numeric", month: "short", timeZone: "Africa/Lagos" });
+  const t = time || d.toLocaleTimeString("en-NG", { hour: "numeric", minute: "2-digit", timeZone: "Africa/Lagos" });
+  return `${day} · ${t}`;
+};
+
+/** 1200×630 share image (Cloudinary crop), or the generated card. */
+export const ogImage = (url: string | null | undefined, fallbackPath: string) => {
+  if (url && url.includes("res.cloudinary.com") && url.includes("/upload/"))
+    return [{ url: url.replace("/upload/", "/upload/f_jpg,q_auto,c_fill,g_auto,w_1200,h_630/"), width: 1200, height: 630 }];
+  if (url) return [{ url }];
+  return [{ url: fallbackPath, width: 1200, height: 630 }];
+};

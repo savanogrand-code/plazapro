@@ -165,27 +165,34 @@ class RoommateRepository {
           .from('roommate_handshakes')
           .select('''
             *,
-            sender:profiles!roommate_handshakes_sender_id_fkey(full_name, avatar_url, phone_number),
-            receiver:profiles!roommate_handshakes_receiver_id_fkey(full_name, avatar_url, phone_number),
+            sender:profiles!roommate_handshakes_sender_id_fkey(full_name, avatar_url),
+            receiver:profiles!roommate_handshakes_receiver_id_fkey(full_name, avatar_url),
             request:roommate_requests(*)
           ''')
           .or('sender_id.eq.$userId,receiver_id.eq.$userId')
           .order('created_at', ascending: false);
 
-      final list = (res as List<dynamic>).map((json) {
+      final list = await Future.wait((res as List<dynamic>).map((json) async {
         final map = Map<String, dynamic>.from(json as Map);
         final sender = map['sender'] as Map<String, dynamic>?;
         final receiver = map['receiver'] as Map<String, dynamic>?;
 
         map['sender_name'] = sender?['full_name'];
         map['sender_avatar'] = sender?['avatar_url'];
-        map['sender_phone'] = sender?['phone_number'];
         map['receiver_name'] = receiver?['full_name'];
         map['receiver_avatar'] = receiver?['avatar_url'];
-        map['receiver_phone'] = receiver?['phone_number'];
+
+        // Phone numbers are shared only once a request is accepted.
+        if (map['status'] == 'accepted') {
+          final sent = map['sender_id'] == userId;
+          map[sent ? 'receiver_phone' : 'sender_phone'] = await _client.rpc(
+            'get_contact_phone',
+            params: {'p_user': sent ? map['receiver_id'] : map['sender_id']},
+          );
+        }
 
         return RoommateHandshake.fromJson(map);
-      }).toList();
+      }));
 
       return list;
     } catch (_) {

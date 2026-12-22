@@ -1,0 +1,35 @@
+create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
+create schema auth; create schema extensions; create schema net;
+create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+grant usage on schema auth to anon, authenticated; grant usage on schema public to anon, authenticated;
+create table net.calls (id serial, url text, body jsonb);
+create function net.http_post(url text, headers jsonb default '{}', body jsonb default '{}') returns bigint language plpgsql as $$ begin insert into net.calls(url, body) values (url, body); return 1; end $$;
+create table public.profiles (id uuid primary key, full_name text, email text, username text, username_last_changed_at timestamptz, role text default 'student', campus_points int default 0, avatar_url text, phone_number text, phone text, bio text, faculty text, department text, level text, matric_number text, fcm_token text, verification_status text default 'unverified', student_id_url text, selfie_with_id_url text, nin_url text, property_doc_url text, rejection_reason text, verified_at timestamptz, is_verified boolean default false, is_admin boolean default false, is_suspended boolean default false, created_at timestamptz default now(), notifications_enabled boolean not null default true);
+create function public.is_admin() returns boolean language sql stable security definer set search_path = public as $$ select exists (select 1 from profiles where id = auth.uid() and is_admin) $$;
+create table public.conversations (id uuid primary key default gen_random_uuid(), listing_id text, listing_type text, participant_1 uuid, participant_2 uuid, last_message_at timestamptz, created_at timestamptz default now());
+create table public.messages (id uuid primary key default gen_random_uuid(), conversation_id uuid, sender_id uuid, content text, created_at timestamptz default now(), is_read boolean default false, media_url text, media_type text);
+create table public.roommate_handshakes (id uuid primary key default gen_random_uuid(), request_id uuid, sender_id uuid references profiles(id), receiver_id uuid references profiles(id), status text default 'pending', intro_note text, compatibility_score int, shared_highlights text[], created_at timestamptz default now(), accepted_at timestamptz, updated_at timestamptz);
+create table public.campus_events (id uuid primary key default gen_random_uuid(), organizer_id uuid, organizer_name text, title text, description text, category text, venue text, event_date timestamptz, time_string text, banner_url text, is_free boolean default true, regular_price int default 0, vip_price int default 0, capacity int, attendees_count int default 0, status text default 'active', campus_id text default 'fulafia');
+create table public.event_tickets (id uuid primary key default gen_random_uuid(), event_id uuid, event_title text, venue text, event_date timestamptz, time_string text, banner_url text, user_id uuid, user_name text, ticket_type text, price_paid int default 0, ticket_code text, status text default 'valid', purchased_at timestamptz default now(), payment_reference text, is_paid boolean default false, payment_method text);
+create table public.user_kyc (id uuid primary key default gen_random_uuid(), user_id uuid unique, status text default 'pending', rejection_reason text);
+create table public.listings (id uuid primary key default gen_random_uuid(), owner_id uuid, tenant_id uuid, title text, status text default 'active');
+create table public.marketplace_listings (id uuid primary key default gen_random_uuid(), seller_id uuid, buyer_id uuid, title text, status text default 'active');
+create table public.notifications (id uuid primary key default gen_random_uuid(), user_id uuid references profiles(id) on delete cascade not null, title text not null, body text not null, type text not null default 'general', data jsonb not null default '{}', is_read boolean not null default false, created_at timestamptz not null default now());
+create table public.platform_secrets (key text primary key, value text, updated_at timestamptz default now());
+insert into platform_secrets values ('service_role_key', 'svc');
+do $$ declare t text; begin foreach t in array array['profiles','conversations','messages','roommate_handshakes','campus_events','event_tickets','user_kyc','listings','marketplace_listings','notifications'] loop
+  execute format('alter table public.%I enable row level security', t);
+  execute format('grant select, insert, update, delete on public.%I to anon, authenticated, service_role', t);
+end loop; end $$;
+create policy "Profiles are viewable by everyone" on profiles for select using (true);
+create policy "Users update own" on profiles for update using (auth.uid() = id);
+create policy "Listings are viewable by everyone." on listings for select using (true);
+create policy "Marketplace listings are viewable by everyone." on marketplace_listings for select using (true);
+create policy "Events are viewable by everyone" on campus_events for select using (true);
+create policy "Users read own notifications" on notifications for select using (auth.uid() = user_id);
+create policy "own tickets" on event_tickets for select using (auth.uid() = user_id);
+-- Used by live_repairs.sql
+alter table public.profiles add column if not exists user_type text default 'user';
+create or replace function auth.role() returns text language sql stable as $$ select nullif(current_setting('request.jwt.claims', true), '')::json->>'role' $$;
+create or replace function public.is_super_admin() returns boolean language sql stable security definer set search_path = public as $$ select exists (select 1 from profiles where id = auth.uid() and role = 'super_admin') $$;
+do $$ begin if not exists (select 1 from pg_publication where pubname = 'supabase_realtime') then create publication supabase_realtime; end if; end $$;

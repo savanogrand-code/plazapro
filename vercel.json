@@ -135,7 +135,6 @@
       "destination": "https://app.plazapro.shop",
       "permanent": false
     },
-
     {
       "has": [
         {
@@ -143,7 +142,7 @@
           "value": "(?:www\\.)?plazapro\\.shop"
         }
       ],
-      "source": "/(housing|marketplace|food|kitchen|events|roommates|academics|services|profile|public-profile|search|map|signin|signup|home|listing|item|event|roommate|material|material-reader|u|service|saved|chat|create|create-listing|verification|settings|suspended|favorites|notifications)",
+      "source": "/(housing|marketplace|food|kitchen|events|roommates|academics|services|profile|public-profile|search|map|signin|signup|sign-in|sign-up|market|chats|home|listing|item|event|roommate|material|material-reader|u|service|saved|chat|create|create-listing|verification|settings|suspended|favorites|notifications)",
       "destination": "https://app.plazapro.shop/$1",
       "permanent": false
     },
@@ -154,7 +153,7 @@
           "value": "(?:www\\.)?plazapro\\.shop"
         }
       ],
-      "source": "/(housing|marketplace|food|kitchen|events|roommates|academics|services|profile|public-profile|search|map|signin|signup|home|listing|item|event|roommate|material|material-reader|u|service|saved|chat|create|create-listing|verification|settings|suspended|favorites|notifications)/:path*",
+      "source": "/(housing|marketplace|food|kitchen|events|roommates|academics|services|profile|public-profile|search|map|signin|signup|sign-in|sign-up|market|chats|home|listing|item|event|roommate|material|material-reader|u|service|saved|chat|create|create-listing|verification|settings|suspended|favorites|notifications)/:path*",
       "destination": "https://app.plazapro.shop/$1/:path*",
       "permanent": false
     }
@@ -281,7 +280,7 @@
       "destination": "/admin/index.html"
     },
     {
-      "source": "/:path*",
+      "source": "/:path((?!b/).*)",
       "destination": "/index.html"
     }
   ],
@@ -311,12 +310,12 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self' blob: data:; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: https://checkout.paystack.com https://www.gstatic.com; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com https://fonts.googleapis.com; img-src 'self' data: blob: https://api.plazapro.shop https://*.supabase.co https://res.cloudinary.com https://images.unsplash.com https://*.googleusercontent.com https://app.plazapro.shop https://plazapro.shop https://admin.plazapro.shop https://api.mapbox.com https://*.basemaps.cartocdn.com https://*.tile.openstreetmap.org https://server.arcgisonline.com; media-src 'self' blob: https://api.plazapro.shop https://*.supabase.co https://res.cloudinary.com; connect-src 'self' blob: data: https://api.plazapro.shop wss://api.plazapro.shop https://*.supabase.co wss://*.supabase.co https://res.cloudinary.com https://images.unsplash.com https://*.googleusercontent.com https://api.paystack.co https://checkout.paystack.com https://api.cloudinary.com https://api.mapbox.com https://*.basemaps.cartocdn.com https://*.tile.openstreetmap.org https://server.arcgisonline.com https://fonts.gstatic.com https://fonts.googleapis.com https://www.gstatic.com; frame-src 'self' blob: https://checkout.paystack.com; frame-ancestors 'none'; object-src 'none';"
+          "value": "default-src 'self' blob: data:; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: https://checkout.paystack.com https://www.gstatic.com; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com https://fonts.googleapis.com; img-src 'self' data: blob: https://api.plazapro.shop https://*.supabase.co https://res.cloudinary.com https://images.unsplash.com https://*.googleusercontent.com https://app.plazapro.shop https://plazapro.shop https://admin.plazapro.shop https://api.mapbox.com https://*.basemaps.cartocdn.com https://*.tile.openstreetmap.org https://server.arcgisonline.com; media-src 'self' blob: https://api.plazapro.shop https://*.supabase.co https://res.cloudinary.com; connect-src 'self' blob: data: https://api.plazapro.shop wss://api.plazapro.shop https://*.supabase.co wss://*.supabase.co https://res.cloudinary.com https://images.unsplash.com https://*.googleusercontent.com https://api.paystack.co https://checkout.paystack.com https://api.cloudinary.com https://api.mapbox.com https://*.basemaps.cartocdn.com https://*.tile.openstreetmap.org https://server.arcgisonline.com https://fonts.gstatic.com https://fonts.googleapis.com https://www.gstatic.com https://fcmregistrations.googleapis.com https://firebaseinstallations.googleapis.com; frame-src 'self' blob: https://checkout.paystack.com; frame-ancestors 'none'; object-src 'none';"
         }
       ]
     },
     {
-      "source": "/(index.html|admin/index.html|landing/index.html|landing/preview.html|landing/privacy.html|landing/terms.html|landing/contact.html|flutter_service_worker.js|flutter_bootstrap.js|admin/flutter_bootstrap.js|manifest.json|main.dart.js|admin/main.dart.js)",
+      "source": "/(index.html|admin/index.html|landing/index.html|landing/preview.html|landing/privacy.html|landing/terms.html|landing/contact.html|flutter_service_worker.js|flutter_bootstrap.js|admin/flutter_bootstrap.js|manifest.json|admin/main.dart.js)",
       "headers": [
         {
           "key": "Cache-Control",
@@ -325,11 +324,20 @@
       ]
     },
     {
-      "source": "/(assets/:path*|canvaskit/:path*)",
+      "source": "/b/:path*",
       "headers": [
         {
           "key": "Cache-Control",
           "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/(main.dart.js|admin/main.dart.js|canvaskit/canvaskit.wasm)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
         }
       ]
     }

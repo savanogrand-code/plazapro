@@ -18,8 +18,7 @@ import '../providers/admin_audit_provider.dart';
 final adminTeamListProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
   final supabase = Supabase.instance.client;
   final res = await supabase
-      .from('profiles')
-      .select()
+      .rpc<List<Map<String, dynamic>>>('admin_profiles')
       .or('role.eq.admin,role.eq.super_admin,role.eq.moderator,is_admin.eq.true')
       .order('created_at', ascending: true);
   return List<Map<String, dynamic>>.from(res);

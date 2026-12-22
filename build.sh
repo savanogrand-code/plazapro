@@ -38,18 +38,33 @@ DART_DEFINES=""
 [ -n "$CLOUDINARY_CLOUD_NAME" ] && DART_DEFINES="$DART_DEFINES --dart-define=CLOUDINARY_CLOUD_NAME=$CLOUDINARY_CLOUD_NAME"
 [ -n "$CLOUDINARY_API_KEY" ] && DART_DEFINES="$DART_DEFINES --dart-define=CLOUDINARY_API_KEY=$CLOUDINARY_API_KEY"
 [ -n "$CLOUDINARY_UPLOAD_PRESET" ] && DART_DEFINES="$DART_DEFINES --dart-define=CLOUDINARY_UPLOAD_PRESET=$CLOUDINARY_UPLOAD_PRESET"
-[ -n "$RESEND_API_KEY" ] && DART_DEFINES="$DART_DEFINES --dart-define=RESEND_API_KEY=$RESEND_API_KEY"
-[ -n "$TERMII_API_KEY" ] && DART_DEFINES="$DART_DEFINES --dart-define=TERMII_API_KEY=$TERMII_API_KEY"
+# RESEND_API_KEY and TERMII_API_KEY are server-only secrets (send-email / send-sms
+# edge functions). Never pass them as --dart-define: that embeds them in the web bundle.
 [ -n "$WEB_APP_URL" ] && DART_DEFINES="$DART_DEFINES --dart-define=WEB_APP_URL=$WEB_APP_URL"
 
-echo "=== Building Flutter Student App (Web Release) ==="
-flutter build web \
-  -t lib/main.dart \
-  --release \
-  --tree-shake-icons \
-  --no-wasm-dry-run \
-  --base-href "/" \
-  $DART_DEFINES
+echo "=== Building Plaza v2 lite web (student app) ==="
+# plaza_v2 has no built-in key. If the host doesn't set one, use the public (anon)
+# key the first app already ships with; without any, stop instead of shipping a blank app.
+if [ -z "$SUPABASE_ANON_KEY" ]; then
+  SUPABASE_ANON_KEY="$(grep -A3 "'SUPABASE_ANON_KEY'" lib/core/constants/app_constants.dart | grep -oE "eyJ[A-Za-z0-9_.-]+|sb_publishable_[A-Za-z0-9_-]+" | head -1)"
+  DART_DEFINES="$DART_DEFINES --dart-define=SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY"
+fi
+[ -n "$SUPABASE_ANON_KEY" ] || { echo "SUPABASE_ANON_KEY is not set"; exit 1; }
+(
+  cd plaza_v2
+  rm -rf build/web
+  flutter build web --release --no-wasm-dry-run --no-web-resources-cdn --base-href "/" $DART_DEFINES
+)
+mkdir -p build/web
+cp -r plaza_v2/build/web/. build/web/
+# One folder per release: cached for good, and never mixed with another release
+# (the first version of the app told browsers to keep /assets for a year).
+RELEASE="$(git rev-parse --short=12 HEAD 2>/dev/null || date +%s)"
+mkdir -p "build/web/b/$RELEASE"
+mv build/web/assets build/web/canvaskit build/web/main.dart.js* "build/web/b/$RELEASE/"
+sed -i "s#^const release = '';#const release = '/b/$RELEASE/';#" build/web/flutter_bootstrap.js
+grep -q "const release = '/b/$RELEASE/';" build/web/flutter_bootstrap.js
+rm -f "build/web/b/$RELEASE"/canvaskit/*.symbols "build/web/b/$RELEASE"/canvaskit/*/*.symbols
 
 # Temporarily stage student app build output
 mkdir -p build/staging_student
@@ -77,7 +92,7 @@ mkdir -p build/staging_admin
 mv build/web/* build/staging_admin/
 
 echo "=== Assembling Unified Production Web Output ==="
-# 1. Root / receives Student App (served at app.plazapro.shop)
+# 1. Root / receives the Plaza v2 lite app (served at app.plazapro.shop)
 cp -r build/staging_student/* build/web/
 # Explicitly preserve .well-known for Android App Links verification
 if [ -d "web/.well-known" ]; then

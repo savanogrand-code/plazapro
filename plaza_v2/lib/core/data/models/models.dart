@@ -1,0 +1,286 @@
+// Models mirror the live Supabase schema on api.plazapro.shop.
+// Column names are taken from the v1 app; nothing here requires a migration.
+
+DateTime _date(dynamic v) => v == null ? DateTime.now() : DateTime.tryParse(v.toString()) ?? DateTime.now();
+List<String> _strings(dynamic v) => (v as List?)?.map((e) => e.toString()).toList() ?? const [];
+
+enum ListingKind { housing, marketplace }
+
+class Profile {
+  Profile({
+    required this.id,
+    this.fullName,
+    this.username,
+    this.avatarUrl,
+    this.bio,
+    this.faculty,
+    this.department,
+    this.level,
+    this.phoneNumber,
+    this.role,
+    this.isVerified = false,
+    this.verificationStatus = 'unverified',
+    this.campusPoints = 0,
+    required this.createdAt,
+  });
+
+  final String id;
+  final String? fullName, username, avatarUrl, bio, faculty, department, level, phoneNumber, role;
+  final bool isVerified;
+  final String verificationStatus;
+  final int campusPoints;
+  final DateTime createdAt;
+  String? rejectionReason;
+  bool notificationsEnabled = true;
+
+  String get displayName => (fullName?.trim().isNotEmpty ?? false) ? fullName! : (username ?? 'Plaza user');
+  String get initials {
+    final parts = displayName.trim().split(RegExp(r'\s+'));
+    return parts.take(2).map((p) => p.isEmpty ? '' : p[0].toUpperCase()).join();
+  }
+
+  factory Profile.fromJson(Map<String, dynamic> j) => Profile(
+        id: j['id'] as String,
+        fullName: j['full_name'] as String?,
+        username: j['username'] as String?,
+        avatarUrl: j['avatar_url'] as String?,
+        bio: j['bio'] as String?,
+        faculty: j['faculty'] as String?,
+        department: j['department'] as String?,
+        level: j['level']?.toString(),
+        phoneNumber: j['phone_number'] as String?,
+        role: j['role'] as String?,
+        isVerified: j['is_verified'] as bool? ?? false,
+        verificationStatus: j['verification_status'] as String? ?? 'unverified',
+        campusPoints: j['campus_points'] as int? ?? 0,
+        createdAt: _date(j['created_at']),
+      )..rejectionReason = j['rejection_reason'] as String?
+        ..notificationsEnabled = j['notifications_enabled'] as bool? ?? true;
+}
+
+/// Common surface for anything shown in a listing card.
+abstract class Listing {
+  String get id;
+  String get ownerId;
+  String get title;
+  String? get description;
+  int get price;
+  List<String> get photos;
+  String? get videoUrl;
+  String? get place;
+  bool get isFeatured;
+  bool get isVerified;
+  String get status;
+  DateTime get createdAt;
+  ListingKind get kind;
+  String? get cover => photos.isEmpty ? null : photos.first;
+}
+
+class HousingListing extends Listing {
+  HousingListing({
+    required this.id,
+    required this.ownerId,
+    required this.title,
+    this.description,
+    required this.category,
+    required this.price,
+    this.rentPeriod = 'yearly',
+    this.place,
+    this.latitude,
+    this.longitude,
+    this.amenities = const [],
+    this.houseRules,
+    this.noSuddenIncrement = false,
+    this.availabilityDate,
+    this.photos = const [],
+    this.videoUrl,
+    this.status = 'active',
+    this.isVerified = false,
+    this.isFeatured = false,
+    required this.createdAt,
+  });
+
+  @override
+  final String id, ownerId, title, status;
+  @override
+  final String? description, place, videoUrl;
+  @override
+  final int price;
+  @override
+  final List<String> photos;
+  @override
+  final bool isVerified, isFeatured;
+  @override
+  final DateTime createdAt;
+  final String category, rentPeriod;
+  final double? latitude, longitude;
+  final List<String> amenities;
+  final String? houseRules;
+  final bool noSuddenIncrement;
+  final DateTime? availabilityDate;
+
+  @override
+  ListingKind get kind => ListingKind.housing;
+
+  factory HousingListing.fromJson(Map<String, dynamic> j) => HousingListing(
+        id: j['id'] as String,
+        ownerId: j['owner_id'] as String,
+        title: j['title'] as String? ?? 'Untitled',
+        description: j['description'] as String?,
+        category: j['category'] as String? ?? 'single_room',
+        price: (j['rent_amount'] as num?)?.toInt() ?? 0,
+        rentPeriod: j['rent_period'] as String? ?? 'yearly',
+        place: j['address'] as String?,
+        latitude: (j['latitude'] as num?)?.toDouble(),
+        longitude: (j['longitude'] as num?)?.toDouble(),
+        amenities: _strings(j['amenities']),
+        houseRules: j['house_rules'] as String?,
+        noSuddenIncrement: j['no_sudden_increment'] as bool? ?? false,
+        availabilityDate: j['availability_date'] == null ? null : DateTime.tryParse(j['availability_date'].toString()),
+        photos: _strings(j['photos']),
+        videoUrl: j['video_url'] as String?,
+        status: j['status'] as String? ?? 'active',
+        isVerified: j['is_verified'] as bool? ?? false,
+        isFeatured: j['is_featured'] as bool? ?? false,
+        createdAt: _date(j['created_at']),
+      );
+}
+
+class MarketItem extends Listing {
+  MarketItem({
+    required this.id,
+    required this.ownerId,
+    required this.title,
+    this.description,
+    required this.price,
+    required this.condition,
+    required this.category,
+    this.photos = const [],
+    this.videoUrl,
+    this.place,
+    this.status = 'active',
+    this.isFeatured = false,
+    required this.createdAt,
+  });
+
+  @override
+  final String id, ownerId, title, status;
+  @override
+  final String? description, place, videoUrl;
+  @override
+  final int price;
+  @override
+  final List<String> photos;
+  @override
+  final bool isFeatured;
+  @override
+  final DateTime createdAt;
+  final String condition, category;
+
+  @override
+  bool get isVerified => false;
+  bool get isSold => status == 'sold';
+  @override
+  ListingKind get kind => ListingKind.marketplace;
+
+  factory MarketItem.fromJson(Map<String, dynamic> j) => MarketItem(
+        id: j['id'] as String,
+        ownerId: j['seller_id'] as String,
+        title: j['title'] as String? ?? 'Untitled',
+        description: j['description'] as String?,
+        price: (j['price'] as num?)?.toInt() ?? 0,
+        condition: j['condition'] as String? ?? 'used',
+        category: j['category'] as String? ?? 'other',
+        photos: _strings(j['photos']),
+        videoUrl: j['video_url'] as String?,
+        place: j['location_text'] as String?,
+        status: j['status'] as String? ?? 'active',
+        isFeatured: j['is_featured'] as bool? ?? false,
+        createdAt: _date(j['created_at']),
+      );
+}
+
+class Conversation {
+  Conversation({
+    required this.id,
+    required this.listingId,
+    required this.listingType,
+    required this.participant1,
+    required this.participant2,
+    this.lastMessageText,
+    this.lastMessageSenderId,
+    this.lastMessageAt,
+    required this.createdAt,
+  });
+
+  final String id, listingId, listingType, participant1, participant2;
+  final String? lastMessageText, lastMessageSenderId;
+  final DateTime? lastMessageAt;
+  final DateTime createdAt;
+
+  String otherUser(String me) => participant1 == me ? participant2 : participant1;
+  DateTime get sortKey => lastMessageAt ?? createdAt;
+
+  factory Conversation.fromJson(Map<String, dynamic> j) => Conversation(
+        id: j['id'] as String,
+        listingId: j['listing_id'] as String? ?? '',
+        listingType: j['listing_type'] as String? ?? 'marketplace',
+        participant1: j['participant_1'] as String,
+        participant2: j['participant_2'] as String,
+        lastMessageText: j['last_message_text'] as String?,
+        lastMessageSenderId: j['last_message_sender_id'] as String?,
+        lastMessageAt: j['last_message_at'] == null ? null : _date(j['last_message_at']),
+        createdAt: _date(j['created_at']),
+      );
+}
+
+class Message {
+  Message({
+    required this.id,
+    required this.conversationId,
+    required this.senderId,
+    required this.content,
+    this.isRead = false,
+    this.mediaUrl,
+    required this.createdAt,
+  });
+
+  final String id, conversationId, senderId, content;
+  final bool isRead;
+  final String? mediaUrl;
+  final DateTime createdAt;
+
+  factory Message.fromJson(Map<String, dynamic> j) => Message(
+        id: j['id'] as String,
+        conversationId: j['conversation_id'] as String,
+        senderId: j['sender_id'] as String,
+        content: j['content'] as String? ?? '',
+        isRead: j['is_read'] as bool? ?? false,
+        mediaUrl: j['media_url'] as String?,
+        createdAt: _date(j['created_at']),
+      );
+}
+
+class Favorite {
+  Favorite({required this.listingId, required this.listingType});
+  final String listingId, listingType;
+  String get key => '$listingType:$listingId';
+
+  factory Favorite.fromJson(Map<String, dynamic> j) =>
+      Favorite(listingId: j['listing_id'] as String, listingType: j['listing_type'] as String);
+}
+
+class KycSubmission {
+  KycSubmission({required this.status, this.submittedAt, this.rejectionReason});
+  final String status; // pending | approved | verified | rejected
+  final DateTime? submittedAt;
+  final String? rejectionReason;
+
+  factory KycSubmission.fromJson(Map<String, dynamic> j) => KycSubmission(
+        status: j['status'] as String? ?? 'pending',
+        submittedAt: j['submitted_at'] == null ? null : DateTime.tryParse(j['submitted_at'].toString()),
+        rejectionReason: j['rejection_reason'] as String?,
+      );
+}
+
+enum VerificationState { unverified, pending, verified, rejected }

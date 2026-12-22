@@ -1,277 +1,191 @@
-// ==============================================================================
-// PLAZA PRO — SUPABASE EDGE FUNCTION: send-push
-// Dispatches Push Notifications via Firebase Cloud Messaging (FCM) & records
-// persistent notifications in public.notifications with Supabase Realtime sync.
-// ==============================================================================
+// Plaza · send-push
+//
+// Every notification is a row in public.notifications. A database trigger
+// (plaza_v2/supabase/push.sql) calls this function with action "deliver" for
+// each new row, and the push goes out to all of the user's devices through
+// FCM HTTP v1. ("Legacy" FCM, fcm.googleapis.com/fcm/send, was shut down by
+// Google in 2024; the old version of this function used it.)
+//
+// Actions
+//   deliver   { notification_id }              service role only (DB trigger)
+//   send      { recipient_id, title, body, … } service role or staff
+//   broadcast { title, body, segment?, … }     service role or staff
+//
+// Secrets: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (or APP_SERVICE_ROLE_KEY),
+//          FCM_SERVICE_ACCOUNT (the whole service-account JSON from Firebase
+//          console → Project settings → Service accounts → Generate key).
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.8";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "https://api.plazapro.shop";
-const SUPABASE_ANON_KEY = Deno.env.get("APP_ANON_KEY") || Deno.env.get("SUPABASE_ANON_KEY");
-const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("APP_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-const FCM_SERVER_KEY = Deno.env.get("FCM_SERVER_KEY");
+const SERVICE_KEY = Deno.env.get("APP_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+const FCM_SA_RAW = Deno.env.get("FCM_SERVICE_ACCOUNT");
 
-const corsHeaders = {
+const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const json = (b: unknown, status = 200) =>
+  new Response(JSON.stringify(b), { status, headers: { ...cors, "Content-Type": "application/json" } });
+
+const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
+
+// ── FCM HTTP v1 auth (service-account JWT → OAuth access token, cached) ──
+type ServiceAccount = { client_email: string; private_key: string; project_id: string };
+const sa: ServiceAccount | null = (() => {
+  try { return FCM_SA_RAW ? JSON.parse(FCM_SA_RAW) : null; } catch { return null; }
+})();
+let cachedToken: { value: string; exp: number } | null = null;
+
+const b64url = (data: ArrayBuffer | string) => {
+  const bytes = typeof data === "string" ? new TextEncoder().encode(data) : new Uint8Array(data);
+  let s = "";
+  for (const b of bytes) s += String.fromCharCode(b);
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 };
 
-serve(async (req: Request) => {
-  if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
-  }
+async function accessToken(): Promise<string> {
+  if (!sa) throw new Error("FCM_SERVICE_ACCOUNT is not set");
+  const now = Math.floor(Date.now() / 1000);
+  if (cachedToken && cachedToken.exp - 60 > now) return cachedToken.value;
 
-  if (!SUPABASE_URL || (!SUPABASE_SERVICE_ROLE_KEY && !SUPABASE_ANON_KEY)) {
-    return new Response(
-      JSON.stringify({ error: "Server configuration error: missing required environment secrets." }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
-  }
+  const header = b64url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
+  const claims = b64url(JSON.stringify({
+    iss: sa.client_email,
+    scope: "https://www.googleapis.com/auth/firebase.messaging",
+    aud: "https://oauth2.googleapis.com/token",
+    iat: now,
+    exp: now + 3600,
+  }));
+  const pem = sa.private_key.replace(/-----[^-]+-----/g, "").replace(/\s+/g, "");
+  const der = Uint8Array.from(atob(pem), (c) => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey("pkcs8", der, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(`${header}.${claims}`));
+  const assertion = `${header}.${claims}.${b64url(sig)}`;
 
+  const res = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion }),
+  });
+  const t = await res.json();
+  if (!res.ok) throw new Error(`Google OAuth failed: ${t.error_description || t.error}`);
+  cachedToken = { value: t.access_token, exp: now + (t.expires_in ?? 3600) };
+  return cachedToken.value;
+}
+
+type Notif = { id: string; user_id: string; title: string; body: string; type: string; data: Record<string, unknown> };
+
+/** Push one notification row to every device of its user. */
+async function deliver(n: Notif) {
+  const { data: profile } = await admin.from("profiles").select("fcm_token, notifications_enabled").eq("id", n.user_id).maybeSingle();
+  if (profile?.notifications_enabled === false) return { sent: 0, skipped: "disabled" };
+
+  const { data: rows } = await admin.from("push_tokens").select("token").eq("user_id", n.user_id);
+  const tokens = new Set<string>((rows ?? []).map((r: { token: string }) => r.token));
+  if (profile?.fcm_token) tokens.add(profile.fcm_token); // v1 app stores one token here
+  if (tokens.size === 0) return { sent: 0, skipped: "no_devices" };
+  if (!sa) return { sent: 0, skipped: "fcm_not_configured" };
+
+  const auth = await accessToken();
+  // FCM data values must be strings.
+  const data: Record<string, string> = { notification_id: n.id, type: n.type };
+  for (const [k, v] of Object.entries(n.data ?? {})) data[k] = typeof v === "string" ? v : JSON.stringify(v);
+
+  let sent = 0;
+  const dead: string[] = [];
+  await Promise.all([...tokens].map(async (token) => {
+    const res = await fetch(`https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${auth}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        message: {
+          token,
+          notification: { title: n.title, body: n.body },
+          data,
+          android: { priority: "high", notification: { channel_id: "plaza_default", sound: "default", tag: n.type === "chat" ? String(n.data?.conversation_id ?? n.id) : undefined } },
+          apns: { payload: { aps: { sound: "default" } } },
+          webpush: { fcm_options: data.route ? { link: `https://plazapro.shop${data.route}` } : undefined },
+        },
+      }),
+    });
+    if (res.ok) { sent++; return; }
+    const err = await res.json().catch(() => ({}));
+    const code = err?.error?.details?.find?.((d: { errorCode?: string }) => d.errorCode)?.errorCode ?? err?.error?.status;
+    if (res.status === 404 || code === "UNREGISTERED" || code === "INVALID_ARGUMENT") dead.push(token);
+    else console.error("FCM send failed", res.status, code);
+  }));
+
+  if (dead.length) {
+    await admin.from("push_tokens").delete().in("token", dead);
+    await admin.from("profiles").update({ fcm_token: null }).eq("id", n.user_id).in("fcm_token", dead);
+  }
+  return { sent, removed: dead.length };
+}
+
+async function isStaff(userId: string) {
+  const { data } = await admin.from("profiles").select("role, is_admin").eq("id", userId).maybeSingle();
+  return !!data && (data.is_admin === true || ["admin", "super_admin", "moderator"].includes(data.role));
+}
+
+serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
-    const supabaseAdmin = SUPABASE_SERVICE_ROLE_KEY
-      ? createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY)
-      : createClient(SUPABASE_URL, SUPABASE_ANON_KEY!);
-
-    // 1. Authenticate caller (Zero-Trust)
-    const authHeader = req.headers.get("Authorization");
-    const apiKeyHeader = req.headers.get("apikey");
-    const token = authHeader ? authHeader.replace(/Bearer /i, "").trim() : null;
-    const apiKey = apiKeyHeader ? apiKeyHeader.trim() : null;
-
-    let isServiceRole = false;
-    let isUserAuthenticated = false;
-    let authenticatedUserId: string | null = null;
-
-    if (
-      SUPABASE_SERVICE_ROLE_KEY &&
-      (token === SUPABASE_SERVICE_ROLE_KEY || apiKey === SUPABASE_SERVICE_ROLE_KEY)
-    ) {
-      isServiceRole = true;
-    } else if (token) {
-      const { data: { user }, error: authError } = await supabaseAdmin.auth.getUser(token);
-      if (!authError && user) {
-        isUserAuthenticated = true;
-        authenticatedUserId = user.id;
-      }
-    }
-
-    if (!isServiceRole && !isUserAuthenticated) {
-      return new Response(
-        JSON.stringify({ error: "Unauthorized: Valid user session or service key required." }),
-        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
+    const bearer = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "").trim();
+    const isService = !!SERVICE_KEY && bearer === SERVICE_KEY;
+    let callerId: string | null = null;
+    if (!isService && bearer) {
+      const { data } = await admin.auth.getUser(bearer);
+      callerId = data.user?.id ?? null;
     }
 
     const body = await req.json();
     const action = body.action || "send";
 
-    // ########################################################################
-    // ACTION: SEND TO SINGLE RECIPIENT
-    // ########################################################################
+    if (action === "deliver") {
+      if (!isService) return json({ error: "Forbidden" }, 403);
+      const { data: n } = await admin.from("notifications").select("*").eq("id", body.notification_id).maybeSingle();
+      if (!n) return json({ error: "Notification not found" }, 404);
+      return json({ success: true, ...(await deliver(n as Notif)) });
+    }
+
+    // Anything that writes to someone else's inbox needs the service role or staff.
+    if (!isService && !(callerId && (await isStaff(callerId)))) {
+      return json({ error: "Forbidden: staff or service role required." }, 403);
+    }
+
     if (action === "send") {
-      const { recipient_id, title, body: notifBody, type, data } = body;
-
-      if (!recipient_id || !title || !notifBody) {
-        return new Response(
-          JSON.stringify({ error: "Missing recipient_id, title, or body." }),
-          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        );
-      }
-
-      // 1. Fetch recipient profile
-      const { data: profile, error: profileErr } = await supabaseAdmin
-        .from("profiles")
-        .select("id, fcm_token, notifications_enabled")
-        .eq("id", recipient_id)
-        .maybeSingle();
-
-      if (profileErr) {
-        console.error("Error fetching recipient profile:", profileErr);
-      }
-
-      // 2. Insert notification record into public.notifications
-      const notificationPayload = {
-        user_id: recipient_id,
-        title: title,
-        body: notifBody,
-        type: type || "general",
-        data: data || {},
-        is_read: false,
-      };
-
-      const { data: insertedNotif, error: insertErr } = await supabaseAdmin
-        .from("notifications")
-        .insert(notificationPayload)
-        .select()
-        .single();
-
-      if (insertErr) {
-        console.error("Error inserting notification:", insertErr);
-      }
-
-      // 3. Dispatch FCM Push Notification if recipient has valid token
-      let fcmSuccess = false;
-      let fcmSimulated = false;
-
-      const fcmToken = profile?.fcm_token;
-      const isNotificationsEnabled = profile?.notifications_enabled !== false;
-
-      if (fcmToken && isNotificationsEnabled) {
-        if (FCM_SERVER_KEY) {
-          try {
-            const fcmRes = await fetch("https://fcm.googleapis.com/fcm/send", {
-              method: "POST",
-              headers: {
-                Authorization: `key=${FCM_SERVER_KEY}`,
-                "Content-Type": "application/json",
-              },
-              body: JSON.stringify({
-                to: fcmToken,
-                notification: {
-                  title: title,
-                  body: notifBody,
-                  sound: "default",
-                  click_action: "FLUTTER_NOTIFICATION_CLICK",
-                },
-                data: {
-                  ...(data || {}),
-                  type: type || "general",
-                  click_action: "FLUTTER_NOTIFICATION_CLICK",
-                },
-                priority: "high",
-              }),
-            });
-
-            const fcmData = await fcmRes.json();
-            fcmSuccess = fcmData.success === 1;
-          } catch (e) {
-            console.error("FCM API error:", e);
-          }
-        } else {
-          // Graceful fallback when FCM server credentials not yet set in environment
-          fcmSimulated = true;
-          console.log(`[FCM Simulation] Notification "${title}" dispatched to token: ${fcmToken.substring(0, 15)}...`);
-        }
-      }
-
-      return new Response(
-        JSON.stringify({
-          success: true,
-          notification: insertedNotif,
-          fcm_sent: fcmSuccess,
-          fcm_simulated: fcmSimulated,
-        }),
-        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
+      const { recipient_id, title, body: text, type, data } = body;
+      if (!recipient_id || !title || !text) return json({ error: "Missing recipient_id, title, or body." }, 400);
+      const { data: n, error } = await admin.from("notifications")
+        .insert({ user_id: recipient_id, title, body: text, type: type || "general", data: data || {} })
+        .select().single();
+      if (error) return json({ error: error.message }, 500);
+      return json({ success: true, notification: n }); // the DB trigger pushes it
     }
 
-    // ########################################################################
-    // ACTION: BROADCAST ANNOUNCEMENT
-    // ########################################################################
     if (action === "broadcast") {
-      // Security: Strictly enforce staff authentication or service role for audience broadcast
-      if (!isServiceRole) {
-        if (!isUserAuthenticated || !authenticatedUserId) {
-          return new Response(
-            JSON.stringify({ error: "Forbidden: Staff authentication required to broadcast." }),
-            { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-          );
-        }
-
-        const { data: callerProfile } = await supabaseAdmin
-          .from("profiles")
-          .select("role, is_admin")
-          .eq("id", authenticatedUserId)
-          .single();
-
-        const isStaff =
-          callerProfile &&
-          (callerProfile.is_admin === true ||
-            callerProfile.role === "admin" ||
-            callerProfile.role === "super_admin" ||
-            callerProfile.role === "moderator");
-
-        if (!isStaff) {
-          return new Response(
-            JSON.stringify({ error: "Forbidden: Staff privileges required to broadcast." }),
-            { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-          );
-        }
+      const { title, body: text, segment, type, data } = body;
+      if (!title || !text) return json({ error: "Missing broadcast title or body." }, 400);
+      let q = admin.from("profiles").select("id").neq("notifications_enabled", false);
+      if (segment === "students") q = q.or("role.eq.student,role.eq.user");
+      else if (segment === "landlords") q = q.or("role.eq.landlord,role.eq.vendor,role.eq.agent");
+      else if (segment === "verified") q = q.eq("is_verified", true);
+      const { data: people, error } = await q;
+      if (error) return json({ error: "Could not fetch recipients." }, 500);
+      const rows = (people ?? []).map((p: { id: string }) => ({ user_id: p.id, title, body: text, type: type || "system", data: data || {} }));
+      for (let i = 0; i < rows.length; i += 500) {
+        const { error: e } = await admin.from("notifications").insert(rows.slice(i, i + 500));
+        if (e) console.error("broadcast insert failed", e);
       }
-
-      const { title, body: notifBody, segment, type, data } = body;
-
-      if (!title || !notifBody) {
-        return new Response(
-          JSON.stringify({ error: "Missing broadcast title or body." }),
-          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        );
-      }
-
-      // Query profiles by segment
-      let query = supabaseAdmin.from("profiles").select("id, fcm_token, notifications_enabled");
-      if (segment === "students") {
-        query = query.or("role.eq.student,role.eq.user");
-      } else if (segment === "landlords") {
-        query = query.or("role.eq.landlord,role.eq.vendor,role.eq.agent");
-      } else if (segment === "verified") {
-        query = query.eq("is_verified", true);
-      }
-
-      const { data: recipients, error: recError } = await query;
-
-      if (recError || !recipients) {
-        return new Response(
-          JSON.stringify({ error: "Could not fetch broadcast recipients." }),
-          { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        );
-      }
-
-      // Batch insert in-app notifications
-      const notifRows = recipients.map((r: any) => ({
-        user_id: r.id,
-        title: title,
-        body: notifBody,
-        type: type || "system",
-        data: data || {},
-        is_read: false,
-      }));
-
-      if (notifRows.length > 0) {
-        const { error: batchErr } = await supabaseAdmin.from("notifications").insert(notifRows);
-        if (batchErr) {
-          console.error("Error batch inserting broadcast notifications:", batchErr);
-        }
-      }
-
-      // Collect FCM tokens
-      const activeTokens = recipients
-        .filter((r: any) => r.fcm_token && r.notifications_enabled !== false)
-        .map((r: any) => r.fcm_token);
-
-      console.log(`[Broadcast] Dispatched to ${recipients.length} in-app users (${activeTokens.length} FCM devices).`);
-
-      return new Response(
-        JSON.stringify({
-          success: true,
-          recipient_count: recipients.length,
-          fcm_devices: activeTokens.length,
-        }),
-        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
+      return json({ success: true, recipient_count: rows.length });
     }
 
-    return new Response(
-      JSON.stringify({ error: `Unsupported action: ${action}` }),
-      { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
+    return json({ error: `Unsupported action: ${action}` }, 400);
   } catch (err) {
-    console.error("Send Push Edge Function Error:", err);
-    return new Response(
-      JSON.stringify({ error: err instanceof Error ? err.message : String(err) }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
+    console.error("send-push error:", err);
+    return json({ error: err instanceof Error ? err.message : String(err) }, 500);
   }
 });

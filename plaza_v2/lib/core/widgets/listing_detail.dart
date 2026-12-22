@@ -1,0 +1,334 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../data/models/models.dart';
+import '../providers.dart';
+import '../theme/theme.dart';
+import '../theme/tokens.dart';
+import 'listing_card.dart';
+import 'ui.dart';
+import 'sign_in_prompt.dart';
+import '../config/env.dart';
+import '../utils/format.dart';
+import '../utils/share.dart';
+import '../../features/payments/checkout_sheet.dart' deferred as checkout;
+
+typedef Fact = (IconData icon, String label, String value);
+
+class ListingDetail extends ConsumerStatefulWidget {
+  const ListingDetail({
+    super.key,
+    required this.listing,
+    required this.headline,
+    this.tags = const [],
+    this.facts = const [],
+    this.chips = const [],
+    this.chipsTitle,
+    this.extraTitle,
+    this.extraBody,
+    this.primaryAction,
+    this.ownerAction,
+    this.map,
+  });
+
+  final Listing listing;
+  final String headline;
+  final List<Widget> tags;
+  final List<Fact> facts;
+  final List<String> chips;
+  final String? chipsTitle, extraTitle, extraBody, primaryAction;
+  final ({String label, Future<void> Function() run})? ownerAction;
+  final ({Widget widget, String caption})? map;
+
+  @override
+  ConsumerState<ListingDetail> createState() => _ListingDetailState();
+}
+
+class _ListingDetailState extends ConsumerState<ListingDetail> {
+  int _page = 0;
+  bool _opening = false;
+
+  Future<void> _message() async {
+    if (ref.read(currentUserIdProvider) == null) return showSignInPrompt(context, 'Sign in to message the seller');
+    setState(() => _opening = true);
+    try {
+      final c = await ref.read(repoProvider).openConversation(listing: widget.listing);
+      if (mounted) context.push('/chats/${c.id}');
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Couldn't start the chat")));
+    } finally {
+      if (mounted) setState(() => _opening = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = widget.listing;
+    final isOwner = ref.watch(currentUserIdProvider) == l.ownerId;
+    final ownerAsync = ref.watch(profileProvider(l.ownerId));
+    final owner = ownerAsync.value;
+    final photos = l.photos.isEmpty ? <String?>[null] : l.photos;
+    final wide = MediaQuery.sizeOf(context).width > 900;
+
+    final gallery = AspectRatio(
+      aspectRatio: wide ? 4 / 3 : 1,
+      child: Stack(children: [
+        PageView.builder(
+          itemCount: photos.length,
+          onPageChanged: (i) => setState(() => _page = i),
+          itemBuilder: (_, i) => GestureDetector(
+            onTap: photos[i] == null ? null : () => _openViewer(context, l.photos, i),
+            child: i == 0 ? NetImage(photos[i]) : NetImage(photos[i]),
+          ),
+        ),
+        if (photos.length > 1)
+          Positioned(
+            bottom: 14,
+            left: 0,
+            right: 0,
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              for (var i = 0; i < photos.length; i++)
+                AnimatedContainer(
+                  duration: PMotion.fast,
+                  margin: const EdgeInsets.symmetric(horizontal: 3),
+                  width: i == _page ? 18 : 6,
+                  height: 6,
+                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: i == _page ? 1 : .6), borderRadius: PRadius.all(3)),
+                ),
+            ]),
+          ),
+      ]),
+    );
+
+    final body = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Wrap(spacing: 6, runSpacing: 6, children: widget.tags),
+      const SizedBox(height: 14),
+      Text(widget.headline, style: context.text.headlineLarge),
+      const SizedBox(height: 6),
+      Text(l.title, style: context.text.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
+      const SizedBox(height: 20),
+      if (widget.facts.isNotEmpty)
+        Card(
+          child: Column(children: [
+            for (var i = 0; i < widget.facts.length; i++) ...[
+              if (i > 0) const Divider(indent: 52),
+              ListTile(
+                leading: Icon(widget.facts[i].$1, color: context.plaza.accentText),
+                title: Text(widget.facts[i].$2, style: context.text.bodySmall),
+                subtitle: Text(widget.facts[i].$3, style: context.text.titleMedium),
+              ),
+            ],
+          ]),
+        ),
+      if ((l.description ?? '').isNotEmpty) ...[
+        const SizedBox(height: 24),
+        Text('About', style: context.text.headlineSmall),
+        const SizedBox(height: 8),
+        Text(l.description!, style: context.text.bodyLarge),
+      ],
+      if (widget.map != null) ...[
+        const SizedBox(height: 24),
+        Row(children: [
+          Expanded(child: Text('Location', style: context.text.headlineSmall)),
+          Tag(widget.map!.caption, icon: Icons.directions_walk_rounded),
+        ]),
+        const SizedBox(height: 10),
+        ClipRRect(borderRadius: PRadius.all(PRadius.lg), child: SizedBox(height: 180, child: widget.map!.widget)),
+      ],
+      if (widget.chips.isNotEmpty) ...[
+        const SizedBox(height: 24),
+        Text(widget.chipsTitle ?? '', style: context.text.headlineSmall),
+        const SizedBox(height: 10),
+        Wrap(spacing: 8, runSpacing: 8, children: [for (final c in widget.chips) Tag(c, icon: Icons.check_rounded)]),
+      ],
+      if (widget.extraBody != null) ...[
+        const SizedBox(height: 24),
+        Text(widget.extraTitle ?? '', style: context.text.headlineSmall),
+        const SizedBox(height: 8),
+        Text(widget.extraBody!, style: context.text.bodyLarge),
+      ],
+      const SizedBox(height: 24),
+      Text(l.kind == ListingKind.housing ? 'Listed by' : 'Seller', style: context.text.headlineSmall),
+      const SizedBox(height: 10),
+      Card(
+        child: ListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+          leading: Avatar(url: owner?.avatarUrl, initials: owner?.initials ?? '·', size: 44),
+          title: Row(children: [
+            Flexible(child: Text(owner?.displayName ?? (ownerAsync.isLoading ? 'Loading…' : 'Plaza member'), style: context.text.titleMedium, overflow: TextOverflow.ellipsis)),
+            if (owner?.isVerified ?? false) ...[
+              const SizedBox(width: 6),
+              Icon(Icons.verified_rounded, size: 16, color: context.plaza.verified),
+            ],
+          ]),
+          subtitle: Text(
+            owner == null ? '' : 'On Plaza since ${owner.createdAt.year}${owner.department != null ? ' · ${owner.department}' : ''}',
+            style: context.text.bodySmall,
+          ),
+        ),
+      ),
+      const SizedBox(height: 16),
+      Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(color: context.plaza.accentSoft, borderRadius: PRadius.all(PRadius.md)),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(Icons.shield_outlined, size: 20, color: context.plaza.accentText),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              l.kind == ListingKind.housing
+                  ? 'Inspect the property in person before paying anything. Report suspicious listings.'
+                  : 'Meet in a public place on campus and check the item before paying.',
+              style: context.text.bodyMedium?.copyWith(color: context.plaza.accentText),
+            ),
+          ),
+        ]),
+      ),
+      const SizedBox(height: 120),
+    ]);
+
+    return Scaffold(
+      extendBodyBehindAppBar: true,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        leading: Padding(
+          padding: const EdgeInsets.all(8),
+          child: CircleAvatar(
+            backgroundColor: Colors.white.withValues(alpha: .92),
+            child: IconButton(
+              tooltip: 'Back',
+              icon: const Icon(Icons.arrow_back_rounded, color: PColors.ink, size: 20),
+              onPressed: () => context.canPop() ? context.pop() : context.go('/'),
+            ),
+          ),
+        ),
+        actions: [
+          CircleAvatar(
+            backgroundColor: Colors.white.withValues(alpha: .92),
+            child: Builder(
+              builder: (bctx) => IconButton(
+                tooltip: 'Share',
+                icon: const Icon(Icons.ios_share_rounded, color: PColors.ink, size: 20),
+                onPressed: () => sharePlaza(bctx,
+                    path: '/${l.kind == ListingKind.housing ? 'housing' : 'market'}/${l.id}',
+                    text: '${l.title} · ${naira(l.price)} on Plaza'),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Padding(padding: const EdgeInsets.only(right: 12), child: SaveButton(l)),
+        ],
+      ),
+      body: wide
+          ? Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1200),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 88, 24, 0),
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Expanded(flex: 6, child: ClipRRect(borderRadius: PRadius.all(PRadius.xl), child: gallery)),
+                    const SizedBox(width: 32),
+                    Expanded(flex: 5, child: SingleChildScrollView(child: body)),
+                  ]),
+                ),
+              ),
+            )
+          : ListView(padding: EdgeInsets.zero, children: [
+              gallery,
+              Padding(padding: const EdgeInsets.fromLTRB(20, 20, 20, 0), child: body),
+            ]),
+      bottomNavigationBar: _BottomBar(
+        child: isOwner
+            ? Row(children: [
+                if (widget.ownerAction != null) ...[
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () async {
+                        await widget.ownerAction!.run();
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Updated')));
+                        }
+                      },
+                      child: Text(widget.ownerAction!.label),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                ],
+                if (!Env.lite) Expanded(
+                  child: FilledButton.icon(
+                    onPressed: () async {
+                      await checkout.loadLibrary();
+                      if (!context.mounted) return;
+                      final ok = await checkout.showBoostSheet(context, listingId: l.id, listingType: l.kind.name, title: l.title);
+                      if (ok) {
+                        ref.invalidate(myListingsProvider);
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Boost is live. Your listing is now featured.')));
+                        }
+                      }
+                    },
+                    icon: const Icon(Icons.bolt_rounded, size: 20),
+                    label: Text(l.isFeatured ? 'Extend boost' : 'Boost'),
+                  ),
+                ),
+              ])
+            : widget.primaryAction == null
+                ? Text('No longer available', textAlign: TextAlign.center, style: context.text.titleMedium)
+                : FilledButton.icon(
+                    onPressed: _opening ? null : _message,
+                    icon: const Icon(Icons.chat_bubble_outline_rounded, size: 20),
+                    label: Text(widget.primaryAction!),
+                  ),
+      ),
+    );
+  }
+
+  void _openViewer(BuildContext context, List<String> photos, int start) {
+    Navigator.of(context).push(PageRouteBuilder(
+      opaque: false,
+      barrierColor: Colors.black,
+      pageBuilder: (_, _, _) => Scaffold(
+        backgroundColor: Colors.black,
+        appBar: AppBar(backgroundColor: Colors.black, foregroundColor: Colors.white),
+        body: PageView.builder(
+          controller: PageController(initialPage: start),
+          itemCount: photos.length,
+          itemBuilder: (_, i) => InteractiveViewer(child: Center(child: NetImage(photos[i], fit: BoxFit.contain))),
+        ),
+      ),
+    ));
+  }
+}
+
+class _BottomBar extends StatelessWidget {
+  const _BottomBar({required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+        decoration: BoxDecoration(
+          color: context.colors.surface,
+          border: Border(top: BorderSide(color: context.plaza.line)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Padding(padding: const EdgeInsets.fromLTRB(20, 12, 20, 12), child: SizedBox(width: double.infinity, child: child)),
+        ),
+      );
+}
+
+class DetailLoading extends StatelessWidget {
+  const DetailLoading({super.key});
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(),
+        body: ListView(padding: const EdgeInsets.all(20), children: const [
+          AspectRatio(aspectRatio: 1, child: Skeleton(radius: PRadius.xl)),
+          SizedBox(height: 20),
+          Skeleton(width: 180, height: 28),
+          SizedBox(height: 10),
+          Skeleton(width: 240),
+          SizedBox(height: 24),
+          Skeleton(height: 120, radius: PRadius.lg),
+        ]),
+      );
+}

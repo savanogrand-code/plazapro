@@ -6,7 +6,7 @@
 // ==============================================================================
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.8";
+import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.39.8";
 
 const PAYSTACK_SECRET_KEY = Deno.env.get("PAYSTACK_SECRET_KEY");
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
@@ -39,7 +39,7 @@ async function verifyPaystackSignature(rawBody: string, signature: string, secre
 }
 
 async function fulfillPayment(
-  supabaseAdmin: ReturnType<typeof createClient>,
+  supabaseAdmin: SupabaseClient,
   reference: string,
   amountKobo: number,
   channel: string,
@@ -244,16 +244,11 @@ serve(async (req: Request) => {
     let authenticatedUserId: string | null = null;
     let authenticatedUserEmail: string | null = null;
 
-    // Check service role or anon key
-    if (
-      (SUPABASE_SERVICE_ROLE_KEY && (token === SUPABASE_SERVICE_ROLE_KEY || apiKey === SUPABASE_SERVICE_ROLE_KEY)) ||
-      (SUPABASE_ANON_KEY && (token === SUPABASE_ANON_KEY || apiKey === SUPABASE_ANON_KEY))
-    ) {
-      isAuthorized = true;
-    }
-
-    // Check user JWT token via Supabase Auth
-    if (!isAuthorized && token) {
+    // A signed-in user's JWT always takes precedence. The public anon key is
+    // sent with every app request, so it must never count as authorization
+    // on its own (it used to, which left authenticatedUserId null and made
+    // the payer come from client-supplied metadata.user_id).
+    if (token && token !== SUPABASE_ANON_KEY && token !== SUPABASE_SERVICE_ROLE_KEY) {
       try {
         const { data: { user }, error: authError } = await supabaseAdmin.auth.getUser(token);
         if (!authError && user) {
@@ -263,6 +258,9 @@ serve(async (req: Request) => {
         }
       } catch (_) {}
     }
+    const isServiceCall = !!SUPABASE_SERVICE_ROLE_KEY &&
+      (token === SUPABASE_SERVICE_ROLE_KEY || apiKey === SUPABASE_SERVICE_ROLE_KEY);
+    if (isServiceCall) isAuthorized = true;
 
     if (!isAuthorized) {
       return new Response(
@@ -295,34 +293,54 @@ serve(async (req: Request) => {
       const targetEventId = eventId || metadata?.event_id;
       const targetTicketType = (ticketTierId || metadata?.ticket_type || "regular").toLowerCase();
 
-      if (purpose === "event_ticket" || targetEventId) {
-        try {
-          const { data: eventData } = await supabaseAdmin
-            .from("campus_events")
-            .select("regular_price, vip_price, is_free")
-            .eq("id", targetEventId)
-            .maybeSingle();
+      // Server-validated values written into Paystack metadata below.
+      const serverMeta: Record<string, unknown> = {};
+      // Resolve ids from either the top level or metadata. v1 sends them only
+      // in metadata, and the old code then overwrote them with undefined, so
+      // Paystack metadata had no event_id/listing_id and fulfillment skipped.
+      const resolvedListingId = listingId || metadata?.listing_id;
+      if (targetEventId) serverMeta.event_id = targetEventId;
+      if (resolvedListingId) serverMeta.listing_id = resolvedListingId;
 
-          if (eventData) {
-            const nairaPrice = targetTicketType === "vip"
-                ? (eventData.vip_price || 0)
-                : (eventData.regular_price || 0);
-            unitPriceKobo = Math.round(nairaPrice * 100);
-          }
-        } catch (_) {}
+      if (purpose === "event_ticket" || targetEventId) {
+        const { data: eventData } = await supabaseAdmin
+          .from("campus_events")
+          .select("regular_price, vip_price, is_free, status, event_date, capacity, attendees_count")
+          .eq("id", targetEventId)
+          .maybeSingle();
+
+        const fail = (msg: string) => new Response(JSON.stringify({ error: msg }), {
+          status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+        if (!eventData || eventData.status !== "active") return fail("This event is not available.");
+        if (eventData.is_free) return fail("This is a free event. RSVP instead of paying.");
+        if (new Date(eventData.event_date).getTime() < Date.now() - 12 * 3600 * 1000) return fail("This event has ended.");
+        if ((eventData.capacity || 0) > 0 && (eventData.attendees_count || 0) >= eventData.capacity) return fail("This event is sold out.");
+
+        const nairaPrice = targetTicketType === "vip" ? (eventData.vip_price || 0) : (eventData.regular_price || 0);
+        if (nairaPrice <= 0) return fail("That ticket type is not on sale.");
+        unitPriceKobo = Math.round(nairaPrice * 100);
+        serverMeta.ticket_type = targetTicketType === "vip" ? "vip" : "regular";
       }
 
-      // 2. Listing Boost / Bump: Support tier price
+      // 2. Listing Boost / Bump: fixed server-side tiers (days -> NGN).
+      // The client used to send the amount, so any price was accepted.
+      const BOOST_TIERS: Record<number, number> = { 3: 500, 7: 1000, 14: 1800 };
       if (purpose === "listing_bump" || purpose === "listing_boost") {
-        if (clientAmount && Number(clientAmount) > 0) {
-          unitPriceKobo = Math.round(Number(clientAmount) * 100);
-        } else {
-          unitPriceKobo = 1000 * 100; // 1,000 NGN default
+        const days = parseInt(String(metadata?.bump_days ?? "7"), 10);
+        const price = BOOST_TIERS[days];
+        if (!price || !resolvedListingId) {
+          return new Response(JSON.stringify({ error: "Invalid boost option." }), {
+            status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
         }
+        unitPriceKobo = price * 100;
+        serverMeta.bump_days = days;
       }
 
       // 3. Fallback / General purpose: Use clientAmount
-      if (unitPriceKobo <= 0 && clientAmount && Number(clientAmount) > 0) {
+      const SERVER_PRICED = ["event_ticket", "listing_bump", "listing_boost"];
+      if (unitPriceKobo <= 0 && !SERVER_PRICED.includes(purpose) && !targetEventId && clientAmount && Number(clientAmount) > 0) {
         unitPriceKobo = Math.round(Number(clientAmount) * 100);
       }
 
@@ -333,10 +351,13 @@ serve(async (req: Request) => {
         );
       }
 
-      const amount = unitPriceKobo * (Number(quantity) || 1);
+      // Fulfillment issues exactly one ticket per payment reference (unique
+      // constraint), so tickets are always bought one at a time.
+      const effectiveQuantity = (purpose === "event_ticket" || targetEventId) ? 1 : Math.max(1, Math.min(10, Number(quantity) || 1));
+      const amount = unitPriceKobo * effectiveQuantity;
 
-      const userEmail = email || authenticatedUserEmail || "student@plaza.app";
-      const userId = authenticatedUserId || metadata?.user_id;
+      const userEmail = authenticatedUserEmail || email || "student@plaza.app";
+      const userId = authenticatedUserId || (isServiceCall ? metadata?.user_id : null);
       if (!userId) {
         return new Response(
           JSON.stringify({ error: "Missing user identification." }),
@@ -367,12 +388,11 @@ serve(async (req: Request) => {
           channel: "card",
           metadata: {
             ...(metadata || {}),
+            ...serverMeta,
             user_email: userEmail,
             purpose: purpose || "general",
-            event_id: eventId,
             ticket_tier_id: ticketTierId,
-            listing_id: listingId,
-            quantity: quantity,
+            quantity: effectiveQuantity,
           },
           campus_id: metadata?.campus_id || "fulafia",
         });
@@ -387,7 +407,7 @@ serve(async (req: Request) => {
           reference: reference,
           amount: Math.round(amount / 100), // store in naira
           purpose: purpose || "general",
-          metadata: metadata || {},
+          metadata: { ...(metadata || {}), ...serverMeta },
           status: "pending",
         });
       } catch (_) {}
@@ -403,10 +423,9 @@ serve(async (req: Request) => {
           ...(metadata || {}),
           user_id: userId,
           purpose: purpose,
-          event_id: eventId,
           ticket_tier_id: ticketTierId,
-          listing_id: listingId,
-          quantity: quantity,
+          quantity: effectiveQuantity,
+          ...serverMeta,
           custom_fields: [
             {
               display_name: "Service",
