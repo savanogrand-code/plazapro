@@ -9,6 +9,7 @@ class PColors {
   static const amberInk = Color(0xFF8A5000); // amber text on cream (5.9:1)
   static const amberSoft = Color(0xFFF5E8D3); // tinted chips / badges
   static const amberDark = Color(0xFFE5A03A); // primary on dark surfaces
+  static const gold = Color(0xFFB69265); // logo mark
 
   // Light
   static const cream = Color(0xFFFAF8F3);

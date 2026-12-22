@@ -9,6 +9,7 @@ import '../../core/widgets/listing_card.dart';
 import '../../core/widgets/ui.dart';
 import '../notifications/notification_screens.dart';
 import '../../core/config/env.dart';
+import '../../core/widgets/plaza_logo.dart';
 
 final homeHousingProvider = FutureProvider((ref) => ref.watch(repoProvider).housing(limit: 10));
 final homeMarketProvider = FutureProvider((ref) => ref.watch(repoProvider).market(limit: 10));
@@ -40,6 +41,8 @@ class HomeScreen extends ConsumerWidget {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 10, 4, 0),
                 child: Row(children: [
+                  const PlazaMark(size: 30),
+                  const SizedBox(width: 8),
                   Text('Plaza', style: context.text.displaySmall?.copyWith(color: context.plaza.accentText)),
                   const Spacer(),
                   IconButton(

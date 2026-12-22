@@ -16,7 +16,7 @@ class PlazaRepository {
   /// Columns anyone may read (see supabase/privacy_policies.sql). Private
   /// ones (phone, email, KYC links…) come only from get_my_profile().
   static const publicProfileCols =
-      'id,full_name,username,avatar_url,bio,faculty,department,level,role,campus_points,is_verified,verification_status,created_at';
+      'id,full_name,avatar_url,bio,faculty,department,level,role,is_verified,verification_status,created_at';
 
   Future<Profile?> profile(String id) async {
     if (id == uid) {

@@ -65,7 +65,8 @@ class _ListingDetailState extends ConsumerState<ListingDetail> {
   Widget build(BuildContext context) {
     final l = widget.listing;
     final isOwner = ref.watch(currentUserIdProvider) == l.ownerId;
-    final owner = ref.watch(profileProvider(l.ownerId)).value;
+    final ownerAsync = ref.watch(profileProvider(l.ownerId));
+    final owner = ownerAsync.value;
     final photos = l.photos.isEmpty ? <String?>[null] : l.photos;
     final wide = MediaQuery.sizeOf(context).width > 900;
 
@@ -154,7 +155,7 @@ class _ListingDetailState extends ConsumerState<ListingDetail> {
           contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
           leading: Avatar(url: owner?.avatarUrl, initials: owner?.initials ?? '·', size: 44),
           title: Row(children: [
-            Flexible(child: Text(owner?.displayName ?? 'Loading…', style: context.text.titleMedium, overflow: TextOverflow.ellipsis)),
+            Flexible(child: Text(owner?.displayName ?? (ownerAsync.isLoading ? 'Loading…' : 'Plaza member'), style: context.text.titleMedium, overflow: TextOverflow.ellipsis)),
             if (owner?.isVerified ?? false) ...[
               const SizedBox(width: 6),
               Icon(Icons.verified_rounded, size: 16, color: context.plaza.verified),
