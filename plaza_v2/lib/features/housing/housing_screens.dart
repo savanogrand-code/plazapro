@@ -6,6 +6,7 @@ import '../../core/router/deferred.dart';
 import '../map/listing_mini_map.dart' deferred as mini_map;
 import '../../core/data/models/models.dart';
 import '../../core/providers.dart';
+import '../../core/campus.dart';
 import '../../core/theme/theme.dart';
 import '../../core/utils/format.dart';
 import '../../core/widgets/listing_card.dart';
@@ -152,10 +153,10 @@ class HousingDetailScreen extends ConsumerWidget {
                       : (
                           widget: Deferred(
                             mini_map.loadLibrary,
-                            (_) => mini_map.ListingMiniMap(lat: l.latitude!, lng: l.longitude!),
+                            (_) => mini_map.ListingMiniMap(lat: l.latitude!, lng: l.longitude!, campus: campusOf(ref, l.campusId)),
                             inline: true,
                           ),
-                          caption: distanceFromCampus(l.latitude!, l.longitude!),
+                          caption: distanceFromCampus(l.latitude!, l.longitude!, campusOf(ref, l.campusId)),
                         ),
                   chips: l.amenities.map(titleCase).toList(),
                   chipsTitle: 'Amenities',

@@ -18,6 +18,7 @@ class Profile {
     this.level,
     this.phoneNumber,
     this.role,
+    this.campusId,
     this.isVerified = false,
     this.verificationStatus = 'unverified',
     this.campusPoints = 0,
@@ -25,7 +26,7 @@ class Profile {
   });
 
   final String id;
-  final String? fullName, username, avatarUrl, bio, faculty, department, level, phoneNumber, role;
+  final String? fullName, username, avatarUrl, bio, faculty, department, level, phoneNumber, role, campusId;
   final bool isVerified;
   final String verificationStatus;
   final int campusPoints;
@@ -50,6 +51,7 @@ class Profile {
         level: j['level']?.toString(),
         phoneNumber: j['phone_number'] as String?,
         role: j['role'] as String?,
+        campusId: j['campus_id'] as String?,
         isVerified: j['is_verified'] as bool? ?? false,
         verificationStatus: j['verification_status'] as String? ?? 'unverified',
         campusPoints: j['campus_points'] as int? ?? 0,
@@ -86,6 +88,7 @@ class HousingListing extends Listing {
     required this.price,
     this.rentPeriod = 'yearly',
     this.place,
+    this.campusId,
     this.latitude,
     this.longitude,
     this.amenities = const [],
@@ -113,6 +116,7 @@ class HousingListing extends Listing {
   @override
   final DateTime createdAt;
   final String category, rentPeriod;
+  final String? campusId;
   final double? latitude, longitude;
   final List<String> amenities;
   final String? houseRules;
@@ -131,6 +135,7 @@ class HousingListing extends Listing {
         price: (j['rent_amount'] as num?)?.toInt() ?? 0,
         rentPeriod: j['rent_period'] as String? ?? 'yearly',
         place: j['address'] as String?,
+        campusId: j['campus_id'] as String?,
         latitude: (j['latitude'] as num?)?.toDouble(),
         longitude: (j['longitude'] as num?)?.toDouble(),
         amenities: _strings(j['amenities']),

@@ -5,7 +5,10 @@ import 'package:image_picker/image_picker.dart';
 import '../../core/config/env.dart';
 import '../../core/data/models/models.dart';
 import '../../core/providers.dart';
+import '../../core/campus.dart';
 import '../../core/theme/theme.dart';
+import '../auth/auth_screens.dart' show saveMyCampus;
+import '../campus/campus_picker.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/listing_card.dart';
 import '../../core/widgets/ui.dart';
@@ -299,6 +302,23 @@ class SettingsScreen extends ConsumerWidget {
         ]),
         group('ACCOUNT', [
           ListTile(leading: const Icon(Icons.person_outline), title: const Text('Edit profile'), trailing: const Icon(Icons.chevron_right), onTap: () => context.push('/profile/edit')),
+          if (ref.watch(myProfileProvider).value case final me?)
+            ListTile(
+              leading: const Icon(Icons.location_on_outlined),
+              title: const Text('My campus'),
+              subtitle: Text('${campusOf(ref, me.campusId).name}. Your new posts show here.'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () async {
+                final c = await pickCampus(context, selected: campusOf(ref, me.campusId), title: 'Which campus are you at or near?');
+                if (c == null || c.id == me.campusId) return;
+                try {
+                  await saveMyCampus(ref, c);
+                  ref.invalidate(myProfileProvider);
+                } catch (_) {
+                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Couldn't change your campus. Try again.")));
+                }
+              },
+            ),
           ListTile(leading: const Icon(Icons.verified_user_outlined), title: const Text('Verification'), trailing: const Icon(Icons.chevron_right), onTap: () => context.push('/verification')),
           ListTile(leading: const Icon(Icons.favorite_border), title: const Text('Saved'), trailing: const Icon(Icons.chevron_right), onTap: () => context.push('/saved')),
           ListTile(leading: const Icon(Icons.notifications_none_rounded), title: const Text('Notifications'), trailing: const Icon(Icons.chevron_right), onTap: () => context.push('/notifications')),

@@ -1,16 +1,18 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../../config/env.dart';
 import '../models/models.dart';
 import '../models/social.dart';
 
 class SocialRepository {
-  SocialRepository(this._db);
+  SocialRepository(this._db, this.campusId);
   final SupabaseClient _db;
+
+  /// The campus being looked at. New posts go to the poster's own campus.
+  final String campusId;
   String? get uid => _db.auth.currentUser?.id;
 
   // ── Roommates ───────────────────────────────────────────
   Future<List<RoommatePost>> roommates({bool? hasRoom, String? gender}) async {
-    var q = _db.from('roommate_requests').select().eq('campus_id', Env.campusId).eq('status', 'active');
+    var q = _db.from('roommate_requests').select().eq('campus_id', campusId).eq('status', 'active');
     if (hasRoom != null) q = q.eq('has_room', hasRoom);
     if (gender != null) q = q.eq('gender', gender);
     final rows = await q.order('created_at', ascending: false).limit(60);
@@ -43,7 +45,7 @@ class SocialRepository {
         .insert({
           ...data,
           'user_id': uid,
-          'campus_id': Env.campusId,
+          'campus_id': me.campusId ?? campusId,
           'user_name': me.displayName,
           'user_avatar': me.avatarUrl,
           'department': me.department,
@@ -101,7 +103,7 @@ class SocialRepository {
     var q = _db
         .from('campus_events')
         .select()
-        .eq('campus_id', Env.campusId)
+        .eq('campus_id', campusId)
         .eq('status', 'active')
         .gte('event_date', DateTime.now().subtract(const Duration(hours: 12)).toUtc().toIso8601String());
     if (category != null) q = q.eq('category', category);
@@ -122,7 +124,7 @@ class SocialRepository {
           'organizer_id': uid,
           'organizer_name': me.displayName,
           'organizer_avatar': me.avatarUrl,
-          'campus_id': Env.campusId,
+          'campus_id': me.campusId ?? campusId,
           'status': 'active',
         })
         .select('id')

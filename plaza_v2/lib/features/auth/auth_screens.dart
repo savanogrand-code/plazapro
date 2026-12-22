@@ -9,6 +9,8 @@ import '../../core/providers.dart';
 import '../../core/router/router.dart' show passwordRecovery, rememberReturn;
 import '../../core/router/web_links.dart';
 import '../../core/theme/theme.dart';
+import '../../core/campus.dart';
+import '../campus/campus_picker.dart';
 import 'auth_widgets.dart';
 
 class _AuthScaffold extends StatelessWidget {
@@ -305,6 +307,7 @@ class FinishAccountScreen extends ConsumerStatefulWidget {
 }
 
 class _FinishAccountState extends ConsumerState<FinishAccountScreen> with _AuthActions {
+  late Campus _campus = ref.read(campusProvider);
   final _form = GlobalKey<FormState>();
   final _name = TextEditingController();
   final _phone = TextEditingController();
@@ -324,9 +327,11 @@ class _FinishAccountState extends ConsumerState<FinishAccountScreen> with _AuthA
     final name = _name.text.trim(), phone = _phone.text.trim();
     await run(() async {
       // The profile first: once the account has a name, the router moves on.
-      await ref.read(repoProvider).updateProfile({'full_name': name, if (phone.isNotEmpty) 'phone_number': phone});
+      await ref.read(campusProvider.notifier).choose(_campus);
+      await ref.read(repoProvider).updateProfile({'full_name': name, 'campus_id': _campus.id, if (phone.isNotEmpty) 'phone_number': phone});
       await auth.updateUser(UserAttributes(password: _password.text, data: {
         'full_name': name,
+        'campus_id': _campus.id,
         if (phone.isNotEmpty) 'phone_number': phone,
       }));
       ref.invalidate(myProfileProvider);
@@ -351,6 +356,9 @@ class _FinishAccountState extends ConsumerState<FinishAccountScreen> with _AuthA
                   decoration: const InputDecoration(hintText: 'Amina Yusuf'),
                   validator: (v) => (v ?? '').trim().length < 3 ? 'Enter your full name' : null,
                 ),
+                const SizedBox(height: 16),
+                const _Label('Which campus are you at or near?'),
+                CampusField(value: _campus, onChanged: (c) => setState(() => _campus = c)),
                 const SizedBox(height: 16),
                 const _Label('WhatsApp number (optional)'),
                 TextFormField(
@@ -384,6 +392,41 @@ class _FinishAccountState extends ConsumerState<FinishAccountScreen> with _AuthA
           TextButton(onPressed: busy ? null : () => run(() => auth.signOut()), child: const Text('Not now, sign out')),
         ],
       );
+}
+
+/// Asked once after a new Google sign-in, which skips [FinishAccountScreen].
+class ChooseCampusScreen extends ConsumerStatefulWidget {
+  const ChooseCampusScreen({super.key});
+  @override
+  ConsumerState<ChooseCampusScreen> createState() => _ChooseCampusState();
+}
+
+class _ChooseCampusState extends ConsumerState<ChooseCampusScreen> with _AuthActions {
+  late Campus _campus = ref.read(campusProvider);
+
+  @override
+  Widget build(BuildContext context) => _AuthScaffold(
+        title: 'Which campus are you at or near?',
+        subtitle: 'You\'ll see lodges, items and people around it. You don\'t have to be a student.',
+        showBack: false,
+        children: [
+          CampusField(value: _campus, onChanged: (c) => setState(() => _campus = c)),
+          const SizedBox(height: 20),
+          if (error != null) ...[_ErrorBox(error!), const SizedBox(height: 12)],
+          FilledButton(
+            onPressed: busy ? null : () => run(() => saveMyCampus(ref, _campus)),
+            child: busy ? const Spinner() : const Text('Continue'),
+          ),
+        ],
+      );
+}
+
+/// Makes [c] the signed-in person's own campus, and shows it.
+Future<void> saveMyCampus(WidgetRef ref, Campus c) async {
+  final auth = ref.read(supabaseProvider).auth;
+  await ref.read(repoProvider).updateProfile({'campus_id': c.id});
+  await ref.read(campusProvider.notifier).choose(c);
+  await auth.updateUser(UserAttributes(data: {'campus_id': c.id})); // last: the router moves on after this
 }
 
 bool _validEmail(String v) => RegExp(r'^\S+@\S+\.\S+$').hasMatch(v.trim());

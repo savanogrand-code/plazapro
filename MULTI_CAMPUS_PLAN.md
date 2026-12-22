@@ -2,7 +2,8 @@
 
 Jef's decisions (22 Dec 2026): campuses first; people who aren't students can use everything too.
 Step 1 (neutral wording) is live. Step 2 is written and tested on a copy (`plaza_v2/supabase/multi_campus.sql`),
-waiting for Jef's yes to run it live. Steps 3 to 5 are not started.
+waiting for Jef's yes to run it live. Step 3 (campus question, switcher, settings, campus requests) is built on the
+branch. Publish it only after step 2 is live, or people will see all ten schools as open. Steps 4 and 5 are not started.
 
 **Gist.** Plaza stays the brand and FULAFIA becomes the first community, not part of the name.
 Most of the groundwork exists: the live database already has a `campuses` table and a

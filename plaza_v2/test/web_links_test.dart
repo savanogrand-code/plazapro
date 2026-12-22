@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:plaza/core/campus.dart';
 import 'package:plaza/core/router/web_links.dart';
 import 'package:plaza/core/utils/format.dart';
 
@@ -30,7 +31,7 @@ void main() {
   });
 
   test('distance from campus', () {
-    expect(distanceFromCampus(8.506, 8.5227), '0 m from campus');
-    expect(distanceFromCampus(8.526, 8.5227), '2.2 km from campus');
+    expect(distanceFromCampus(8.506, 8.5227, firstCampus), '0 m from campus');
+    expect(distanceFromCampus(8.526, 8.5227, firstCampus), '2.2 km from campus');
   });
 }

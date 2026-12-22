@@ -1,14 +1,17 @@
 import 'dart:typed_data';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../../config/env.dart';
 import '../models/models.dart';
 import 'cloudinary_uploader.dart';
 
 /// Single data gateway for Phase 1. Every query is scoped to the campus and
 /// relies on the RLS policies already live on the server.
 class PlazaRepository {
-  PlazaRepository(this._db);
+  PlazaRepository(this._db, this.campusId);
   final SupabaseClient _db;
+
+  /// The campus being looked at. New posts go to the poster's own campus.
+  final String campusId;
+  Future<String> _homeCampus() async => (await profile(uid!))?.campusId ?? campusId;
 
   String? get uid => _db.auth.currentUser?.id;
 
@@ -40,7 +43,7 @@ class PlazaRepository {
 
   // ── Housing ─────────────────────────────────────────────
   Future<List<HousingListing>> housing({String? category, bool verifiedOnly = false, String? query, int limit = 40}) async {
-    var q = _db.from('listings').select().eq('campus_id', Env.campusId).eq('status', 'active');
+    var q = _db.from('listings').select().eq('campus_id', campusId).eq('status', 'active');
     if (category != null) q = q.eq('category', category);
     if (verifiedOnly) q = q.eq('is_verified', true);
     if (query != null && query.trim().isNotEmpty) q = q.ilike('title', '%${_escape(query)}%');
@@ -59,7 +62,7 @@ class PlazaRepository {
   Future<String> createHousing(Map<String, dynamic> data) async {
     final r = await _db
         .from('listings')
-        .insert({...data, 'owner_id': uid, 'campus_id': Env.campusId, 'status': 'active'})
+        .insert({...data, 'owner_id': uid, 'campus_id': await _homeCampus(), 'status': 'active'})
         .select('id')
         .single();
     return r['id'] as String;
@@ -67,7 +70,7 @@ class PlazaRepository {
 
   // ── Marketplace ─────────────────────────────────────────
   Future<List<MarketItem>> market({String? category, String? query, int limit = 40}) async {
-    var q = _db.from('marketplace_listings').select().eq('campus_id', Env.campusId).inFilter('status', ['active', 'sold']);
+    var q = _db.from('marketplace_listings').select().eq('campus_id', campusId).inFilter('status', ['active', 'sold']);
     if (category != null) q = q.eq('category', category);
     if (query != null && query.trim().isNotEmpty) q = q.ilike('title', '%${_escape(query)}%');
     final rows = await q
@@ -85,7 +88,7 @@ class PlazaRepository {
   Future<String> createMarketItem(Map<String, dynamic> data) async {
     final r = await _db
         .from('marketplace_listings')
-        .insert({...data, 'seller_id': uid, 'campus_id': Env.campusId, 'status': 'active'})
+        .insert({...data, 'seller_id': uid, 'campus_id': await _homeCampus(), 'status': 'active'})
         .select('id')
         .single();
     return r['id'] as String;
