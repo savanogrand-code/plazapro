@@ -10,6 +10,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.8";
 import { PDFDocument, rgb, StandardFonts, degrees } from "https://esm.sh/pdf-lib";
 import { bannerText, type Campus, fitSize, pdfText, shortName, watermarkText } from "./campus.ts";
 import { askGemini } from "./gemini.ts";
+import { publicFileUrl } from "./links.ts";
 import { fileKind, fromFileName, withAi } from "./reading.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "https://api.plazapro.shop";
@@ -437,26 +438,21 @@ Do not include markdown quotes, only raw JSON.`;
     const cleanCourseTag = (parsedData.courseCode || "PAPER").replace(/[^A-Za-z0-9]/g, "_").toUpperCase();
     const storageFileName = `verified/${cleanCourseTag}_${Date.now()}_plaza_verified.pdf`;
 
-    const { error: uploadError } = await supabaseAdmin.storage
-      .from("academic-docs")
-      .upload(storageFileName, watermarkedPdfBytes, {
+    // marketplace-photos is the fallback if academic-docs refuses the file
+    let finalFileUrl = "";
+    for (const bucket of ["academic-docs", "marketplace-photos"]) {
+      const { error } = await supabaseAdmin.storage.from(bucket).upload(storageFileName, watermarkedPdfBytes, {
         contentType: "application/pdf",
         cacheControl: "31536000",
         upsert: true,
       });
-
-    let finalFileUrl = "";
-    if (!uploadError) {
-      finalFileUrl = `${SUPABASE_URL}/storage/v1/object/public/academic-docs/${storageFileName}`;
-    } else {
-      console.error("Storage upload error:", uploadError);
-      // Fallback url through marketplace-photos bucket if academic-docs has upload permissions issue
-      await supabaseAdmin.storage.from("marketplace-photos").upload(storageFileName, watermarkedPdfBytes, {
-        contentType: "application/pdf",
-        upsert: true,
-      });
-      finalFileUrl = `${SUPABASE_URL}/storage/v1/object/public/marketplace-photos/${storageFileName}`;
+      if (!error) {
+        finalFileUrl = publicFileUrl(bucket, storageFileName, Deno.env.get("SUPABASE_PUBLIC_URL"));
+        break;
+      }
+      console.error(`Storage upload error (${bucket}):`, error);
     }
+    if (!finalFileUrl) return reply(500, { error: "The stamped paper couldn't be saved. Please try again." });
 
     return new Response(
       JSON.stringify({
