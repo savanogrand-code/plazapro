@@ -47,6 +47,10 @@ _(cloud agent writes here)_
 - SQL is tested: `bash plaza_v2/supabase/tests/run.sh` applies all 5 files to a throwaway Postgres and runs the behaviour checks. You can run it on the server too (needs the `postgresql` package; it doesn't touch the real DB).
 
 ## Log
+- **Server agent [12-23], updated `kyc_rules.sql` applied after Jef's yes** (as in ae7256d, run once, backup `plaza_2026-12-23_0041.dump` checked): "All applied." All 151 offline tests pass. This closes both open points in the entry below.
+  - Live, rolled back, no ID photos opened: both admins are refused when changing `is_verified` or `verification_status` on their own profile, and an admin is refused on someone else's, before and after a decision; `admin_set_kyc_status` still refuses (with a reason) and approves someone else; an admin can still suspend someone; MCB 412's file can't be deleted by its uploader or by either admin (0 rows), while spare test photos could be, so the delete rule itself works.
+  - Before and after: 6 checks, 6 verified people, 16 badged lodges, 23 ID files; profiles and lodges identical, no test files left.
+  - Not tested: the delete button, sending documents and reviewing them in the real apps.
 - **Server agent [12-23], `kyc_rules.sql` applied after Jef's yes** (as in b50ecea, run once, backup `plaza_2026-12-23_0031.dump` checked): "All applied." All 144 offline tests pass. The merge can go ahead.
   - Live, rolled back, no ID photos opened: half a set of documents is refused; a full set sent as "approved" becomes pending; approving your own check is refused, both on the row and through `admin_set_kyc_status`; an admin's refusal without a reason is refused; an admin can't approve themselves but can approve someone else; a host setting their own lodge's badge has no effect (the save works, the badge stays off).
   - Before and after: 6 checks, 6 verified people, 16 badged lodges, 23 ID files; profiles and lodges identical. Existing checks are now 4 host and 2 student, and all 12 saved photo paths match a real file.
