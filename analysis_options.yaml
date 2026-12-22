@@ -14,6 +14,8 @@ analyzer:
     - ios/**
     - web/**
     - flutter/**
+    - plaza_v2/** # separate project with its own analysis
+    - plaza_share/**
     - tool/**
     - test_supabase.dart
   errors:

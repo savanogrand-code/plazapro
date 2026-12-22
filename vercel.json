@@ -281,7 +281,7 @@
     },
     {
       "source": "/:path((?!b/).*)",
-      "destination": "/index.html"
+      "destination": "/app.html"
     }
   ],
   "headers": [
@@ -315,7 +315,7 @@
       ]
     },
     {
-      "source": "/(index.html|admin/index.html|landing/index.html|landing/preview.html|landing/privacy.html|landing/terms.html|landing/contact.html|flutter_service_worker.js|flutter_bootstrap.js|admin/flutter_bootstrap.js|manifest.json|admin/main.dart.js)",
+      "source": "/(|app.html|admin/index.html|landing/index.html|landing/preview.html|landing/privacy.html|landing/terms.html|landing/contact.html|flutter_service_worker.js|flutter_bootstrap.js|admin/flutter_bootstrap.js|manifest.json|admin/main.dart.js)",
       "headers": [
         {
           "key": "Cache-Control",
