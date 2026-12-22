@@ -9,16 +9,20 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.8";
 import { PDFDocument, rgb, StandardFonts, degrees } from "https://esm.sh/pdf-lib";
 import { bannerText, type Campus, fitSize, pdfText, shortName, watermarkText } from "./campus.ts";
+import { askGemini } from "./gemini.ts";
+import { fileKind, fromFileName, withAi } from "./reading.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "https://api.plazapro.shop";
 const SUPABASE_ANON_KEY = Deno.env.get("APP_ANON_KEY") || Deno.env.get("SUPABASE_ANON_KEY");
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("APP_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY");
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
+
+const reply = (status: number, body: unknown) =>
+  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
 // Base64 to Uint8Array helper
 function base64ToUint8Array(base64: string): Uint8Array {
@@ -36,110 +40,6 @@ async function computeHash(bytes: Uint8Array): Promise<string> {
   const hashBuffer = await crypto.subtle.digest("SHA-256", bytes);
   const hashArray = Array.from(new Uint8Array(hashBuffer));
   return hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-// Intelligent regex heuristic parser for Nigerian Universities
-function parseMetadataHeuristics(rawName: string, campus: Campus, textSnippet: string = "") {
-  const combined = `${rawName} ${textSnippet}`.replace(/[_\-]/g, " ");
-
-  // 1. Course Code Detection (e.g. GST 111, BIO 102, CSC 201, MTH 111, CMP 201)
-  const codeRegex = /\b([A-Za-z]{2,4})\s*(\d{3})\b/i;
-  const codeMatch = combined.match(codeRegex);
-  let courseCode = "GST 111";
-  let level = "100 Level";
-
-  if (codeMatch) {
-    const prefix = codeMatch[1].toUpperCase();
-    const num = codeMatch[2];
-    courseCode = `${prefix} ${num}`;
-    if (num.startsWith("1")) level = "100 Level";
-    else if (num.startsWith("2")) level = "200 Level";
-    else if (num.startsWith("3")) level = "300 Level";
-    else if (num.startsWith("4")) level = "400 Level";
-    else if (num.startsWith("5")) level = "500 Level";
-  }
-
-  // 2. Academic Session (e.g. 2023/2024, 2022/2023)
-  const sessionRegex = /\b(20\d{2}\s*[\/\-]\s*20\d{2})\b/;
-  const sessionMatch = combined.match(sessionRegex);
-  const sessionYear = sessionMatch ? sessionMatch[1].replace(/\s+/g, "") : "2023/2024";
-
-  // 3. Semester (First / Second)
-  let semester = "First Semester";
-  if (/second\s*sem|2nd\s*sem/i.test(combined)) {
-    semester = "Second Semester";
-  }
-
-  // 4. Material Type
-  let materialType = "pastQuestion";
-  if (/handout|lecture\s*note|slides|module/i.test(combined)) {
-    materialType = "handout";
-  } else if (/summary|revision|exam\s*prep/i.test(combined)) {
-    materialType = "summary";
-  } else if (/textbook|reference\s*book/i.test(combined)) {
-    materialType = "textbook";
-  }
-
-  // 5. Faculty & Department Mapping from Course Code Prefix
-  let faculty = "Science";
-  let department = "Computer Science";
-  const prefix = courseCode.split(" ")[0].toUpperCase();
-
-  if (prefix === "GST" || prefix === "GNS") {
-    faculty = "General Studies & Humanities";
-    department = "General Studies Division";
-  } else if (["CSC", "CMP", "MTH", "PHY", "CHM", "BIO", "STA", "ZOO", "BOT"].includes(prefix)) {
-    faculty = "Science";
-    department = prefix === "CSC" || prefix === "CMP" ? "Computer Science"
-      : prefix === "MTH" ? "Mathematics"
-      : prefix === "PHY" ? "Physics"
-      : prefix === "CHM" ? "Chemistry"
-      : "Biological Sciences";
-  } else if (["ECO", "SOC", "POL", "PSY", "MC", "GEO"].includes(prefix)) {
-    faculty = "Social Sciences";
-    department = prefix === "ECO" ? "Economics"
-      : prefix === "POL" ? "Political Science"
-      : prefix === "SOC" ? "Sociology"
-      : "Mass Communication";
-  } else if (["ANA", "PHS", "BCH", "MED", "NUR", "MLS"].includes(prefix)) {
-    faculty = "Basic Medical Sciences";
-    department = prefix === "BCH" ? "Biochemistry"
-      : prefix === "ANA" ? "Anatomy"
-      : prefix === "PHS" ? "Physiology"
-      : "Nursing Science";
-  } else if (["AGR", "ANP", "CRP", "AEC"].includes(prefix)) {
-    faculty = "Agriculture";
-    department = "Agricultural Economics & Extension";
-  } else if (["ACC", "BUS", "BA", "PAD"].includes(prefix)) {
-    faculty = "Management Sciences";
-    department = prefix === "ACC" ? "Accounting" : "Business Administration";
-  } else if (["ENG", "HIS", "TH", "FRN"].includes(prefix)) {
-    faculty = "Arts & Humanities";
-    department = prefix === "ENG" ? "English & Literary Studies" : "History & International Studies";
-  }
-
-  // 6. Course Title
-  const cleanTitle = rawName
-    .replace(/\.[a-zA-Z0-9]+$/, "")
-    .replace(/[_\-]/g, " ")
-    .replace(/\b([A-Za-z]{2,4})\s*(\d{3})\b/gi, "")
-    .replace(/\b(20\d{2}[\/\-]20\d{2})\b/g, "")
-    .replace(/\b(past\s*questions?|pq|handout|exam|test|first\s*semester|second\s*semester)\b/gi, "")
-    .trim();
-
-  const courseTitle = cleanTitle.length > 3 ? cleanTitle : `${courseCode} Comprehensive Study Material`;
-
-  return {
-    courseCode,
-    courseTitle,
-    faculty,
-    department,
-    level,
-    sessionYear,
-    semester,
-    materialType,
-    summary: `Verified ${materialType === "pastQuestion" ? "Past Examination Questions" : materialType} for ${courseCode} (${courseTitle}). For ${shortName(campus)} students.`,
-  };
 }
 
 serve(async (req: Request) => {
@@ -211,12 +111,7 @@ serve(async (req: Request) => {
         );
       }
 
-      let explanationText = "";
-
-      if (GEMINI_API_KEY) {
-        try {
-          const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`;
-          const prompt = `You are the Plaza Academic AI Study Buddy for Nigerian University students at ${campus.name}.
+      const prompt = `You are the Plaza Academic AI Study Buddy for Nigerian University students at ${campus.name}.
 Course: ${courseCode} - ${courseTitle}
 Mode: ${mode}
 Exam Question / Topic:
@@ -228,32 +123,13 @@ Provide a clear, high-scoring university examination solution:
 3. **Common Pitfalls**: Common exam traps or errors students make in this question.
 Keep the explanation focused, engaging, and structured with clean markdown bullets.`;
 
-          const geminiPayload = {
-            contents: [
-              {
-                parts: [{ text: prompt }],
-              },
-            ],
-          };
-
-          const geminiRes = await fetch(geminiUrl, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(geminiPayload),
-          });
-
-          if (geminiRes.ok) {
-            const geminiData = await geminiRes.json();
-            explanationText = geminiData.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || "";
-          }
-        } catch (gemErr) {
-          console.warn("Gemini study assistant error:", gemErr);
-        }
-      }
+      const answer = await askGemini([{ text: prompt }]);
+      let explanationText = "text" in answer ? answer.text : "";
+      const aiAnswered = explanationText !== "";
 
       if (!explanationText) {
-        // Fallback structured study response
-        explanationText = `### ${courseCode}: Key Academic Analysis\n\n` +
+        // Say so plainly: these tips are the same for every question
+        explanationText = `**The AI helper can't answer right now. Please try again later.** Until then, some general tips:\n\n` +
           `**Question Focus:**\n> ${question}\n\n` +
           `**Core Principles & Guidelines:**\n` +
           `- Ensure you define all fundamental terms clearly at the beginning of your response.\n` +
@@ -269,6 +145,7 @@ Keep the explanation focused, engaging, and structured with clean markdown bulle
           question,
           mode,
           explanation: explanationText,
+          aiAnswered,
         }),
         { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
@@ -277,9 +154,7 @@ Keep the explanation focused, engaging, and structured with clean markdown bulle
     const {
       fileBase64,
       fileName,
-      fileType = "application/pdf",
       uploaderName = "Campus Student",
-      uploaderId,
     } = body;
 
     if (!fileBase64 || !fileName) {
@@ -290,10 +165,21 @@ Keep the explanation focused, engaging, and structured with clean markdown bulle
     }
 
     const supabaseAdmin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
-    const rawBytes = base64ToUint8Array(fileBase64);
+    // extraPages holds the other photos of a paper photographed page by page, in order
+    const extra: string[] = Array.isArray(body.extraPages) ? body.extraPages.filter((p: unknown) => typeof p === "string") : [];
+    const files = [fileBase64, ...extra].map(base64ToUint8Array);
+    const kinds = files.map(fileKind);
+    const rawBytes = files[0];
+    const isPdf = kinds[0] === "pdf";
+    if (kinds.includes(null)) {
+      return reply(400, { error: "Only PDF, JPG and PNG files can be stamped. Save Word or PowerPoint files as PDF first." });
+    }
+    if (extra.length && kinds.includes("pdf")) return reply(400, { error: "Only photos can be joined into one paper." });
 
     // 1. Calculate File SHA-256 Hash for duplicate protection
-    const fileHash = await computeHash(rawBytes);
+    const fileHash = files.length === 1
+      ? await computeHash(rawBytes)
+      : await computeHash(new Uint8Array(await new Blob(files as BlobPart[]).arrayBuffer()));
 
     // Each campus has its own library, so only this campus's copies count as duplicates
     const { data: existingHashMatch } = await supabaseAdmin
@@ -304,7 +190,7 @@ Keep the explanation focused, engaging, and structured with clean markdown bulle
       .limit(1)
       .maybeSingle();
 
-    if (existingHashMatch) {
+    if (existingHashMatch && body.allowDuplicate !== true) {
       return new Response(
         JSON.stringify({
           isDuplicate: true,
@@ -318,11 +204,11 @@ Keep the explanation focused, engaging, and structured with clean markdown bulle
     // 2. Inspect for Existing Plaza Watermark or Producer Tag
     let isWatermarkedByPlaza = false;
     let loadedPdfDoc: PDFDocument | null = null;
-    const isPdf = fileName.toLowerCase().endsWith(".pdf") || fileType.includes("pdf");
 
     if (isPdf) {
       try {
-        loadedPdfDoc = await PDFDocument.load(rawBytes, { ignoreEncryption: true });
+        loadedPdfDoc = await PDFDocument.load(rawBytes, { ignoreEncryption: true, updateMetadata: false });
+        if (loadedPdfDoc.getPageCount() < 1) throw new Error("no pages");
         const producer = loadedPdfDoc.getProducer() || "";
         const keywords = loadedPdfDoc.getKeywords() || "";
         const title = loadedPdfDoc.getTitle() || "";
@@ -335,9 +221,12 @@ Keep the explanation focused, engaging, and structured with clean markdown bulle
           isWatermarkedByPlaza = true;
         }
       } catch (pdfErr) {
-        console.warn("Could not inspect raw PDF metadata:", pdfErr);
+        console.warn("Could not open PDF:", pdfErr);
+        return reply(400, { error: "This PDF can't be opened. It may be damaged. Try saving it again." });
       }
     }
+
+    if (loadedPdfDoc?.isEncrypted) return reply(400, { error: "This PDF is locked. Remove its password or protection first." });
 
     // If an existing Plaza watermark is detected, REJECT immediately
     if (isWatermarkedByPlaza) {
@@ -351,14 +240,13 @@ Keep the explanation focused, engaging, and structured with clean markdown bulle
     }
 
     // 3. Extract Metadata via Gemini Vision or Heuristic Parser
-    let parsedData = parseMetadataHeuristics(fileName, campus);
+    let parsedData = fromFileName(fileName);
     let extractedQuestions = "";
+    let aiRead = false;
 
-    if (GEMINI_API_KEY) {
-      try {
-        const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`;
-        const mimeType = isPdf ? "application/pdf" : "image/jpeg";
-        const prompt = `Analyze this Nigerian university academic paper from ${campus.name}.
+    const prompt = `Analyze this Nigerian university academic paper from ${campus.name}.
+The file may be several photos, one per page, in order.
+Leave a field as "" if the paper doesn't show it. Never guess.
 Extract and return STRICT JSON with fields:
 - course_code: string (e.g. "GST 111")
 - course_title: string (e.g. "Logic & Philosophy")
@@ -372,61 +260,37 @@ Extract and return STRICT JSON with fields:
 - transcribed_questions: string (brief outline of questions found)
 Do not include markdown quotes, only raw JSON.`;
 
-        const geminiPayload = {
-          contents: [
-            {
-              parts: [
-                { text: prompt },
-                {
-                  inline_data: {
-                    mime_type: mimeType,
-                    data: fileBase64.substring(0, 1024 * 1024 * 4), // 4MB first chunk
-                  },
-                },
-              ],
-            },
-          ],
-        };
-
-        const geminiRes = await fetch(geminiUrl, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(geminiPayload),
-        });
-
-        if (geminiRes.ok) {
-          const geminiData = await geminiRes.json();
-          const rawText = geminiData.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || "";
-          const cleanJsonText = rawText.replace(/^```json/i, "").replace(/```$/, "").trim();
-          const aiJson = JSON.parse(cleanJsonText);
-
-          if (aiJson.has_plaza_watermark === true) {
-            return new Response(
-              JSON.stringify({
-                isWatermarkedByPlaza: true,
-                error: "Plaza watermark detected in paper content by AI vision scanner. Re-uploading existing Plaza documents is not permitted.",
-              }),
-              { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-            );
-          }
-
-          if (aiJson.course_code) parsedData.courseCode = aiJson.course_code.toUpperCase();
-          if (aiJson.course_title) parsedData.courseTitle = aiJson.course_title;
-          if (aiJson.faculty) parsedData.faculty = aiJson.faculty;
-          if (aiJson.department) parsedData.department = aiJson.department;
-          if (aiJson.level) parsedData.level = aiJson.level;
-          if (aiJson.session_year) parsedData.sessionYear = aiJson.session_year;
-          if (aiJson.semester) parsedData.semester = aiJson.semester;
-          if (aiJson.material_type) parsedData.materialType = aiJson.material_type;
-          if (aiJson.transcribed_questions) extractedQuestions = aiJson.transcribed_questions;
+    // Google takes up to 50 MB; a cut-off file can't be read at all, so it is sent whole
+    const ai = await askGemini([
+      { text: prompt },
+      ...[fileBase64, ...extra].map((data: string, i) => ({
+        inline_data: { mime_type: { pdf: "application/pdf", png: "image/png", jpg: "image/jpeg" }[kinds[i]!], data: data.replace(/\s/g, "") },
+      })),
+    ], true);
+    if ("text" in ai) {
+      try {
+        const found = JSON.parse(ai.text.replace(/^```(json)?/i, "").replace(/```$/, "").trim());
+        if (found.has_plaza_watermark === true) {
+          return reply(400, {
+            isWatermarkedByPlaza: true,
+            error: "Plaza watermark detected in paper content by AI vision scanner. Re-uploading existing Plaza documents is not permitted.",
+          });
         }
-      } catch (geminiErr) {
-        console.warn("Gemini vision extraction fallback to heuristics:", geminiErr);
+        parsedData = withAi(parsedData, found);
+        const questions = found.transcribed_questions;
+        extractedQuestions = typeof questions === "string" ? questions : Array.isArray(questions) ? questions.join("\n") : "";
+        aiRead = true;
+      } catch (e) {
+        console.error("Gemini: answer wasn't usable JSON:", e instanceof Error ? e.message : e);
       }
     }
+    // What a person still has to fill in
+    const missing = (["courseCode", "courseTitle", "sessionYear", "semester"] as const).filter((k) => !parsedData[k]);
 
     // 4. Check for duplicate Course Code + Session + Material Type in database
-    const { data: duplicateMaterialMatch } = await supabaseAdmin
+    const { data: duplicateMaterialMatch } = !parsedData.courseCode || !parsedData.sessionYear || body.allowDuplicate === true
+      ? { data: null }
+      : await supabaseAdmin
       .from("academic_materials")
       .select("id, course_code, course_title, session_year, material_type, file_url")
       .eq("campus_id", campus.id)
@@ -453,25 +317,24 @@ Do not include markdown quotes, only raw JSON.`;
     if (loadedPdfDoc) {
       finalPdfDoc = loadedPdfDoc;
     } else {
-      // If photo was uploaded (JPG/PNG), wrap onto clean A4 pages
+      // Photos: one clean A4 page each
       finalPdfDoc = await PDFDocument.create();
-      const page = finalPdfDoc.addPage([595.28, 841.89]); // Standard A4 in points
-      try {
-        const isPng = fileName.toLowerCase().endsWith(".png");
-        const embeddedImg = isPng
-          ? await finalPdfDoc.embedPng(rawBytes)
-          : await finalPdfDoc.embedJpg(rawBytes);
-
-        // Scale image to fit within margins
-        const imgDims = embeddedImg.scaleToFit(535, 700);
-        page.drawImage(embeddedImg, {
-          x: (595.28 - imgDims.width) / 2,
-          y: 60 + (700 - imgDims.height) / 2,
-          width: imgDims.width,
-          height: imgDims.height,
+      for (const [i, bytes] of files.entries()) {
+        const page = finalPdfDoc.addPage([595.28, 841.89]); // A4 in points
+        let photo;
+        try {
+          photo = kinds[i] === "png" ? await finalPdfDoc.embedPng(bytes) : await finalPdfDoc.embedJpg(bytes);
+        } catch (imgErr) {
+          console.warn("Could not embed photo:", imgErr);
+          return reply(400, { error: `Photo ${i + 1} can't be opened. Try taking it again.` });
+        }
+        const size = photo.scaleToFit(535, 700);
+        page.drawImage(photo, {
+          x: (595.28 - size.width) / 2,
+          y: 60 + (700 - size.height) / 2,
+          width: size.width,
+          height: size.height,
         });
-      } catch (imgErr) {
-        console.warn("Could not embed image in PDF:", imgErr);
       }
     }
 
@@ -543,7 +406,11 @@ Do not include markdown quotes, only raw JSON.`;
     });
 
     // Sub-banner info
-    const subText = pdfText(`${parsedData.courseCode}: ${parsedData.courseTitle.slice(0, 36)}  |  ${parsedData.sessionYear} ${parsedData.semester}  |  Contributed by: ${uploaderName}`);
+    const subText = pdfText([
+      [parsedData.courseCode, parsedData.courseTitle.slice(0, 36)].filter(Boolean).join(": "),
+      [parsedData.sessionYear, parsedData.semester].filter(Boolean).join(" "),
+      `Contributed by: ${uploaderName}`,
+    ].filter(Boolean).join("  |  "));
     firstPage.drawText(subText, {
       x: 32,
       y: fHeight - 46,
@@ -555,7 +422,7 @@ Do not include markdown quotes, only raw JSON.`;
     // ── Set Tamper-Proof Metadata ──
     finalPdfDoc.setProducer("Plaza Campus Super-App");
     finalPdfDoc.setKeywords(["plaza_verified", `${campus.id}_archive`, fileHash]);
-    finalPdfDoc.setTitle(`${parsedData.courseCode} - ${parsedData.courseTitle} (${parsedData.sessionYear})`);
+    finalPdfDoc.setTitle([parsedData.courseCode, parsedData.courseTitle, parsedData.sessionYear].filter(Boolean).join(" - ") || "Plaza study material");
     finalPdfDoc.setAuthor(`Plaza Student Community (${uploaderName})`);
 
     // 6. Save Watermarked PDF Bytes
@@ -567,7 +434,7 @@ Do not include markdown quotes, only raw JSON.`;
     const fileSizeStr = watermarkedPdfBytes.length > 1024 * 1024 ? `${sizeInMb} MB` : `${sizeInKb} KB`;
 
     // 7. Upload Clean Watermarked PDF directly to Supabase Storage
-    const cleanCourseTag = parsedData.courseCode.replace(/[^A-Za-z0-9]/g, "_").toUpperCase();
+    const cleanCourseTag = (parsedData.courseCode || "PAPER").replace(/[^A-Za-z0-9]/g, "_").toUpperCase();
     const storageFileName = `verified/${cleanCourseTag}_${Date.now()}_plaza_verified.pdf`;
 
     const { error: uploadError } = await supabaseAdmin.storage
@@ -598,6 +465,8 @@ Do not include markdown quotes, only raw JSON.`;
         fileFormat: "PDF",
         fileSize: fileSizeStr,
         fileHash: fileHash,
+        aiRead,
+        missing,
         extractedMetadata: {
           courseCode: parsedData.courseCode,
           courseTitle: parsedData.courseTitle,
@@ -607,7 +476,9 @@ Do not include markdown quotes, only raw JSON.`;
           sessionYear: parsedData.sessionYear,
           semester: parsedData.semester,
           materialType: parsedData.materialType,
-          summary: parsedData.summary,
+          summary: parsedData.courseCode
+            ? `${{ pastQuestion: "Past questions", handout: "Handout", summary: "Summary", textbook: "Textbook" }[parsedData.materialType]} for ${parsedData.courseCode}${parsedData.courseTitle ? ` (${parsedData.courseTitle})` : ""}. For ${shortName(campus)} students.`
+            : "",
           transcribedQuestions: extractedQuestions,
         },
       }),

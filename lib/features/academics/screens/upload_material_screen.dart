@@ -298,7 +298,7 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
           if (meta['department'] != null && (meta['department'] as String).isNotEmpty) {
             _departmentController.text = meta['department'] as String;
           }
-          if (meta['sessionYear'] != null) {
+          if ((meta['sessionYear'] as String? ?? '').isNotEmpty) {
             _yearController.text = '${meta['sessionYear']} $_semester';
           }
           if (meta['summary'] != null && (meta['summary'] as String).isNotEmpty) {
@@ -314,7 +314,9 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
             _materialType = StudyMaterialTypeX.fromString(meta['materialType'] as String);
           }
 
-          _scannedMessage = '✨ Plaza Verified Clean Paper Created: Official Watermark & Header Applied';
+          _scannedMessage = result['aiRead'] == true
+              ? '✨ Plaza Verified Clean Paper Created: Official Watermark & Header Applied'
+              : "Stamped, but the AI couldn't read this paper. Check every detail below.";
         });
       }
     } catch (e) {
@@ -370,7 +372,7 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
     }
 
     if (_descController.text.trim().isEmpty) {
-      _descController.text = 'Complete ${_materialType.displayName} for ${detectedCode.isNotEmpty ? detectedCode : nameFormatted}. Clean, watermarked reference for FULAFIA students.';
+      _descController.text = 'Complete ${_materialType.displayName} for ${detectedCode.isNotEmpty ? detectedCode : nameFormatted}. Clean, watermarked reference.';
     }
   }
 
