@@ -151,7 +151,10 @@ class _ListingDetailState extends ConsumerState<ListingDetail> {
       Text(l.kind == ListingKind.housing ? 'Listed by' : 'Seller', style: context.text.headlineSmall),
       const SizedBox(height: 10),
       Card(
+        clipBehavior: Clip.antiAlias,
         child: ListTile(
+          onTap: owner == null ? null : () => context.push('/people/${owner.id}'),
+          trailing: owner == null ? null : Icon(Icons.chevron_right_rounded, color: context.plaza.muted),
           contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
           leading: Avatar(url: owner?.avatarUrl, initials: owner?.initials ?? '·', size: 44),
           title: Row(children: [

@@ -11,6 +11,7 @@ import '../../features/home/home_screen.dart';
 import '../../features/housing/housing_screens.dart';
 import '../../features/marketplace/market_screens.dart';
 import '../../features/profile/profile_screens.dart' deferred as profile;
+import '../../features/profile/public_profile_screen.dart' deferred as person;
 import '../../features/saved/saved_screen.dart';
 import '../../features/shell/app_shell.dart';
 import '../../features/shell/get_app_screen.dart';
@@ -55,7 +56,7 @@ class _AuthListenable extends ChangeNotifier {
 }
 
 const _public = {'/welcome', '/sign-in', '/sign-up'};
-const _guestBrowsable = ['/housing', '/market', '/events']; // let visitors look around
+const _guestBrowsable = ['/housing', '/market', '/events', '/people/']; // let visitors look around
 
 final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
@@ -117,6 +118,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/housing/:id', builder: (_, s) => HousingDetailScreen(id: s.pathParameters['id']!)),
       GoRoute(path: '/market/:id', builder: (_, s) => MarketDetailScreen(id: s.pathParameters['id']!)),
       GoRoute(path: '/chats/:id', builder: (_, s) => Deferred(chat.loadLibrary, (_) => chat.ChatThreadScreen(id: s.pathParameters['id']!))),
+      GoRoute(path: '/people/:id', builder: (_, s) => Deferred(person.loadLibrary, (_) => person.PublicProfileScreen(id: s.pathParameters['id']!))),
       GoRoute(path: '/notifications', builder: (_, _) => const NotificationsScreen()),
       GoRoute(path: '/saved', builder: (_, _) => const SavedScreen()),
       GoRoute(path: '/roommates', builder: (_, _) => Deferred(roommates.loadLibrary, (_) => roommates.RoommatesScreen())),
