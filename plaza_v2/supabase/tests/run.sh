@@ -35,3 +35,6 @@ $PSQL -d plaza -v ON_ERROR_STOP=1 -At -f tests/storage_privacy.sql 2>&1 | grep -
 
 echo "=== reviews_real_deals.sql"
 $PSQL -d plaza -v ON_ERROR_STOP=1 -At -f tests/reviews_real_deals.sql 2>&1 | grep -v NOTICE
+
+echo "=== keep_reviews.sql"
+$PSQL -d plaza -v ON_ERROR_STOP=1 -At -f tests/keep_reviews.sql 2>&1 | grep -v NOTICE

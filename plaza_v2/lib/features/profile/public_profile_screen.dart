@@ -7,6 +7,7 @@ import '../../core/providers.dart';
 import '../../core/theme/theme.dart';
 import '../../core/widgets/listing_card.dart';
 import '../../core/widgets/ui.dart';
+import 'reviews_section.dart';
 
 final personListingsProvider = FutureProvider.autoDispose.family<List<Listing>, String>((ref, id) => ref.watch(repoProvider).activeListingsOf(id));
 
@@ -56,6 +57,8 @@ class PublicProfileScreen extends ConsumerWidget {
                 Tag('Verified', icon: Icons.verified_rounded, tone: BadgeTone.verified),
               ],
               const SizedBox(height: 8),
+              RatingLine(id),
+              const SizedBox(height: 8),
               if (about.isNotEmpty) Text(about.join(' · '), style: muted, textAlign: TextAlign.center),
               Text('On Plaza since ${p.createdAt.year}', style: muted),
               if (p.bio?.trim().isNotEmpty ?? false) ...[
@@ -65,6 +68,7 @@ class PublicProfileScreen extends ConsumerWidget {
             ]),
           ),
         ),
+        SliverToBoxAdapter(child: ReviewsSection(id)),
         const SliverToBoxAdapter(child: SectionHeader('Listings')),
         ...listings.when(
           loading: () => [const ListingGrid(items: [], loading: true)],

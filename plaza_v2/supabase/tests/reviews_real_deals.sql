@@ -80,3 +80,4 @@ begin;
 \i reviews_real_deals.sql
 rollback;
 select pg_temp.ok('an unknown open rule stops the script', (select count(*)::text from pg_policies where policyname = 'surprise' and tablename = 'reviews'), '1');
+drop policy "surprise" on reviews;

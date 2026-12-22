@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/models.dart';
+import '../models/review.dart';
 import 'cloudinary_uploader.dart';
 
 /// Single data gateway for Phase 1. Every query is scoped to the campus and
@@ -112,6 +113,17 @@ class PlazaRepository {
       _db.from('marketplace_listings').select().eq('seller_id', id).eq('status', 'active'),
     ).wait;
     return <Listing>[...h.map(HousingListing.fromJson), ...m.map(MarketItem.fromJson)]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+  }
+
+  /// Reviews of someone from completed deals. A few older ones have no deal behind them, so they don't count.
+  Future<List<Review>> dealReviewsOf(String id) async {
+    final rows = await _db
+        .from('reviews')
+        .select('id,reviewer_id,rating,comment,created_at')
+        .eq('reviewee_id', id)
+        .not('deal_id', 'is', null)
+        .order('created_at', ascending: false);
+    return rows.map(Review.fromJson).toList();
   }
 
   // ── Favorites ───────────────────────────────────────────
