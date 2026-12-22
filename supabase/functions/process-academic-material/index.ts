@@ -2,12 +2,13 @@
 // PLAZA PRO — SUPABASE EDGE FUNCTION: process-academic-material
 // Premium AI-Powered Academic Document Scanning, Metadata Extraction,
 // Duplicate Detection, Watermark Detection & Clean Paper Watermarking.
-// Operating for: BT-LINKS CYBER VENTURES / FULAFIA Campus Super-App
+// Operating for: BT-LINKS CYBER VENTURES
 // ==============================================================================
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.8";
 import { PDFDocument, rgb, StandardFonts, degrees } from "https://esm.sh/pdf-lib";
+import { bannerText, type Campus, fitSize, pdfText, shortName, watermarkText } from "./campus.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "https://api.plazapro.shop";
 const SUPABASE_ANON_KEY = Deno.env.get("APP_ANON_KEY") || Deno.env.get("SUPABASE_ANON_KEY");
@@ -38,7 +39,7 @@ async function computeHash(bytes: Uint8Array): Promise<string> {
 }
 
 // Intelligent regex heuristic parser for Nigerian Universities
-function parseMetadataHeuristics(rawName: string, textSnippet: string = "") {
+function parseMetadataHeuristics(rawName: string, campus: Campus, textSnippet: string = "") {
   const combined = `${rawName} ${textSnippet}`.replace(/[_\-]/g, " ");
 
   // 1. Course Code Detection (e.g. GST 111, BIO 102, CSC 201, MTH 111, CMP 201)
@@ -137,7 +138,7 @@ function parseMetadataHeuristics(rawName: string, textSnippet: string = "") {
     sessionYear,
     semester,
     materialType,
-    summary: `Verified ${materialType === "pastQuestion" ? "Past Examination Questions" : materialType} for ${courseCode} (${courseTitle}). Standardized for FULAFIA students.`,
+    summary: `Verified ${materialType === "pastQuestion" ? "Past Examination Questions" : materialType} for ${courseCode} (${courseTitle}). For ${shortName(campus)} students.`,
   };
 }
 
@@ -179,6 +180,21 @@ serve(async (req: Request) => {
 
     const body = await req.json();
 
+    // Older apps send no campus or "fulafia". An id we don't know is refused, never stamped as another school.
+    const campusId = typeof body.campusId === "string" && body.campusId ? body.campusId : "fulafia";
+    const { data: campus, error: campusError } = await createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY)
+      .from("campuses")
+      .select("id, name, short_name")
+      .eq("id", campusId)
+      .maybeSingle();
+    if (campusError) throw new Error("Could not look up the campus. Please try again.");
+    if (!campus) {
+      return new Response(
+        JSON.stringify({ error: "This campus isn't on Plaza." }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     // ── ACTION: AI Question Solver & Academic Assistant ──
     if (body.action === "solve-question" || body.action === "explain-question") {
       const {
@@ -186,7 +202,6 @@ serve(async (req: Request) => {
         courseTitle = "General Studies",
         question = "",
         mode = "step-by-step",
-        campusId = "fulafia",
       } = body;
 
       if (!question || typeof question !== "string" || question.trim().length === 0) {
@@ -201,7 +216,7 @@ serve(async (req: Request) => {
       if (GEMINI_API_KEY) {
         try {
           const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`;
-          const prompt = `You are the Plaza Academic AI Study Buddy for Nigerian University students (${campusId.toUpperCase()}).
+          const prompt = `You are the Plaza Academic AI Study Buddy for Nigerian University students at ${campus.name}.
 Course: ${courseCode} - ${courseTitle}
 Mode: ${mode}
 Exam Question / Topic:
@@ -265,7 +280,6 @@ Keep the explanation focused, engaging, and structured with clean markdown bulle
       fileType = "application/pdf",
       uploaderName = "Campus Student",
       uploaderId,
-      campusId = "fulafia",
     } = body;
 
     if (!fileBase64 || !fileName) {
@@ -281,18 +295,20 @@ Keep the explanation focused, engaging, and structured with clean markdown bulle
     // 1. Calculate File SHA-256 Hash for duplicate protection
     const fileHash = await computeHash(rawBytes);
 
-    // Check if an identical file hash already exists in academic_materials
+    // Each campus has its own library, so only this campus's copies count as duplicates
     const { data: existingHashMatch } = await supabaseAdmin
       .from("academic_materials")
       .select("id, course_code, course_title, session_year, file_url")
+      .eq("campus_id", campus.id)
       .eq("file_hash", fileHash)
+      .limit(1)
       .maybeSingle();
 
     if (existingHashMatch) {
       return new Response(
         JSON.stringify({
           isDuplicate: true,
-          message: `This exact document already exists in the Plaza Academic Archive (${existingHashMatch.course_code} - ${existingHashMatch.course_title}).`,
+          message: `This exact document already exists in the ${shortName(campus)} library (${existingHashMatch.course_code} - ${existingHashMatch.course_title}).`,
           existingMaterial: existingHashMatch,
         }),
         { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -335,14 +351,14 @@ Keep the explanation focused, engaging, and structured with clean markdown bulle
     }
 
     // 3. Extract Metadata via Gemini Vision or Heuristic Parser
-    let parsedData = parseMetadataHeuristics(fileName);
+    let parsedData = parseMetadataHeuristics(fileName, campus);
     let extractedQuestions = "";
 
     if (GEMINI_API_KEY) {
       try {
         const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`;
         const mimeType = isPdf ? "application/pdf" : "image/jpeg";
-        const prompt = `Analyze this Nigerian university academic paper (FULAFIA).
+        const prompt = `Analyze this Nigerian university academic paper from ${campus.name}.
 Extract and return STRICT JSON with fields:
 - course_code: string (e.g. "GST 111")
 - course_title: string (e.g. "Logic & Philosophy")
@@ -413,16 +429,18 @@ Do not include markdown quotes, only raw JSON.`;
     const { data: duplicateMaterialMatch } = await supabaseAdmin
       .from("academic_materials")
       .select("id, course_code, course_title, session_year, material_type, file_url")
+      .eq("campus_id", campus.id)
       .eq("course_code", parsedData.courseCode)
       .eq("session_year", parsedData.sessionYear)
       .eq("material_type", parsedData.materialType)
+      .limit(1)
       .maybeSingle();
 
     if (duplicateMaterialMatch) {
       return new Response(
         JSON.stringify({
           isDuplicate: true,
-          message: `A verified ${duplicateMaterialMatch.material_type === "pastQuestion" ? "past question paper" : "material"} for ${parsedData.courseCode} (${parsedData.sessionYear}) is already available in the Plaza library.`,
+          message: `A verified ${duplicateMaterialMatch.material_type === "pastQuestion" ? "past question paper" : "material"} for ${parsedData.courseCode} (${parsedData.sessionYear}) is already in the ${shortName(campus)} library.`,
           existingMaterial: duplicateMaterialMatch,
         }),
         { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -470,11 +488,14 @@ Do not include markdown quotes, only raw JSON.`;
       const { width, height } = page.getSize();
 
       // ── Diagonal Anti-Tamper Security Watermark ──
-      const watermarkText = "PLAZA VERIFIED • FULAFIA ACADEMIC ARCHIVE • DO NOT RE-UPLOAD";
-      page.drawText(watermarkText, {
+      page.drawText(watermarkText(campus), {
         x: width * 0.12,
         y: height * 0.38,
-        size: Math.min(width, height) * 0.038,
+        size: fitSize(
+          (n) => fontBold.widthOfTextAtSize(watermarkText(campus), n),
+          Math.min(width, height) * 0.038,
+          Math.min((width * 0.85) / Math.cos(0.733), (height * 0.58) / Math.sin(0.733)), // to the page edge at 42 degrees
+        ),
         font: fontBold,
         color: rgb(0.82, 0.68, 0.35), // Campus Amber Tint
         opacity: 0.14,
@@ -512,27 +533,28 @@ Do not include markdown quotes, only raw JSON.`;
     });
 
     // Top banner title
-    firstPage.drawText("FEDERAL UNIVERSITY OF LAFIA  •  PLAZA ACADEMIC ARCHIVE", {
+    const banner = bannerText(campus);
+    firstPage.drawText(banner, {
       x: 32,
       y: fHeight - 30,
-      size: 9.5,
+      size: fitSize((n) => fontBold.widthOfTextAtSize(banner, n), 9.5, fWidth - 64),
       font: fontBold,
       color: rgb(0.96, 0.78, 0.28), // Amber gold
     });
 
     // Sub-banner info
-    const subText = `${parsedData.courseCode}: ${parsedData.courseTitle.slice(0, 36)}  |  ${parsedData.sessionYear} ${parsedData.semester}  |  Contributed by: ${uploaderName}`;
+    const subText = pdfText(`${parsedData.courseCode}: ${parsedData.courseTitle.slice(0, 36)}  |  ${parsedData.sessionYear} ${parsedData.semester}  |  Contributed by: ${uploaderName}`);
     firstPage.drawText(subText, {
       x: 32,
       y: fHeight - 46,
-      size: 7.5,
+      size: fitSize((n) => fontRegular.widthOfTextAtSize(subText, n), 7.5, fWidth - 64),
       font: fontRegular,
       color: rgb(0.9, 0.9, 0.9),
     });
 
     // ── Set Tamper-Proof Metadata ──
     finalPdfDoc.setProducer("Plaza Campus Super-App");
-    finalPdfDoc.setKeywords(["plaza_verified", "fulafia_archive", fileHash, campusId]);
+    finalPdfDoc.setKeywords(["plaza_verified", `${campus.id}_archive`, fileHash]);
     finalPdfDoc.setTitle(`${parsedData.courseCode} - ${parsedData.courseTitle} (${parsedData.sessionYear})`);
     finalPdfDoc.setAuthor(`Plaza Student Community (${uploaderName})`);
 

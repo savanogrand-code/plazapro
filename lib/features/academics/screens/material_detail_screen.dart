@@ -311,7 +311,7 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
                                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.amber),
                               ),
                               Text(
-                                'Certified archival format with official anti-tamper FULAFIA security stamp.',
+                                'Certified archival format with official anti-tamper security stamp.',
                                 style: TextStyle(fontSize: 11, color: plaza.textSecondary),
                               ),
                             ],

@@ -602,7 +602,7 @@ class _MaterialReaderScreenState extends ConsumerState<MaterialReaderScreen> {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              'PLAZA VERIFIED ARCHIVE • FULAFIA • FREE STUDENT RESOURCE',
+              'PLAZA VERIFIED ARCHIVE • FREE STUDENT RESOURCE',
               style: TextStyle(
                 fontSize: 10,
                 fontWeight: FontWeight.w800,

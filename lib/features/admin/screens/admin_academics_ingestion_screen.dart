@@ -8,6 +8,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../providers/admin_campus_provider.dart';
+import 'package:plaza/core/models/campus_model.dart';
 import 'package:plaza/core/services/push_notification_service.dart';
 import 'package:plaza/core/theme/campus_colors.dart';
 import 'package:plaza/core/theme/campus_typography.dart';
@@ -33,6 +34,9 @@ class StagedDocumentItem {
   final String fileName;
   final Uint8List fileBytes;
   final String fileFormat;
+
+  /// The campus chosen when the file was added. It is stamped on the paper, so publishing uses it too.
+  final String campusId;
 
   String courseCode;
   String courseTitle;
@@ -60,6 +64,7 @@ class StagedDocumentItem {
     required this.fileName,
     required this.fileBytes,
     required this.fileFormat,
+    required this.campusId,
     this.courseCode = 'GST 111',
     this.courseTitle = 'General Course',
     this.faculty = 'Science',
@@ -127,6 +132,7 @@ class _AdminAcademicsIngestionScreenState
 
   Future<void> _pickFiles() async {
     if (!_campusChosen()) return;
+    final campusId = ref.read(adminCampusProvider)!;
     HapticFeedback.lightImpact();
     try {
       final files = await FilePicker.pickFiles(
@@ -149,6 +155,7 @@ class _AdminAcademicsIngestionScreenState
           fileName: file.name,
           fileBytes: bytes,
           fileFormat: ext,
+          campusId: campusId,
           fileSize: '${(bytes.length / (1024 * 1024)).toStringAsFixed(1)} MB',
         );
 
@@ -197,7 +204,7 @@ class _AdminAcademicsIngestionScreenState
               fileType: item.fileFormat == 'PDF' ? 'application/pdf' : 'image/jpeg',
               uploaderName: 'System Admin',
               uploaderId: user?.id,
-              campusId: ref.read(adminCampusProvider) ?? 'fulafia',
+              campusId: item.campusId,
             );
 
         if (!mounted) return;
@@ -218,7 +225,7 @@ class _AdminAcademicsIngestionScreenState
           final meta = result['extractedMetadata'] as Map<String, dynamic>?;
           setState(() {
             item.status = StagingStatus.ready;
-            item.statusMessage = 'Verified & Stamped';
+            item.statusMessage = 'Verified & stamped for ${adminCampusLabel(ref, item.campusId)}';
             item.processedFileUrl = result['processedFileUrl'] as String?;
             item.fileHash = result['fileHash'] as String?;
             item.fileSize = result['fileSize'] as String? ?? item.fileSize;
@@ -316,7 +323,6 @@ class _AdminAcademicsIngestionScreenState
 
   // ── 4. Batch Publish All Ready Materials to Live Library ──
   Future<void> _publishBatch() async {
-    if (!_campusChosen()) return;
     final itemsToPublish = _stagedItems
         .where((it) =>
             it.isSelected &&
@@ -337,7 +343,6 @@ class _AdminAcademicsIngestionScreenState
     try {
       final client = Supabase.instance.client;
       final profile = ref.read(userProfileProvider).value;
-      final campusId = ref.read(adminCampusProvider)!;
       final user = ref.read(authUserProvider).value;
 
       int publishedCount = 0;
@@ -363,7 +368,7 @@ class _AdminAcademicsIngestionScreenState
           'course_title': item.courseTitle.trim(),
           'faculty': item.faculty,
           'department': item.department,
-          'campus_id': campusId,
+          'campus_id': item.campusId,
           'level': item.level,
           'material_type': item.materialType.name,
           'file_url': finalUrl,
@@ -397,7 +402,9 @@ class _AdminAcademicsIngestionScreenState
       ref.invalidate(adminAcademicsListProvider);
       ref.invalidate(academicMaterialsFeedProvider);
 
-      if (publishedCount > 0) {
+      // Push reaches every campus, so it is sent only while the papers' campus is the only one open.
+      final open = (await ref.read(adminCampusesProvider.future).catchError((_) => <CampusModel>[])).where((c) => c.isActive).map((c) => c.id).toList();
+      if (publishedCount > 0 && open.length == 1 && itemsToPublish.every((it) => it.campusId == open.first)) {
         try {
           final courses = itemsToPublish.take(3).map((it) => it.courseCode).join(', ');
           final moreCount = itemsToPublish.length > 3 ? ' and ${itemsToPublish.length - 3} more' : '';
