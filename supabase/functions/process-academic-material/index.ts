@@ -10,6 +10,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.8";
 import { PDFDocument, rgb, StandardFonts, degrees } from "https://esm.sh/pdf-lib";
 import { bannerText, type Campus, fitSize, pdfText, shortName, watermarkText } from "./campus.ts";
 import { askGemini } from "./gemini.ts";
+import { publicFileUrl } from "./links.ts";
 import { fileKind, fromFileName, withAi } from "./reading.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "https://api.plazapro.shop";
@@ -23,6 +24,14 @@ const corsHeaders = {
 
 const reply = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+
+// The first paper people can see. Hidden ones (hide_sample_papers.sql) don't count as duplicates;
+// checked here rather than in the query, so this also works before that column exists.
+// deno-lint-ignore no-explicit-any
+const visible = (rows: any[] | null) => {
+  const m = rows?.find((row) => !row.hidden_at);
+  return m && { id: m.id, course_code: m.course_code, course_title: m.course_title, session_year: m.session_year, material_type: m.material_type, file_url: m.file_url };
+};
 
 // Base64 to Uint8Array helper
 function base64ToUint8Array(base64: string): Uint8Array {
@@ -182,14 +191,14 @@ Keep the explanation focused, engaging, and structured with clean markdown bulle
       : await computeHash(new Uint8Array(await new Blob(files as BlobPart[]).arrayBuffer()));
 
     // Each campus has its own library, so only this campus's copies count as duplicates
-    const { data: existingHashMatch } = await supabaseAdmin
+    const { data: sameFile } = await supabaseAdmin
       .from("academic_materials")
-      .select("id, course_code, course_title, session_year, file_url")
+      .select("*")
       .eq("campus_id", campus.id)
       .eq("file_hash", fileHash)
-      .limit(1)
-      .maybeSingle();
+      .limit(50);
 
+    const existingHashMatch = visible(sameFile);
     if (existingHashMatch && body.allowDuplicate !== true) {
       return new Response(
         JSON.stringify({
@@ -269,7 +278,9 @@ Do not include markdown quotes, only raw JSON.`;
     ], true);
     if ("text" in ai) {
       try {
-        const found = JSON.parse(ai.text.replace(/^```(json)?/i, "").replace(/```$/, "").trim());
+        const answer = JSON.parse(ai.text.replace(/^```(json)?/i, "").replace(/```$/, "").trim());
+        const found = Array.isArray(answer) ? answer[0] : answer; // some models wrap it in a list
+        if (!found || typeof found !== "object") throw new Error("not an object");
         if (found.has_plaza_watermark === true) {
           return reply(400, {
             isWatermarkedByPlaza: true,
@@ -288,18 +299,18 @@ Do not include markdown quotes, only raw JSON.`;
     const missing = (["courseCode", "courseTitle", "sessionYear", "semester"] as const).filter((k) => !parsedData[k]);
 
     // 4. Check for duplicate Course Code + Session + Material Type in database
-    const { data: duplicateMaterialMatch } = !parsedData.courseCode || !parsedData.sessionYear || body.allowDuplicate === true
+    const { data: samePaper } = !parsedData.courseCode || !parsedData.sessionYear || body.allowDuplicate === true
       ? { data: null }
       : await supabaseAdmin
       .from("academic_materials")
-      .select("id, course_code, course_title, session_year, material_type, file_url")
+      .select("*")
       .eq("campus_id", campus.id)
       .eq("course_code", parsedData.courseCode)
       .eq("session_year", parsedData.sessionYear)
       .eq("material_type", parsedData.materialType)
-      .limit(1)
-      .maybeSingle();
+      .limit(50);
 
+    const duplicateMaterialMatch = visible(samePaper);
     if (duplicateMaterialMatch) {
       return new Response(
         JSON.stringify({
@@ -437,26 +448,21 @@ Do not include markdown quotes, only raw JSON.`;
     const cleanCourseTag = (parsedData.courseCode || "PAPER").replace(/[^A-Za-z0-9]/g, "_").toUpperCase();
     const storageFileName = `verified/${cleanCourseTag}_${Date.now()}_plaza_verified.pdf`;
 
-    const { error: uploadError } = await supabaseAdmin.storage
-      .from("academic-docs")
-      .upload(storageFileName, watermarkedPdfBytes, {
+    // marketplace-photos is the fallback if academic-docs refuses the file
+    let finalFileUrl = "";
+    for (const bucket of ["academic-docs", "marketplace-photos"]) {
+      const { error } = await supabaseAdmin.storage.from(bucket).upload(storageFileName, watermarkedPdfBytes, {
         contentType: "application/pdf",
         cacheControl: "31536000",
         upsert: true,
       });
-
-    let finalFileUrl = "";
-    if (!uploadError) {
-      finalFileUrl = `${SUPABASE_URL}/storage/v1/object/public/academic-docs/${storageFileName}`;
-    } else {
-      console.error("Storage upload error:", uploadError);
-      // Fallback url through marketplace-photos bucket if academic-docs has upload permissions issue
-      await supabaseAdmin.storage.from("marketplace-photos").upload(storageFileName, watermarkedPdfBytes, {
-        contentType: "application/pdf",
-        upsert: true,
-      });
-      finalFileUrl = `${SUPABASE_URL}/storage/v1/object/public/marketplace-photos/${storageFileName}`;
+      if (!error) {
+        finalFileUrl = publicFileUrl(bucket, storageFileName, Deno.env.get("SUPABASE_PUBLIC_URL"));
+        break;
+      }
+      console.error(`Storage upload error (${bucket}):`, error);
     }
+    if (!finalFileUrl) return reply(500, { error: "The stamped paper couldn't be saved. Please try again." });
 
     return new Response(
       JSON.stringify({

@@ -7,7 +7,9 @@ import '../../core/providers.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/format.dart';
+import '../../core/utils/voice_note.dart';
 import '../../core/widgets/ui.dart';
+import 'voice_note_player.dart';
 
 final conversationsProvider = StreamProvider<List<Conversation>>((ref) {
   ref.watch(currentUserIdProvider);
@@ -83,7 +85,7 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
                             const SizedBox(width: 5),
                             Expanded(
                               child: Text(
-                                '${mine ? 'You: ' : ''}${c.lastMessageText ?? 'Say hello 👋'}',
+                                '${mine ? 'You: ' : ''}${messagePreview(c.lastMessageText ?? 'Say hello 👋')}',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: context.text.bodyMedium?.copyWith(color: context.plaza.muted),
@@ -164,6 +166,9 @@ class _ChatThreadState extends ConsumerState<ChatThreadScreen> {
       final last = next.value?.lastOrNull;
       if (last != null && last.senderId != me && !last.isRead) ref.read(repoProvider).markRead(widget.id).ignore();
     });
+
+    // Keeps a voice note playing while its bubble is scrolled away
+    ref.listen(voiceProvider, (_, _) {});
 
     return Scaffold(
       appBar: AppBar(
@@ -252,6 +257,7 @@ class _Bubble extends StatelessWidget {
   Widget build(BuildContext context) {
     final bg = mine ? context.colors.primary : context.colors.surface;
     final fg = mine ? context.colors.onPrimary : context.colors.onSurface;
+    final voice = VoiceNote.parse(m.content);
     return Align(
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
       child: ConstrainedBox(
@@ -270,7 +276,10 @@ class _Bubble extends StatelessWidget {
             ),
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Text(m.content, style: context.text.bodyLarge?.copyWith(color: fg)),
+            if (voice != null)
+              VoiceNotePlayer(id: m.id, note: voice, color: fg)
+            else
+              Text(m.content, style: context.text.bodyLarge?.copyWith(color: fg)),
             const SizedBox(height: 2),
             Row(mainAxisSize: MainAxisSize.min, children: [
               Text(DateFormat('HH:mm').format(m.createdAt.toLocal()), style: TextStyle(fontSize: 11, color: fg.withValues(alpha: .7))),

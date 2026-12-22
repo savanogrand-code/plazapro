@@ -26,3 +26,9 @@ $PSQL -d plaza -Atc "select case when is_active then 'ok   ' else 'FAIL ' end ||
 
 echo "=== small_fixes.sql"
 $PSQL -d plaza -v ON_ERROR_STOP=1 -At -f tests/small_fixes.sql 2>&1 | grep -v NOTICE
+
+echo "=== hide_sample_papers.sql"
+$PSQL -d plaza -v ON_ERROR_STOP=1 -At -f tests/hide_sample_papers.sql 2>&1 | grep -v NOTICE
+
+echo "=== storage_privacy.sql"
+$PSQL -d plaza -v ON_ERROR_STOP=1 -At -f tests/storage_privacy.sql 2>&1 | grep -v NOTICE

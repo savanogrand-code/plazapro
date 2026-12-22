@@ -279,7 +279,8 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
     try {
       final ext = kIsWeb ? (filePath.endsWith('.webm') ? 'webm' : 'm4a') : 'm4a';
       final mime = ext == 'webm' ? 'audio/webm' : 'audio/mp4';
-      final fileName = 'audio_${DateTime.now().millisecondsSinceEpoch}.$ext';
+      // The folder decides who can open it (storage_privacy.sql)
+      final fileName = '${widget.conversationId}/audio_${DateTime.now().millisecondsSinceEpoch}.$ext';
       final client = Supabase.instance.client;
       String? publicUrl;
 

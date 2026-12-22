@@ -5,6 +5,7 @@ import '../../core/data/models/notification.dart';
 import '../../core/providers.dart';
 import '../../core/theme/theme.dart';
 import '../../core/utils/format.dart';
+import '../../core/utils/voice_note.dart';
 import '../../core/widgets/ui.dart';
 import '../../core/services/push_service.dart';
 import 'package:firebase_messaging/firebase_messaging.dart' show AuthorizationStatus;
@@ -137,7 +138,7 @@ class _Row extends ConsumerWidget {
                   Text(timeAgo(n.createdAt), style: context.text.bodySmall?.copyWith(color: context.plaza.muted)),
                 ]),
                 const SizedBox(height: 3),
-                Text(n.body, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.text.bodyMedium?.copyWith(color: context.plaza.muted)),
+                Text(messagePreview(n.body), maxLines: 2, overflow: TextOverflow.ellipsis, style: context.text.bodyMedium?.copyWith(color: context.plaza.muted)),
               ]),
             ),
             if (!n.isRead)

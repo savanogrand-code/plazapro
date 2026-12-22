@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Runs the real process-academic-material code with a stand-in database, storage and AI.
+# Needs Node 22+ and npm. Touches nothing live.
+set -euo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"
+src="$here/../../../../supabase/functions/process-academic-material"
+tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
+cp "$src"/*.ts "$here/test.ts" "$tmp/"
+sed -i -e 's#^import { serve }.*#const serve = (h: any) => { (globalThis as any).handler = h; };#' \
+  -e 's#^import { createClient }.*#const createClient = (globalThis as any).createClient;#' \
+  -e 's#https://esm.sh/pdf-lib#pdf-lib#' "$tmp/index.ts"
+cd "$tmp"; npm init -y >/dev/null; npm install --silent --no-audit --no-fund pdf-lib@1.17.1 >/dev/null
+node --experimental-strip-types --no-warnings test.ts
