@@ -1,9 +1,29 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plaza/core/utils/format.dart';
 import 'package:plaza/core/utils/image_url.dart';
+import 'package:plaza/core/data/models/models.dart';
 import 'package:plaza/core/data/models/social.dart';
+import 'package:plaza/features/auth/welcome_showcase.dart';
+
+MarketItem _item(String title, {String category = 'fashion', String status = 'active', List<String> photos = const ['https://x/y.jpg']}) =>
+    MarketItem.fromJson({
+      'id': title, 'seller_id': 's', 'title': title, 'price': 15000, 'category': category,
+      'condition': 'new', 'status': status, 'photos': photos, 'created_at': '2026-11-20T00:00:00Z',
+    });
 
 void main() {
+  test('welcome photos skip intimate wear, sold items and items without a photo', () {
+    final tiles = buildShowcase([
+      _item('Matching Undies'),
+      _item('Hoodie'),
+      _item('Old shoes', status: 'sold'),
+      _item('No photo', photos: []),
+      _item('Dead photo', photos: ['https://old.supabase.co/storage/x.jpg']),
+    ]);
+    expect(tiles.length, 4);
+    expect(tiles[1].map((s) => s.label), ['Clothes and shoes', '₦15,000 · Hoodie']);
+  });
+
   test('naira formatting', () {
     expect(naira(150000), '₦150,000');
   });

@@ -1,84 +1,67 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../core/config/env.dart';
 import '../../core/theme/theme.dart';
-import '../../core/theme/tokens.dart';
 import '../../core/widgets/plaza_logo.dart';
+import 'welcome_showcase.dart';
 
-/// First screen for visitors: the brand on its own dark ground, quiet and direct.
+/// First screen for visitors: what is on Plaza, one line, and the way in.
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
 
-  static const _bg = Color(0xFF0B0A09);
-  static const _muted = Color(0xFF9C948A);
-
   @override
   Widget build(BuildContext context) {
-    final serif = context.text.displayMedium;
+    List<Widget> content(Widget showcase) => [
+          Row(children: [
+            const PlazaMark(size: 30),
+            const SizedBox(width: 8),
+            Text('Plaza', style: context.text.headlineMedium),
+          ]),
+          const SizedBox(height: 18),
+          showcase,
+          const SizedBox(height: 22),
+          Text('Wetin you dey find?\nE dey Plaza.',
+              style: context.text.headlineLarge?.copyWith(fontSize: 32, height: 1.12, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 8),
+          Text('Lodge, roommate, market. All for FULAFIA.',
+              style: context.text.bodyLarge?.copyWith(color: context.plaza.muted)),
+          const SizedBox(height: 18),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(onPressed: () => context.push('/sign-up'), child: const Text('Create account')),
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton(onPressed: () => context.push('/sign-in'), child: const Text('Sign in')),
+          ),
+          if (Env.lite)
+            Center(child: TextButton(onPressed: () => context.go('/'), child: const Text('Look around first'))),
+        ];
+
     return Scaffold(
-      backgroundColor: _bg,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 440),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(28, 24, 28, 20),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Spacer(flex: 3),
-                const PlazaMark(size: 88),
-                const SizedBox(height: 28),
-                Text('Plaza', style: serif?.copyWith(color: PColors.gold, fontSize: 52, height: 1)),
-                const SizedBox(height: 14),
-                Text('Lodges, the student market and roommates for FULAFIA, in one place.',
-                    style: context.text.bodyLarge?.copyWith(color: PColors.bone, height: 1.5)),
-                const SizedBox(height: 28),
-                for (final line in const ['Verified lodges near campus', 'Buy and sell with students', 'Message sellers and hosts in the app'])
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: Row(children: [
-                      Container(width: 14, height: 1, color: PColors.gold),
-                      const SizedBox(width: 12),
-                      Text(line, style: context.text.bodyMedium?.copyWith(color: _muted)),
-                    ]),
-                  ),
-                const Spacer(flex: 4),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    style: FilledButton.styleFrom(backgroundColor: PColors.gold, foregroundColor: _bg),
-                    onPressed: () => context.push('/sign-up'),
-                    child: const Text('Create account'),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton(
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: PColors.bone,
-                      side: const BorderSide(color: Color(0xFF3A342D)),
-                    ),
-                    onPressed: () => context.push('/sign-in'),
-                    child: const Text('Sign in'),
-                  ),
-                ),
-                if (Env.lite) ...[
-                  const SizedBox(height: 4),
-                  Center(
-                    child: TextButton(
-                      style: TextButton.styleFrom(foregroundColor: PColors.gold),
-                      onPressed: () => context.go('/'),
-                      child: const Text('Browse without an account'),
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 12),
-                Center(
-                  child: Text('A product of BT-LINKS CYBER VENTURES',
-                      style: context.text.labelSmall?.copyWith(color: const Color(0xFF6E675F), letterSpacing: .6)),
-                ),
-              ]),
-            ),
+            constraints: const BoxConstraints(maxWidth: 460),
+            child: LayoutBuilder(builder: (context, box) {
+              const pad = EdgeInsets.fromLTRB(20, 16, 20, 12);
+              // Short windows and large text scroll instead of squeezing the photos.
+              final needed = 330 * MediaQuery.textScalerOf(context).scale(1) + 310;
+              return box.maxHeight >= needed
+                  ? Padding(
+                      padding: pad,
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: content(const Expanded(child: WelcomeShowcase()))),
+                    )
+                  : SingleChildScrollView(
+                      padding: pad,
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: content(const SizedBox(height: 320, child: WelcomeShowcase()))),
+                    );
+            }),
           ),
         ),
       ),
