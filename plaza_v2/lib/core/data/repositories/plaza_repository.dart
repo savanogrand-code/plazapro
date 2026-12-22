@@ -205,6 +205,9 @@ class PlazaRepository {
       .neq('sender_id', uid!)
       .eq('is_read', false);
 
+  /// Works only for people in the chat; the storage rules decide.
+  Future<String> voiceNoteLink(String path) => _db.storage.from('chat-media').createSignedUrl(path, 3600);
+
   // ── Storage ─────────────────────────────────────────────
   /// Listing photos go to Cloudinary (plaza/marketplace or plaza/listings,
   /// as in v1), falling back to the Supabase bucket if Cloudinary is unreachable.
