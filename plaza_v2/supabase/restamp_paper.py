@@ -11,15 +11,19 @@ Give the service key through the environment (never on the command line, in chat
 """
 import base64, json, os, sys, urllib.error, urllib.parse, urllib.request
 
-API = os.environ.get("API_URL", "https://api.plazapro.shop").rstrip("/")
+# PUBLIC is for links people open. API_URL can be an internal address, such as http://localhost:8000
+PUBLIC = os.environ.get("PUBLIC_URL", "https://api.plazapro.shop").rstrip("/")
+API = os.environ.get("API_URL", PUBLIC).rstrip("/")
 KEY = os.environ.get("SERVICE_ROLE_KEY", "")
 BUCKET = "verification-docs"
-STAMPED = f"{API}/storage/v1/object/public/academic-docs/verified/"
+STAMPED = f"{PUBLIC}/storage/v1/object/public/academic-docs/verified/"
 
 
 def call(method, path, body=None, headers=None, raw=False):
     req = urllib.request.Request(API + path, method=method, data=None if body is None else json.dumps(body).encode(),
-                                 headers={"apikey": KEY, "Authorization": f"Bearer {KEY}", "Content-Type": "application/json", **(headers or {})})
+                                 headers={"apikey": KEY, "Authorization": f"Bearer {KEY}", "Content-Type": "application/json",
+                                          # Cloudflare refuses Python's own name (error 1010)
+                                          "User-Agent": "plaza-restamp/1.0", **(headers or {})})
     try:
         with urllib.request.urlopen(req, timeout=120) as r:
             data = r.read()
@@ -41,7 +45,7 @@ def path_of(m):
 
 
 def look():
-    print(API + "/storage/v1" + call("POST", f"/storage/v1/object/sign/{BUCKET}/{path_of(row())}", {"expiresIn": 600})["signedURL"])
+    print(PUBLIC + "/storage/v1" + call("POST", f"/storage/v1/object/sign/{BUCKET}/{path_of(row())}", {"expiresIn": 600})["signedURL"])
 
 
 def stamp():
@@ -62,7 +66,7 @@ def stamp():
 def apply(link):
     if not link.startswith(STAMPED):
         sys.exit(f"That isn't a stamped copy; it must start with {STAMPED}")
-    pdf = call("GET", link[len(API):], raw=True)
+    pdf = call("GET", link[len(PUBLIC):], raw=True)
     if not pdf.startswith(b"%PDF-"):
         sys.exit("That link doesn't open a PDF. Nothing was changed.")
     m = row()

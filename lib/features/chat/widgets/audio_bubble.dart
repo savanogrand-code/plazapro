@@ -2,6 +2,14 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:audioplayers/audioplayers.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+/// The path of a voice note in the private `chat-media` bucket, or null if it's stored elsewhere.
+/// Also works for old messages, whose links name the previous server.
+String? chatMediaPath(String url) {
+  final i = url.indexOf('/chat-media/');
+  return i < 0 ? null : Uri.decodeComponent(url.substring(i + 12).split('?').first);
+}
 
 /// Global voice coordinator to ensure only one audio note plays at a time
 /// and avoids allocating multiple native audio tracks.
@@ -24,7 +32,11 @@ class PlazaVoiceCoordinator {
     }
     activeUrl = url;
     onStopListener = onStop;
-    await player.play(UrlSource(url));
+    // The bucket is private, so its plain link never opens; ask for a short-lived one
+    final path = chatMediaPath(url);
+    final link = path == null ? url : await Supabase.instance.client.storage.from('chat-media').createSignedUrl(path, 3600);
+    if (activeUrl != url) return; // another note was started meanwhile
+    await player.play(UrlSource(link));
     await player.setPlaybackRate(rate);
   }
 
