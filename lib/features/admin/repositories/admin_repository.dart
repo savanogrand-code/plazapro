@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../auth/models/user_profile.dart';
+import '../../verification/repositories/verification_repository.dart' show VerificationRepository;
 import '../providers/admin_campus_provider.dart' show CampusScope;
 
 /// KYC rows keyed by user id. user_kyc has no foreign key to profiles, so it
@@ -216,11 +217,15 @@ class AdminRepository {
         'seen_submitted_at': ?seenSubmittedAt,
       });
 
-  /// Deletes every ID photo a person uploaded. The decision stays.
+  /// Deletes every ID photo a person uploaded. The decision stays, and so does any file a
+  /// study paper uses (MCB 412's picture was uploaded to the ID folder).
   Future<void> deleteKycDocuments(String userId) async {
     final bucket = _supabase.storage.from('verification-docs');
     final files = await bucket.list(path: userId, searchOptions: const SearchOptions(limit: 1000));
-    if (files.isNotEmpty) await bucket.remove([for (final f in files) '$userId/${f.name}']);
+    final papers = await _supabase.from('academic_materials').select('file_url').like('file_url', '%verification-docs/$userId/%');
+    final used = {for (final p in papers) VerificationRepository.extractFilePath(p['file_url'] as String)};
+    final photos = [for (final f in files) '$userId/${f.name}'].where((f) => !used.contains(f)).toList();
+    if (photos.isNotEmpty) await bucket.remove(photos);
     await _supabase.rpc('admin_kyc_documents_deleted', params: {'target_user_id': userId});
   }
 
