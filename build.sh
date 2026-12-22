@@ -42,14 +42,24 @@ DART_DEFINES=""
 # edge functions). Never pass them as --dart-define: that embeds them in the web bundle.
 [ -n "$WEB_APP_URL" ] && DART_DEFINES="$DART_DEFINES --dart-define=WEB_APP_URL=$WEB_APP_URL"
 
-echo "=== Building Flutter Student App (Web Release) ==="
-flutter build web \
-  -t lib/main.dart \
-  --release \
-  --tree-shake-icons \
-  --no-wasm-dry-run \
-  --base-href "/" \
-  $DART_DEFINES
+echo "=== Building Plaza v2 lite web (student app) ==="
+# plaza_v2 fails quietly without this key, so stop here instead of shipping a blank app.
+[ -n "$SUPABASE_ANON_KEY" ] || { echo "SUPABASE_ANON_KEY is not set"; exit 1; }
+(
+  cd plaza_v2
+  rm -rf build/web
+  flutter build web --release --no-wasm-dry-run --no-web-resources-cdn --base-href "/" $DART_DEFINES
+)
+mkdir -p build/web
+cp -r plaza_v2/build/web/. build/web/
+# One folder per release: cached for good, and never mixed with another release
+# (the first version of the app told browsers to keep /assets for a year).
+RELEASE="$(git rev-parse --short=12 HEAD 2>/dev/null || date +%s)"
+mkdir -p "build/web/b/$RELEASE"
+mv build/web/assets build/web/canvaskit build/web/main.dart.js* "build/web/b/$RELEASE/"
+sed -i "s#^const release = '';#const release = '/b/$RELEASE/';#" build/web/flutter_bootstrap.js
+grep -q "const release = '/b/$RELEASE/';" build/web/flutter_bootstrap.js
+rm -f "build/web/b/$RELEASE"/canvaskit/*.symbols "build/web/b/$RELEASE"/canvaskit/*/*.symbols
 
 # Temporarily stage student app build output
 mkdir -p build/staging_student
@@ -77,7 +87,7 @@ mkdir -p build/staging_admin
 mv build/web/* build/staging_admin/
 
 echo "=== Assembling Unified Production Web Output ==="
-# 1. Root / receives Student App (served at app.plazapro.shop)
+# 1. Root / receives the Plaza v2 lite app (served at app.plazapro.shop)
 cp -r build/staging_student/* build/web/
 # Explicitly preserve .well-known for Android App Links verification
 if [ -d "web/.well-known" ]; then

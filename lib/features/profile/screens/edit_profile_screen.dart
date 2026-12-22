@@ -79,9 +79,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     if (userId == null) return;
 
     final res = await Supabase.instance.client
-        .from('profiles')
-        .select()
-        .eq('id', userId)
+        .rpc('get_my_profile')
         .single();
 
     if (mounted) {

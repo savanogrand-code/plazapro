@@ -2,9 +2,8 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:flutter_map/flutter_map.dart';
-import 'package:latlong2/latlong.dart';
-import '../../core/widgets/plaza_map.dart';
+import '../../core/router/deferred.dart';
+import '../map/listing_mini_map.dart' deferred as mini_map;
 import '../../core/data/models/models.dart';
 import '../../core/providers.dart';
 import '../../core/theme/theme.dart';
@@ -151,16 +150,10 @@ class HousingDetailScreen extends ConsumerWidget {
                   map: l.latitude == null || l.longitude == null
                       ? null
                       : (
-                          widget: PlazaMap(
-                            center: LatLng(l.latitude!, l.longitude!),
-                            zoom: 15.5,
-                            interactive: false,
-                            layers: [
-                              MarkerLayer(markers: [
-                                campusMarker(context),
-                                Marker(point: LatLng(l.latitude!, l.longitude!), width: 44, height: 44, alignment: Alignment.topCenter, child: const PlazaPin()),
-                              ]),
-                            ],
+                          widget: Deferred(
+                            mini_map.loadLibrary,
+                            (_) => mini_map.ListingMiniMap(lat: l.latitude!, lng: l.longitude!),
+                            inline: true,
                           ),
                           caption: distanceFromCampus(l.latitude!, l.longitude!),
                         ),

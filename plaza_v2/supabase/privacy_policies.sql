@@ -44,7 +44,7 @@ declare
   private_cols text[] := array[
     'email', 'phone_number', 'phone', 'matric_number', 'fcm_token',
     'student_id_url', 'selfie_with_id_url', 'nin_url', 'property_doc_url',
-    'rejection_reason', 'is_admin', 'is_suspended', 'notifications_enabled',
+    'rejection_reason', 'is_suspended', 'notifications_enabled',
     'username_last_changed_at'
   ];
   cols text;

@@ -74,7 +74,7 @@ class _AdminPushScreenState extends ConsumerState<AdminPushScreen> {
     if (_sendEmailAlso) {
       try {
         final client = Supabase.instance.client;
-        var query = client.from('profiles').select('email, full_name').not('email', 'is', null);
+        var query = client.rpc<List<Map<String, dynamic>>>('admin_profiles').not('email', 'is', null);
         if (_selectedSegment == 'students') {
           query = query.or('role.eq.student,role.eq.user');
         } else if (_selectedSegment == 'landlords') {

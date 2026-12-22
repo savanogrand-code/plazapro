@@ -28,3 +28,8 @@ create policy "Marketplace listings are viewable by everyone." on marketplace_li
 create policy "Events are viewable by everyone" on campus_events for select using (true);
 create policy "Users read own notifications" on notifications for select using (auth.uid() = user_id);
 create policy "own tickets" on event_tickets for select using (auth.uid() = user_id);
+-- Used by live_repairs.sql
+alter table public.profiles add column if not exists user_type text default 'user';
+create or replace function auth.role() returns text language sql stable as $$ select nullif(current_setting('request.jwt.claims', true), '')::json->>'role' $$;
+create or replace function public.is_super_admin() returns boolean language sql stable security definer set search_path = public as $$ select exists (select 1 from profiles where id = auth.uid() and role = 'super_admin') $$;
+do $$ begin if not exists (select 1 from pg_publication where pubname = 'supabase_realtime') then create publication supabase_realtime; end if; end $$;

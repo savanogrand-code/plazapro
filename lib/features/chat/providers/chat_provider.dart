@@ -65,7 +65,7 @@ final enrichedConversationsProvider = FutureProvider.autoDispose<List<EnrichedCo
   final marketIds = conversations.where((c) => c.listingType == 'marketplace').map((c) => c.listingId).toSet().toList();
 
   final profilesFuture = otherUserIds.isNotEmpty 
-      ? client.from('profiles').select().inFilter('id', otherUserIds)
+      ? client.from('profiles').select('id, full_name, avatar_url, role, is_verified, verification_status, faculty, department, level, bio, campus_id, created_at').inFilter('id', otherUserIds)
       : Future.value(<dynamic>[]);
 
   final missingMessagesFuture = missingMessageConvIds.isNotEmpty

@@ -18,6 +18,7 @@ import '../../../shared/widgets/campus_empty_state.dart';
 import '../../profile/models/campus_badge.dart';
 import '../../profile/providers/achievement_provider.dart';
 import '../providers/admin_audit_provider.dart';
+import '../repositories/admin_repository.dart' show fetchKycByUser;
 
 class AdminUsersFilter {
   final String query;
@@ -78,8 +79,7 @@ final adminUsersListProvider = FutureProvider.autoDispose<List<Map<String, dynam
   final filter = ref.watch(adminUsersFilterProvider);
   final supabase = Supabase.instance.client;
   var req = supabase
-      .from('profiles')
-      .select('*, user_kyc:user_kyc!user_kyc_user_id_fkey(matric_number)');
+      .rpc<List<Map<String, dynamic>>>('admin_profiles');
 
   if (filter.query.isNotEmpty) {
     req = req.or('full_name.ilike.%${filter.query}%,email.ilike.%${filter.query}%');
@@ -101,8 +101,10 @@ final adminUsersListProvider = FutureProvider.autoDispose<List<Map<String, dynam
   final to = from + filter.pageSize - 1;
 
   final res = await req.order('created_at', ascending: false).range(from, to);
-  return (res as List).map((item) {
-    final map = Map<String, dynamic>.from(item as Map);
+  final rows = List<Map<String, dynamic>>.from(res);
+  final kyc = await fetchKycByUser(supabase, rows, columns: 'user_id, matric_number');
+  return rows.map((item) {
+    final map = Map<String, dynamic>.from(item)..['user_kyc'] = kyc[item['id']];
     final rawKyc = map['user_kyc'];
     if (rawKyc is Map && (map['matric_number'] == null || (map['matric_number'] as String).isEmpty)) {
       map['matric_number'] = rawKyc['matric_number'];

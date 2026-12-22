@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../core/config/env.dart';
+import '../../core/router/web_links.dart';
 import '../../core/theme/theme.dart';
 import '../../core/widgets/plaza_logo.dart';
 import 'welcome_showcase.dart';
@@ -11,6 +12,7 @@ class WelcomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final from = returnPath(GoRouterState.of(context).uri);
     List<Widget> content(Widget showcase) => [
           Row(children: [
             const PlazaMark(size: 30),
@@ -28,12 +30,12 @@ class WelcomeScreen extends StatelessWidget {
           const SizedBox(height: 18),
           SizedBox(
             width: double.infinity,
-            child: FilledButton(onPressed: () => context.push('/sign-up'), child: const Text('Create account')),
+            child: FilledButton(onPressed: () => context.push(withReturn('/sign-up', from)), child: const Text('Create account')),
           ),
           const SizedBox(height: 10),
           SizedBox(
             width: double.infinity,
-            child: OutlinedButton(onPressed: () => context.push('/sign-in'), child: const Text('Sign in')),
+            child: OutlinedButton(onPressed: () => context.push(withReturn('/sign-in', from)), child: const Text('Sign in')),
           ),
           if (Env.lite)
             Center(child: TextButton(onPressed: () => context.go('/'), child: const Text('Look around first'))),

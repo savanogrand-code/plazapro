@@ -4,33 +4,41 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../features/auth/auth_screens.dart';
 import '../../features/auth/welcome_screen.dart';
-import '../../features/chat/chat_screens.dart';
-import '../../features/create/create_listing_screen.dart';
+import '../../features/chat/chat_screens.dart' deferred as chat;
+import '../../features/create/create_listing_screen.dart' deferred as create;
 import '../../features/home/home_screen.dart';
 import '../../features/housing/housing_screens.dart';
 import '../../features/marketplace/market_screens.dart';
-import '../../features/profile/profile_screens.dart';
+import '../../features/profile/profile_screens.dart' deferred as profile;
 import '../../features/saved/saved_screen.dart';
 import '../../features/shell/app_shell.dart';
-import '../../features/verification/verification_screen.dart';
-import '../../features/roommates/roommate_screens.dart';
-import '../../features/events/event_screens.dart';
-import '../../features/map/housing_map_screen.dart';
+import '../../features/shell/get_app_screen.dart';
+import '../../features/verification/verification_screen.dart' deferred as verification;
+import '../../features/roommates/roommate_screens.dart' deferred as roommates;
+import '../../features/events/event_screens.dart' deferred as events;
+import '../../features/map/housing_map_screen.dart' deferred as map;
 import '../../features/notifications/notification_screens.dart';
 import '../data/models/models.dart';
 import '../providers.dart';
+import 'deferred.dart';
+import 'web_links.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show AuthChangeEvent;
+
+/// True after opening a password-reset link, until a new password is saved.
+bool passwordRecovery = false;
 
 /// Re-runs redirects whenever auth changes.
 class _AuthListenable extends ChangeNotifier {
   _AuthListenable(Ref ref) {
-    ref.listen(authStateProvider, (_, _) => notifyListeners());
+    ref.listen(authStateProvider, fireImmediately: true, (_, next) {
+      if (next.value?.event == AuthChangeEvent.passwordRecovery) passwordRecovery = true;
+      notifyListeners();
+    });
   }
 }
 
 const _public = {'/welcome', '/sign-in', '/sign-up'};
 const _guestBrowsable = ['/housing', '/market', '/events']; // let visitors look around
-// Lite web only: paths that need the Android app.
-const _appOnly = ['/events', '/create', '/verify', '/roommates/new'];
 
 final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
@@ -38,47 +46,56 @@ final routerProvider = Provider<GoRouter>((ref) {
     refreshListenable: _AuthListenable(ref),
     redirect: (context, state) {
       final signedIn = ref.read(currentUserIdProvider) != null;
-      final loc = state.matchedLocation;
-      if (signedIn && _public.contains(loc)) return '/';
-      if (Env.lite && _appOnly.any(loc.startsWith)) return '/';
-      if (Env.lite && loc == '/') return null; // home is open to visitors on the web
-      if (!signedIn && !_public.contains(loc) && !_guestBrowsable.any(loc.startsWith)) return '/welcome';
+      final loc = state.uri.path;
+      if (passwordRecovery && signedIn) return loc == '/new-password' ? null : '/new-password';
+      final moved = legacyRoute(loc);
+      if (moved != null) return moved;
+      if (signedIn && _public.contains(loc)) return returnPath(state.uri);
+      if (Env.lite && isAppOnly(loc)) return '/get-app';
+      if (Env.lite && (loc == '/' || loc == '/get-app')) return null; // open to visitors on the web
+      if (state.error != null) return null; // unknown page: errorBuilder
+      if (!signedIn && !_public.contains(loc) && !_guestBrowsable.any(loc.startsWith)) {
+        return withReturn('/welcome', state.uri.toString());
+      }
       return null;
     },
+    errorBuilder: (_, _) => const GetAppScreen(notFound: true),
     routes: [
       GoRoute(path: '/welcome', builder: (_, _) => const WelcomeScreen()),
       GoRoute(path: '/sign-in', builder: (_, _) => const SignInScreen()),
       GoRoute(path: '/sign-up', builder: (_, _) => const SignUpScreen()),
+      GoRoute(path: '/new-password', builder: (_, _) => const NewPasswordScreen()),
+      GoRoute(path: '/get-app', builder: (_, _) => const GetAppScreen()),
       StatefulShellRoute.indexedStack(
         builder: (_, _, shell) => AppShell(shell: shell),
         branches: [
           StatefulShellBranch(routes: [GoRoute(path: '/', builder: (_, _) => const HomeScreen())]),
           StatefulShellBranch(routes: [GoRoute(path: '/housing', builder: (_, _) => const HousingScreen())]),
           StatefulShellBranch(routes: [GoRoute(path: '/market', builder: (_, _) => const MarketScreen())]),
-          StatefulShellBranch(routes: [GoRoute(path: '/chats', builder: (_, _) => const ChatsScreen())]),
-          StatefulShellBranch(routes: [GoRoute(path: '/profile', builder: (_, _) => const ProfileScreen())]),
+          StatefulShellBranch(routes: [GoRoute(path: '/chats', builder: (_, _) => Deferred(chat.loadLibrary, (_) => chat.ChatsScreen()))]),
+          StatefulShellBranch(routes: [GoRoute(path: '/profile', builder: (_, _) => Deferred(profile.loadLibrary, (_) => profile.ProfileScreen()))]),
         ],
       ),
-      GoRoute(path: '/housing/map', builder: (_, _) => const HousingMapScreen()),
+      GoRoute(path: '/housing/map', builder: (_, _) => Deferred(map.loadLibrary, (_) => map.HousingMapScreen())),
       GoRoute(path: '/housing/:id', builder: (_, s) => HousingDetailScreen(id: s.pathParameters['id']!)),
       GoRoute(path: '/market/:id', builder: (_, s) => MarketDetailScreen(id: s.pathParameters['id']!)),
-      GoRoute(path: '/chats/:id', builder: (_, s) => ChatThreadScreen(id: s.pathParameters['id']!)),
+      GoRoute(path: '/chats/:id', builder: (_, s) => Deferred(chat.loadLibrary, (_) => chat.ChatThreadScreen(id: s.pathParameters['id']!))),
       GoRoute(path: '/notifications', builder: (_, _) => const NotificationsScreen()),
       GoRoute(path: '/saved', builder: (_, _) => const SavedScreen()),
-      GoRoute(path: '/roommates', builder: (_, _) => const RoommatesScreen()),
-      GoRoute(path: '/roommates/new', builder: (_, _) => const CreateRoommateScreen()),
-      GoRoute(path: '/roommates/requests', builder: (_, _) => const HandshakesScreen()),
-      GoRoute(path: '/roommates/:id', builder: (_, s) => RoommateDetailScreen(id: s.pathParameters['id']!)),
-      GoRoute(path: '/events', builder: (_, _) => const EventsScreen()),
-      GoRoute(path: '/events/new', builder: (_, _) => const CreateEventScreen()),
-      GoRoute(path: '/events/:id', builder: (_, s) => EventDetailScreen(id: s.pathParameters['id']!)),
-      GoRoute(path: '/tickets', builder: (_, _) => const TicketsScreen()),
-      GoRoute(path: '/tickets/:id', builder: (_, s) => TicketPassScreen(id: s.pathParameters['id']!)),
-      GoRoute(path: '/verification', builder: (_, _) => const VerificationScreen()),
-      GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
-      GoRoute(path: '/profile/edit', builder: (_, _) => const EditProfileScreen()),
-      GoRoute(path: '/create/housing', builder: (_, _) => const CreateListingScreen(kind: ListingKind.housing)),
-      GoRoute(path: '/create/item', builder: (_, _) => const CreateListingScreen(kind: ListingKind.marketplace)),
+      GoRoute(path: '/roommates', builder: (_, _) => Deferred(roommates.loadLibrary, (_) => roommates.RoommatesScreen())),
+      GoRoute(path: '/roommates/new', builder: (_, _) => Deferred(roommates.loadLibrary, (_) => roommates.CreateRoommateScreen())),
+      GoRoute(path: '/roommates/requests', builder: (_, _) => Deferred(roommates.loadLibrary, (_) => roommates.HandshakesScreen())),
+      GoRoute(path: '/roommates/:id', builder: (_, s) => Deferred(roommates.loadLibrary, (_) => roommates.RoommateDetailScreen(id: s.pathParameters['id']!))),
+      GoRoute(path: '/events', builder: (_, _) => Deferred(events.loadLibrary, (_) => events.EventsScreen())),
+      GoRoute(path: '/events/new', builder: (_, _) => Deferred(events.loadLibrary, (_) => events.CreateEventScreen())),
+      GoRoute(path: '/events/:id', builder: (_, s) => Deferred(events.loadLibrary, (_) => events.EventDetailScreen(id: s.pathParameters['id']!))),
+      GoRoute(path: '/tickets', builder: (_, _) => Deferred(events.loadLibrary, (_) => events.TicketsScreen())),
+      GoRoute(path: '/tickets/:id', builder: (_, s) => Deferred(events.loadLibrary, (_) => events.TicketPassScreen(id: s.pathParameters['id']!))),
+      GoRoute(path: '/verification', builder: (_, _) => Deferred(verification.loadLibrary, (_) => verification.VerificationScreen())),
+      GoRoute(path: '/settings', builder: (_, _) => Deferred(profile.loadLibrary, (_) => profile.SettingsScreen())),
+      GoRoute(path: '/profile/edit', builder: (_, _) => Deferred(profile.loadLibrary, (_) => profile.EditProfileScreen())),
+      GoRoute(path: '/create/housing', builder: (_, _) => Deferred(create.loadLibrary, (_) => create.CreateListingScreen(kind: ListingKind.housing))),
+      GoRoute(path: '/create/item', builder: (_, _) => Deferred(create.loadLibrary, (_) => create.CreateListingScreen(kind: ListingKind.marketplace))),
     ],
   );
 });

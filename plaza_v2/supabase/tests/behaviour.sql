@@ -67,3 +67,13 @@ select 'B kyc notif: '||title||' / '||body from notifications where user_id='bbb
 update profiles set notifications_enabled=false where id='cccccccc-0000-0000-0000-000000000003';
 insert into roommate_handshakes (sender_id, receiver_id) values ('bbbbbbbb-0000-0000-0000-000000000002','cccccccc-0000-0000-0000-000000000003');
 select 'C notifs after opt-out (still 1)='||count(*) from notifications where user_id='cccccccc-0000-0000-0000-000000000003';
+
+\echo '--- policies that read profiles.is_admin work for ordinary users'
+create table public.policy_probe (id int); insert into public.policy_probe values (1);
+alter table public.policy_probe enable row level security;
+grant select on public.policy_probe to authenticated;
+create policy everyone on public.policy_probe for select using (true);
+create policy admins on public.policy_probe for all using (exists (select 1 from public.profiles where id = auth.uid() and is_admin));
+begin; set local role authenticated; select 'probe rows = ' || count(*) from public.policy_probe; rollback;
+begin; set local role authenticated; select 'admin_profiles rows for a non-admin = ' || count(*) from public.admin_profiles(); rollback;
+begin; set local role authenticated; select email from public.profiles limit 1; rollback;

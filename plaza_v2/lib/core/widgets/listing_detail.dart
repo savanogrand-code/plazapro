@@ -11,7 +11,7 @@ import 'sign_in_prompt.dart';
 import '../config/env.dart';
 import '../utils/format.dart';
 import '../utils/share.dart';
-import '../../features/payments/checkout_sheet.dart';
+import '../../features/payments/checkout_sheet.dart' deferred as checkout;
 
 typedef Fact = (IconData icon, String label, String value);
 
@@ -257,7 +257,9 @@ class _ListingDetailState extends ConsumerState<ListingDetail> {
                 if (!Env.lite) Expanded(
                   child: FilledButton.icon(
                     onPressed: () async {
-                      final ok = await showBoostSheet(context, listingId: l.id, listingType: l.kind.name, title: l.title);
+                      await checkout.loadLibrary();
+                      if (!context.mounted) return;
+                      final ok = await checkout.showBoostSheet(context, listingId: l.id, listingType: l.kind.name, title: l.title);
                       if (ok) {
                         ref.invalidate(myListingsProvider);
                         if (context.mounted) {

@@ -12,7 +12,7 @@ trap 'run "$BIN/pg_ctl -D $P/d stop >/dev/null"' EXIT
 PSQL="psql -q -h /tmp -p 5499 -U postgres"
 $PSQL -c "create database plaza"
 $PSQL -d plaza -v ON_ERROR_STOP=1 -f tests/stub_schema.sql
-for f in claim_free_event_ticket.sql event_ticket_email_trigger.sql notifications.sql push.sql privacy_policies.sql; do
+for f in claim_free_event_ticket.sql event_ticket_email_trigger.sql notifications.sql push.sql privacy_policies.sql live_repairs.sql; do
   $PSQL -d plaza -v ON_ERROR_STOP=1 --single-transaction -f "$f" 2>/dev/null && echo "applied $f"
 done
 $PSQL -d plaza -f tests/behaviour.sql 2>&1 | grep -E "^---|=|->|ERROR|got:|notif"

@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_web_plugins/url_strategy.dart';
+import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core/config/env.dart';
 import 'core/providers.dart';
@@ -9,6 +11,9 @@ import 'core/services/push_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  usePathUrlStrategy(); // real paths, so shared and older links open the right page
+  // Show opened listings and chats in the address bar, so refresh and copy-link work.
+  GoRouter.optionURLReflectsImperativeAPIs = true;
   if (Env.isConfigured) {
     await Supabase.initialize(url: Env.supabaseUrl, publishableKey: Env.supabaseAnonKey);
     runApp(const ProviderScope(child: PlazaApp()));
@@ -24,9 +29,11 @@ class PlazaApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // Register this device for push whenever someone signs in (only if they
     // already granted permission; the prompt itself is opt-in from the UI).
-    ref.listen(currentUserIdProvider, (prev, next) {
-      if (next != null && next != prev) ref.read(pushServiceProvider).syncIfGranted();
-    });
+    if (PushService.supported) {
+      ref.listen(currentUserIdProvider, (prev, next) {
+        if (next != null && next != prev) ref.read(pushServiceProvider).syncIfGranted();
+      });
+    }
     final mode = switch (ref.watch(themeModeProvider)) {
       ThemeModeSetting.light => ThemeMode.light,
       ThemeModeSetting.dark => ThemeMode.dark,

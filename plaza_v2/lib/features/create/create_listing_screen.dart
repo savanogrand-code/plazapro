@@ -8,7 +8,6 @@ import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/format.dart';
 import 'package:latlong2/latlong.dart';
-import '../../core/widgets/plaza_map.dart';
 import '../housing/housing_screens.dart';
 import '../map/housing_map_screen.dart';
 import '../marketplace/market_screens.dart';

@@ -134,9 +134,7 @@ class AuthRepository {
     if (_client == null) return null;
     try {
       final response = await _client
-          .from('profiles')
-          .select()
-          .eq('id', userId)
+          .rpc('get_my_profile') // private columns are readable only this way
           .maybeSingle();
 
       if (response != null) {

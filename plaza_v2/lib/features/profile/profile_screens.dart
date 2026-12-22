@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import '../../core/config/env.dart';
 import '../../core/data/models/models.dart';
 import '../../core/providers.dart';
 import '../../core/theme/theme.dart';
@@ -111,7 +112,11 @@ class ProfileScreen extends ConsumerWidget {
               data: (items) => items.isEmpty
                   ? [
                       const SliverToBoxAdapter(
-                        child: EmptyState(icon: Icons.add_home_outlined, title: 'No listings yet', message: 'Tap + to list a lodge or sell an item.'),
+                        child: EmptyState(
+                          icon: Icons.add_home_outlined,
+                          title: 'No listings yet',
+                          message: Env.lite ? 'List a lodge or sell an item from the Plaza app.' : 'Tap + to list a lodge or sell an item.',
+                        ),
                       ),
                     ]
                   : [ListingGrid(items: items)],

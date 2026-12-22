@@ -105,7 +105,7 @@ class SocialRepository {
         .eq('status', 'active')
         .gte('event_date', DateTime.now().subtract(const Duration(hours: 12)).toUtc().toIso8601String());
     if (category != null) q = q.eq('category', category);
-    final rows = await q.order('event_date').limit(60);
+    final rows = await q.order('event_date', ascending: true).limit(60);
     return rows.map(CampusEvent.fromJson).toList();
   }
 
@@ -132,7 +132,7 @@ class SocialRepository {
 
   Future<List<EventTicket>> myTickets() async {
     if (uid == null) return [];
-    final rows = await _db.from('event_tickets').select().eq('user_id', uid!).order('event_date');
+    final rows = await _db.from('event_tickets').select().eq('user_id', uid!).order('event_date', ascending: true);
     return rows.map(EventTicket.fromJson).toList();
   }
 

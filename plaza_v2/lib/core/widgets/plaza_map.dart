@@ -96,9 +96,3 @@ Marker campusMarker(BuildContext context) => Marker(
         ),
       ),
     );
-
-/// Straight-line distance to campus, for "1.2 km from campus" labels.
-String distanceFromCampus(double lat, double lng) {
-  final m = const Distance().as(LengthUnit.Meter, campus, LatLng(lat, lng));
-  return m < 1000 ? '${(m / 50).round() * 50} m from campus' : '${(m / 1000).toStringAsFixed(1)} km from campus';
-}

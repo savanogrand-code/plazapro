@@ -146,7 +146,7 @@ class PlazaRepository {
       .from('messages')
       .stream(primaryKey: ['id'])
       .eq('conversation_id', conversationId)
-      .order('created_at')
+      .order('created_at', ascending: true) // oldest first; the default is newest first
       .map((rows) => rows.map(Message.fromJson).toList());
 
   Future<Conversation> openConversation({required Listing listing}) async {

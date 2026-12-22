@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/providers.dart';
+import '../../core/router/router.dart' show passwordRecovery;
+import '../../core/router/web_links.dart';
 import '../../core/theme/theme.dart';
 
 class _AuthScaffold extends StatelessWidget {
@@ -70,7 +72,7 @@ class _SignInState extends ConsumerState<SignInScreen> {
     });
     try {
       await ref.read(supabaseProvider).auth.signInWithPassword(email: _email.text.trim(), password: _password.text);
-      if (mounted) context.go('/');
+      if (mounted) context.go(returnPath(GoRouterState.of(context).uri));
     } catch (e) {
       setState(() => _error = _friendly(e));
     } finally {
@@ -135,7 +137,7 @@ class _SignInState extends ConsumerState<SignInScreen> {
           FilledButton(onPressed: _busy ? null : _submit, child: _busy ? const _Spinner() : const Text('Sign in')),
           const SizedBox(height: 16),
           Center(
-            child: TextButton(onPressed: () => context.pushReplacement('/sign-up'), child: const Text('New to Plaza? Create an account')),
+            child: TextButton(onPressed: () => context.pushReplacement(withReturn('/sign-up', returnPath(GoRouterState.of(context).uri))), child: const Text('New to Plaza? Create an account')),
           ),
         ],
       );
@@ -173,10 +175,10 @@ class _SignUpState extends ConsumerState<SignUpScreen> {
       );
       if (!mounted) return;
       if (res.session != null) {
-        context.go('/');
+        context.go(returnPath(GoRouterState.of(context).uri));
       } else {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Check your email to confirm your account')));
-        context.pushReplacement('/sign-in');
+        context.pushReplacement(withReturn('/sign-in', returnPath(GoRouterState.of(context).uri)));
       }
     } catch (e) {
       setState(() => _error = _friendly(e));
@@ -245,6 +247,63 @@ class _SignUpState extends ConsumerState<SignUpScreen> {
           const SizedBox(height: 12),
           Text('By continuing you agree to Plaza\'s Terms and Privacy Policy.',
               textAlign: TextAlign.center, style: context.text.bodySmall),
+        ],
+      );
+}
+
+/// Opened by the link in a password-reset email.
+class NewPasswordScreen extends ConsumerStatefulWidget {
+  const NewPasswordScreen({super.key});
+  @override
+  ConsumerState<NewPasswordScreen> createState() => _NewPasswordState();
+}
+
+class _NewPasswordState extends ConsumerState<NewPasswordScreen> {
+  final _password = TextEditingController();
+  bool _busy = false;
+  String? _error;
+
+  Future<void> _submit() async {
+    if (_password.text.length < 8) return setState(() => _error = 'Use at least 8 characters');
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await ref.read(supabaseProvider).auth.updateUser(UserAttributes(password: _password.text));
+      passwordRecovery = false;
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Password changed')));
+      context.go('/');
+    } catch (e) {
+      if (mounted) setState(() => _error = _friendly(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  void dispose() {
+    _password.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => _AuthScaffold(
+        title: 'Choose a new password',
+        subtitle: 'You\'ll use it the next time you sign in.',
+        children: [
+          TextField(
+            controller: _password,
+            obscureText: true,
+            autofillHints: const [AutofillHints.newPassword],
+            onSubmitted: (_) => _submit(),
+            decoration: const InputDecoration(hintText: 'At least 8 characters'),
+          ),
+          const SizedBox(height: 20),
+          if (_error != null) _ErrorBox(_error!),
+          const SizedBox(height: 12),
+          FilledButton(onPressed: _busy ? null : _submit, child: _busy ? const _Spinner() : const Text('Save password')),
         ],
       );
 }

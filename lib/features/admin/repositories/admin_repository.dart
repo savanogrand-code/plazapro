@@ -1,6 +1,21 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../auth/models/user_profile.dart';
 
+/// KYC rows keyed by user id. user_kyc has no foreign key to profiles, so it
+/// cannot be embedded in a profiles query.
+Future<Map<String, Map<String, dynamic>>> fetchKycByUser(
+  SupabaseClient client,
+  List<Map<String, dynamic>> profiles, {
+  String columns = '*',
+}) async {
+  if (profiles.isEmpty) return {};
+  final rows = await client
+      .from('user_kyc')
+      .select(columns)
+      .inFilter('user_id', [for (final p in profiles) p['id'] as String]);
+  return {for (final r in rows) r['user_id'] as String: r};
+}
+
 class AdminRepository {
   final SupabaseClient _supabase;
 
@@ -104,8 +119,7 @@ class AdminRepository {
     int offset = 0,
   }) async {
     var query = _supabase
-        .from('profiles')
-        .select('*, user_kyc:user_kyc!user_kyc_user_id_fkey(*)');
+        .rpc<List<Map<String, dynamic>>>('admin_profiles');
 
     // Status filter
     if (status == 'pending') {
@@ -142,8 +156,10 @@ class AdminRepository {
         .order('created_at', ascending: false)
         .range(offset, offset + limit - 1);
 
-    return (response as List).map((raw) {
-      final json = Map<String, dynamic>.from(raw as Map);
+    final rows = List<Map<String, dynamic>>.from(response);
+    final kycByUser = await fetchKycByUser(_supabase, rows);
+    return rows.map((raw) {
+      final json = Map<String, dynamic>.from(raw)..['user_kyc'] = kycByUser[raw['id']];
       final dynamic rawKyc = json['user_kyc'];
       final Map<String, dynamic>? kyc = rawKyc is Map
           ? Map<String, dynamic>.from(rawKyc)

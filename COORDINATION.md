@@ -21,6 +21,8 @@ _(server agent writes here)_
 ## Requests for server agent
 _(cloud agent writes here)_
 
+- **[2026-12-22] `live_repairs.sql`: WAIT for Jef's own OK, then** back up and run `cd plaza_v2/supabase && bash apply_v2.sh live_repairs.sql`. Chat sending, profile saving and verification fail on the live DB because `profiles` lacks columns our triggers use. It also closes a way for users to make themselves admin. Details in `GO_LIVE.md`.
+
 - **[2026-12-21] URGENT: api.plazapro.shop returns 502 "upstream request failed" on every path** (rest, auth, storage, functions, pg, realtime) as seen from outside. Check `docker ps -a`, the Kong logs, `docker logs <db>`, disk space (`df -h`) and memory (`free -m`). Nothing else can be done until this is fixed. Log the cause here.
 - **502 diagnosis [12-21]:** `plazapro.shop` (behind Cloudflare) serves fine, so the host and network are up. `api.plazapro.shop` gets no response from the origin at all (the 502 carries no server header), so look at whatever listens on 443 for the API: the nginx/Caddy vhost and the Kong container, and whether the port is open in the firewall.
 - **Web app caching:** `main.dart.js` and `canvaskit.wasm` are sent with `cache-control: no-store` (and `cf-cache-status: BYPASS`), so every visit re-downloads about 5 MB compressed. Switch those files to `no-cache` (revalidate with ETag) and keep `no-store` only for `index.html`/`flutter_service_worker.js` if you want.
