@@ -5,7 +5,8 @@
 --   3. Only an admin who isn't suspended decides, never on their own check, and a refusal needs a reason.
 --   4. The "Verified host" badge on a lodge comes from a host's approved check. Before, owners could switch it on themselves.
 --   5. ID photos can be deleted: by the person when they're no longer needed, and by an admin after a decision.
---      Deleting an account deletes its check.
+--      Deleting an account deletes its check. A file that a study paper uses is never deleted this way.
+--   6. Nobody, admins included, can mark a profile verified by editing it. It has to go through the review.
 -- People and lodges that are verified now stay verified. Only photo links in existing checks are tidied (a saved link becomes a file path).
 
 alter table public.user_kyc add column if not exists kind text;
@@ -16,6 +17,15 @@ create or replace function public.kyc_file_path(link text)
 returns text language sql immutable set search_path = '' as $$
   select nullif(regexp_replace(split_part(link, '?', 1), '^.*/verification-docs/', ''), '')
 $$;
+
+-- MCB 412's picture was uploaded to the ID folder, so some files there aren't ID photos
+create or replace function public.kyc_file_is_a_paper(file text)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.academic_materials m
+                  where m.file_url like '%verification-docs/%' and public.kyc_file_path(m.file_url) = file)
+$$;
+revoke all on function public.kyc_file_is_a_paper(text) from public, anon;
+grant execute on function public.kyc_file_is_a_paper(text) to authenticated;
 
 create or replace function public.guard_kyc()
 returns trigger language plpgsql security definer set search_path = '' as $$
@@ -95,14 +105,29 @@ create trigger guard_kyc before insert or update on public.user_kyc for each row
 drop trigger if exists kyc_submitted on public.user_kyc;
 create trigger kyc_submitted after insert or update on public.user_kyc for each row execute function public.kyc_submitted();
 
--- "In review" needs a real submission, and the name can't change between the photo being taken and the decision
+-- Only a decision makes someone verified, "in review" needs a real submission, and the name can't change between the photo being taken and the decision
 create or replace function public.guard_profile_kyc()
 returns trigger language plpgsql security definer set search_path = '' as $$
 begin
-  if auth.uid() is null or public.is_admin() then return new; end if;
+  if auth.uid() is null or current_setting('plaza.kyc_decision', true) = new.id::text then return new; end if; -- the server, or admin_set_kyc_status
   if new.verification_status = 'pending' and (tg_op = 'INSERT' or old.verification_status <> 'pending')
      and not exists (select 1 from public.user_kyc k where k.user_id = new.id and k.status = 'pending') then
     new.verification_status := case when tg_op = 'INSERT' then 'unverified' else old.verification_status end;
+  end if;
+  if public.is_admin() then
+    -- The other triggers let admins change anything, so this is the only stop for them
+    if tg_op = 'UPDATE' then
+      if new.is_verified is distinct from old.is_verified
+         or (new.verification_status is distinct from old.verification_status and new.verification_status <> 'pending') then
+        raise exception 'Use the ID review to change who is verified.' using errcode = '42501';
+      end if;
+      new.verified_at := old.verified_at;
+      new.rejection_reason := old.rejection_reason;
+    elsif (new.is_verified or new.verification_status in ('approved', 'verified'))
+      and not exists (select 1 from public.profiles p where p.id = new.id) then -- an upsert of an existing profile is checked as an update
+      raise exception 'Use the ID review to change who is verified.' using errcode = '42501';
+    end if;
+    return new;
   end if;
   if tg_op = 'UPDATE' and old.verification_status = 'pending' and new.full_name is distinct from old.full_name then
     raise exception 'You can''t change your name while your documents are being reviewed.' using errcode = 'P0001', hint = 'kyc_in_review';
@@ -148,6 +173,7 @@ begin
     raise exception 'They sent new documents since you opened this. Please look again.' using errcode = '40001';
   end if;
 
+  perform set_config('plaza.kyc_decision', target_user_id::text, true);
   update public.profiles set
     verification_status = new_status,
     is_verified = (new_status = 'verified'),
@@ -156,7 +182,6 @@ begin
   where id = target_user_id;
   if not found then raise exception 'That person was not found.' using errcode = '22023'; end if;
 
-  perform set_config('plaza.kyc_decision', target_user_id::text, true);
   update public.user_kyc set
     status = new_status,
     rejection_reason = case when new_status = 'rejected' then why end,
@@ -204,7 +229,8 @@ create or replace function public.admin_kyc_documents_deleted(target_user_id uui
 returns void language plpgsql security definer set search_path = '' as $$
 begin
   if not coalesce(public.is_admin(), false) then raise exception 'Only an admin can do this.' using errcode = '42501'; end if;
-  if exists (select 1 from storage.objects o where o.bucket_id = 'verification-docs' and split_part(o.name, '/', 1) = target_user_id::text) then
+  if exists (select 1 from storage.objects o where o.bucket_id = 'verification-docs' and split_part(o.name, '/', 1) = target_user_id::text
+                 and not public.kyc_file_is_a_paper(o.name)) then
     raise exception 'Some of the photos are still there. Please try again.' using errcode = '22023';
   end if;
   perform set_config('plaza.kyc_decision', target_user_id::text, true);
@@ -253,7 +279,7 @@ update storage.buckets set public = false, file_size_limit = 10485760,
 
 drop policy if exists "Delete ID photos that aren't needed" on storage.objects;
 create policy "Delete ID photos that aren't needed" on storage.objects for delete to authenticated
-  using (bucket_id = 'verification-docs' and (
+  using (bucket_id = 'verification-docs' and not public.kyc_file_is_a_paper(name) and (
     -- your own, unless a check being reviewed or approved uses it
     ((storage.foldername(name))[1] = auth.uid()::text and not exists (
        select 1 from public.user_kyc k where k.user_id = auth.uid() and k.status in ('pending', 'approved', 'verified')
