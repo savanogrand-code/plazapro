@@ -32,7 +32,7 @@ class WelcomeScreen extends StatelessWidget {
                 Text('Lodges, the student market and roommates for FULAFIA, in one place.',
                     style: context.text.bodyLarge?.copyWith(color: PColors.bone, height: 1.5)),
                 const SizedBox(height: 28),
-                for (final line in const ['Verified lodges near campus', 'Buy and sell with students', 'Chat safely, no numbers shared'])
+                for (final line in const ['Verified lodges near campus', 'Buy and sell with students', 'Message sellers and hosts in the app'])
                   Padding(
                     padding: const EdgeInsets.only(bottom: 10),
                     child: Row(children: [
