@@ -5,11 +5,11 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/providers.dart';
 import '../../core/utils/voice_note.dart';
 
-/// A link to a private voice note. Fetched before the tap, because iPhones only allow sound right after one.
-final _linkProvider = FutureProvider.autoDispose.family<String, String>((ref, path) {
+/// A link to a private chat file. Voice notes fetch it before the tap, because iPhones only allow sound right after one.
+final chatFileLinkProvider = FutureProvider.autoDispose.family<String, String>((ref, path) {
   final renew = Timer(const Duration(minutes: 50), ref.invalidateSelf);
   ref.onDispose(renew.cancel);
-  return ref.watch(repoProvider).voiceNoteLink(path);
+  return ref.watch(repoProvider).chatFileLink(path);
 }, retry: (_, _) => null);
 
 enum VoiceStatus { idle, loading, playing, paused, failed }
@@ -68,14 +68,14 @@ class VoicePlayer extends Notifier<VoiceState> {
       if (resume) return await player.resume();
       await player.stop();
       final path = note.path;
-      if (path != null && ref.read(_linkProvider(path)).hasError) ref.invalidate(_linkProvider(path));
-      final String link = note.url ?? await ref.read(_linkProvider(path!).future);
+      if (path != null && ref.read(chatFileLinkProvider(path)).hasError) ref.invalidate(chatFileLinkProvider(path));
+      final String link = note.url ?? await ref.read(chatFileLinkProvider(path!).future);
       if (!current()) return; // another note was tapped meanwhile
       await player.play(UrlSource(link));
       if (current() && state.status == VoiceStatus.loading) state = state.copyWith(status: VoiceStatus.playing);
     } catch (_) {
       if (!current()) return;
-      if (note.path != null) ref.invalidate(_linkProvider(note.path!));
+      if (note.path != null) ref.invalidate(chatFileLinkProvider(note.path!));
       state = VoiceState(id: id, status: VoiceStatus.failed);
     }
   }
@@ -102,7 +102,7 @@ class VoiceNotePlayer extends ConsumerWidget {
         Flexible(child: Text('Voice note not available', style: TextStyle(color: soft))),
       ]);
     }
-    if (note.path != null) ref.listen(_linkProvider(note.path!), (_, _) {}, onError: (_, _) {});
+    if (note.path != null) ref.listen(chatFileLinkProvider(note.path!), (_, _) {}, onError: (_, _) {});
     final all = ref.watch(voiceProvider);
     final v = all.id == id ? all : const VoiceState();
     final player = ref.read(voiceProvider.notifier);

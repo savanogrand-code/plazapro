@@ -5,7 +5,7 @@ import '../../core/data/models/notification.dart';
 import '../../core/providers.dart';
 import '../../core/theme/theme.dart';
 import '../../core/utils/format.dart';
-import '../../core/utils/voice_note.dart';
+import '../../core/utils/chat_content.dart';
 import '../../core/widgets/ui.dart';
 import '../../core/services/push_service.dart';
 import 'package:firebase_messaging/firebase_messaging.dart' show AuthorizationStatus;

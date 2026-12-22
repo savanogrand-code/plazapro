@@ -1,3 +1,8 @@
+import '../config/env.dart';
+
+/// Cloudinary hosts files for everyone, so the account has to be ours.
+bool isOurCloudinary(Uri uri) => uri.scheme == 'https' && uri.host == 'res.cloudinary.com' && uri.pathSegments.firstOrNull == Env.cloudinaryCloudName;
+
 /// Voice notes are ordinary messages that read `[AUDIO:<link>]`.
 class VoiceNote {
   const VoiceNote._({this.path, this.url});
@@ -14,17 +19,20 @@ class VoiceNote {
   /// Only Plaza's own storage is ever opened, so a message can't make someone's phone load a stranger's link.
   static VoiceNote? parse(String content) {
     if (!content.startsWith('[AUDIO:') || !content.endsWith(']')) return null;
-    final uri = Uri.tryParse(content.substring(7, content.length - 1));
+    final link = content.substring(7, content.length - 1), uri = Uri.tryParse(link);
     if (uri == null || uri.scheme != 'https') return const VoiceNote._();
-    // Old messages name the previous server, but the files were moved, so only the path matters
-    final parts = uri.pathSegments, i = parts.indexOf('chat-media');
-    if (i >= 0 && i + 1 < parts.length) return VoiceNote._(path: parts.sublist(i + 1).join('/'));
-    if (uri.host == 'res.cloudinary.com') return VoiceNote._(url: uri.toString());
+    final path = privateChatPath(link);
+    if (path != null) return VoiceNote._(path: path);
+    if (isOurCloudinary(uri)) return VoiceNote._(url: uri.toString());
     return const VoiceNote._();
   }
 }
 
-/// One-line text for chat lists and notifications, which may cut a message short.
-String messagePreview(String content) => content.startsWith('[AUDIO:') ? '🎤 Voice note' : content;
+/// Where a file sits in the private `chat-media` bucket, or null if the link is to somewhere else.
+/// Old messages name the previous server, but the files were moved, so only the path matters.
+String? privateChatPath(String link) {
+  final parts = Uri.tryParse(link)?.pathSegments ?? const <String>[], i = parts.indexOf('chat-media');
+  return i >= 0 && i + 1 < parts.length ? parts.sublist(i + 1).join('/') : null;
+}
 
 String clock(Duration d) => '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';

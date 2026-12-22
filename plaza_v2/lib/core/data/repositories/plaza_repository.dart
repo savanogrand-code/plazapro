@@ -215,7 +215,7 @@ class PlazaRepository {
       .eq('is_read', false);
 
   /// Works only for people in the chat; the storage rules decide.
-  Future<String> voiceNoteLink(String path) => _db.storage.from('chat-media').createSignedUrl(path, 3600);
+  Future<String> chatFileLink(String path) => _db.storage.from('chat-media').createSignedUrl(path, 3600);
 
   // ── Storage ─────────────────────────────────────────────
   /// Listing photos go to Cloudinary (plaza/marketplace or plaza/listings,
