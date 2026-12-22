@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
+import 'package:plaza/core/providers/campus_provider.dart';
 import 'package:plaza/core/theme/campus_colors.dart';
 import 'package:plaza/features/auth/providers/auth_provider.dart';
 import '../models/academic_material.dart';
@@ -130,7 +131,7 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
 
       if (image != null) {
         final bytes = await image.readAsBytes();
-        final fileName = 'FULAFIA_Exam_${DateTime.now().millisecondsSinceEpoch}.jpg';
+        final fileName = 'Exam_${DateTime.now().millisecondsSinceEpoch}.jpg';
 
         await _processDocumentWithPlazaAI(
           fileName: fileName,
@@ -156,7 +157,7 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
     required String fileFormat,
   }) async {
     final user = ref.read(authUserProvider).value;
-    final uploaderName = user?.userMetadata?['full_name'] as String? ?? 'FULAFIA Student';
+    final uploaderName = user?.userMetadata?['full_name'] as String? ?? 'Campus Student';
 
     // Stage 1: Instant Local Heuristic Preview
     setState(() {
@@ -180,7 +181,7 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
         fileType: fileType,
         uploaderName: uploaderName,
         uploaderId: user?.id,
-        campusId: 'fulafia',
+        campusId: ref.read(activeCampusProvider).id,
       );
 
       if (!mounted) return;
