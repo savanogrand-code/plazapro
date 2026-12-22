@@ -166,9 +166,11 @@ class AcademicRepository {
     required String uploaderName,
     String? uploaderId,
     String campusId = 'fulafia',
+    List<Uint8List> extraPages = const [],
+    bool allowDuplicate = false,
   }) async {
     const maxPdfBytes = 25 * 1024 * 1024; // 25 MB limit to protect memory on mobile
-    if (fileBytes.length > maxPdfBytes) {
+    if (extraPages.fold(fileBytes.length, (n, p) => n + p.length) > maxPdfBytes) {
       throw Exception('Academic document exceeds the 25MB limit. Please compress or optimize the PDF.');
     }
 
@@ -185,6 +187,8 @@ class AcademicRepository {
           'uploaderName': uploaderName,
           'uploaderId': uploaderId,
           'campusId': campusId,
+          if (extraPages.isNotEmpty) 'extraPages': [for (final p in extraPages) base64Encode(p)],
+          if (allowDuplicate) 'allowDuplicate': true,
         },
       );
 

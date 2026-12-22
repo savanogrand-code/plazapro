@@ -33,7 +33,7 @@ class StagedDocumentItem {
   final String id;
   final String fileName;
   final Uint8List fileBytes;
-  final String fileFormat;
+  String fileFormat;
 
   /// The campus chosen when the file was added. It is stamped on the paper, so publishing uses it too.
   final String campusId;
@@ -59,20 +59,41 @@ class StagedDocumentItem {
   Map<String, dynamic>? duplicateMatch;
   bool overwriteDuplicate;
 
+  /// The other photos of a paper photographed page by page, in order.
+  List<Uint8List> extraPages = const [];
+
+  /// One photo that can still be joined with others. Kept after stamping, when the format becomes PDF.
+  bool get isPhoto => extraPages.isEmpty && !fileName.toLowerCase().endsWith('.pdf');
+
+  /// Stamp it even though the library already has it.
+  bool allowDuplicate = false;
+
+  /// The AI read the paper itself, not just the file name.
+  bool aiRead = false;
+
+  /// What still has to be filled in before publishing.
+  List<String> get missing => [
+        if (courseCode.trim().isEmpty) 'course code',
+        if (courseTitle.trim().isEmpty) 'title',
+        if (sessionYear.trim().isEmpty) 'session',
+        if (level.isEmpty) 'level',
+        if (faculty.isEmpty) 'faculty',
+      ];
+
   StagedDocumentItem({
     required this.id,
     required this.fileName,
     required this.fileBytes,
     required this.fileFormat,
     required this.campusId,
-    this.courseCode = 'GST 111',
-    this.courseTitle = 'General Course',
-    this.faculty = 'Science',
-    this.department = 'Computer Science',
-    this.level = '100 Level',
+    this.courseCode = '',
+    this.courseTitle = '',
+    this.faculty = '',
+    this.department = '',
+    this.level = '',
     this.materialType = StudyMaterialType.pastQuestion,
-    this.sessionYear = '2023/2024',
-    this.semester = 'First Semester',
+    this.sessionYear = '',
+    this.semester = '',
     this.description = 'Official past examination paper / study resource verified by Plaza Admin.',
     this.contentQuestions,
     this.processedFileUrl,
@@ -137,7 +158,7 @@ class _AdminAcademicsIngestionScreenState
     try {
       final files = await FilePicker.pickFiles(
         type: FileType.custom,
-        allowedExtensions: ['pdf', 'doc', 'docx', 'png', 'jpg', 'jpeg'],
+        allowedExtensions: ['pdf', 'png', 'jpg', 'jpeg'],
       );
 
       if (files.isEmpty) return;
@@ -186,9 +207,11 @@ class _AdminAcademicsIngestionScreenState
     if (_isProcessingQueue) return;
     setState(() => _isProcessingQueue = true);
 
-    for (int i = 0; i < _stagedItems.length; i++) {
+    // Look again after each paper: items can be added, removed or queued again meanwhile
+    while (mounted) {
+      final i = _stagedItems.indexWhere((it) => it.status == StagingStatus.queued);
+      if (i < 0) break;
       final item = _stagedItems[i];
-      if (item.status != StagingStatus.queued) continue;
 
       setState(() {
         item.status = StagingStatus.processing;
@@ -205,6 +228,8 @@ class _AdminAcademicsIngestionScreenState
               uploaderName: 'System Admin',
               uploaderId: user?.id,
               campusId: item.campusId,
+              extraPages: item.extraPages,
+              allowDuplicate: item.allowDuplicate,
             );
 
         if (!mounted) return;
@@ -230,6 +255,8 @@ class _AdminAcademicsIngestionScreenState
             item.fileHash = result['fileHash'] as String?;
             item.fileSize = result['fileSize'] as String? ?? item.fileSize;
             item.isWatermarked = true;
+            item.aiRead = result['aiRead'] == true;
+            item.fileFormat = 'PDF';
 
             if (meta != null) {
               if (meta['courseCode'] != null && meta['courseCode'].toString().isNotEmpty) {
@@ -271,7 +298,8 @@ class _AdminAcademicsIngestionScreenState
         if (!mounted) return;
         setState(() {
           item.status = StagingStatus.error;
-          item.statusMessage = 'Error: $e';
+          final details = e is FunctionException ? e.details : null;
+          item.statusMessage = details is Map && details['error'] != null ? '${details['error']}' : 'Error: $e';
         });
       }
     }
@@ -286,7 +314,7 @@ class _AdminAcademicsIngestionScreenState
   // ── 3. Multi-Image Stitching into 1 Unified PDF ──
   void _stitchSelectedImages() {
     final imageItems = _stagedItems
-        .where((it) => it.isSelected && (it.fileFormat == 'JPG' || it.fileFormat == 'PNG' || it.fileFormat == 'JPEG'))
+        .where((it) => it.isSelected && it.isPhoto)
         .toList();
 
     if (imageItems.length < 2) {
@@ -299,21 +327,31 @@ class _AdminAcademicsIngestionScreenState
       return;
     }
 
-    // Merge primary item
+    if (imageItems.any((it) => it.campusId != imageItems.first.campusId)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('These photos were added for different campuses. Join one campus at a time.'), backgroundColor: Colors.orange),
+      );
+      return;
+    }
+
+    // The first photo becomes the paper and carries the others as its next pages, in list order
     final primary = imageItems.first;
+    final joined = StagedDocumentItem(
+      id: primary.id,
+      fileName: primary.fileName,
+      fileBytes: primary.fileBytes,
+      fileFormat: 'PDF',
+      campusId: primary.campusId,
+      fileSize: '${imageItems.length} photos',
+    )..extraPages = [for (final it in imageItems.skip(1)) it.fileBytes];
     setState(() {
-      primary.status = StagingStatus.queued;
-      primary.statusMessage = 'Stitched document (${imageItems.length} pages). Queued for AI scanning.';
-      primary.courseTitle = '${primary.courseTitle} (Multi-page Exam Paper)';
-      // Remove other stitched child items from list
-      for (int i = 1; i < imageItems.length; i++) {
-        _stagedItems.remove(imageItems[i]);
-      }
+      _stagedItems[_stagedItems.indexOf(primary)] = joined;
+      _stagedItems.removeWhere(imageItems.contains);
     });
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('📑 Stitched ${imageItems.length} pages into 1 unified document: ${primary.fileName}'),
+        content: Text('Joined ${imageItems.length} photos into one paper, in list order.'),
         backgroundColor: Colors.green,
       ),
     );
@@ -326,13 +364,24 @@ class _AdminAcademicsIngestionScreenState
     final itemsToPublish = _stagedItems
         .where((it) =>
             it.isSelected &&
-            (it.status == StagingStatus.ready ||
-                (it.status == StagingStatus.duplicate && it.overwriteDuplicate)))
+            it.status == StagingStatus.ready &&
+            (it.processedFileUrl ?? '').isNotEmpty)
         .toList();
 
     if (itemsToPublish.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('No verified or resolved materials selected for publishing.')),
+      );
+      return;
+    }
+
+    final incomplete = itemsToPublish.where((it) => it.missing.isNotEmpty).toList();
+    if (incomplete.isNotEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Fill in the missing details first: ${incomplete.first.fileName} needs ${incomplete.first.missing.join(', ')}.'),
+          backgroundColor: CampusColors.error,
+        ),
       );
       return;
     }
@@ -349,20 +398,6 @@ class _AdminAcademicsIngestionScreenState
       int overwrittenCount = 0;
 
       for (final item in itemsToPublish) {
-        String finalUrl = item.processedFileUrl ?? '';
-
-        // Fallback: If edge function pre-upload was skipped, upload binary directly
-        if (finalUrl.isEmpty) {
-          final cleanFileName = item.fileName.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
-          final storagePath = 'verified/admin_${DateTime.now().millisecondsSinceEpoch}_$cleanFileName';
-          await client.storage.from('academic-docs').uploadBinary(
-                storagePath,
-                item.fileBytes,
-                fileOptions: const FileOptions(contentType: 'application/pdf', upsert: true),
-              );
-          finalUrl = client.storage.from('academic-docs').getPublicUrl(storagePath);
-        }
-
         final payload = {
           'course_code': item.courseCode.toUpperCase().trim(),
           'course_title': item.courseTitle.trim(),
@@ -371,7 +406,7 @@ class _AdminAcademicsIngestionScreenState
           'campus_id': item.campusId,
           'level': item.level,
           'material_type': item.materialType.name,
-          'file_url': finalUrl,
+          'file_url': item.processedFileUrl,
           'file_format': item.fileFormat,
           'file_size': item.fileSize,
           'session_year': item.sessionYear,
@@ -383,13 +418,10 @@ class _AdminAcademicsIngestionScreenState
           'semester': item.semester,
           'has_watermark': true,
           if (item.fileHash != null) 'file_hash': item.fileHash,
-          'download_count': 0,
-          'upvote_count': 0,
           'description': item.description,
         };
 
-        if (item.status == StagingStatus.duplicate &&
-            item.overwriteDuplicate &&
+        if (item.overwriteDuplicate &&
             item.duplicateMatch?['id'] != null) {
           await client.from('academic_materials').update(payload).eq('id', item.duplicateMatch!['id']);
           overwrittenCount++;
@@ -500,7 +532,7 @@ class _AdminAcademicsIngestionScreenState
                         children: [
                           Expanded(
                             child: DropdownButtonFormField<String>(
-                              value: selectedFaculty,
+                              value: _faculties.contains(selectedFaculty) ? selectedFaculty : null,
                               decoration: const InputDecoration(labelText: 'Faculty'),
                               items: _faculties.map((f) => DropdownMenuItem(value: f, child: Text(f, style: const TextStyle(fontSize: 12)))).toList(),
                               onChanged: (v) => setDialogState(() => selectedFaculty = v ?? selectedFaculty),
@@ -509,7 +541,7 @@ class _AdminAcademicsIngestionScreenState
                           const SizedBox(width: 10),
                           Expanded(
                             child: DropdownButtonFormField<String>(
-                              value: selectedLevel,
+                              value: _levels.contains(selectedLevel) ? selectedLevel : null,
                               decoration: const InputDecoration(labelText: 'Level'),
                               items: _levels.map((l) => DropdownMenuItem(value: l, child: Text(l))).toList(),
                               onChanged: (v) => setDialogState(() => selectedLevel = v ?? selectedLevel),
@@ -536,6 +568,13 @@ class _AdminAcademicsIngestionScreenState
                             ),
                           ),
                         ],
+                      ),
+                      const SizedBox(height: 10),
+                      DropdownButtonFormField<String>(
+                        value: const ['First Semester', 'Second Semester'].contains(selectedSemester) ? selectedSemester : null,
+                        decoration: const InputDecoration(labelText: 'Semester'),
+                        items: const ['First Semester', 'Second Semester'].map((x) => DropdownMenuItem(value: x, child: Text(x))).toList(),
+                        onChanged: (v) => setDialogState(() => selectedSemester = v ?? selectedSemester),
                       ),
                     ],
                   ),
@@ -723,7 +762,7 @@ class _AdminAcademicsIngestionScreenState
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  'Drop single or multiple PDFs, DOCs, or camera image photos. AI will automatically read metadata, stamp Plaza watermark, optimize size, and organize into courses.',
+                                  'Add PDFs or photos. Save Word files as PDF first. The AI reads each paper and stamps it. Check the details before you publish.',
                                   style: CampusTextStyles.bodySM(color: textSecondary),
                                 ),
                               ],
@@ -746,21 +785,21 @@ class _AdminAcademicsIngestionScreenState
                           ),
                         ],
                       ),
-                      if (_stagedItems.any((it) => it.fileFormat == 'JPG' || it.fileFormat == 'PNG' || it.fileFormat == 'JPEG')) ...[
+                      if (_stagedItems.any((it) => it.isPhoto)) ...[
                         const Divider(height: 24),
                         Row(
                           children: [
                             Icon(Icons.auto_stories_rounded, size: 18, color: textSecondary),
                             const SizedBox(width: 8),
                             Text(
-                              'Multi-page Exam Camera Photos Detected in Queue',
+                              'Photos of one paper? Join them, in list order',
                               style: CampusTextStyles.labelMD(color: textPrimary),
                             ),
                             const Spacer(),
                             OutlinedButton.icon(
-                              onPressed: _stitchSelectedImages,
+                              onPressed: _isProcessingQueue || _isPublishing ? null : _stitchSelectedImages,
                               icon: const Icon(Icons.picture_as_pdf_rounded, size: 16, color: CampusColors.amber),
-                              label: const Text('📑 Stitch Selected Images into 1 PDF Exam Document', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                              label: const Text('Join selected photos into one paper', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
                               style: OutlinedButton.styleFrom(
                                 side: const BorderSide(color: CampusColors.amber),
                                 foregroundColor: CampusColors.amber,
@@ -891,7 +930,7 @@ class _AdminAcademicsIngestionScreenState
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
-                          item.courseCode,
+                          item.courseCode.isEmpty ? 'No course code' : item.courseCode,
                           style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: CampusColors.amber),
                         ),
                       ),
@@ -909,21 +948,21 @@ class _AdminAcademicsIngestionScreenState
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        '${item.sessionYear} • ${item.level}',
+                        [item.sessionYear, item.level].where((x) => x.isNotEmpty).join(' • '),
                         style: TextStyle(fontSize: 11, color: textSecondary),
                       ),
                     ],
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    item.courseTitle,
+                    item.courseTitle.isEmpty ? item.fileName : item.courseTitle,
                     style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: textPrimary),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    '${item.department} (${item.faculty}) • File: ${item.fileName} (${item.fileSize})',
+                    [item.department, item.faculty, '${item.fileName} (${item.fileSize})'].where((x) => x.isNotEmpty).join(' • '),
                     style: TextStyle(fontSize: 11, color: textSecondary.withValues(alpha: 0.7)),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -985,14 +1024,21 @@ class _AdminAcademicsIngestionScreenState
         );
 
       case StagingStatus.ready:
+        final missing = item.missing;
+        final check = missing.isNotEmpty || !item.aiRead;
         return Row(
           children: [
-            const Icon(Icons.verified_rounded, size: 16, color: Colors.green),
+            Icon(check ? Icons.edit_note_rounded : Icons.verified_rounded, size: 16, color: check ? Colors.orange : Colors.green),
             const SizedBox(width: 6),
             Expanded(
               child: Text(
-                item.isWatermarked ? 'Verified & Stamped' : 'Ready to Publish',
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.green),
+                [
+                  if (missing.isNotEmpty) 'Needs ${missing.join(', ')}.',
+                  if (!item.aiRead) "The AI couldn't read this paper. Check every detail.",
+                  if (!check) item.overwriteDuplicate ? 'Stamped. Will replace the existing paper' : item.statusMessage ?? 'Stamped',
+                ].join(' '),
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: check ? Colors.orange.shade900 : Colors.green),
+                maxLines: 3,
                 overflow: TextOverflow.ellipsis,
               ),
             ),
@@ -1027,7 +1073,10 @@ class _AdminAcademicsIngestionScreenState
                   onTap: () {
                     setState(() {
                       item.overwriteDuplicate = true;
+                      item.allowDuplicate = true;
+                      item.status = StagingStatus.queued;
                     });
+                    _processQueue();
                   },
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -1045,10 +1094,11 @@ class _AdminAcademicsIngestionScreenState
                 GestureDetector(
                   onTap: () {
                     setState(() {
-                      item.status = StagingStatus.ready;
-                      item.courseTitle = '${item.courseTitle} (Alternate Edition)';
                       item.overwriteDuplicate = false;
+                      item.allowDuplicate = true;
+                      item.status = StagingStatus.queued;
                     });
+                    _processQueue();
                   },
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -1076,6 +1126,7 @@ class _AdminAcademicsIngestionScreenState
               child: Text(
                 item.statusMessage ?? 'Error',
                 style: const TextStyle(fontSize: 11, color: Colors.red),
+                maxLines: 3,
                 overflow: TextOverflow.ellipsis,
               ),
             ),
