@@ -113,6 +113,11 @@ cat << 'EOF' > build/web/_redirects
 /*        /index.html        200
 EOF
 
+# Vercel serves a real /index.html before looking at the host rules in vercel.json,
+# which would hide the landing page. The app's page is therefore called app.html.
+mv build/web/index.html build/web/app.html
+sed -i 's#/index.html        200#/app.html        200#' build/web/_redirects
+
 # Clean up temporary staging directories
 rm -rf build/staging_student build/staging_admin
 
