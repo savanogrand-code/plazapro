@@ -2,7 +2,7 @@
 
 The new sign-up asks for an email, sends a 6-digit code, then collects the name and
 password. By default Supabase Auth emails a *link*, not a code, so these settings must be
-in place **before** the new sign-in pages go live. Needs Jef's OK: it restarts sign-in for a few seconds.
+in place **before** the new sign-in pages go live. Approved by Jef on 22 Dec, phone sign-up included. It restarts sign-in for a few seconds.
 
 Checked from outside on 22 Dec: Auth v2.198.0; email and Google are on. The Resend account
 shows no sign-in emails from Auth, so check how its SMTP is set today before changing it.
@@ -33,7 +33,10 @@ No public port is needed.
       GOTRUE_MAILER_SUBJECTS_RECOVERY: "Reset your Plaza password"
       GOTRUE_MAILER_OTP_LENGTH: "6"
       GOTRUE_MAILER_OTP_EXP: "600"
+      GOTRUE_EXTERNAL_PHONE_ENABLED: "false"
 ```
+The last line turns off phone sign-up, which today accepts any number unchecked. No account uses it.
+If the compose file reads it from `.env` (`ENABLE_PHONE_SIGNUP`), change it there instead.
 Sending, through Resend (domain `noreply.plazapro.shop` is verified):
 ```
 SMTP_HOST=smtp.resend.com   SMTP_PORT=465   SMTP_USER=resend
@@ -52,7 +55,7 @@ Recreate only `auth` and `auth-templates` (`docker compose up -d auth-templates 
 - With Jef's own address: ask for a code. The email shows six digits, not a link.
 - `docker logs` for auth shows no template or SMTP error.
 
-## Worth deciding
-Auth reports phone sign-up on with `phone_autoconfirm: true`: an account can be made with
-any phone number, unchecked. No account uses it. Suggest `GOTRUE_EXTERNAL_PHONE_ENABLED: "false"`
-until WhatsApp codes (sent.dm) are built.
+- `/auth/v1/settings` shows `phone: false`, with `email` and `google` still true.
+
+## 5. If it goes wrong
+Put back the saved `.env` and compose file, then `docker compose up -d auth`. No data is changed by any step here.
