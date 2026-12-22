@@ -1,25 +1,10 @@
 /**
  * PLAZA PRO — Live Launch & Pioneer Pass Engine
- * Target: FULAFIA Live Launch (Nov 9, 2026 Milestone)
+ * Target: Plaza Live Launch (Nov 9, 2026 Milestone)
  */
 
 (function() {
   'use strict';
-
-  // ─── Fetch Live Metrics ─────────────────────────────────────────────
-  async function fetchLiveMetrics() {
-    try {
-      const res = await fetch('/api/metrics');
-      if (res.ok) {
-        const data = await res.json();
-        const countEl = document.getElementById('live-waitlist-count');
-        if (countEl && data && data.total_count) {
-          countEl.textContent = Number(data.total_count).toLocaleString();
-        }
-      }
-    } catch (_) {}
-  }
-  fetchLiveMetrics();
 
   // ─── Navbar Scroll Effect ───────────────────────────────────────────
   const navbar = document.getElementById('lux-navbar');
@@ -92,8 +77,8 @@
       const name = nameInput ? nameInput.value.trim() : '';
       const phone = phoneInput ? phoneInput.value.trim() : '';
       const email = emailInput ? emailInput.value.trim().toLowerCase() : '';
-      const role = roleSelect ? roleSelect.value : 'Student';
-      const department = deptInput ? deptInput.value.trim() : 'General Studies';
+      const role = roleSelect ? roleSelect.value : 'Resident';
+      const department = deptInput ? deptInput.value.trim() : '';
 
       if (!name || name.length < 2) {
         alert('Please enter your full name.');
@@ -110,9 +95,9 @@
         submitBtn.textContent = 'Activating Pioneer Pass...';
       }
 
-      // Generate realistic VIP ticket ID (e.g. VIP-FULAFIA-#0482)
+      // Generate realistic VIP ticket ID (e.g. VIP-PLAZA-#0482)
       const randomSeed = Math.floor(400 + Math.random() * 880);
-      const ticketNumber = `VIP-FULAFIA-#0${randomSeed}`;
+      const ticketNumber = `VIP-PLAZA-#0${randomSeed}`;
 
       const ticketData = {
         name: name,
@@ -176,12 +161,12 @@
 
     if (nameEl) nameEl.textContent = ticket.name;
     if (numEl) numEl.textContent = ticket.ticketNumber;
-    if (roleEl) roleEl.textContent = `${ticket.role} • FULAFIA Pioneer`;
-    if (deptEl) deptEl.textContent = ticket.department || 'Federal University of Lafia';
+    if (roleEl) roleEl.textContent = `${ticket.role} • Plaza Pioneer`;
+    if (deptEl) deptEl.textContent = ticket.department || '';
 
     if (whatsappBtn) {
       const shareText = encodeURIComponent(
-        `I just claimed official Pioneer Pass ${ticket.ticketNumber} on Plaza — FULAFIA's new super-app! 🚀\n\n` +
+        `I just claimed official Pioneer Pass ${ticket.ticketNumber} on Plaza — the app for life around campus! 🚀\n\n` +
         `Verified lodges with video tours, hot food delivery, 0% fee marketplace & free past questions are now live.\n` +
         `Open the live web app now:\n` +
         `https://app.plazapro.shop`
@@ -202,17 +187,5 @@
         modalOverlay.classList.remove('active');
       }
     });
-  }
-
-  // ─── Live Pioneer Counter Simulation ─────────────────────────────────
-  const liveCountEl = document.getElementById('live-waitlist-count');
-  if (liveCountEl) {
-    let baseCount = 1284;
-    setInterval(function() {
-      if (Math.random() > 0.6) {
-        baseCount += 1;
-        liveCountEl.textContent = baseCount.toLocaleString();
-      }
-    }, 14000);
   }
 })();

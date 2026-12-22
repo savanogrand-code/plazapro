@@ -1,5 +1,5 @@
 // ==============================================================================
-// PLAZA FULAFIA — SUPABASE EDGE FUNCTION: send-email
+// PLAZA — SUPABASE EDGE FUNCTION: send-email
 // Dispatches transactional & batch emails via Resend REST API securely on the server.
 // Secured with Supabase JWT & Service-Role Authentication.
 // Supports structured server-side HTML-escaped templates + /emails/batch + email_logs.
@@ -146,7 +146,7 @@ function wrapVerdantEmail(opts: {
       ${ctaBlock}
     </div>
     <div style="padding: 16px 32px; background-color: #09090b; border-top: 1px solid #27272a; text-align: center; font-size: 12px; color: #71717a;">
-      ${escapeHtml(opts.footerNote || "Plaza Super-App • Federal University of Lafia")} &bull;
+      ${escapeHtml(opts.footerNote || "Plaza • Campus life, sorted")} &bull;
       <a href="https://plazapro.shop" style="color: #D4A574; text-decoration: none;">plazapro.shop</a>
     </div>
   </div>
@@ -157,21 +157,21 @@ function renderTemplate(
   templateId: TemplateId,
   vars: Record<string, unknown>
 ): { subject: string; html: string } {
-  const name = escapeHtml(vars.name || "Student");
+  const name = escapeHtml(vars.name || "there");
 
   switch (templateId) {
     case "welcome_pioneer": {
-      const ticketNumber = escapeHtml(vars.ticket_number || "VIP-FULAFIA-#0500");
-      const campusRole = escapeHtml(vars.campus_role || vars.role || "Student");
+      const ticketNumber = escapeHtml(vars.ticket_number || "VIP-PLAZA-#0500");
+      const campusRole = escapeHtml(vars.campus_role || vars.role || "Member");
       const department = escapeHtml(vars.department || "General Studies");
       return {
-        subject: `Your FULAFIA Launch Pioneer Pass is Ready! (${ticketNumber})`,
+        subject: `Your Plaza Launch Pioneer Pass is Ready! (${ticketNumber})`,
         html: wrapVerdantEmail({
           badgeText: "OFFICIAL PIONEER PASS",
-          title: "Welcome to Plaza FULAFIA!",
+          title: "Welcome to Plaza!",
           bodyHtml: `
             <p>Hello <strong>${name}</strong>,</p>
-            <p>Your Launch Pioneer Pass has been confirmed for the FULAFIA campus ecosystem.</p>
+            <p>Your Launch Pioneer Pass has been confirmed.</p>
             <div style="background-color: #18181b; border: 2px dashed #D4A574; border-radius: 14px; padding: 20px; text-align: center; margin: 20px 0;">
               <div style="font-size: 11px; font-weight: 800; letter-spacing: 2px; color: #D4A574;">VIP TICKET PASS ID</div>
               <div style="font-family: 'Courier New', monospace; font-size: 24px; font-weight: 900; letter-spacing: 3px; color: #ffffff; margin: 10px 0; background-color: #27272a; padding: 10px 18px; border-radius: 8px; display: inline-block;">
@@ -186,20 +186,20 @@ function renderTemplate(
     }
 
     case "welcome": {
-      const role = String(vars.role || "student");
+      const role = String(vars.role || "user");
       const roleLabel = role === "landlord"
         ? "Verified Landlord"
         : role === "both"
-        ? "Campus Host &amp; Student"
-        : "FULAFIA Student";
+        ? "Campus Host"
+        : "Plaza Member";
       return {
-        subject: `Welcome to Plaza FULAFIA, ${String(vars.name || "Student")}!`,
+        subject: `Welcome to Plaza, ${String(vars.name || "there")}!`,
         html: wrapVerdantEmail({
           badgeText: "WELCOME TO PLAZA",
           title: `Welcome to the Verified Campus Ecosystem, ${name}!`,
           bodyHtml: `
             <p>Your account has been initialized as a <strong style="color: #D4A574;">${roleLabel}</strong>.</p>
-            <p>Explore verified student hostels, peer-to-peer marketplace deals, roommate matching, and campus study materials at FULAFIA.</p>`,
+            <p>Find a lodge or a roommate, and buy and sell around campus. Plaza is open to students and everyone nearby.</p>`,
           ctaUrl: "https://plazapro.shop/home",
           ctaLabel: "Explore Plaza Campus",
         }),
@@ -214,7 +214,7 @@ function renderTemplate(
           badgeColor: "#10B981",
           title: `Congratulations, ${name}! You are now Verified`,
           bodyHtml: `
-            <p>Our compliance team has verified your credentials for FULAFIA.</p>
+            <p>Our compliance team has verified your documents.</p>
             <ul style="padding-left: 20px; color: #d1fae5;">
               <li>Official Verified Badge on your profile and listings</li>
               <li>Priority listing placement in search and category feeds</li>
@@ -238,7 +238,7 @@ function renderTemplate(
             <div style="background-color: #451a0355; border: 1px solid #f59e0b55; border-radius: 10px; padding: 14px; margin: 16px 0; color: #fde68a;">
               <strong>Reason:</strong> ${reason}
             </div>
-            <p>Please resubmit a clear, well-lit photo of your Student ID or NIN in the app.</p>`,
+            <p>Please resubmit a clear, well-lit photo of your school ID or NIN in the app.</p>`,
           ctaUrl: "https://plazapro.shop/verification",
           ctaLabel: "Resubmit Verification",
         }),
@@ -249,7 +249,7 @@ function renderTemplate(
       const eventTitle = escapeHtml(vars.event_title || "Campus Event");
       const ticketCode = escapeHtml(vars.ticket_code || "");
       const ticketType = escapeHtml(String(vars.ticket_type || "regular").toUpperCase());
-      const venue = escapeHtml(vars.venue || "FULAFIA Campus");
+      const venue = escapeHtml(vars.venue || "On campus");
       const eventDate = escapeHtml(vars.event_date || "");
       const pricePaid = Number(vars.price_paid || 0);
       const priceText = pricePaid > 0 ? `₦${pricePaid.toLocaleString("en-NG")}` : "FREE RSVP";

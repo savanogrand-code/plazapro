@@ -72,7 +72,7 @@ class ProfileScreen extends ConsumerWidget {
                 ]),
                 const SizedBox(height: 4),
                 Text(
-                  [p?.department, if (p?.level != null) '${p!.level} Level'].whereType<String>().join(' · ').ifEmpty('FULAFIA community'),
+                  [p?.department, if (p?.level != null) '${p!.level} Level'].whereType<String>().join(' · ').ifEmpty('Plaza member'),
                   style: context.text.bodyMedium?.copyWith(color: context.plaza.muted),
                 ),
                 const SizedBox(height: 14),
@@ -336,7 +336,7 @@ class SettingsScreen extends ConsumerWidget {
           ),
         ]),
         group('ABOUT', [
-          const ListTile(leading: Icon(Icons.info_outline), title: Text('Plaza for FULAFIA'), subtitle: Text('BT-LINKS CYBER VENTURES · BN 8626419')),
+          const ListTile(leading: Icon(Icons.info_outline), title: Text('Plaza'), subtitle: Text('BT-LINKS CYBER VENTURES · BN 8626419')),
         ]),
         Padding(
           padding: const EdgeInsets.all(20),

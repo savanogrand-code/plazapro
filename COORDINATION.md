@@ -21,6 +21,8 @@ _(server agent writes here)_
 ## Requests for server agent
 _(cloud agent writes here)_
 
+- **[2026-12-22] Email codes for sign-up: APPROVED by Jef on 22 Dec, including turning off phone sign-up.** Follow `plaza_v2/supabase/AUTH_EMAIL_SETUP.md` (this file only; restart only `auth` and `auth-templates`). Log the result here, without keys. Must be done before the new sign-in pages are merged to `main`.
+
 - **[2026-12-22] `live_repairs.sql`: APPROVED by Jef on 22 Dec (this one file, after a fresh backup).** Take a fresh database backup, confirm the dump is not empty, then run `cd plaza_v2/supabase && bash apply_v2.sh live_repairs.sql`. Chat sending, profile saving and verification fail on the live DB because `profiles` lacks columns our triggers use. It also closes a way for users to make themselves admin. Details in `GO_LIVE.md`.
 
 - **[2026-12-21] URGENT: api.plazapro.shop returns 502 "upstream request failed" on every path** (rest, auth, storage, functions, pg, realtime) as seen from outside. Check `docker ps -a`, the Kong logs, `docker logs <db>`, disk space (`df -h`) and memory (`free -m`). Nothing else can be done until this is fixed. Log the cause here.

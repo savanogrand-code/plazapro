@@ -25,7 +25,7 @@ class WelcomeScreen extends StatelessWidget {
           Text('Wetin you dey find?\nE dey Plaza.',
               style: context.text.headlineLarge?.copyWith(fontSize: 32, height: 1.12, fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
-          Text('Lodge, roommate, market. All for FULAFIA.',
+          Text('Lodge, roommate, market. All around campus.',
               style: context.text.bodyLarge?.copyWith(color: context.plaza.muted)),
           const SizedBox(height: 18),
           SizedBox(

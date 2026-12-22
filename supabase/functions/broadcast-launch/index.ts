@@ -1,5 +1,5 @@
 // ==============================================================================
-// PLAZA FULAFIA — SUPABASE EDGE FUNCTION: broadcast-launch
+// PLAZA — SUPABASE EDGE FUNCTION: broadcast-launch
 // Authenticated Admin Broadcast Engine for Launch Day (Nov 9, 2026)
 // Sends SMS / WhatsApp alerts to verified campus waitlist entries.
 // Requires: TERMII_API_KEY, SUPABASE_SERVICE_ROLE_KEY
@@ -100,7 +100,7 @@ serve(async (req: Request) => {
     for (const entry of entries || []) {
       const phone = formatNigerianPhone(entry.phone_number);
       const firstName = entry.full_name.split(" ")[0];
-      const smsText = `⚡ Plaza FULAFIA is LIVE! Welcome ${firstName}. Your VIP Pioneer Pass (${entry.ticket_number}) is active with 0% marketplace fees for life. Tap to enter: https://app.plazapro.shop`;
+      const smsText = `⚡ Plaza is LIVE! Welcome ${firstName}. Your VIP Pioneer Pass (${entry.ticket_number}) is active with 0% marketplace fees for life. Tap to enter: https://app.plazapro.shop`;
 
       if (dryRun) {
         results.push({ id: entry.id, phone, status: "simulated_success" });

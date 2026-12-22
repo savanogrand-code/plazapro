@@ -16,6 +16,7 @@ Future<void> main() async {
   GoRouter.optionURLReflectsImperativeAPIs = true;
   if (Env.isConfigured) {
     await Supabase.initialize(url: Env.supabaseUrl, publishableKey: Env.supabaseAnonKey);
+    await restoreReturn();
     runApp(const ProviderScope(child: PlazaApp()));
   } else {
     runApp(const _MissingConfig());

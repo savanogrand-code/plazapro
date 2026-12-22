@@ -103,7 +103,7 @@ async function fulfillPayment(
           time_string: eventData.time_string,
           banner_url: eventData.banner_url,
           user_id: userId,
-          user_name: metadata.user_name || "Student",
+          user_name: metadata.user_name || "Guest",
           ticket_type: metadata.ticket_type || "regular",
           price_paid: Math.round(amountKobo / 100),
           ticket_code: randCode,
@@ -383,7 +383,7 @@ serve(async (req: Request) => {
           status: "pending",
           type: txType,
           buyer_id: userId,
-          buyer_name: metadata?.user_name || "Campus Student",
+          buyer_name: metadata?.user_name || "Plaza member",
           reference: reference,
           channel: "card",
           metadata: {

@@ -89,7 +89,7 @@ Marker campusMarker(BuildContext context) => Marker(
       width: 34,
       height: 34,
       child: Tooltip(
-        message: 'FULAFIA campus',
+        message: 'Campus',
         child: Container(
           decoration: BoxDecoration(color: context.colors.onSurface, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2)),
           child: Icon(Icons.school_rounded, size: 18, color: context.colors.surface),

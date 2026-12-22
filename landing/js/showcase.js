@@ -124,9 +124,9 @@
       toast.className = 'mockup-toast';
 
       let text = '⚡ Opening in Plaza Super-App...';
-      if (actionName === 'like') text = '❤️ Added to your FULAFIA wishlist!';
+      if (actionName === 'like') text = '❤️ Added to your wishlist!';
       if (actionName === 'tour') text = '🎥 Playing 4K Video Walkthrough...';
-      if (actionName === 'offer') text = '💬 Opening direct student chat...';
+      if (actionName === 'offer') text = '💬 Opening direct chat...';
       if (actionName === 'cart') text = '🍲 Added to meal basket!';
       if (actionName === 'pdf') text = '📚 Opening offline study reader...';
       if (actionName === 'match') text = '🤝 Compatibility score: 94% match!';
