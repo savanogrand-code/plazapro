@@ -43,7 +43,12 @@ DART_DEFINES=""
 [ -n "$WEB_APP_URL" ] && DART_DEFINES="$DART_DEFINES --dart-define=WEB_APP_URL=$WEB_APP_URL"
 
 echo "=== Building Plaza v2 lite web (student app) ==="
-# plaza_v2 fails quietly without this key, so stop here instead of shipping a blank app.
+# plaza_v2 has no built-in key. If the host doesn't set one, use the public (anon)
+# key the first app already ships with; without any, stop instead of shipping a blank app.
+if [ -z "$SUPABASE_ANON_KEY" ]; then
+  SUPABASE_ANON_KEY="$(grep -A3 "'SUPABASE_ANON_KEY'" lib/core/constants/app_constants.dart | grep -oE "eyJ[A-Za-z0-9_.-]+|sb_publishable_[A-Za-z0-9_-]+" | head -1)"
+  DART_DEFINES="$DART_DEFINES --dart-define=SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY"
+fi
 [ -n "$SUPABASE_ANON_KEY" ] || { echo "SUPABASE_ANON_KEY is not set"; exit 1; }
 (
   cd plaza_v2

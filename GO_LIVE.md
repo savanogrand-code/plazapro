@@ -19,8 +19,8 @@ Check: `select column_name from information_schema.columns where table_name='pro
 
 ## 2. Try the preview (phone, 10 minutes)
 Every push builds a private preview: Vercel > plazapro > Deployments > latest "Preview" for this branch > Visit.
-Vercel needs `SUPABASE_URL` and `SUPABASE_ANON_KEY` for both Preview and Production (Settings > Environment
-Variables). `MAPBOX_TOKEN` is needed for maps; allow `app.plazapro.shop` on that token.
+No Supabase settings are needed in Vercel (the public ones are built in; Settings > Environment
+Variables can override them). `MAPBOX_TOKEN` is needed for maps; allow `app.plazapro.shop` on that token.
 
 With two real accounts on two phones:
 - [ ] look around signed out, open a lodge and an item
