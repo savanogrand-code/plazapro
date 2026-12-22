@@ -33,7 +33,7 @@ class PlazaMap extends StatelessWidget {
         child: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
-            child: Text('Map unavailable: MAPBOX_TOKEN is not set for this build.',
+            child: Text("We can't show the map right now. Please check back later.",
                 textAlign: TextAlign.center, style: context.text.bodySmall),
           ),
         ),

@@ -18,8 +18,8 @@ sealed class ChatContent {
     final body = parts[2]!.trim();
     switch (parts[1]) {
       case 'OFFER':
-        final amount = int.tryParse(body.replaceAll(RegExp(r'[₦,\s]'), ''));
-        return ChatOffer(amount == null ? body : naira(amount));
+        final amount = _amount(body.replaceAll(RegExp(r'[₦,\s]'), ''));
+        return amount == null ? ChatText('Offer: $body') : ChatOffer(naira(amount));
       case 'MEETUP':
         return ChatMeetUp(body);
       case 'MEDIA':
@@ -28,6 +28,12 @@ sealed class ChatContent {
         return ChatEnquiry._parse(body) ?? ChatText(text);
     }
   }
+}
+
+/// Messages are typed by people, so only a sensible whole amount counts as one.
+int? _amount(String s) {
+  final n = RegExp(r'^\d{1,10}(\.0+)?$').hasMatch(s) ? num.parse(s).toInt() : 0;
+  return n > 0 && n <= 1000000000 ? n : null;
 }
 
 /// The Android app marks messages that mention bank transfers.
@@ -67,10 +73,10 @@ class ChatPicture extends ChatContent {
 
 /// The listing someone asked about, as it was when they asked.
 class ChatEnquiry extends ChatContent {
-  const ChatEnquiry._({required this.housing, required this.id, required this.title, required this.price, this.photo});
+  const ChatEnquiry._({required this.housing, required this.id, required this.title, this.price, this.photo});
   final bool housing;
-  final String id, title, price;
-  final String? photo;
+  final String id, title;
+  final String? price, photo;
 
   String get route => '/${housing ? 'housing' : 'market'}/$id';
 
@@ -78,19 +84,20 @@ class ChatEnquiry extends ChatContent {
   static ChatEnquiry? _parse(String body) {
     final p = body.split('|');
     if (p.length < 5 || !RegExp(r'^[0-9a-fA-F-]{36}$').hasMatch(p[1])) return null;
-    final m = RegExp(r'^₦(\d+)(?:/(.+))?$').firstMatch(p[p.length - 2]);
+    final m = RegExp(r'^₦([\d.]+)(?:/(\w+))?$').firstMatch(p[p.length - 2]);
+    final amount = m == null ? null : _amount(m[1]!);
     return ChatEnquiry._(
       housing: p[0] == 'housing',
       id: p[1],
       title: p.sublist(2, p.length - 2).join('|'),
-      price: m == null ? p[p.length - 2] : '${naira(int.parse(m[1]!))}${m[2] == null ? '' : ' ${rentPeriodLabel(m[2]!)}'}',
+      price: amount == null ? null : '${naira(amount)}${m![2] == null ? '' : ' ${rentPeriodLabel(m[2]!)}'}',
       photo: safePhoto(p.last),
     );
   }
 }
 
-/// A picture link, if it's in one of the places Plaza keeps pictures. Pictures load by themselves,
-/// so any other link could be used to see who opened a chat.
+/// A picture link, if it's in Plaza's own storage: our server or our Cloudinary account.
+/// Pictures load by themselves, so any other link could be used to see who opened a chat.
 String? safePhoto(String link) {
   final uri = Uri.tryParse(link.trim());
   if (uri == null || uri.scheme != 'https') return null;
@@ -99,7 +106,7 @@ String? safePhoto(String link) {
   if (uri.path.startsWith(public) && (uri.host.endsWith('.supabase.co') || uri.host == Uri.parse(Env.supabaseUrl).host)) {
     return '${Env.supabaseUrl}${uri.path}';
   }
-  return const {'res.cloudinary.com', 'images.unsplash.com'}.contains(uri.host) ? uri.toString() : null;
+  return isOurCloudinary(uri) ? uri.toString() : null;
 }
 
 /// One line for chat lists and notifications, which may cut a message short.

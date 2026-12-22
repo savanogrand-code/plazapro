@@ -85,7 +85,7 @@ class _Enquiry extends StatelessWidget {
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(e.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.text.titleMedium?.copyWith(color: color)),
-                  Text(e.price, style: context.text.bodyMedium?.copyWith(color: color)),
+                  if (e.price != null) Text(e.price!, style: context.text.bodyMedium?.copyWith(color: color)),
                 ]),
               ),
               Icon(Icons.chevron_right_rounded, color: color.withValues(alpha: .8)),

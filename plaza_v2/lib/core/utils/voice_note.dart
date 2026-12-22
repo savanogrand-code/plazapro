@@ -1,3 +1,8 @@
+import '../config/env.dart';
+
+/// Cloudinary hosts files for everyone, so the account has to be ours.
+bool isOurCloudinary(Uri uri) => uri.scheme == 'https' && uri.host == 'res.cloudinary.com' && uri.pathSegments.firstOrNull == Env.cloudinaryCloudName;
+
 /// Voice notes are ordinary messages that read `[AUDIO:<link>]`.
 class VoiceNote {
   const VoiceNote._({this.path, this.url});
@@ -18,7 +23,7 @@ class VoiceNote {
     if (uri == null || uri.scheme != 'https') return const VoiceNote._();
     final path = privateChatPath(link);
     if (path != null) return VoiceNote._(path: path);
-    if (uri.host == 'res.cloudinary.com') return VoiceNote._(url: uri.toString());
+    if (isOurCloudinary(uri)) return VoiceNote._(url: uri.toString());
     return const VoiceNote._();
   }
 }

@@ -32,3 +32,6 @@ $PSQL -d plaza -v ON_ERROR_STOP=1 -At -f tests/hide_sample_papers.sql 2>&1 | gre
 
 echo "=== storage_privacy.sql"
 $PSQL -d plaza -v ON_ERROR_STOP=1 -At -f tests/storage_privacy.sql 2>&1 | grep -v NOTICE
+
+echo "=== reviews_real_deals.sql"
+$PSQL -d plaza -v ON_ERROR_STOP=1 -At -f tests/reviews_real_deals.sql 2>&1 | grep -v NOTICE
