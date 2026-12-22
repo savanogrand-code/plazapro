@@ -278,7 +278,9 @@ Do not include markdown quotes, only raw JSON.`;
     ], true);
     if ("text" in ai) {
       try {
-        const found = JSON.parse(ai.text.replace(/^```(json)?/i, "").replace(/```$/, "").trim());
+        const answer = JSON.parse(ai.text.replace(/^```(json)?/i, "").replace(/```$/, "").trim());
+        const found = Array.isArray(answer) ? answer[0] : answer; // some models wrap it in a list
+        if (!found || typeof found !== "object") throw new Error("not an object");
         if (found.has_plaza_watermark === true) {
           return reply(400, {
             isWatermarkedByPlaza: true,

@@ -4,7 +4,8 @@ Updates one function. No database change. Needs Jef's yes first.
 Install this **after** the matching admin page is live: the older page fills blanks with "GST 111".
 
 Why: Google shut down the `gemini-1.5-flash` model in September 2025, so every AI call failed silently.
-The function now uses `gemini-3.5-flash`, then `gemini-3.1-flash-lite`. To use another model, set `GEMINI_MODEL`.
+The function now uses `gemini-3.1-flash-lite`, then `gemini-3.5-flash` if the first is retired, busy or slow.
+`GEMINI_MODEL` puts another model first.
 
 1. In `/root/plaza`, pull `claude/busy-goodall-veqsfb`.
 2. Back up the live folder:

@@ -1,6 +1,6 @@
 // Run with run.sh.
 import {PDFDocument} from 'pdf-lib'; import {readSession,readCourseCode,fromFileName,withAi} from './reading.ts';
-const g=globalThis as any; let key='k',pub:string|undefined,urls:string[]=[],refuse:string[]=[],calls:any[]=[],ai:any=()=>new Response('{}',{status:404});g.Deno={env:{get:(k:string)=>k==='SUPABASE_URL'?'http://api-gw:8000':k==='SUPABASE_PUBLIC_URL'?pub:k.includes('SERVICE')?'svc':k==='GEMINI_API_KEY'?key:undefined}};
+const g=globalThis as any; let key='k',own:string|undefined,pub:string|undefined,urls:string[]=[],refuse:string[]=[],calls:any[]=[],ai:any=()=>new Response('{}',{status:404});g.Deno={env:{get:(k:string)=>k==='SUPABASE_URL'?'http://api-gw:8000':k==='SUPABASE_PUBLIC_URL'?pub:k.includes('SERVICE')?'svc':k==='GEMINI_MODEL'?own:k==='GEMINI_API_KEY'?key:undefined}};
 console.error=()=>{};console.warn=()=>{};
 const C=[{id:'unilag',name:'University of Lagos',short_name:'UNILAG'}];let mats:any[]=[],up:any;
 g.createClient=(url:string)=>(urls.push(url),{from:(t:string)=>{let rows=t==='campuses'?C as any[]:mats;const q:any={select:()=>q,limit:(n:number)=>(rows=rows.slice(0,n),q),eq:(k:string,v:any)=>(rows=rows.filter(r=>r[k]===v),q),maybeSingle:async()=>({data:rows[0]??null,error:null}),then:(f:any)=>f({data:rows,error:null})};return q},storage:{from:(bucket:string)=>({upload:async(n:string,b:any)=>{if(refuse.includes(bucket))return{error:{message:'no'}};up=b;return{error:null}}})}});
@@ -17,7 +17,7 @@ const d=await PDFDocument.create();d.addPage([595,842]);const pdf=Buffer.from(aw
 let r=await call({fileBase64:pdf,fileName:'scan0001.pdf'});ok('retired model: tries both, key not in address',calls.length===2&&calls.every(c=>!c.u.includes('key=')&&c.h['x-goog-api-key']==='k'));
 ok('unknown stays empty, flagged '+r.b.missing,r.b.success&&!r.b.aiRead&&r.b.missing.length===4&&!/GST|2023/.test(JSON.stringify(r.b.extractedMetadata)));
 key='';r=await call({fileBase64:pdf,fileName:'scan.pdf'});ok('no key: still stamps, flagged',r.b.success&&!r.b.aiRead&&calls.length===0);key='k';
-ai=(u:string)=>u.includes('3.5')?new Response('gone',{status:404}):says({course_code:'csc 201',course_title:'Data Structures',session_year:'2021/2022',semester:'First Semester',level:'200 Level',material_type:'pastQuestion',transcribed_questions:['a','b']})();
+ai=(u:string)=>u.includes('3.1')?new Response('gone',{status:404}):says({course_code:'csc 201',course_title:'Data Structures',session_year:'2021/2022',semester:'First Semester',level:'200 Level',material_type:'pastQuestion',transcribed_questions:['a','b']})();
 r=await call({fileBase64:pdf,fileName:'scan.pdf'});ok('second model used, details read',r.b.aiRead&&r.b.missing.length===0&&r.b.extractedMetadata.courseCode==='CSC 201'&&r.b.extractedMetadata.transcribedQuestions==='a\nb');
 r=await call({fileBase64:f('p1.jpg'),extraPages:[f('p2.png'),f('p3.jpg')],fileName:'IMG_1.jpg'});const parts=calls[0].b.contents[0].parts;
 ok('3 photos -> 3 pages; AI gets all, right types',(await PDFDocument.load(up)).getPageCount()===3&&parts.map((p:any)=>p.inline_data?.mime_type).join()===',image/jpeg,image/png,image/jpeg');
@@ -45,3 +45,14 @@ const kept={campus_id:'unilag',file_hash:'z',course_code:'CSC 201',session_year:
 const paper={fileBase64:pdf,fileName:'CSC 201 2021_2022.pdf'};
 mats=[{...kept,id:1,hidden_at:'2026-12-22'}];r=await call(paper);ok("a hidden sample doesn't block the real paper",r.b.success);
 mats=[{...kept,id:1,hidden_at:'2026-12-22'},{...kept,id:2,hidden_at:null}];r=await call(paper);ok('a visible copy still counts',r.b.isDuplicate&&r.b.existingMaterial.id===2);
+
+// Choosing a model
+mats=[];const good=says({course_code:'CSC 201'}),first=(bad:any)=>(u:string)=>u.includes('3.1-flash-lite')?bad():good();
+for(const [n,bad] of [['busy (503)',()=>new Response('',{status:503})],['over its limit (429)',()=>new Response('',{status:429})],['too slow',()=>{throw new DOMException('timed out','TimeoutError')}],['empty',says('')]] as any){
+ ai=first(bad);r=await call(paper);ok('next model used when the first is '+n,r.b.aiRead&&calls.length===2)}
+ai=()=>new Response('',{status:403});r=await call(paper);ok("a refused key isn't tried again",!r.b.aiRead&&calls.length===1);
+own='gemini-3.5-flash';ai=()=>new Response('',{status:503});r=await call(paper);ok('chosen model goes first, none twice',calls.length===2&&calls[0].u.includes('3.5-flash:'));own=undefined;
+const waits:number[]=[],real=AbortSignal.timeout;AbortSignal.timeout=(ms:number)=>(waits.push(ms),real.call(AbortSignal,ms));
+await call(paper);await call({action:'solve-question',question:'x'});ok('waits in all: paper '+(waits[0]+waits[1])/1000+' s, question '+(waits[2]+waits[3])/1000+' s',waits[0]+waits[1]<=50000&&waits[2]+waits[3]<=24000);
+ai=says([{course_code:'CSC 201',session_year:'2021/2022'}]);r=await call(paper);ok('answer wrapped in a list is read',r.b.aiRead&&r.b.extractedMetadata.courseCode==='CSC 201');
+for(const x of [[],'"text"','null']){ai=says(x);r=await call(paper);ok('unusable answer flagged: '+JSON.stringify(x),r.b.success&&!r.b.aiRead)}

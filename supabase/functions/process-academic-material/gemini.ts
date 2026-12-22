@@ -1,8 +1,8 @@
-// Asks Gemini. Tries the next model if Google has retired one, and says why it failed instead of hiding it.
+// Asks Gemini. Tries the next model if one is retired, busy or too slow, and says why it failed instead of hiding it.
 
 export type AiResult = { text: string } | { problem: "no_key" | "failed" };
 
-const MODELS = ["gemini-3.5-flash", "gemini-3.1-flash-lite"];
+const MODELS = ["gemini-3.1-flash-lite", "gemini-3.5-flash"];
 
 // deno-lint-ignore no-explicit-any
 export async function askGemini(parts: any[], json = false): Promise<AiResult> {
@@ -12,13 +12,14 @@ export async function askGemini(parts: any[], json = false): Promise<AiResult> {
     return { problem: "no_key" };
   }
   const own = Deno.env.get("GEMINI_MODEL");
-  for (const model of own ? [own, ...MODELS] : MODELS) {
+  const limit = json ? 25000 : 12000; // per model; papers take longer than questions
+  for (const model of new Set(own ? [own, ...MODELS] : MODELS)) {
     try {
       const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": key },
         body: JSON.stringify({ contents: [{ parts }], ...(json ? { generationConfig: { responseMimeType: "application/json" } } : {}) }),
-        signal: AbortSignal.timeout(45000),
+        signal: AbortSignal.timeout(limit),
       });
       if (res.ok) {
         const data = await res.json();
@@ -26,13 +27,13 @@ export async function askGemini(parts: any[], json = false): Promise<AiResult> {
         const text = (data.candidates?.[0]?.content?.parts ?? []).map((p: any) => (p.thought ? "" : p.text ?? "")).join("").trim();
         if (text) return { text };
         console.error(`Gemini ${model}: empty answer`);
-        return { problem: "failed" };
+        continue;
       }
       console.error(`Gemini ${model}: ${res.status} ${(await res.text()).slice(0, 300)}`);
-      if (res.status !== 404) return { problem: "failed" };
+      // Retired, busy or down: another model may answer. Anything else (a bad key or file) fails on all of them.
+      if (![404, 408, 429].includes(res.status) && res.status < 500) return { problem: "failed" };
     } catch (e) {
       console.error(`Gemini ${model}:`, e instanceof Error ? e.message : e);
-      return { problem: "failed" };
     }
   }
   return { problem: "failed" };
