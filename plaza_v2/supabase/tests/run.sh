@@ -16,3 +16,10 @@ for f in claim_free_event_ticket.sql event_ticket_email_trigger.sql notification
   $PSQL -d plaza -v ON_ERROR_STOP=1 --single-transaction -f "$f" 2>/dev/null && echo "applied $f"
 done
 $PSQL -d plaza -f tests/behaviour.sql 2>&1 | grep -E "^---|=|->|ERROR|got:|notif"
+
+echo "=== multi_campus.sql"
+$PSQL -d plaza -v ON_ERROR_STOP=1 -f tests/multi_campus_stub.sql
+$PSQL -d plaza -v ON_ERROR_STOP=1 --single-transaction -f multi_campus.sql 2>/dev/null
+$PSQL -d plaza -f tests/multi_campus.sql 2>&1
+$PSQL -d plaza -v ON_ERROR_STOP=1 --single-transaction -f multi_campus.sql 2>/dev/null
+$PSQL -d plaza -Atc "select case when is_active then 'ok   ' else 'FAIL ' end || 'a second run leaves an open, still empty campus open' from campuses where id = 'ui'"
