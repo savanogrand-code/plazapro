@@ -7,11 +7,12 @@ import '../../core/providers.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/format.dart';
-import '../../core/utils/voice_note.dart';
+import '../../core/utils/chat_content.dart';
 import '../../core/widgets/listing_card.dart';
 import '../../core/widgets/ui.dart';
 import '../housing/housing_screens.dart' show housingByIdProvider;
 import '../marketplace/market_screens.dart' show marketByIdProvider;
+import 'chat_cards.dart';
 import 'voice_note_player.dart';
 
 final conversationsProvider = StreamProvider<List<Conversation>>((ref) {
@@ -335,7 +336,6 @@ class _Bubble extends StatelessWidget {
   Widget build(BuildContext context) {
     final bg = mine ? context.colors.primary : context.colors.surface;
     final fg = mine ? context.colors.onPrimary : context.colors.onSurface;
-    final voice = VoiceNote.parse(m.content);
     return Align(
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
       child: ConstrainedBox(
@@ -354,10 +354,7 @@ class _Bubble extends StatelessWidget {
             ),
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            if (voice != null)
-              VoiceNotePlayer(id: m.id, note: voice, color: fg)
-            else
-              Text(m.content, style: context.text.bodyLarge?.copyWith(color: fg)),
+            ChatBody(ChatContent.of(m), id: m.id, mine: mine, color: fg),
             const SizedBox(height: 2),
             Row(mainAxisSize: MainAxisSize.min, children: [
               Text(DateFormat('HH:mm').format(m.createdAt.toLocal()), style: TextStyle(fontSize: 11, color: fg.withValues(alpha: .7))),

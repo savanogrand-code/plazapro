@@ -77,7 +77,7 @@ class _ListingDetailState extends ConsumerState<ListingDetail> {
           itemCount: photos.length,
           onPageChanged: (i) => setState(() => _page = i),
           itemBuilder: (_, i) => GestureDetector(
-            onTap: photos[i] == null ? null : () => _openViewer(context, l.photos, i),
+            onTap: photos[i] == null ? null : () => openPhotos(context, l.photos, i),
             child: i == 0 ? NetImage(photos[i]) : NetImage(photos[i]),
           ),
         ),
@@ -284,22 +284,6 @@ class _ListingDetailState extends ConsumerState<ListingDetail> {
                   ),
       ),
     );
-  }
-
-  void _openViewer(BuildContext context, List<String> photos, int start) {
-    Navigator.of(context).push(PageRouteBuilder(
-      opaque: false,
-      barrierColor: Colors.black,
-      pageBuilder: (_, _, _) => Scaffold(
-        backgroundColor: Colors.black,
-        appBar: AppBar(backgroundColor: Colors.black, foregroundColor: Colors.white),
-        body: PageView.builder(
-          controller: PageController(initialPage: start),
-          itemCount: photos.length,
-          itemBuilder: (_, i) => InteractiveViewer(child: Center(child: NetImage(photos[i], fit: BoxFit.contain))),
-        ),
-      ),
-    ));
   }
 }
 

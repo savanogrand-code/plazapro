@@ -262,3 +262,20 @@ class SearchField extends StatelessWidget {
         ),
       );
 }
+
+/// Full-screen pictures: swipe between them, pinch to zoom.
+void openPhotos(BuildContext context, List<String> photos, int start) {
+  Navigator.of(context).push(PageRouteBuilder(
+    opaque: false,
+    barrierColor: Colors.black,
+    pageBuilder: (_, _, _) => Scaffold(
+      backgroundColor: Colors.black,
+      appBar: AppBar(backgroundColor: Colors.black, foregroundColor: Colors.white),
+      body: PageView.builder(
+        controller: PageController(initialPage: start),
+        itemCount: photos.length,
+        itemBuilder: (_, i) => InteractiveViewer(child: Center(child: NetImage(photos[i], fit: BoxFit.contain))),
+      ),
+    ),
+  ));
+}

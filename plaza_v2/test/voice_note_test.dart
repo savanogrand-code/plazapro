@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:plaza/core/utils/chat_content.dart';
 import 'package:plaza/core/utils/voice_note.dart';
 
 void main() {
@@ -15,7 +16,7 @@ void main() {
   test('ordinary messages are left alone', () {
     expect(VoiceNote.parse('Is [AUDIO:x] working?'), null);
     expect(messagePreview('Good evening'), 'Good evening');
-    expect(messagePreview('[AUDIO:https://api.plazapro.shop/storage/v1/obj'), '🎤 Voice note');
+    expect(messagePreview('[AUDIO:https://api.plazapro.shop/storage/v1/obj'), 'Voice note');
   });
   test('times', () => expect([clock(const Duration(seconds: 7)), clock(const Duration(seconds: 75))], ['0:07', '1:15']));
 }
