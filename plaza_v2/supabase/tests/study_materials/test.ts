@@ -3,7 +3,7 @@ import {PDFDocument} from 'pdf-lib'; import {readSession,readCourseCode,fromFile
 const g=globalThis as any; let key='k',pub:string|undefined,urls:string[]=[],refuse:string[]=[],calls:any[]=[],ai:any=()=>new Response('{}',{status:404});g.Deno={env:{get:(k:string)=>k==='SUPABASE_URL'?'http://api-gw:8000':k==='SUPABASE_PUBLIC_URL'?pub:k.includes('SERVICE')?'svc':k==='GEMINI_API_KEY'?key:undefined}};
 console.error=()=>{};console.warn=()=>{};
 const C=[{id:'unilag',name:'University of Lagos',short_name:'UNILAG'}];let mats:any[]=[],up:any;
-g.createClient=(url:string)=>(urls.push(url),{from:(t:string)=>{let rows=t==='campuses'?C as any[]:mats;const q:any={select:()=>q,limit:(n:number)=>(rows=rows.slice(0,n),q),eq:(k:string,v:any)=>(rows=rows.filter(r=>r[k]===v),q),maybeSingle:async()=>({data:rows[0]??null,error:null})};return q},storage:{from:(bucket:string)=>({upload:async(n:string,b:any)=>{if(refuse.includes(bucket))return{error:{message:'no'}};up=b;return{error:null}}})}});
+g.createClient=(url:string)=>(urls.push(url),{from:(t:string)=>{let rows=t==='campuses'?C as any[]:mats;const q:any={select:()=>q,limit:(n:number)=>(rows=rows.slice(0,n),q),eq:(k:string,v:any)=>(rows=rows.filter(r=>r[k]===v),q),maybeSingle:async()=>({data:rows[0]??null,error:null}),then:(f:any)=>f({data:rows,error:null})};return q},storage:{from:(bucket:string)=>({upload:async(n:string,b:any)=>{if(refuse.includes(bucket))return{error:{message:'no'}};up=b;return{error:null}}})}});
 g.fetch=async(u:string,o:any)=>{calls.push({u,h:o.headers,b:JSON.parse(o.body)});return ai(u)};
 const says=(o:any)=>()=>new Response(JSON.stringify({candidates:[{content:{parts:[{text:typeof o==='string'?o:JSON.stringify(o)}]}}]}));
 await import('./index.ts');
@@ -40,3 +40,8 @@ pub='https://files.example.test/';r=await link();ok('public address used: '+r.b.
 refuse=['academic-docs'];r=await link();ok('fallback bucket link is public too',r.b.processedFileUrl.startsWith('https://files.example.test/storage/v1/object/public/marketplace-photos/'));
 refuse=['academic-docs','marketplace-photos'];r=await link();ok('no link when nothing was saved',r.s===500&&!r.b.processedFileUrl);
 ok('server calls still use the internal address',urls.length>0&&urls.every(u=>u==='http://api-gw:8000'));
+refuse=[];
+const kept={campus_id:'unilag',file_hash:'z',course_code:'CSC 201',session_year:'2021/2022',material_type:'pastQuestion'};
+const paper={fileBase64:pdf,fileName:'CSC 201 2021_2022.pdf'};
+mats=[{...kept,id:1,hidden_at:'2026-12-22'}];r=await call(paper);ok("a hidden sample doesn't block the real paper",r.b.success);
+mats=[{...kept,id:1,hidden_at:'2026-12-22'},{...kept,id:2,hidden_at:null}];r=await call(paper);ok('a visible copy still counts',r.b.isDuplicate&&r.b.existingMaterial.id===2);

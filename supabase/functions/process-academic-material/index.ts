@@ -25,6 +25,14 @@ const corsHeaders = {
 const reply = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
+// The first paper people can see. Hidden ones (hide_sample_papers.sql) don't count as duplicates;
+// checked here rather than in the query, so this also works before that column exists.
+// deno-lint-ignore no-explicit-any
+const visible = (rows: any[] | null) => {
+  const m = rows?.find((row) => !row.hidden_at);
+  return m && { id: m.id, course_code: m.course_code, course_title: m.course_title, session_year: m.session_year, material_type: m.material_type, file_url: m.file_url };
+};
+
 // Base64 to Uint8Array helper
 function base64ToUint8Array(base64: string): Uint8Array {
   const binaryString = atob(base64.replace(/\s/g, ""));
@@ -183,14 +191,14 @@ Keep the explanation focused, engaging, and structured with clean markdown bulle
       : await computeHash(new Uint8Array(await new Blob(files as BlobPart[]).arrayBuffer()));
 
     // Each campus has its own library, so only this campus's copies count as duplicates
-    const { data: existingHashMatch } = await supabaseAdmin
+    const { data: sameFile } = await supabaseAdmin
       .from("academic_materials")
-      .select("id, course_code, course_title, session_year, file_url")
+      .select("*")
       .eq("campus_id", campus.id)
       .eq("file_hash", fileHash)
-      .limit(1)
-      .maybeSingle();
+      .limit(50);
 
+    const existingHashMatch = visible(sameFile);
     if (existingHashMatch && body.allowDuplicate !== true) {
       return new Response(
         JSON.stringify({
@@ -289,18 +297,18 @@ Do not include markdown quotes, only raw JSON.`;
     const missing = (["courseCode", "courseTitle", "sessionYear", "semester"] as const).filter((k) => !parsedData[k]);
 
     // 4. Check for duplicate Course Code + Session + Material Type in database
-    const { data: duplicateMaterialMatch } = !parsedData.courseCode || !parsedData.sessionYear || body.allowDuplicate === true
+    const { data: samePaper } = !parsedData.courseCode || !parsedData.sessionYear || body.allowDuplicate === true
       ? { data: null }
       : await supabaseAdmin
       .from("academic_materials")
-      .select("id, course_code, course_title, session_year, material_type, file_url")
+      .select("*")
       .eq("campus_id", campus.id)
       .eq("course_code", parsedData.courseCode)
       .eq("session_year", parsedData.sessionYear)
       .eq("material_type", parsedData.materialType)
-      .limit(1)
-      .maybeSingle();
+      .limit(50);
 
+    const duplicateMaterialMatch = visible(samePaper);
     if (duplicateMaterialMatch) {
       return new Response(
         JSON.stringify({
