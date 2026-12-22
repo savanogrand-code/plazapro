@@ -1,7 +1,8 @@
 # Plan: Plaza beyond one campus
 
 Jef's decisions (22 Dec 2026): campuses first; people who aren't students can use everything too.
-Step 1 (neutral wording) is done on the branch, not yet live. Steps 2 to 5 are not started.
+Step 1 (neutral wording) is live. Step 2 is written and tested on a copy (`plaza_v2/supabase/multi_campus.sql`),
+waiting for Jef's yes to run it live. Steps 3 to 5 are not started.
 
 **Gist.** Plaza stays the brand and FULAFIA becomes the first community, not part of the name.
 Most of the groundwork exists: the live database already has a `campuses` table and a
@@ -32,6 +33,7 @@ Existing people and listings already belong to FULAFIA, so nothing has to be mov
 1. No new campus field. Keep `campus_id` as the one link.
 2. Mark the nine schools that aren't open as inactive, so nobody signs up to an empty campus.
 3. `handle_new_user`: use the campus chosen at sign-up, if it is active; otherwise `fulafia`.
+   People and posts can only use an open campus; staff can prepare a closed one.
 4. City needs no field on people or listings: each campus already has one.
 5. Keep the `fulafia` default until every app version sends a campus, then remove it.
 
@@ -52,7 +54,6 @@ Existing people and listings already belong to FULAFIA, so nothing has to be mov
 
 ## Left for later in step 1
 - Study-materials function (AI prompt, PDF watermark): depends on the material's campus, so it goes with step 3.
-- The live `notify_waitlist_pioneer_email` database function still has a `VIP-FULAFIA` fallback: change with step 2.
 - Terms say Plaza is "primarily for registered students": needs Jef's review, as it is a legal page.
 
 ## Decisions for Jef

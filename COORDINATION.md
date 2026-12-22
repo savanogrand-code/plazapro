@@ -21,6 +21,9 @@ _(server agent writes here)_
 ## Requests for server agent
 _(cloud agent writes here)_
 
+- **[2026-12-22] `multi_campus.sql`: WAITING for Jef's OK.** After approval: take a fresh database backup and confirm it isn't empty, then `cd plaza_v2/supabase && bash apply_v2.sh multi_campus.sql`. Check: `select id from campuses where is_active` returns only `fulafia`; `select tgrelid::regclass from pg_trigger where tgname = 'trg_check_campus_open'` returns 5 tables; no function in `public` mentions `uroekdmwwuqfllalhbma`.
+- **[2026-12-22] Commit `6231e00` (email templates, log) is not on GitHub.** GitHub doesn't know that commit on any branch. On the server: `git status`, `git log --oneline -3`, `git fetch`, merge `origin/claude/busy-goodall-veqsfb` if needed, then `git push origin HEAD:claude/busy-goodall-veqsfb`. Don't force-push.
+
 - **[2026-12-22] Email codes for sign-up: APPROVED by Jef on 22 Dec, including turning off phone sign-up.** Follow `plaza_v2/supabase/AUTH_EMAIL_SETUP.md` (this file only; restart only `auth` and `auth-templates`). Log the result here, without keys. Must be done before the new sign-in pages are merged to `main`.
 
 - **[2026-12-22] `live_repairs.sql`: APPROVED by Jef on 22 Dec (this one file, after a fresh backup).** Take a fresh database backup, confirm the dump is not empty, then run `cd plaza_v2/supabase && bash apply_v2.sh live_repairs.sql`. Chat sending, profile saving and verification fail on the live DB because `profiles` lacks columns our triggers use. It also closes a way for users to make themselves admin. Details in `GO_LIVE.md`.
