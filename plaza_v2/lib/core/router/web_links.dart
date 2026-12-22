@@ -1,6 +1,6 @@
 /// Lite web only: paths that need the Android app.
 bool isAppOnly(String path) =>
-    RegExp(r'^/(events|create|verification|tickets|roommates/new)(/|$)').hasMatch(path);
+    RegExp(r'^/(events|create|tickets|roommates/new)(/|$)').hasMatch(path);
 
 /// Where links made for the first version of Plaza go now, or null.
 String? legacyRoute(String path) {

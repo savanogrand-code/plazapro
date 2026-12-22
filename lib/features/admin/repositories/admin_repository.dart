@@ -187,70 +187,41 @@ class AdminRepository {
     return getVerifications(status: 'pending');
   }
 
-  // ── Coordinated KYC Status Transition ─────────────────────────────────────────
+  // ── ID checks ─────────────────────────────────────────────────────────────────
+  /// The documents as they are now, plus what the reviewer should know. `review` is null
+  /// until plaza_v2/supabase/kyc_rules.sql is applied.
+  Future<({Map<String, dynamic>? kyc, Map<String, dynamic>? review})> getKycForReview(String userId) async {
+    final kyc = await _supabase.from('user_kyc').select().eq('user_id', userId).maybeSingle();
+    Map<String, dynamic>? review;
+    try {
+      review = await _supabase.rpc('admin_kyc_review', params: {'target_user_id': userId}) as Map<String, dynamic>?;
+    } on PostgrestException catch (e) {
+      if (e.code != 'PGRST202') rethrow; // the function isn't there yet
+    }
+    return (kyc: kyc, review: review);
+  }
+
+  /// The database makes the whole decision or none of it. [seenSubmittedAt] stops an approval
+  /// if the person sent new documents after they were opened.
   Future<void> updateVerificationStatus(
     String userId,
     String status, {
     String? reason,
-  }) async {
-    final nowIso = DateTime.now().toUtc().toIso8601String();
-    final isApproved = status == 'verified' || status == 'approved';
-
-    // 1. Attempt official Database RPC for atomic multi-table integrity
-    try {
-      await _supabase.rpc('admin_set_kyc_status', params: {
+    String? seenSubmittedAt,
+  }) =>
+      _supabase.rpc('admin_set_kyc_status', params: {
         'target_user_id': userId,
         'new_status': status,
-        if (reason != null) 'reason': reason,
+        'reason': ?reason,
+        'seen_submitted_at': ?seenSubmittedAt,
       });
-      return;
-    } catch (_) {
-      // Fallback: Coordinate updates across profiles, user_kyc, and audit logs
-    }
 
-    // 2. Direct coordinated updates fallback
-    final profileUpdates = {
-      'verification_status': status,
-      'is_verified': isApproved,
-      if (isApproved) 'verified_at': nowIso,
-      if (status == 'rejected') 'rejection_reason': reason,
-      if (status == 'rejected' || status == 'unverified') 'is_verified': false,
-      'updated_at': nowIso,
-    };
-    await _supabase.from('profiles').update(profileUpdates).eq('id', userId);
-
-    try {
-      final kycUpdates = {
-        'status': status,
-        if (status == 'rejected') 'rejection_reason': reason,
-        'reviewed_at': nowIso,
-        'reviewed_by': _supabase.auth.currentUser?.id,
-        'updated_at': nowIso,
-      };
-      await _supabase.from('user_kyc').update(kycUpdates).eq('user_id', userId);
-    } catch (_) {}
-
-    // 3. Record in admin_audit_logs
-    try {
-      final user = _supabase.auth.currentUser;
-      final adminName = (user?.userMetadata?['full_name'] as String?) ??
-          user?.email ??
-          'System Admin';
-      await _supabase.from('admin_audit_logs').insert({
-        'admin_id': user?.id,
-        'admin_name': adminName,
-        'action': 'kyc_status_transition',
-        'target': userId,
-        'target_user_id': userId,
-        'category': 'Verification',
-        'details': {
-          'new_status': status,
-          if (reason != null) 'reason': reason,
-          'timestamp': nowIso,
-        }.toString(),
-        'created_at': nowIso,
-      });
-    } catch (_) {}
+  /// Deletes every ID photo a person uploaded. The decision stays.
+  Future<void> deleteKycDocuments(String userId) async {
+    final bucket = _supabase.storage.from('verification-docs');
+    final files = await bucket.list(path: userId, searchOptions: const SearchOptions(limit: 1000));
+    if (files.isNotEmpty) await bucket.remove([for (final f in files) '$userId/${f.name}']);
+    await _supabase.rpc('admin_kyc_documents_deleted', params: {'target_user_id': userId});
   }
 
   // ── Revoke Verification ───────────────────────────────────────────────────────

@@ -27,7 +27,7 @@ import '../../verification/repositories/verification_repository.dart';
 /// - Interactive pipeline tabs (Pending, Verified, Rejected, All)
 /// - Search by student name, email, matric number, or department
 /// - Role and Campus filtering
-/// - Side-by-Side Dual-Credential Comparator with Zoom & 90° Image Rotation
+/// - Review dialog: every photo with zoom and rotation, warnings, then the decision
 /// - Coordinated atomic database updates via admin_set_kyc_status RPC
 /// - Automated Resend verification email notifications (noreply@plazapro.shop)
 /// - Action to Revoke verification for fraudulent accounts
@@ -457,7 +457,7 @@ class _AdminVerificationsScreenState extends ConsumerState<AdminVerificationsScr
     final hasSelfie = user.selfieWithIdUrl != null && user.selfieWithIdUrl!.isNotEmpty;
     final hasNin = user.ninUrl != null && user.ninUrl!.isNotEmpty;
     final hasProperty = user.propertyDocUrl != null && user.propertyDocUrl!.isNotEmpty;
-    final canCompare = (hasId && hasSelfie) || (hasNin && hasProperty) || (hasId && hasNin);
+    final hasDocs = hasId || hasSelfie || hasNin || hasProperty;
 
     return CampusCard(
       accentTop: isPending,
@@ -573,20 +573,9 @@ class _AdminVerificationsScreenState extends ConsumerState<AdminVerificationsScr
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Submitted Verification Credentials',
+                'Documents',
                 style: CampusTextStyles.labelMD(color: textSecondary),
               ),
-              if (canCompare)
-                TextButton.icon(
-                  onPressed: () => _openComparatorModal(user),
-                  icon: const Icon(Icons.compare_arrows_rounded, size: 16, color: CampusColors.amber),
-                  label: const Text('Compare Side-by-Side'),
-                  style: TextButton.styleFrom(
-                    foregroundColor: CampusColors.amber,
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    visualDensity: VisualDensity.compact,
-                  ),
-                ),
             ],
           ),
           const SizedBox(height: CampusSpacing.sm),
@@ -594,37 +583,37 @@ class _AdminVerificationsScreenState extends ConsumerState<AdminVerificationsScr
           // Document Items
           if (hasId)
             _DocPreviewTile(
-              title: 'Student ID Card (Front / Reverse)',
+              title: 'Student ID card',
               url: user.studentIdUrl!,
               icon: Icons.badge_outlined,
               user: user,
             ),
           if (hasSelfie)
             _DocPreviewTile(
-              title: 'Live Selfie Holding Student ID',
+              title: 'Selfie holding the ID',
               url: user.selfieWithIdUrl!,
               icon: Icons.face_retouching_natural_rounded,
               user: user,
             ),
           if (hasNin)
             _DocPreviewTile(
-              title: 'National Identity Number (NIN Slip)',
+              title: 'NIN slip or national ID',
               url: user.ninUrl!,
               icon: Icons.credit_card_outlined,
               user: user,
             ),
           if (hasProperty)
             _DocPreviewTile(
-              title: 'Landlord Property Ownership Document',
+              title: 'Proof of property',
               url: user.propertyDocUrl!,
               icon: Icons.home_work_outlined,
               user: user,
             ),
-          if (!hasId && !hasSelfie && !hasNin && !hasProperty)
+          if (!hasDocs)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Text(
-                'No uploaded verification credentials attached.',
+                'No photos. They were deleted or never sent.',
                 style: CampusTextStyles.bodySM(color: textSecondary),
               ),
             ),
@@ -633,41 +622,17 @@ class _AdminVerificationsScreenState extends ConsumerState<AdminVerificationsScr
 
           // ── Actions Bar ──
           if (isPending) ...[
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => _showRejectDialog(user),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: CampusColors.error,
-                      side: const BorderSide(color: CampusColors.error),
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(CampusRadius.md),
-                      ),
-                    ),
-                    icon: const Icon(Icons.close_rounded, size: 18),
-                    label: Text('Reject Submission', style: CampusTextStyles.buttonMD(color: CampusColors.error)),
-                  ),
-                ),
-                const SizedBox(width: CampusSpacing.md),
-                Expanded(
-                  child: ElevatedButton.icon(
-                    onPressed: () => _handleApprove(user),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: CampusColors.success,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(CampusRadius.md),
-                      ),
-                    ),
-                    icon: const Icon(Icons.verified_rounded, size: 18),
-                    label: Text('Approve & Verify', style: CampusTextStyles.buttonMD(color: Colors.white)),
-                  ),
-                ),
-              ],
+            ElevatedButton.icon(
+              onPressed: () => _openReview(user),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: CampusColors.amber,
+                foregroundColor: Colors.black,
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                elevation: 0,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CampusRadius.md)),
+              ),
+              icon: const Icon(Icons.fact_check_outlined, size: 18),
+              label: Text('Review documents', style: CampusTextStyles.buttonMD(color: Colors.black)),
             ),
           ] else if (isVerified) ...[
             Row(
@@ -708,7 +673,7 @@ class _AdminVerificationsScreenState extends ConsumerState<AdminVerificationsScr
               children: [
                 Expanded(
                   child: ElevatedButton.icon(
-                    onPressed: () => _handleApprove(user),
+                    onPressed: hasDocs ? () => _openReview(user) : null,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: CampusColors.amber,
                       foregroundColor: Colors.black,
@@ -717,16 +682,59 @@ class _AdminVerificationsScreenState extends ConsumerState<AdminVerificationsScr
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CampusRadius.md)),
                     ),
                     icon: const Icon(Icons.refresh_rounded, size: 18),
-                    label: Text('Re-evaluate & Approve', style: CampusTextStyles.buttonMD(color: Colors.black)),
+                    label: Text('Look at the documents again', style: CampusTextStyles.buttonMD(color: Colors.black)),
                   ),
                 ),
               ],
+            ),
+          ],
+          if (!isPending && hasDocs) ...[
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () => _confirmDeletePhotos(user),
+                style: TextButton.styleFrom(foregroundColor: CampusColors.error),
+                icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                label: const Text('Delete ID photos'),
+              ),
             ),
           ],
         ],
       ),
     );
   }
+
+  /// The photos are only needed for the decision, so they don't have to be kept.
+  Future<void> _confirmDeletePhotos(UserProfile user) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete ID photos?'),
+        content: Text("This deletes every ID photo ${user.fullName ?? 'this person'} uploaded. It can't be undone. Your decision stays."),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: TextButton.styleFrom(foregroundColor: CampusColors.error),
+            child: const Text('Delete photos'),
+          ),
+        ],
+      ),
+    );
+    if (yes != true) return;
+    try {
+      await ref.read(adminRepositoryProvider).deleteKycDocuments(user.id);
+      messenger.showSnackBar(const SnackBar(content: Text('ID photos deleted.')));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(_why(e)), backgroundColor: CampusColors.error));
+    }
+    if (mounted) _refreshAll();
+  }
+
+  /// The database explains refusals in plain words.
+  static String _why(Object e) => e is PostgrestException ? e.message : "That didn't work. Please try again.";
 
   Widget _buildStatusBadge(String status, bool isDark) {
     Color color;
@@ -767,14 +775,14 @@ class _AdminVerificationsScreenState extends ConsumerState<AdminVerificationsScr
   }
 
   // ── Approval Handler ──
-  Future<void> _handleApprove(UserProfile user) async {
+  Future<void> _handleApprove(UserProfile user, {String? kind, String? seenSubmittedAt}) async {
     final scaffoldMsg = ScaffoldMessenger.of(context);
     try {
       HapticFeedback.mediumImpact();
-      await ref.read(adminRepositoryProvider).updateVerificationStatus(user.id, 'verified');
+      await ref.read(adminRepositoryProvider).updateVerificationStatus(user.id, 'verified', seenSubmittedAt: seenSubmittedAt);
 
       // Award verified badge in user_achievements
-      final badgeId = user.role == 'landlord' || user.role == 'vendor'
+      final badgeId = kind == 'host' || (kind == null && (user.role == 'landlord' || user.role == 'vendor'))
           ? 'verified_vendor'
           : 'verified_student';
       try {
@@ -799,19 +807,19 @@ class _AdminVerificationsScreenState extends ConsumerState<AdminVerificationsScr
       _refreshAll();
       scaffoldMsg.showSnackBar(
         SnackBar(
-          content: Text('✅ ${user.fullName ?? "User"} verified successfully! Notification sent.'),
+          content: Text('${user.fullName ?? "This person"} is now verified.'),
           backgroundColor: CampusColors.success,
         ),
       );
     } catch (e) {
       scaffoldMsg.showSnackBar(
-        SnackBar(content: Text('Approval failed: $e'), backgroundColor: CampusColors.error),
+        SnackBar(content: Text(_why(e)), backgroundColor: CampusColors.error),
       );
     }
   }
 
   // ── Reject Dialog ──
-  void _showRejectDialog(UserProfile user) {
+  void _showRejectDialog(UserProfile user, {String? seenSubmittedAt}) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -823,7 +831,7 @@ class _AdminVerificationsScreenState extends ConsumerState<AdminVerificationsScr
           final scaffoldMsg = ScaffoldMessenger.of(context);
           try {
             HapticFeedback.heavyImpact();
-            await ref.read(adminRepositoryProvider).updateVerificationStatus(user.id, 'rejected', reason: reason);
+            await ref.read(adminRepositoryProvider).updateVerificationStatus(user.id, 'rejected', reason: reason, seenSubmittedAt: seenSubmittedAt);
 
             if (user.email != null && user.email!.isNotEmpty) {
               try {
@@ -840,13 +848,13 @@ class _AdminVerificationsScreenState extends ConsumerState<AdminVerificationsScr
             _refreshAll();
             scaffoldMsg.showSnackBar(
               SnackBar(
-                content: Text('Verification rejected. Reason dispatched to ${user.email ?? "user"}.'),
+                content: Text('Refused. They can see the reason and try again.'),
                 backgroundColor: CampusColors.amber,
               ),
             );
           } catch (e) {
             scaffoldMsg.showSnackBar(
-              SnackBar(content: Text('Rejection failed: $e'), backgroundColor: CampusColors.error),
+              SnackBar(content: Text(_why(e)), backgroundColor: CampusColors.error),
             );
           }
         },
@@ -866,12 +874,12 @@ class _AdminVerificationsScreenState extends ConsumerState<AdminVerificationsScr
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Are you sure you want to revoke verification for ${user.fullName ?? "this user"}? This will remove their verified checkmark and notify them.'),
+            Text('Are you sure you want to revoke verification for ${user.fullName ?? "this user"}? They lose the badge on their profile and lodges, and get a notice with your reason.'),
             const SizedBox(height: 14),
             TextField(
               controller: reasonController,
               decoration: const InputDecoration(
-                labelText: 'Reason for Revocation',
+                labelText: 'Reason (they will see this)',
                 hintText: 'e.g. Fraudulent activity, disciplinary flag',
               ),
             ),
@@ -882,6 +890,7 @@ class _AdminVerificationsScreenState extends ConsumerState<AdminVerificationsScr
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: CampusColors.error),
             onPressed: () async {
+              if (reasonController.text.trim().isEmpty) return;
               Navigator.pop(ctx);
               final scaffoldMsg = ScaffoldMessenger.of(context);
               try {
@@ -892,7 +901,7 @@ class _AdminVerificationsScreenState extends ConsumerState<AdminVerificationsScr
                 );
               } catch (e) {
                 scaffoldMsg.showSnackBar(
-                  SnackBar(content: Text('Failed: $e'), backgroundColor: CampusColors.error),
+                  SnackBar(content: Text(_why(e)), backgroundColor: CampusColors.error),
                 );
               }
             },
@@ -903,211 +912,181 @@ class _AdminVerificationsScreenState extends ConsumerState<AdminVerificationsScr
     );
   }
 
-  // ── Open Dual-Inspector Comparator ──
-  void _openComparatorModal(UserProfile user) {
+  void _openReview(UserProfile user) {
     showDialog(
       context: context,
-      builder: (ctx) => _KycComparatorModal(
+      builder: (ctx) => _KycReviewDialog(
         user: user,
-        onApprove: () {
+        onApprove: (kind, seen) {
           Navigator.pop(ctx);
-          _handleApprove(user);
+          _handleApprove(user, kind: kind, seenSubmittedAt: seen);
         },
-        onReject: () {
+        onReject: (seen) {
           Navigator.pop(ctx);
-          _showRejectDialog(user);
+          _showRejectDialog(user, seenSubmittedAt: seen);
         },
       ),
     );
   }
 }
 
-// ── Side-by-Side Dual-Credential Comparator Modal ──────────────────────────────
-class _KycComparatorModal extends ConsumerStatefulWidget {
+// ── Review: every photo side by side, what to check, then the decision ─────────
+class _KycReviewDialog extends ConsumerStatefulWidget {
   final UserProfile user;
-  final VoidCallback onApprove;
-  final VoidCallback onReject;
+  final void Function(String? kind, String? seenSubmittedAt) onApprove;
+  final void Function(String? seenSubmittedAt) onReject;
 
-  const _KycComparatorModal({
-    required this.user,
-    required this.onApprove,
-    required this.onReject,
-  });
+  const _KycReviewDialog({required this.user, required this.onApprove, required this.onReject});
 
   @override
-  ConsumerState<_KycComparatorModal> createState() => _KycComparatorModalState();
+  ConsumerState<_KycReviewDialog> createState() => _KycReviewDialogState();
 }
 
-class _KycComparatorModalState extends ConsumerState<_KycComparatorModal> {
-  int _doc1Rotation = 0; // 0, 1, 2, 3 (each is 90 degrees)
-  int _doc2Rotation = 0;
-  String? _doc1SignedUrl;
-  String? _doc2SignedUrl;
-  bool _isLoadingUrls = true;
+class _KycReviewDialogState extends ConsumerState<_KycReviewDialog> {
+  final _turns = <String, int>{};
+  List<({String title, String url})> _docs = const [];
+  Map<String, dynamic>? _review;
+  bool _loading = true, _failed = false;
 
   @override
   void initState() {
     super.initState();
-    _loadSignedUrls();
+    _load();
   }
 
-  Future<void> _loadSignedUrls() async {
-    final repo = ref.read(verificationRepositoryProvider);
-    final doc1Url = widget.user.studentIdUrl ?? widget.user.propertyDocUrl ?? widget.user.ninUrl;
-    final doc2Url = widget.user.selfieWithIdUrl ?? widget.user.ninUrl;
-
-    String? s1;
-    String? s2;
-    if (doc1Url != null) s1 = await repo.getSignedDocumentUrl(doc1Url);
-    if (doc2Url != null) s2 = await repo.getSignedDocumentUrl(doc2Url);
-
-    if (mounted) {
-      setState(() {
-        _doc1SignedUrl = s1;
-        _doc2SignedUrl = s2;
-        _isLoadingUrls = false;
-      });
+  Future<void> _load() async {
+    setState(() => (_loading = true, _failed = false));
+    try {
+      final found = await ref.read(adminRepositoryProvider).getKycForReview(widget.user.id);
+      final files = ref.read(verificationRepositoryProvider);
+      final docs = <({String title, String url})>[];
+      for (final (column, title) in const [
+        ('student_id_url', 'Student ID card'),
+        ('nin_url', 'NIN slip or national ID'),
+        ('selfie_with_id_url', 'Selfie holding the ID'),
+        ('property_doc_url', 'Proof of property'),
+      ]) {
+        final link = found.kyc?[column] as String?;
+        if (link != null && link.isNotEmpty) docs.add((title: title, url: await files.getSignedDocumentUrl(link)));
+      }
+      if (mounted) setState(() => (_docs = docs, _review = found.review, _loading = false));
+    } catch (_) {
+      if (mounted) setState(() => (_loading = false, _failed = true));
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bg = isDark ? const Color(0xFF141210) : Colors.white;
     final textPrimary = isDark ? CampusColors.textPrimaryDark : CampusColors.textPrimary;
     final textSecondary = isDark ? CampusColors.textSecondaryDark : CampusColors.textSecondary;
-
-    final doc1Title = widget.user.studentIdUrl != null
-        ? 'Official Student ID'
-        : widget.user.propertyDocUrl != null
-            ? 'Property Ownership Proof'
-            : 'National Identity (NIN)';
-
-    final doc2Title = widget.user.selfieWithIdUrl != null
-        ? 'Live Facial Selfie'
-        : 'National Identity (NIN)';
+    final line = isDark ? CampusColors.borderDark : CampusColors.border;
+    final kind = _review?['kind'] as String?;
+    final seen = _review?['submitted_at'] as String?;
+    final warnings = [for (final w in _review?['warnings'] as List? ?? const []) '$w'];
+    final matric = widget.user.matricNumber;
+    final ready = !_loading && !_failed && _docs.isNotEmpty;
 
     return Dialog(
-      backgroundColor: bg,
+      backgroundColor: isDark ? const Color(0xFF141210) : Colors.white,
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CampusRadius.xl)),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 960, maxHeight: 720),
-        child: Column(
-          children: [
-            // Modal Top Header
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 16, 12),
-              child: Row(
-                children: [
-                  const Icon(Icons.compare_arrows_rounded, color: CampusColors.amber, size: 22),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Credential Comparator — ${widget.user.fullName ?? "Applicant"}',
-                          style: CampusTextStyles.headingMD(color: textPrimary),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        Text(
-                          'Compare identity card details against the live facial selfie holding ID.',
-                          style: CampusTextStyles.bodySM(color: textSecondary),
-                        ),
-                      ],
-                    ),
+        constraints: const BoxConstraints(maxWidth: 1080, maxHeight: 780),
+        child: Column(children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 12, 12),
+            child: Row(children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(widget.user.fullName ?? 'No name', style: CampusTextStyles.headingMD(color: textPrimary), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  Text(
+                    [
+                      switch (kind) { 'student' => 'Student', 'resident' => 'Not a student', 'host' => 'Rents out rooms', _ => 'ID check' },
+                      if (matric != null && matric.isNotEmpty && kind != 'host' && kind != 'resident') 'Matric $matric',
+                    ].join(' · '),
+                    style: CampusTextStyles.bodySM(color: textSecondary),
                   ),
-                  IconButton(
-                    icon: const Icon(Icons.close_rounded, size: 22),
-                    onPressed: () => Navigator.pop(context),
-                  ),
-                ],
+                ]),
               ),
+              IconButton(tooltip: 'Close', icon: const Icon(Icons.close_rounded, size: 22), onPressed: () => Navigator.pop(context)),
+            ]),
+          ),
+          for (final w in warnings)
+            Container(
+              width: double.infinity,
+              color: CampusColors.error.withAlpha(isDark ? 40 : 20),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+              child: Row(children: [
+                const Icon(Icons.warning_amber_rounded, size: 18, color: CampusColors.error),
+                const SizedBox(width: 8),
+                Expanded(child: Text(w, style: CampusTextStyles.bodySM(color: textPrimary))),
+              ]),
             ),
-            const Divider(height: 1),
-
-            // Comparator Panes
-            Expanded(
-              child: _isLoadingUrls
-                  ? const Center(child: CircularProgressIndicator(color: CampusColors.amber))
-                  : LayoutBuilder(
-                      builder: (context, constraints) {
-                        final isWide = constraints.maxWidth >= 640;
-
-                        final pane1 = _buildDocViewerPane(
-                          title: doc1Title,
-                          url: _doc1SignedUrl,
-                          rotation: _doc1Rotation,
-                          onRotate: () => setState(() => _doc1Rotation = (_doc1Rotation + 1) % 4),
-                          isDark: isDark,
-                          textPrimary: textPrimary,
-                        );
-
-                        final pane2 = _buildDocViewerPane(
-                          title: doc2Title,
-                          url: _doc2SignedUrl,
-                          rotation: _doc2Rotation,
-                          onRotate: () => setState(() => _doc2Rotation = (_doc2Rotation + 1) % 4),
-                          isDark: isDark,
-                          textPrimary: textPrimary,
-                        );
-
-                        if (isWide) {
-                          return Row(
-                            children: [
-                              Expanded(child: pane1),
-                              Container(width: 1, color: isDark ? CampusColors.borderDark : CampusColors.border),
-                              Expanded(child: pane2),
-                            ],
-                          );
-                        } else {
-                          return Column(
-                            children: [
-                              Expanded(child: pane1),
-                              Container(height: 1, color: isDark ? CampusColors.borderDark : CampusColors.border),
-                              Expanded(child: pane2),
-                            ],
-                          );
-                        }
-                      },
-                    ),
-            ),
-            const Divider(height: 1),
-
-            // Bottom Action Controls
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-              child: Row(
-                children: [
-                  OutlinedButton.icon(
-                    onPressed: widget.onReject,
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: CampusColors.error,
-                      side: const BorderSide(color: CampusColors.error),
-                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                    ),
-                    icon: const Icon(Icons.close_rounded, size: 18),
-                    label: const Text('Reject Submission'),
+          Divider(height: 1, color: line),
+          Expanded(
+            child: _loading
+                ? const Center(child: CircularProgressIndicator(color: CampusColors.amber))
+                : _failed
+                    ? Center(child: TextButton(onPressed: _load, child: const Text("Couldn't load the documents. Try again")))
+                    : _docs.isEmpty
+                        ? Center(child: Text('No photos to review.', style: CampusTextStyles.bodySM(color: textSecondary)))
+                        : LayoutBuilder(builder: (context, box) {
+                            final panes = [
+                              for (final d in _docs)
+                                _buildDocViewerPane(
+                                  title: d.title,
+                                  url: d.url,
+                                  rotation: _turns[d.title] ?? 0,
+                                  onRotate: () => setState(() => _turns[d.title] = ((_turns[d.title] ?? 0) + 1) % 4),
+                                  isDark: isDark,
+                                  textPrimary: textPrimary,
+                                ),
+                            ];
+                            if (box.maxWidth >= 640) {
+                              return Row(children: [
+                                for (final (i, p) in panes.indexed) ...[if (i > 0) VerticalDivider(width: 1, color: line), Expanded(child: p)],
+                              ]);
+                            }
+                            return ListView(children: [for (final p in panes) SizedBox(height: 320, child: p)]);
+                          }),
+          ),
+          Divider(height: 1, color: line),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text(
+                'Approve only if the ID is clear and in date, the name matches the profile'
+                '${kind == 'host' ? ' and the property document' : ''}, and nothing looks edited.'
+                '${_docs.any((d) => d.title.startsWith('Selfie')) ? ' The face in the selfie must match the ID.' : ''}',
+                style: CampusTextStyles.bodySM(color: textSecondary),
+              ),
+              const SizedBox(height: 12),
+              Row(children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: ready ? () => widget.onReject(seen) : null,
+                    style: OutlinedButton.styleFrom(foregroundColor: CampusColors.error, padding: const EdgeInsets.symmetric(vertical: 12)),
+                    child: const Text('Refuse'),
                   ),
-                  const Spacer(),
-                  ElevatedButton.icon(
-                    onPressed: widget.onApprove,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: ready ? () => widget.onApprove(kind, seen) : null,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: CampusColors.success,
                       foregroundColor: Colors.white,
                       elevation: 0,
-                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
                     ),
-                    icon: const Icon(Icons.verified_rounded, size: 18),
-                    label: const Text('Approve & Verify Member'),
+                    child: const Text('Approve'),
                   ),
-                ],
-              ),
-            ),
-          ],
-        ),
+                ),
+              ]),
+            ]),
+          ),
+        ]),
       ),
     );
   }
@@ -1128,8 +1107,7 @@ class _KycComparatorModalState extends ConsumerState<_KycComparatorModal> {
           color: isDark ? const Color(0xFF1C1917) : const Color(0xFFF5F5F4),
           child: Row(
             children: [
-              Text(title, style: CampusTextStyles.labelMD(color: textPrimary)),
-              const Spacer(),
+              Expanded(child: Text(title, style: CampusTextStyles.labelMD(color: textPrimary), overflow: TextOverflow.ellipsis)),
               IconButton(
                 icon: const Icon(Icons.rotate_right_rounded, size: 20),
                 tooltip: 'Rotate 90° Clockwise',
