@@ -8,8 +8,8 @@ const serif = Instrument_Serif({ subsets: ["latin"], weight: "400", variable: "-
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: { default: "Plaza · Campus life at FULAFIA", template: "%s · Plaza" },
-  description: "Lodges, campus marketplace, roommates and events for FULAFIA students.",
+  title: { default: "Plaza · Campus life, sorted", template: "%s · Plaza" },
+  description: "Lodges, market, roommates and events around campus, for students and everyone nearby.",
   openGraph: { siteName: "Plaza", type: "website", locale: "en_NG" },
   twitter: { card: "summary_large_image" },
 };
@@ -26,7 +26,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <a className="brand" href="/">Plaza<span>.</span></a>
           </header>
           {children}
-          <footer>Plaza by BT-LINKS CYBER VENTURES · Federal University of Lafia</footer>
+          <footer>Plaza by BT-LINKS CYBER VENTURES</footer>
         </div>
       </body>
     </html>

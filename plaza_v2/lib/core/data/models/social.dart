@@ -232,7 +232,7 @@ class CampusEvent {
         title: j['title'] as String? ?? 'Untitled event',
         description: j['description'] as String?,
         category: j['category'] as String? ?? 'other',
-        venue: j['venue'] as String? ?? 'FULAFIA',
+        venue: j['venue'] as String? ?? 'On campus',
         eventDate: _d(j['event_date']),
         timeString: j['time_string'] as String?,
         bannerUrl: j['banner_url'] as String?,

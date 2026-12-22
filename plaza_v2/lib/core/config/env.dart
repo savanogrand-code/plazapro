@@ -22,7 +22,7 @@ class Env {
   static const appUrl = String.fromEnvironment('APP_URL', defaultValue: 'https://plazapro.shop/download');
   /// Web push only: Firebase console → Cloud Messaging → Web Push certificates.
   static const fcmVapidKey = String.fromEnvironment('FCM_VAPID_KEY');
-  static const campusLat = 8.506, campusLng = 8.5227; // FULAFIA, from Mapbox geocoding
+  static const campusLat = 8.506, campusLng = 8.5227; // FULAFIA (the first campus), from Mapbox geocoding
   static const campusId = 'fulafia';
 
   static bool get isConfigured => supabaseAnonKey.isNotEmpty;

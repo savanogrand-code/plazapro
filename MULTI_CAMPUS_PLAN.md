@@ -1,6 +1,7 @@
 # Plan: Plaza beyond one campus
 
-Plan only (22 Dec 2026). Nothing here is built.
+Jef's decisions (22 Dec 2026): campuses first; people who aren't students can use everything too.
+Step 1 (neutral wording) is done on the branch, not yet live. Steps 2 to 5 are not started.
 
 **Gist.** Plaza stays the brand and FULAFIA becomes the first community, not part of the name.
 Most of the groundwork exists: the live database already has a `campuses` table and a
@@ -35,7 +36,7 @@ Existing people and listings already belong to FULAFIA, so nothing has to be mov
 5. Keep the `fulafia` default until every app version sends a campus, then remove it.
 
 ## How it works for people
-- **Sign-up:** "Which campus?" on the last step, after the email code. Google users get the same question once.
+- **Sign-up:** "Which campus are you at or near?" on the last step, after the email code. Google users get the same question once.
 - **Visitors:** see FULAFIA first, with a campus switcher at the top; the choice is remembered on the device.
 - **Existing people:** stay on FULAFIA and can change it in settings.
 - **Posting:** a new listing takes the poster's campus.
@@ -49,7 +50,11 @@ Existing people and listings already belong to FULAFIA, so nothing has to be mov
 4. Admin panel: filter by campus, open and close campuses.
 5. Open the second campus once someone there can bring in the first listings.
 
+## Left for later in step 1
+- Study-materials function (AI prompt, PDF watermark): depends on the material's campus, so it goes with step 3.
+- The live `notify_waitlist_pioneer_email` database function still has a `VIP-FULAFIA` fallback: change with step 2.
+- Terms say Plaza is "primarily for registered students": needs Jef's review, as it is a legal page.
+
 ## Decisions for Jef
-- Campus only, or also city communities for non-students? Recommended: campus first.
 - May people browse other campuses? Recommended: yes, one at a time.
 - Which campus is second?

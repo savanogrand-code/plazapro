@@ -179,7 +179,7 @@ class _RoommateCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final name = p.userName ?? 'Student';
+    final name = p.userName ?? 'Plaza member';
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -196,7 +196,7 @@ class _RoommateCard extends StatelessWidget {
                     Flexible(child: Text(name, style: context.text.titleMedium, overflow: TextOverflow.ellipsis)),
                     if (p.isVerified) ...[const SizedBox(width: 4), Icon(Icons.verified_rounded, size: 15, color: context.plaza.verified)],
                   ]),
-                  Text([p.department, if (p.level != null) '${p.level}L'].whereType<String>().join(' · ').ifEmptyThen('FULAFIA'),
+                  Text([p.department, if (p.level != null) '${p.level}L'].whereType<String>().join(' · ').ifEmptyThen('Plaza member'),
                       style: context.text.bodySmall),
                 ]),
               ),
@@ -247,7 +247,7 @@ class RoommateDetailScreen extends ConsumerWidget {
                   const SizedBox(width: 16),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(p.userName ?? 'Student', style: context.text.headlineMedium),
+                      Text(p.userName ?? 'Plaza member', style: context.text.headlineMedium),
                       Text([p.department, if (p.level != null) '${p.level} Level', if (p.gender != null) titleCase(p.gender!)].whereType<String>().join(' · '),
                           style: context.text.bodyMedium?.copyWith(color: context.plaza.muted)),
                     ]),
@@ -443,7 +443,7 @@ class _HandshakeList extends ConsumerWidget {
       separatorBuilder: (_, _) => const SizedBox(height: 12),
       itemBuilder: (_, i) {
         final h = items[i];
-        final name = (incoming ? h.senderName : h.receiverName) ?? 'Student';
+        final name = (incoming ? h.senderName : h.receiverName) ?? 'Plaza member';
         final avatar = incoming ? h.senderAvatar : h.receiverAvatar;
         final phone = incoming ? h.senderPhone : h.receiverPhone;
         return Card(

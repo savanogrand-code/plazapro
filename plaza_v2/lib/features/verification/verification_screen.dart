@@ -9,7 +9,7 @@ import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/ui.dart';
 
-enum _Track { student, host }
+enum _Track { student, resident, host }
 
 class _Doc {
   _Doc(this.key, this.column, this.title, this.hint, this.icon, {this.camera = false});
@@ -20,7 +20,11 @@ class _Doc {
 
 final _docs = {
   _Track.student: [
-    _Doc('student_id', 'student_id_url', 'Student ID card', 'Front of your FULAFIA ID, all text readable', Icons.badge_outlined),
+    _Doc('student_id', 'student_id_url', 'Student ID card', 'Front of your school ID, all text readable', Icons.badge_outlined),
+    _Doc('selfie', 'selfie_with_id_url', 'Selfie holding your ID', 'Your face and the ID together, good light', Icons.face_retouching_natural_outlined, camera: true),
+  ],
+  _Track.resident: [
+    _Doc('nin', 'nin_url', 'NIN slip or national ID', 'Your name and NIN must be visible', Icons.credit_card_outlined),
     _Doc('selfie', 'selfie_with_id_url', 'Selfie holding your ID', 'Your face and the ID together, good light', Icons.face_retouching_natural_outlined, camera: true),
   ],
   _Track.host: [
@@ -77,7 +81,7 @@ class _VerificationState extends ConsumerState<VerificationScreen> {
   bool get _complete {
     if (_track == null) return false;
     final docsOk = _docs[_track]!.every((d) => _files.containsKey(d.key));
-    return docsOk && (_track == _Track.host || _matric.text.trim().length >= 6);
+    return docsOk && (_track != _Track.student || _matric.text.trim().length >= 6);
   }
 
   Future<void> _submit() async {
@@ -133,7 +137,7 @@ class _VerificationState extends ConsumerState<VerificationScreen> {
         tone: BadgeTone.accent,
         icon: Icons.hourglass_top_rounded,
         title: 'Under review',
-        message: 'The campus team usually reviews documents within 24–48 hours. We\'ll notify you when it\'s done.'
+        message: 'Our team usually reviews documents within 24–48 hours. We\'ll notify you when it\'s done.'
             '${at != null ? '\n\nSubmitted ${at.toLocal().day}/${at.toLocal().month}/${at.toLocal().year}.' : ''}',
       );
     } else if (state == VerificationState.rejected && !_resubmitting) {
@@ -164,11 +168,13 @@ class _VerificationState extends ConsumerState<VerificationScreen> {
       const SizedBox(height: 24),
       Text('I am a…', style: context.text.titleMedium),
       const SizedBox(height: 10),
-      Row(children: [
-        Expanded(child: _TrackCard(icon: Icons.school_outlined, title: 'Student', sub: 'FULAFIA student ID', selected: _track == _Track.student, onTap: () => setState(() => _track = _Track.student))),
-        const SizedBox(width: 12),
-        Expanded(child: _TrackCard(icon: Icons.home_work_outlined, title: 'Host', sub: 'Landlord or agent', selected: _track == _Track.host, onTap: () => setState(() => _track = _Track.host))),
-      ]),
+      IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Expanded(child: _TrackCard(icon: Icons.school_outlined, title: 'Student', sub: 'School ID', selected: _track == _Track.student, onTap: () => setState(() => _track = _Track.student))),
+        const SizedBox(width: 10),
+        Expanded(child: _TrackCard(icon: Icons.person_outline_rounded, title: 'Resident', sub: 'Not a student', selected: _track == _Track.resident, onTap: () => setState(() => _track = _Track.resident))),
+        const SizedBox(width: 10),
+        Expanded(child: _TrackCard(icon: Icons.home_work_outlined, title: 'Host', sub: 'Rents out rooms', selected: _track == _Track.host, onTap: () => setState(() => _track = _Track.host))),
+      ])),
       if (_track != null) ...[
         const SizedBox(height: 28),
         Text('Documents', style: context.text.titleMedium),
@@ -183,7 +189,7 @@ class _VerificationState extends ConsumerState<VerificationScreen> {
             controller: _matric,
             textCapitalization: TextCapitalization.characters,
             onChanged: (_) => setState(() {}),
-            decoration: const InputDecoration(labelText: 'Matric number', hintText: 'FUL/SCI/21/0001'),
+            decoration: const InputDecoration(labelText: 'Matric number', hintText: 'As written on your ID'),
           ),
         ],
         const SizedBox(height: 24),

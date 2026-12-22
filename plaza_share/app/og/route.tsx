@@ -9,7 +9,7 @@ export async function GET(req: Request) {
                     background: "#FAF8F3", padding: 72, fontFamily: "serif" }}>
         <div style={{ fontSize: 44, color: "#1F1B16", display: "flex" }}>Plaza<span style={{ color: "#B86B00" }}>.</span></div>
         <div style={{ fontSize: 68, color: "#1F1B16", lineHeight: 1.1, display: "flex" }}>{t}</div>
-        <div style={{ fontSize: 28, color: "#8A5000", fontFamily: "sans-serif", display: "flex" }}>Campus life at FULAFIA</div>
+        <div style={{ fontSize: 28, color: "#8A5000", fontFamily: "sans-serif", display: "flex" }}>Campus life, sorted</div>
       </div>
     ),
     { width: 1200, height: 630, headers: { "Cache-Control": "public, max-age=86400" } },

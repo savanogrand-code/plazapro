@@ -10,7 +10,7 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
   const l = await getHousing((await params).id);
   if (!l) return { title: "Lodge not found" };
   const title = `${l.title} · ${naira(l.rent_amount)} ${period(l.rent_period)}`.trim();
-  const description = clip(`${l.location || l.address || "Near FULAFIA"}. ${l.description ?? ""}`);
+  const description = clip(`${l.location || l.address || "Near campus"}. ${l.description ?? ""}`);
   return { title, description, alternates: { canonical: `/housing/${l.id}` }, openGraph: { title, description, url: `/housing/${l.id}`, images: ogImage(l.photos?.[0], `/og?t=${encodeURIComponent(title)}`) } };
 }
 

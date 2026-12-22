@@ -1,5 +1,5 @@
 // ==============================================================================
-// PLAZA FULAFIA — SUPABASE EDGE FUNCTION: send-sms
+// PLAZA — SUPABASE EDGE FUNCTION: send-sms
 // Sends & verifies 6-digit Nigerian OTPs via Termii REST API on the server.
 // Secured with Supabase JWT Authentication.
 // Environment Variable Required: TERMII_API_KEY
@@ -142,7 +142,7 @@ serve(async (req: Request) => {
         pin_time_to_live: 10,
         pin_length: 6,
         pin_placeholder: "< 123456 >",
-        message_text: "Your Plaza FULAFIA verification code is < 123456 >. Valid for 10 minutes. Do not share this code.",
+        message_text: "Your Plaza verification code is < 123456 >. Valid for 10 minutes. Do not share this code.",
       };
 
       let response = await fetch(`${BASE_URL}/sms/otp/send`, {

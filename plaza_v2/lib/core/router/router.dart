@@ -62,11 +62,12 @@ final routerProvider = Provider<GoRouter>((ref) {
     initialLocation: '/',
     refreshListenable: _AuthListenable(ref),
     redirect: (context, state) {
-      final signedIn = ref.read(currentUserIdProvider) != null;
+      // Ask auth itself: a derived provider may not have updated yet when this runs.
+      final user = ref.read(supabaseProvider).auth.currentUser;
+      final signedIn = user != null;
       final loc = state.uri.path;
       if (passwordRecovery && signedIn) return loc == '/new-password' ? null : '/new-password';
       // Email confirmed but no name yet: finish creating the account first.
-      final user = ref.read(supabaseProvider).auth.currentUser;
       final name = user?.userMetadata?['full_name'] ?? user?.userMetadata?['name'];
       final unfinished = signedIn && (name == null || '$name'.trim().isEmpty);
       if (unfinished) return loc == '/finish' ? null : withReturn('/finish', _public.contains(loc) ? returnPath(state.uri) : state.uri.toString());

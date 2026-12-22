@@ -154,7 +154,7 @@ class _EventDetailState extends ConsumerState<EventDetailScreen> {
     setState(() => _busy = true);
     try {
       final me = ref.read(myProfileProvider).value;
-      final t = await ref.read(socialRepoProvider).rsvpFree(e.id, me?.displayName ?? 'Student');
+      final t = await ref.read(socialRepoProvider).rsvpFree(e.id, me?.displayName ?? 'Guest');
       ref.invalidate(myTicketsProvider);
       ref.invalidate(eventByIdProvider(e.id));
       if (mounted) context.push('/tickets/${t.id}');
@@ -206,7 +206,7 @@ class _EventDetailState extends ConsumerState<EventDetailScreen> {
       subtitle: '${e.title} · ${e.venue}',
       amount: tier == 'vip' ? e.vipPrice : e.regularPrice,
       purpose: 'event_ticket',
-      metadata: {'event_id': e.id, 'ticket_type': tier, 'user_name': me?.displayName ?? 'Student'},
+      metadata: {'event_id': e.id, 'ticket_type': tier, 'user_name': me?.displayName ?? 'Guest'},
     );
     if (r == null || !r.ok) return;
     ref.invalidate(myTicketsProvider);
