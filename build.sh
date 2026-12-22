@@ -30,6 +30,12 @@ if [ -f .env ]; then
   done < .env
 fi
 
+# Everything in the web build is public, so only a public Mapbox token may go in.
+if [ -n "$MAPBOX_TOKEN" ] && [ "${MAPBOX_TOKEN#pk.}" = "$MAPBOX_TOKEN" ]; then
+  echo "WARNING: MAPBOX_TOKEN is not a public token (pk.…). Leaving it out; maps will be off."
+  unset MAPBOX_TOKEN
+fi
+
 DART_DEFINES=""
 [ -n "$MAPBOX_TOKEN" ] && DART_DEFINES="$DART_DEFINES --dart-define=MAPBOX_TOKEN=$MAPBOX_TOKEN"
 [ -n "$SUPABASE_URL" ] && DART_DEFINES="$DART_DEFINES --dart-define=SUPABASE_URL=$SUPABASE_URL"
