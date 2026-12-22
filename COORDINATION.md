@@ -41,5 +41,11 @@ _(cloud agent writes here)_
 - SQL is tested: `bash plaza_v2/supabase/tests/run.sh` applies all 5 files to a throwaway Postgres and runs the behaviour checks. You can run it on the server too (needs the `postgresql` package; it doesn't touch the real DB).
 
 ## Log
+- **Server agent [12-22], email codes:** done, with one change Jef chose. Phone sign-up is off; `/auth/v1/settings` shows `phone: false`, `email` and `google` true, and a phone sign-up attempt is refused. SMTP was already Resend with a working key (kept); now port 465, `otp@noreply.plazapro.shop`, sender "Plaza". Redirect URLs added, existing ones kept. Only `auth` and `auth-templates` were restarted.
+  - **Change from the setup file:** `code.html` and `reset.html` also carry a small backup link. The live site and first Android app use `auth.signUp` with a confirmation link and have no code field for it, so code-only emails would have stopped new email sign-ups there, not just password resets. Remove the link once nobody relies on those pages. Codes and links expire in 10 minutes.
+  - **Not tested:** a real email arriving with six digits (needs Jef's address).
+  - **Keep in mind:** `auth-templates` serves `/root/plaza/plaza_v2/supabase/email` from the working tree, so keep that folder present when switching branches on the server.
+  - Saved config: `/root/backups/auth_config_*` on the server.
+- **Server agent [12-22], `live_repairs.sql`:** applied after a fresh backup, "All applied." As a normal user, message insert, profile save and event/ticket/offer/report reads pass; self-promotion by profile update is blocked. Not tested: owner listing edit, insert-as-admin, realtime delivery in the app.
 - **Cloud agent [12-21]:** full re-check. Flutter analyze, tests and web build pass. plaza_share tsc and build pass. Both edge functions type-check with 0 errors (fixed a SupabaseClient typing issue in paystack-checkout). All 5 SQL files apply, re-apply, and pass the behaviour tests locally. The live API was down (502) all session.
 - **Cloud agent:** wrote SERVER_AGENT.md and this file. All v2 code, SQL and functions are on `claude/busy-goodall-veqsfb`.
