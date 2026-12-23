@@ -106,10 +106,9 @@ if [ -d "web/.well-known" ]; then
 fi
 # The signing key's fingerprint lets shared links open in the Android app.
 # See plaza_v2/android/SIGNING.md.
-if [ -n "$ANDROID_CERT_SHA256" ]; then
+ANDROID_CERT_SHA256="${ANDROID_CERT_SHA256:-2A:0A:1F:00:F4:42:7C:BA:BC:CA:AF:9A:1F:A7:8A:7B:61:72:53:B5:E8:15:06:B3:6F:97:CB:AD:63:F2:22:48}"
+if [ -f build/web/.well-known/assetlinks.json ]; then
   sed -i "s/%%RELEASE_SHA256_FINGERPRINT%%/$ANDROID_CERT_SHA256/" build/web/.well-known/assetlinks.json
-else
-  rm -f build/web/.well-known/assetlinks.json
 fi
 
 # 2. Subdirectory /admin receives Admin Console (served at admin.plazapro.shop)
@@ -119,6 +118,8 @@ cp -r build/staging_admin/* build/web/admin/
 # 3. Subdirectory /landing receives Landing Site (served at plazapro.shop)
 mkdir -p build/web/landing
 cp -r landing/* build/web/landing/
+# The public (anon) key, so the landing page can show real posts
+sed -i "s|%%SUPABASE_ANON_KEY%%|$SUPABASE_ANON_KEY|" build/web/landing/index.html
 
 # 4. Generate high-priority unified single-page app redirects
 cat << 'EOF' > build/web/_redirects

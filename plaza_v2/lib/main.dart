@@ -12,6 +12,7 @@ import 'core/providers.dart';
 import 'core/router/router.dart';
 import 'core/theme/theme.dart';
 import 'core/services/push_service.dart';
+import 'features/update/update_gate.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -59,6 +60,7 @@ class PlazaApp extends ConsumerWidget {
       darkTheme: PlazaTheme.dark(),
       themeMode: mode,
       routerConfig: ref.watch(routerProvider),
+      builder: (context, child) => UpdateGate(child: child!),
     );
   }
 }

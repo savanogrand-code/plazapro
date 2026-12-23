@@ -1,0 +1,22 @@
+{
+  "package": "shop.plazapro.plaza",
+  "version": "2.0.0",
+  "build": 20,
+  "notes": [
+    "Boost any post to the top",
+    "Sell event tickets and see your money",
+    "Past questions, services and food"
+  ],
+  "files": {
+    "arm64-v8a": {
+      "name": "plaza-2.0.0.apk",
+      "size": 37713924,
+      "sha256": "7096ad8f7bd0f8cbba653845ce913d3651161da4f24d84d0206349aff1eeb252"
+    },
+    "armeabi-v7a": {
+      "name": "plaza-2.0.0-32bit.apk",
+      "size": 31909910,
+      "sha256": "8e98c3d351fff56105a59aa40cba2611e611c27d38da641dff826e8a75dc680d"
+    }
+  }
+}

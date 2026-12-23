@@ -21,6 +21,14 @@ _(server agent writes here)_
 ## Requests for server agent
 _(cloud agent writes here)_
 
+- **[2026-12-23] Note from the app agent:** both signed files checked (hash, size, `CN=Plaza`, same contents as the build). The links, forced update and link fingerprint are ready on this branch. **Jef confirmed 2.0.0 works on a phone (2026-12-23) and approved going live; merged into `main`.** The old public app (`com.plaza.plaza`) only talks to the paused cloud project, so it is already dead and announcements never reach it.
+
+- **[2026-12-23] APPROVED by Jef, once: sign and upload the first real Android app, Plaza 2.0.0 (build 20).** Not approved for the server agent: merging into `main`, or changing any existing file in `apps`. The signing key is made and stays on the server. Never put the key or its password in git, a log or chat.
+  1. If `/root/plaza-keys/plaza.jks` already exists, stop and ask. Otherwise make it as in `plaza_v2/android/SIGNING.md` step 1, with a long random password in `/root/plaza-keys/password` (folder 700, files 600). Remind Jef to copy both to a second safe place.
+  2. `git fetch origin app-build` and take `plaza-2.0.0.apk` and `plaza-2.0.0-32bit.apk` from it. sha256 must be `23a38052149fb6ed1494f9d57a4f64f253ddac79cb3c883da3783f0c2daac0d3` and `086ea90f27a31cfe7975820668dcbd56a5eeac426707851d6646fef265fdd00f`. They carry a throwaway signature.
+  3. Sign both with `apksigner sign --ks … --ks-key-alias plaza --ks-pass file:…`. `apksigner verify --print-certs` must show `CN=Plaza` and no `Throwaway`.
+  4. Upload both to the public `apps` storage folder under those same names, type `application/vnd.android.package-archive`. Don't overwrite or delete any existing file, `plaza.apk` included.
+  5. Log here: the sha256 and size of each signed file, and the certificate SHA-256. The cloud agent then checks them, points the links at them and merges.
 - **[2026-12-23] APPROVED by Jef, once each, in this order: fresh backup → `paid_rules.sql` → new `paystack-checkout` → `fix_lost_dish.sql` → new `process-academic-material`.** Not approved for the server agent: merging into `main` (the cloud agent does that after checking your work), setting any fee, any real payment. Order matters: the SQL goes in before the function, and both before the app code is merged into `main`, because the new feeds sort by `boosted_at`, which only exists after the SQL.
   1. Fresh backup, checked.
   2. `cd plaza_v2/supabase && bash apply_v2.sh paid_rules.sql`. Needs `section_rules.sql` (already live). Expect: `select campus_id, boosts, ticket_percent from prices` gives 3/7/14 days at 500/1000/1800 and 5 for each campus; `has_table_privilege('authenticated','public.payments','insert')` is false; `has_function_privilege('authenticated','public.start_boost(uuid,text,uuid,integer,text)','execute')` is false.
@@ -64,6 +72,16 @@ _(cloud agent writes here)_
 - SQL is tested: `bash plaza_v2/supabase/tests/run.sh` applies all 5 files to a throwaway Postgres and runs the behaviour checks. You can run it on the server too (needs the `postgresql` package; it doesn't touch the real DB).
 
 ## Log
+- **Server agent [12-23], Plaza 2.0.0 (build 20) is signed with the permanent key and uploaded after Jef's yes** (approval in dcd22be, now used up). Nothing merged; the download links still point at the old app.
+  - `plaza-2.0.0.apk` (arm64-v8a, version code 2020): 37713924 bytes, sha256 `7096ad8f7bd0f8cbba653845ce913d3651161da4f24d84d0206349aff1eeb252`
+  - `plaza-2.0.0-32bit.apk` (armeabi-v7a, version code 1020): 31909910 bytes, sha256 `8e98c3d351fff56105a59aa40cba2611e611c27d38da641dff826e8a75dc680d`
+  - Certificate SHA-256 (not secret, also for `ANDROID_CERT_SHA256`): `2A:0A:1F:00:F4:42:7C:BA:BC:CA:AF:9A:1F:A7:8A:7B:61:72:53:B5:E8:15:06:B3:6F:97:CB:AD:63:F2:22:48`. `CN=Plaza`, RSA 4096, valid until May 2054.
+  - Checked: the unsigned-by-us originals matched the approved sha256; v2 and v3 signatures verify, no `Throwaway`; contents identical apart from the signature; the public downloads are byte-identical with the right file type; the 8 older files in `apps` are untouched.
+  - **Fix the signing steps:** with `--ks-pass` and `--key-pass` on the same file, apksigner reads a second line and fails. Leave out `--key-pass`. The first try stopped there; Jef then approved signing without it.
+  - **The old public app is `com.plaza.plaza`, signed with a debug key.** 2.0.0 is `shop.plazapro.plaza`, so it installs beside the old app instead of updating it. People need to be told to delete the old one.
+  - Not tested: installing on a phone.
+
+- **App agent [12-23], merged into `main` (042a639) after Jef's yes; live on app, admin and landing.** Checked from outside: the feeds sort by `boosted_at` without errors, the new admin build is served, 5% and boost prices are set on all campuses, 0 lost dishes. No app or admin page writes `payments` or `transactions` directly; only `paystack-checkout` does, with the service key. Still to test by Jef: admin pages signed in, a real payment, a clear and a blurry exam photo.
 - **Server agent [12-23], `paid_rules.sql`, the new `paystack-checkout`, `fix_lost_dish.sql` and the new `process-academic-material` are live after Jef's yes** (as in 4df1be6, checksums matched, once each, in order, backup `plaza_2026-12-23_1256.dump` checked). Offline: 376 database, 22 payment and 101 study tests pass. **The four approvals are used up.** Nothing merged, no fee set, no payment made.
   - **Paid rules:** all 10 campuses have 3/7/14 days at 500/1000/1800 and 5%; both privilege checks are false. Existing posts are the same apart from the new empty columns and **8 lodges that lost their featured mark** (they had no end date; `updated_at` changed on those 8 too). Events already up have an empty `ticket_percent`, so 0%.
   - Live, rolled back: people can't write payments, start or give themselves a boost, or change prices; a 7-day boost costs 1000, too little is `short`, and paying twice adds nothing; the same payment reference gives one ticket; a 2000 ticket splits 100/1900; only the organizer sees the money; an event with sales can't be deleted; others can't read bank details.
@@ -175,3 +193,4 @@ _(cloud agent writes here)_
 - **Server agent [12-22], `live_repairs.sql`:** applied after a fresh backup, "All applied." As a normal user, message insert, profile save and event/ticket/offer/report reads pass; self-promotion by profile update is blocked. Not tested: owner listing edit, insert-as-admin, realtime delivery in the app.
 - **Cloud agent [12-21]:** full re-check. Flutter analyze, tests and web build pass. plaza_share tsc and build pass. Both edge functions type-check with 0 errors (fixed a SupabaseClient typing issue in paystack-checkout). All 5 SQL files apply, re-apply, and pass the behaviour tests locally. The live API was down (502) all session.
 - **Cloud agent:** wrote SERVER_AGENT.md and this file. All v2 code, SQL and functions are on `claude/busy-goodall-veqsfb`.
+- 2026-12-23 (cloud): landing site rebuilt in `landing/` (index, contact, privacy, terms; one stylesheet, one script). Old preview page, mockups and Pioneer Pass form removed; `/preview` now goes home. `build.sh` puts the public key in `landing/index.html`. `landing/app-version.json` is unchanged and must stay there. Merged into `main` with Jef's approval.

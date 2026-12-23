@@ -1,450 +1,78 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="en-NG">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="X-UA-Compatible" content="ie=edge">
-  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta http-equiv="Pragma" content="no-cache">
-  <meta http-equiv="Expires" content="0">
-
-  <!-- OAuth Redirect Bridge: Forward auth redirects from plazapro.shop to app.plazapro.shop -->
-  <script>
-    (function() {
-      try {
-        var url = new URL(window.location.href);
-        var hasCode = url.searchParams.has('code');
-        var hasError = url.searchParams.has('error');
-        var hasHashAuth = window.location.hash && (
-          window.location.hash.indexOf('access_token=') !== -1 ||
-          window.location.hash.indexOf('error=') !== -1
-        );
-        if (hasCode || hasError || hasHashAuth) {
-          window.location.replace('https://app.plazapro.shop/' + url.search + url.hash);
-        }
-      } catch (e) {}
-    })();
-  </script>
-
-  <!-- Primary Meta Tags -->
-  <title>Plaza — Campus life, sorted</title>
-  <meta name="title" content="Plaza — Campus life, sorted">
-  <meta name="description" content="Lodges, roommates, market and events around campus, for students and everyone nearby. Buyers and sellers pay no commission.">
-  <meta name="keywords" content="Plaza, lodges near campus, roommates, campus marketplace, campus events, Nigeria">
-  <meta name="author" content="BT-LINKS CYBER VENTURES">
-  <meta name="theme-color" content="#070605">
-
-  <!-- Open Graph / Facebook -->
-  <meta property="og:type" content="website">
-  <meta property="og:url" content="https://plazapro.shop/">
-  <meta property="og:title" content="Plaza — Campus life, sorted">
-  <meta property="og:description" content="Lodges, roommates, market and events around campus, for students and everyone nearby.">
-  <meta property="og:image" content="assets/images/app_icon.png">
-
-  <!-- Twitter -->
-  <meta property="twitter:card" content="summary_large_image">
-  <meta property="twitter:url" content="https://plazapro.shop/">
-  <meta property="twitter:title" content="Plaza — Campus life, sorted">
-  <meta property="twitter:description" content="Lodges, roommates, market and events around campus, for students and everyone nearby.">
-  <meta property="twitter:image" content="assets/images/app_icon.png">
-
-  <!-- Favicon -->
-  <link rel="icon" type="image/png" href="assets/images/app_icon.png">
-  <link rel="apple-touch-icon" href="assets/images/app_icon.png">
-
-  <!-- Google Fonts: Instrument Serif + Plus Jakarta Sans -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-
-  <!-- Luxury Theme Stylesheet -->
-  <link rel="stylesheet" href="css/luxury-theme.css?v=2.0.1">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plaza: rooms, roommates and deals around campus</title>
+<meta name="description" content="Find a room, a roommate or a good deal around campus. For students and everyone who lives nearby.">
+<meta name="theme-color" content="#faf8f3">
+<link rel="canonical" href="https://plazapro.shop/">
+<meta property="og:title" content="Plaza: rooms, roommates and deals around campus">
+<meta property="og:description" content="Find a room, a roommate or a good deal around campus. For students and everyone who lives nearby.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://plazapro.shop/">
+<meta property="og:image" content="https://plazapro.shop/landing/assets/images/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/landing/assets/images/icon.png">
+<link rel="apple-touch-icon" href="/landing/assets/images/icon.png">
+<link rel="preload" href="/landing/assets/fonts/Rowdies-Bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/landing/assets/fonts/DMSans-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preconnect" href="https://api.plazapro.shop" crossorigin>
+<link rel="preconnect" href="https://res.cloudinary.com">
+<meta name="plaza-key" content="%%SUPABASE_ANON_KEY%%">
+<link rel="stylesheet" href="/landing/css/site.css?v=3">
+<script defer src="/landing/js/site.js?v=3"></script>
 </head>
 <body>
-
-  <!-- ─── Top Live Launch Bar ─────────────────────────────────────────────── -->
-  <div style="background:linear-gradient(90deg, #1A1713, #2B2314, #1A1713);border-bottom:1px solid rgba(212,175,55,0.3);padding:10px 16px;text-align:center;font-size:0.84rem;font-weight:700;color:#F3E5AB;display:flex;align-items:center;justify-content:center;gap:12px;position:relative;z-index:101;flex-wrap:wrap;">
-    <span>🎉 <strong>PLAZA IS LIVE!</strong> For students and everyone nearby</span>
-    <span style="opacity:0.4;">|</span>
-    <a href="https://app.plazapro.shop" style="color:#FFF;text-decoration:underline;letter-spacing:0.02em;font-weight:800;">Launch Live Web App Now &rarr;</a>
-    <span style="opacity:0.4;">|</span>
-    <a href="preview.html" style="color:#D4AF37;text-decoration:none;font-weight:600;">Interactive Preview</a>
-  </div>
-
-  <!-- ─── 1. Navigation Bar ─────────────────────────────────────────────── -->
-  <header class="lux-navbar" id="lux-navbar">
-    <div class="lux-container">
-      <div class="lux-nav-wrap">
-        <a href="/" class="lux-brand">
-          <div class="lux-brand-icon">
-            <img src="assets/images/app_icon.png" alt="Plaza Icon">
-          </div>
-          <span class="lux-brand-name">Plaza</span>
-          <span class="lux-campus-pill" style="display:inline-flex;align-items:center;gap:5px;">
-            <span class="live-pulse-dot" style="width:6px;height:6px;"></span>
-            Live
-          </span>
-        </a>
-
-        <nav style="display:flex;align-items:center;gap:22px;" class="desktop-only">
-          <a href="#features" style="color:var(--lux-text-secondary);text-decoration:none;font-size:0.88rem;font-weight:600;transition:color var(--transition-fast);">6 Modules</a>
-          <a href="https://app.plazapro.shop/housing" style="color:var(--lux-text-secondary);text-decoration:none;font-size:0.88rem;font-weight:600;transition:color var(--transition-fast);">Hostels</a>
-          <a href="https://app.plazapro.shop/marketplace" style="color:var(--lux-text-secondary);text-decoration:none;font-size:0.88rem;font-weight:600;transition:color var(--transition-fast);">Marketplace</a>
-          <a href="https://app.plazapro.shop/food" style="color:var(--lux-text-secondary);text-decoration:none;font-size:0.88rem;font-weight:600;transition:color var(--transition-fast);">Dining</a>
-          <a href="preview.html" style="color:var(--lux-text-secondary);text-decoration:none;font-size:0.88rem;font-weight:600;transition:color var(--transition-fast);">App Preview</a>
-        </nav>
-
-        <div class="lux-nav-actions">
-          <a href="/download" class="btn-gold-secondary" style="font-size:0.85rem;padding:9px 16px;" title="Download Android APK">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="margin-right:4px;"><path d="M17.523 15.3414c-.5511 0-.9993-.4486-.9993-.9997s.4482-.9993.9993-.9993c.551 0 .9993.4482.9993.9993.0001.5511-.4482.9997-.9993.9997m-11.046 0c-.5511 0-.9993-.4486-.9993-.9997s.4482-.9993.9993-.9993c.5511 0 .9993.4482.9993.9993 0 .5511-.4482.9997-.9993.9997m11.4045-6.02l1.9973-3.4592a.416.416 0 00-.1521-.5676.416.416 0 00-.5676.1521l-2.0223 3.503C15.5896 8.4116 13.847 8 12 8s-3.5896.4116-5.1378.9507L4.84 5.4477a.416.416 0 00-.5676-.1521.416.416 0 00-.1521.5676l1.9973 3.4592C2.6889 11.1867.3432 14.6589 0 18.761h24c-.3432-4.1021-2.6889-7.5743-6.1185-9.4396"/></svg>
-            <span>Android APK</span>
-          </a>
-          <a href="https://app.plazapro.shop" class="btn-gold-primary" style="font-size:0.85rem;padding:9px 20px;">
-            <span>Open Web App</span>
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-          </a>
-        </div>
-      </div>
-    </div>
-  </header>
-
-  <!-- ─── 2. Hero Section — Official Live Launch ──────────────────────────── -->
-  <section class="prelaunch-hero">
-    <div class="lux-container">
-      <div class="prelaunch-hero-content">
-        <div class="gold-badge" style="padding:8px 18px;margin-bottom:18px;">
-          <span class="live-pulse-dot"></span>
-          NOW LIVE · OPEN TO EVERYONE
-        </div>
-
-        <h1 class="prelaunch-title serif-heading">
-          Life Around Campus,<br>
-          <span class="gold-text-gradient">Now Fully Sorted.</span>
-        </h1>
-
-        <p class="prelaunch-subtitle">
-          Verified lodges with 4K video walkthroughs, 0% commission marketplace, late-night campus dining, past exam study vault & smart roommate matchmaking. For <strong>students and everyone nearby</strong>.
-        </p>
-
-        <!-- Quick Launch & APK Download Actions -->
-        <div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:28px 0 34px;">
-          <a href="https://app.plazapro.shop" class="btn-gold-primary" style="font-size:1.02rem;padding:15px 32px;box-shadow:0 8px 30px rgba(212,175,55,0.35);">
-            <span>🚀 Launch Web App Now (PWA)</span>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-          </a>
-          <a href="/download" class="btn-gold-secondary" style="font-size:1.02rem;padding:15px 28px;">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" style="margin-right:8px;"><path d="M17.523 15.3414c-.5511 0-.9993-.4486-.9993-.9997s.4482-.9993.9993-.9993c.551 0 .9993.4482.9993.9993.0001.5511-.4482.9997-.9993.9997m-11.046 0c-.5511 0-.9993-.4486-.9993-.9997s.4482-.9993.9993-.9993c.5511 0 .9993.4482.9993.9993 0 .5511-.4482.9997-.9993.9997m11.4045-6.02l1.9973-3.4592a.416.416 0 00-.1521-.5676.416.416 0 00-.5676.1521l-2.0223 3.503C15.5896 8.4116 13.847 8 12 8s-3.5896.4116-5.1378.9507L4.84 5.4477a.416.416 0 00-.5676-.1521.416.416 0 00-.1521.5676l1.9973 3.4592C2.6889 11.1867.3432 14.6589 0 18.761h24c-.3432-4.1021-2.6889-7.5743-6.1185-9.4396"/></svg>
-            <span>Download Android App (.apk)</span>
-          </a>
-          <a href="preview.html" class="btn-gold-secondary" style="font-size:1.02rem;padding:15px 26px;">
-            <span>✨ Interactive Flagship Preview</span>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-          </a>
-        </div>
-
-        <!-- 4 Live Platform Metric Dials (Post-Launch Live Stats) -->
-        <div class="countdown-clock-wrapper">
-          <div class="countdown-clock-grid">
-            <div class="countdown-dial">
-              <div class="countdown-number" style="color:#10B981;">100%</div>
-              <div class="countdown-label">Scam-Free Hostels</div>
-              <div class="countdown-sub">Zero-Fee Shield</div>
-            </div>
-            <div class="countdown-dial">
-              <div class="countdown-number" style="color:#D4AF37;">₦0</div>
-              <div class="countdown-label">Seller Commission</div>
-              <div class="countdown-sub">100% Free Peer Trades</div>
-            </div>
-            <div class="countdown-dial">
-              <div class="countdown-number" style="color:#3B82F6;">20+</div>
-              <div class="countdown-label">Lodges Listed</div>
-              <div class="countdown-sub">Around Campus</div>
-            </div>
-            <div class="countdown-dial">
-              <div class="countdown-number" style="color:#A855F7;">70+</div>
-              <div class="countdown-label">Items Posted</div>
-              <div class="countdown-sub">In The Market</div>
-            </div>
-          </div>
-
-          <div class="countdown-target-pill" id="launch-status-text" style="background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.3);color:#6EE7B7;padding:8px 18px;border-radius:9999px;">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-            <span>Platform Status: <strong>Live</strong></span>
-          </div>
-        </div>
-
-        <!-- Live Community Social Proof -->
-        <div style="display:inline-flex;align-items:center;gap:12px;padding:9px 20px;background:rgba(212,175,55,0.06);border:1px solid rgba(212,175,55,0.22);border-radius:9999px;font-size:0.86rem;color:#F3E5AB;margin-bottom:34px;">
-          <span style="font-size:1.15rem;">🔥</span>
-          <span><strong>Not a student?</strong> You can rent, buy, sell and chat here too</span>
-        </div>
-      </div>
-
-      <!-- Launch Cohort Pioneer Pass Card -->
-      <div class="vip-form-card" id="pioneer-pass">
-        <div id="vip-already-registered-notice" style="display:none;"></div>
-
-        <div class="vip-form-header">
-          <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
-            <span class="emerald-badge">OFFICIAL LAUNCH COHORT</span>
-            <span style="font-size:0.75rem;color:#D4AF37;font-weight:700;">BATCH #1 PRIVILEGES</span>
-          </div>
-          <h2 class="vip-form-title">Claim Your Launch Pioneer Pass</h2>
-          <p class="vip-form-desc">Get your permanent Pioneer badge on your profile, unlock lifetime ₦0 marketplace seller fees, and enter the Launch Celebration ₦50,000 semester allowance raffle.</p>
-        </div>
-
-        <form id="vip-waitlist-form">
-          <div class="vip-input-group">
-            <label class="vip-label" for="vip-name">Full Name</label>
-            <input type="text" id="vip-name" class="vip-input" placeholder="e.g. Chinedu Ibrahim" required>
-          </div>
-
-          <div class="vip-input-group">
-            <label class="vip-label" for="vip-phone">WhatsApp Number (For Instant Account Activation)</label>
-            <input type="tel" id="vip-phone" class="vip-input" placeholder="e.g. 0801 234 5678" required>
-          </div>
-
-          <div class="vip-input-group">
-            <label class="vip-label" for="vip-email">Email Address (To Receive Your VIP Pioneer Pass & Updates)</label>
-            <input type="email" id="vip-email" class="vip-input" placeholder="e.g. yourname@gmail.com">
-          </div>
-
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
-            <div class="vip-input-group">
-              <label class="vip-label" for="vip-role">I Am A...</label>
-              <select id="vip-role" class="vip-select">
-                <option value="Student">Student 🎓</option>
-                <option value="Resident">Resident / Not a student 🙋</option>
-                <option value="Hostel Landlord">Hostel Landlord / Agent 🏠</option>
-                <option value="Campus Chef">Campus Chef / Food Vendor 🍲</option>
-                <option value="Student Merchant">Campus Merchant / Trader 🛍️</option>
-              </select>
-            </div>
-
-            <div class="vip-input-group">
-              <label class="vip-label" for="vip-dept">Department or Area (Optional)</label>
-              <input type="text" id="vip-dept" class="vip-input" placeholder="e.g. CSC 300L or Main Town">
-            </div>
-          </div>
-
-          <!-- 4 Pioneer Guaranteed Perks -->
-          <div class="vip-perks-row">
-            <div class="vip-perk-item">
-              <span class="vip-perk-icon">✓</span>
-              <span><strong>Verified Pioneer Badge</strong> prominently displayed on your profile</span>
-            </div>
-            <div class="vip-perk-item">
-              <span class="vip-perk-icon">✓</span>
-              <span><strong>₦0 Commission</strong> marketplace seller fee privileges for life</span>
-            </div>
-            <div class="vip-perk-item">
-              <span class="vip-perk-icon">✓</span>
-              <span><strong>₦50,000 Raffle Entry</strong> for Launch Day Semester Support</span>
-            </div>
-            <div class="vip-perk-item">
-              <span class="vip-perk-icon">✓</span>
-              <span><strong>Instant Access</strong> to all 8 sovereign campus modules & direct messaging</span>
-            </div>
-          </div>
-
-          <button type="submit" id="btn-submit-waitlist" class="btn-gold-primary" style="width:100%;padding:16px;font-size:1rem;font-weight:800;">
-            Claim Launch Pioneer Pass & Enter Raffle ↗
-          </button>
-        </form>
-      </div>
-    </div>
-  </section>
-
-  <!-- ─── 3. Sneak Peek Bento Grid (The 6 Super-App Verticals) ────────────── -->
-  <section class="sneak-peek-section" id="features">
-    <div class="lux-container">
-      <div class="sneak-peek-header">
-        <div class="gold-badge" style="margin-bottom:14px;">ALL 6 VERTICALS ARE LIVE</div>
-        <h2 class="serif-heading" style="font-size:clamp(2.2rem,4vw,3.2rem);margin-bottom:14px;color:#FFF;">
-          6 Super-App Modules.<br>
-          <span class="gold-text-gradient">Zero Campus Friction.</span>
-        </h2>
-        <p style="color:var(--lux-text-secondary);font-size:1.05rem;">
-          Everything you need around campus, whether you study there or live nearby, engineered into one ultra-fast, zero-scam platform.
-        </p>
-      </div>
-
-      <div class="bento-grid">
-        <!-- 1. Housing -->
-        <a href="https://app.plazapro.shop/housing" class="bento-card" style="text-decoration:none;display:block;">
-          <div class="bento-card-icon">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-          </div>
-          <h3 class="bento-card-title">Verified Lodges</h3>
-          <p class="bento-card-desc">Browse self-contain rooms and flats with authentic 4K video walkthrough tours. Zero agent inspection fees guaranteed.</p>
-          <span class="bento-card-badge">🏠 Open Lodges Directory &rarr;</span>
-        </a>
-
-        <!-- 2. Marketplace -->
-        <a href="https://app.plazapro.shop/marketplace" class="bento-card" style="text-decoration:none;display:block;">
-          <div class="bento-card-icon">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
-          </div>
-          <h3 class="bento-card-title">0% Fee Marketplace</h3>
-          <p class="bento-card-desc">Buy and sell phones, laptops, generators, and mini-fridges. Safe meetup trades at verified campus landmarks.</p>
-          <span class="bento-card-badge">🛍️ Browse Market &rarr;</span>
-        </a>
-
-        <!-- 3. Food Delivery -->
-        <a href="https://app.plazapro.shop/food" class="bento-card" style="text-decoration:none;display:block;">
-          <div class="bento-card-icon">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
-          </div>
-          <h3 class="bento-card-title">Campus Dining & Bites</h3>
-          <p class="bento-card-desc">Order piping-hot Jollof, shawarma, and swallows from verified campus lodge chefs. Fast doorstep delivery in 20-30 mins.</p>
-          <span class="bento-card-badge">🍲 Order Food Now &rarr;</span>
-        </a>
-
-        <!-- 4. Academics -->
-        <a href="https://app.plazapro.shop/academics" class="bento-card" style="text-decoration:none;display:block;">
-          <div class="bento-card-icon">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-          </div>
-          <h3 class="bento-card-title">Study Vault & Past Questions</h3>
-          <p class="bento-card-desc">Free departmental exam past questions, course summaries, and lecture handouts. Download once and read offline anytime.</p>
-          <span class="bento-card-badge">📚 Access 100% Free Vault &rarr;</span>
-        </a>
-
-        <!-- 5. Roommates -->
-        <a href="https://app.plazapro.shop/roommates" class="bento-card" style="text-decoration:none;display:block;">
-          <div class="bento-card-icon">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-          </div>
-          <h3 class="bento-card-title">Roommate Compatibility Match</h3>
-          <p class="bento-card-desc">Find compatible study partners and split rent. Algorithm matches sleep schedules, tidiness, and departmental courses.</p>
-          <span class="bento-card-badge">🤝 Match Roommates &rarr;</span>
-        </a>
-
-        <!-- 6. Events -->
-        <a href="https://app.plazapro.shop/events" class="bento-card" style="text-decoration:none;display:block;">
-          <div class="bento-card-icon">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-          </div>
-          <h3 class="bento-card-title">Campus Events & Passes</h3>
-          <p class="bento-card-desc">Secure dinner tickets, faculty games passes, and student week access with instant 256-bit SSL Paystack checkout.</p>
-          <span class="bento-card-badge">🎟️ Grab Event Passes &rarr;</span>
-        </a>
-      </div>
-
-      <div style="text-align:center;margin-top:54px;display:flex;gap:16px;justify-content:center;flex-wrap:wrap;">
-        <a href="https://app.plazapro.shop" class="btn-gold-primary" style="font-size:1rem;padding:16px 36px;">
-          <span>Open Full Live Super-App</span>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-        </a>
-        <a href="preview.html" class="btn-gold-secondary" style="font-size:1rem;padding:16px 36px;">
-          <span>Explore Interactive Flagship Preview</span>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-        </a>
-      </div>
-    </div>
-  </section>
-
-  <!-- ─── 4. Holographic Metallic Golden VIP Pass Modal Overlay ───────────── -->
-  <div class="vip-pass-overlay" id="vip-pass-modal">
-    <div class="vip-pass-card">
-      <button class="btn-pass-close" id="btn-close-pass">&times;</button>
-
-      <div class="vip-pass-top">
-        <div>
-          <div class="vip-pass-monogram">Plaza</div>
-          <div style="font-size:0.75rem;color:#D4AF37;font-weight:700;letter-spacing:0.08em;margin-top:2px;">OFFICIAL PIONEER PASS</div>
-        </div>
-        <span class="vip-pass-badge">LIVE COHORT VIP</span>
-      </div>
-
-      <div class="vip-pass-number" id="pass-display-number">VIP-PLAZA-#0429</div>
-      <div class="vip-pass-name" id="pass-display-name">Chinedu Ibrahim</div>
-      <div class="vip-pass-role" id="pass-display-role">Plaza Pioneer</div>
-      <div style="font-size:0.8rem;color:#A8A29E;margin-bottom:16px;" id="pass-display-dept">Computer Science 300L</div>
-
-      <div style="background:rgba(212,175,55,0.08);border:1px solid rgba(212,175,55,0.2);border-radius:12px;padding:12px;font-size:0.8rem;color:#F3E5AB;line-height:1.5;">
-        ✨ <strong>Guaranteed Perks Unlocked:</strong><br>
-        &bull; ₦0 Marketplace listing commissions for life<br>
-        &bull; Entry into the ₦50,000 Semester Allowance Raffle<br>
-        &bull; Permanent Verified Pioneer badge on your profile
-      </div>
-
-      <div style="margin-top:16px;display:flex;gap:10px;flex-direction:column;">
-        <a href="https://app.plazapro.shop" class="btn-gold-primary" style="text-align:center;padding:14px;font-size:0.95rem;text-decoration:none;">
-          <span>Enter Live App With Your Pass &rarr;</span>
-        </a>
-        <a href="#" id="btn-whatsapp-share" target="_blank" class="btn-whatsapp-viral" style="justify-content:center;">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
-          <span>Share Pass on WhatsApp</span>
-        </a>
-      </div>
-
-      <div class="vip-pass-footer" style="margin-top:14px;">
-        <span style="font-size:0.75rem;color:#736E68;">PLAZA</span>
-        <span style="font-size:0.75rem;color:#10B981;font-weight:700;">● OFFICIALLY LIVE</span>
-      </div>
-    </div>
-  </div>
-
-  <!-- ─── 5. Luxury Corporate Footer ────────────────────────────────────── -->
-  <footer class="lux-footer">
-    <div class="lux-container">
-      <div class="lux-footer-grid">
-        <div style="max-width:380px;">
-          <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
-            <div class="lux-brand-icon" style="width:32px;height:32px;">
-              <img src="assets/images/app_icon.png" alt="Plaza">
-            </div>
-            <span style="font-size:1.2rem;font-weight:800;color:#FFF;">Plaza</span>
-          </div>
-          <p style="font-size:0.85rem;color:var(--lux-text-secondary);line-height:1.6;">
-            The tertiary campus super-app built to end agent extortion and make buying, selling and renting around campus simple. For students and everyone nearby.
-          </p>
-        </div>
-
-        <div>
-          <h4 style="font-size:0.8rem;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:#D4AF37;margin-bottom:14px;">Live Platform</h4>
-          <ul class="lux-footer-links" style="flex-direction:column;gap:10px;">
-            <li><a href="https://app.plazapro.shop">Launch Live Web App</a></li>
-            <li><a href="preview.html">Flagship Super-App Preview</a></li>
-            <li><a href="/download">Download Android APK</a></li>
-            <li><a href="#pioneer-pass">Claim Pioneer Pass</a></li>
-            <li><a href="contact.html">Support & Campus Ambassadors</a></li>
-          </ul>
-        </div>
-
-        <div>
-          <h4 style="font-size:0.8rem;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:#D4AF37;margin-bottom:14px;">Legal & Security</h4>
-          <ul class="lux-footer-links" style="flex-direction:column;gap:10px;">
-            <li><a href="privacy.html">Privacy Policy</a></li>
-            <li><a href="terms.html">Terms of Service</a></li>
-            <li><span style="color:#10B981;font-size:0.82rem;font-weight:600;">✓ 256-bit SSL Bank-Grade Encryption</span></li>
-            <li><span style="color:#3B82F6;font-size:0.82rem;font-weight:600;">✓ Zero-Inspection-Fee Pledge</span></li>
-            <li><span style="color:#D4AF37;font-size:0.82rem;font-weight:600;">✓ Open to Students &amp; Residents</span></li>
-          </ul>
-        </div>
-      </div>
-
-      <div class="lux-footer-corp">
-        <div>
-          &copy; 2026 Plaza Technologies. Operated by <strong>BT-LINKS CYBER VENTURES</strong>. All rights reserved.
-        </div>
-        <div>
-          Corporate Registration: <strong>RC / BN: 8626419</strong> &bull; TIN: <strong>33363106-0001</strong>
-        </div>
-      </div>
-    </div>
-  </footer>
-
-  <!-- Plaza Runtime Config -->
-  <script>
-    window.__PLAZA_CONFIG__ = {
-      supabaseUrl: 'https://api.plazapro.shop',
-      supabaseAnonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlIiwiaWF0IjoxNzk1NTk1NzMxLCJleHAiOjE5NTMyNzU3MzF9.sdDNqPTFHEGud8_yi8qyIHchpuQew7_YNuF-tcauxdA'
-    };
-  </script>
-
-  <!-- Precision Live Engine Script -->
-  <script src="js/countdown.js?v=2.0.1"></script>
+<a class="skip" href="#main">Skip to the page</a>
+<header class="top"><div class="wrap">
+<a class="logo" href="/"><img src="/landing/assets/images/logo.webp" width="32" height="32" alt="">Plaza</a>
+<nav aria-label="Main"><a href="/#inside">What's inside</a><a href="/#safe">Staying safe</a><a href="/#app">Android app</a><a href="/contact">Contact</a></nav>
+<a class="btn" href="https://app.plazapro.shop">Open Plaza</a>
+</div></header>
+<main id="main">
+<div class="wrap hero">
+<div>
+<h1>Wetin you dey find?</h1>
+<p class="lead">Rooms, roommates, phones, clothes and more, from people around your campus. Student or not, you’re welcome.</p>
+<div class="find">
+<form role="search"><label class="sr" for="q">Search Plaza</label><input id="q" type="search" placeholder="Search lodges and things" autocomplete="off" enterkeyhint="search" maxlength="60" aria-controls="found" aria-expanded="false"><button class="btn">Search</button></form>
+<div class="found" id="found" hidden></div><div class="sr" id="say" role="status"></div>
+</div>
+<div class="quick"><button>Self contain</button><button>Fan</button><button>Sneakers</button><button>Laptop</button></div>
+<p class="now">Open now around the Federal University of Lafia.</p>
+</div>
+<div class="wall" aria-label="On Plaza now"><a class="tile" href="https://app.plazapro.shop/market"><img src="/landing/assets/images/fan.webp" width="440" height="440" alt=""><span class="tag"><b>Fans</b></span></a><a class="tile" href="https://app.plazapro.shop/housing"><img src="/landing/assets/images/room_furnished.webp" width="440" height="440" alt=""><span class="tag"><b>Rooms</b></span></a><a class="tile" href="https://app.plazapro.shop/market"><img src="/landing/assets/images/laptop.webp" width="440" height="440" alt=""><span class="tag"><b>Laptops</b></span></a><a class="tile" href="https://app.plazapro.shop/market"><img src="/landing/assets/images/fashion.webp" width="440" height="440" alt=""><span class="tag"><b>Clothes</b></span></a></div>
+</div>
+<section id="inside"><div class="wrap">
+<h2>One app for life around campus</h2>
+<div class="board" style="--tone:#1f5aa8"><div class="tabs" role="tablist" aria-label="Parts of Plaza"><button role="tab" id="t-housing" aria-controls="p-housing" aria-selected="true" data-tone="#1f5aa8">Lodges</button><button role="tab" id="t-market" aria-controls="p-market" aria-selected="false" tabindex="-1" data-tone="#a65f00">Market</button><button role="tab" id="t-roommates" aria-controls="p-roommates" aria-selected="false" tabindex="-1" data-tone="#0b7268">Roommates</button><button role="tab" id="t-events" aria-controls="p-events" aria-selected="false" tabindex="-1" data-tone="#6438b5">Events</button><button role="tab" id="t-services" aria-controls="p-services" aria-selected="false" tabindex="-1" data-tone="#b02a5b">Services</button><button role="tab" id="t-study" aria-controls="p-study" aria-selected="false" tabindex="-1" data-tone="#1f7043">Study</button><button role="tab" id="t-food" aria-controls="p-food" aria-selected="false" tabindex="-1" data-tone="#b23b12">Food</button></div>
+<div class="panel" role="tabpanel" id="p-housing" aria-labelledby="t-housing"><div><h3>Find a place before you travel</h3><p>See photos, the yearly rent and the area, then chat with the owner on Plaza. Only owners and agents whose ID we checked can post new places.</p><div class="acts"><a class="btn" href="https://app.plazapro.shop/housing">See lodges</a><a class="btn line" href="https://app.plazapro.shop/create/housing">List your lodge</a></div></div><div class="row" id="row-housing"><a class="tile" href="https://app.plazapro.shop/housing"><img src="/landing/assets/images/room_furnished.webp" width="440" height="440" alt=""><span class="tag"><b>Rooms</b></span></a><a class="tile" href="https://app.plazapro.shop/housing"><img src="/landing/assets/images/lodge_outside.webp" width="440" height="440" alt=""><span class="tag"><b>Lodges</b></span></a></div></div>
+<div class="panel" role="tabpanel" id="p-market" aria-labelledby="t-market" hidden><div><h3>Buy it from someone nearby</h3><p>Phones, fans, clothes, books, furniture. Make an offer, agree a place to meet, and pay when you have seen it. Plaza takes nothing from the sale.</p><div class="acts"><a class="btn" href="https://app.plazapro.shop/market">See the market</a><a class="btn line" href="https://app.plazapro.shop/create/item">Sell something</a></div></div><div class="row" id="row-market"><a class="tile" href="https://app.plazapro.shop/market"><img src="/landing/assets/images/laptop.webp" width="440" height="440" alt=""><span class="tag"><b>Laptops</b></span></a><a class="tile" href="https://app.plazapro.shop/market"><img src="/landing/assets/images/fan.webp" width="440" height="440" alt=""><span class="tag"><b>Fans</b></span></a><a class="tile" href="https://app.plazapro.shop/market"><img src="/landing/assets/images/fashion.webp" width="440" height="440" alt=""><span class="tag"><b>Clothes</b></span></a></div></div>
+<div class="panel" role="tabpanel" id="p-roommates" aria-labelledby="t-roommates" hidden><div><h3>Live with someone you can live with</h3><p>Say when you sleep, how tidy you are and what you can pay. Plaza shows how well you match before you say hello.</p><div class="acts"><a class="btn" href="https://app.plazapro.shop/roommates">Find a roommate</a></div></div><ul class="does"><li>You have a room and want to share the rent</li><li>You need a room and don’t want to live alone</li><li>Students and working people are both welcome</li></ul></div>
+<div class="panel" role="tabpanel" id="p-events" aria-labelledby="t-events" hidden><div><h3>Know what is happening this weekend</h3><p>Parties, shows, seminars and games near you. Your ticket is a QR code on your phone, so there is no paper to lose.</p><div class="acts"><a class="btn" href="/download">Get the Android app</a></div></div><ul class="does"><li>Buy a ticket with your card or bank transfer</li><li>Post your own event and sell tickets</li><li>Scan guests in at the door with your phone</li></ul></div>
+<div class="panel" role="tabpanel" id="p-services" aria-labelledby="t-services" hidden><div><h3>Someone around here can fix it</h3><p>Barbers, braiders, phone repairers, tailors, tutors. See their work and prices, then message them on WhatsApp.</p><div class="acts"><a class="btn" href="/download">Get the Android app</a></div></div><ul class="does"><li>Compare prices before you call</li><li>See photos of real work</li><li>Offer your own skill to people nearby</li></ul></div>
+<div class="panel" role="tabpanel" id="p-study" aria-labelledby="t-study" hidden><div><h3>Past questions you can read on your phone</h3><p>Snap a past question paper and Plaza types it out clearly. Our team checks each paper before others can see it.</p><div class="acts"><a class="btn" href="/download">Get the Android app</a></div></div><ul class="does"><li>Search by course code</li><li>Get a question explained step by step</li><li>Share the papers you already have</li></ul></div>
+<div class="panel" role="tabpanel" id="p-food" aria-labelledby="t-food" hidden><div><h3>Food is coming soon</h3><p>We are approving the first kitchens now. When it opens, you will pick your food and send the order on WhatsApp.</p><div class="acts"><a class="btn" href="/download">Register your kitchen in the app</a></div></div><ul class="does"><li>Only kitchens our team has approved</li><li>Menus with prices and extras</li><li>Order straight from the cook</li></ul></div>
+</div>
+</div></section>
+<section><div class="wrap who"><h2>Student or not, come in</h2><dl><div class="r"><dt>You school here</dt><dd>Get a room, a roommate and cheaper things, and sell what you no longer need. <a href="https://app.plazapro.shop/sign-up">Create an account</a></dd></div><div class="r"><dt>You live or work nearby</dt><dd>You don’t need a student ID. Rent, buy, sell and chat like everyone else. <a href="https://app.plazapro.shop">Look around first</a></dd></div><div class="r"><dt>You rent out rooms</dt><dd>Get your ID checked once, then list your rooms with photos and answer people in the chat. <a href="https://app.plazapro.shop/create/housing">List a room</a></dd></div><div class="r"><dt>You have a skill, a kitchen or an event</dt><dd>Reach people around campus who are already looking. <a href="/download">Start in the Android app</a></dd></div></dl></div></section>
+<div class="safe" id="safe"><div class="wrap"><h2>Meet people, not problems</h2>
+<ul><li><b>People check people</b><p>When someone sends their ID, a member of our team looks at it. That is how they get the green tick.</p></li>
+<li><b>See it before you pay</b><p>Meet in the open, in daylight. Check the room or the item first. Don’t pay an “inspection fee”.</p></li>
+<li><b>Keep it in the chat</b><p>Offers and meeting places stay in your Plaza chat, so both of you can look back at what you agreed.</p></li>
+<li><b>Tell us when it feels wrong</b><p>Send us the post or the person’s name on <a href="https://wa.me/2348140007529">WhatsApp</a>. We look into it and can remove them.</p></li></ul></div></div>
+<section id="app"><div class="wrap"><div class="app"><div><h2>Get the Android app</h2>
+<p>Everything in one place, with event tickets, services and past questions too.</p>
+<div class="acts"><a class="btn" href="/download">Download for Android</a><a class="btn line" href="https://app.plazapro.shop">Use it in your browser</a></div>
+<p class="fine">Won’t install? Your phone may need the <a href="/download/32bit">version for older phones</a>. Have the old Plaza app? Delete it after you install this one.</p></div>
+<figure><img src="/landing/assets/images/app.webp" width="544" height="907" loading="lazy" alt="The market in the Plaza app, with photos and prices"></figure></div></div></section>
+<section><div class="wrap faq"><h2>Questions people ask</h2><div><details><summary>Do I have to be a student?</summary><p>No. Plaza is for everyone around campus: students, workers, traders, landlords and families nearby.</p></details><details><summary>Where does Plaza work?</summary><p>We are open at the Federal University of Lafia and the area around it. More campuses will follow.</p></details><details><summary>What does it cost?</summary><p>Looking, chatting and selling your things are free. Posting an event or a service, moving a post to the top, and selling event tickets have a fee. You always see it before you pay or post.</p></details><details><summary>Can I use it on an iPhone or a laptop?</summary><p>Yes. Open <a href="https://app.plazapro.shop">app.plazapro.shop</a> in your browser for lodges, the market, roommates and chat. Events, services, study papers and payments are in the Android app.</p></details><details><summary>What does the green tick mean?</summary><p>Our team checked that person’s ID. It tells you who they are. It doesn’t promise that every deal will be perfect, so still look before you pay.</p></details><details><summary>I have the old Plaza app. What now?</summary><p>Install the new one, then delete the old one. The old app no longer works. An account you made on the website works in the new app too.</p></details></div></div></section>
+</main>
+<footer><div class="wrap">
+<ul><li><a href="https://app.plazapro.shop">Open Plaza</a></li><li><a href="/download">Android app</a></li><li><a href="/download/32bit">App for older phones</a></li><li><a href="/contact">Contact</a></li><li><a href="/privacy">Privacy</a></li><li><a href="/terms">Terms</a></li></ul>
+<p>Plaza is a product of BT-LINKS CYBER VENTURES. RC / BN 8626419, TIN 33363106-0001.</p>
+<p>© 2026 Plaza</p>
+</div></footer>
 </body>
 </html>
