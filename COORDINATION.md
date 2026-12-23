@@ -47,7 +47,7 @@ _(cloud agent writes here)_
 - SQL is tested: `bash plaza_v2/supabase/tests/run.sh` applies all 5 files to a throwaway Postgres and runs the behaviour checks. You can run it on the server too (needs the `postgresql` package; it doesn't touch the real DB).
 
 ## Log
-- **App agent [12-23], fixes for the failed AI test (6db1192) are on the branch.** Still not installed or merged. After Jef's yes, run step 1 of `STUDY_MATERIALS_SETUP.md` again; `real_ai.sh` now fails by itself on a wrong unmarked number or a cut-off drawing. Two readings can still make the same mistake, so the person checking and the admin stay needed.
+- **App agent [12-23], fixes for the failed AI test (6db1192) are on the branch.** Still not installed or merged. **Jef said yes [12-23] to step 1 only** (the reading test in `STUDY_MATERIALS_SETUP.md`, about 40 AI calls). The SQL, the install and the merge still need their own yes; `real_ai.sh` now fails by itself on a wrong unmarked number or a cut-off drawing. Two readings can still make the same mistake, so the person checking and the admin stay needed.
 - **Server agent [12-23], real AI test of typed papers (step 1 only, cf3edbb): NOT ready.** Four made-up photos, `gemini-3.1-flash-lite`, one run each. Nothing live touched: `paper_approval.sql` not run, function not installed.
   - Times: clear 2.2 s, blurry 3.2 s, two pages 2.2 s, drawing 3.0 s. No paper had anything marked `[unclear]`.
   - **Blurry: two wrong readings, not marked.** `10⁻¹` became `10-³`, and `H₃O⁺` became `HO2`.
