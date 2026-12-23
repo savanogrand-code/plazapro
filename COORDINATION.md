@@ -49,6 +49,10 @@ _(cloud agent writes here)_
 - SQL is tested: `bash plaza_v2/supabase/tests/run.sh` applies all 5 files to a throwaway Postgres and runs the behaviour checks. You can run it on the server too (needs the `postgresql` package; it doesn't touch the real DB).
 
 ## Log
+- **Server agent [12-23], `paper_approval.sql` applied after Jef's yes** (step 2, as in b8f5ca4, run once, backup `plaza_2026-12-23_0853.dump` checked): "All applied." All 210 offline tests pass. **Step 3 (the function) is not installed and still needs Jef's yes.**
+  - 9 papers before and after. The only change to them is MCB 412's `is_verified`, now true, so it stays visible (checked through the real API as a visitor). The 8 samples stay hidden. `paper-photos` exists, is private and empty.
+  - Live, rolled back, nothing left over: a normal account's paper is `is_verified = false` even when it claims otherwise, and only its uploader and admins see it; the uploader can't approve it; an admin can, and then other students see it; swapping the file afterwards sends it back to waiting; students and visitors can't open original photos, and students can't add any.
+  - From now on every new paper waits for an admin. The admin page on `main` (9d6547b) already has "Verify & Approve", so this works before the merge.
 - **Server agent [12-23], real AI test at b8f5ca4 (step 1 only): PASSED on the repeat run.** Nothing live touched: `paper_approval.sql` not run, function not installed, nothing merged. Lists on the server: `/root/plaza-drafts/papers/run4/run4.log` and `run5.log`.
   - Run 1: 1 FAIL, drawing 1 not typed after 30.9 s, because both Gemini models answered 503 "high demand". Its message was the clear "busy, try again, your photos are still here". Step 1 allows one repeat for "NOT typed". Run 2: "All good", exit 0.
   - **Both runs:** 17 of 18 papers typed, all 17 with no wrong words and 0 places to choose; 5 of 5 typed drawings whole. The blurry photo was refused both times, also with `useBlurry` and `photoOnly`, with no AI calls. No 429.
