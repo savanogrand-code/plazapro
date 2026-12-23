@@ -118,6 +118,8 @@ cp -r build/staging_admin/* build/web/admin/
 # 3. Subdirectory /landing receives Landing Site (served at plazapro.shop)
 mkdir -p build/web/landing
 cp -r landing/* build/web/landing/
+# The public (anon) key, so the landing page can show real posts
+sed -i "s|%%SUPABASE_ANON_KEY%%|$SUPABASE_ANON_KEY|" build/web/landing/index.html
 
 # 4. Generate high-priority unified single-page app redirects
 cat << 'EOF' > build/web/_redirects

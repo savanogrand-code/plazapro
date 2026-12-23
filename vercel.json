@@ -3,6 +3,28 @@
   "outputDirectory": "build/web",
   "redirects": [
     {
+      "has": [
+        {
+          "type": "host",
+          "value": "(?:www\\.)?plazapro\\.shop"
+        }
+      ],
+      "source": "/(preview|preview.html|index.html|landing/index.html|landing/preview.html|landing/mockups.html)",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "has": [
+        {
+          "type": "host",
+          "value": "(?:www\\.)?plazapro\\.shop"
+        }
+      ],
+      "source": "/(contact|privacy|terms).html",
+      "destination": "/$1",
+      "permanent": false
+    },
+    {
       "source": "/download/",
       "destination": "https://api.plazapro.shop/storage/v1/object/public/apps/plaza-2.0.0.apk",
       "permanent": false
@@ -186,16 +208,6 @@
           "value": "(?:www\\.)?plazapro\\.shop"
         }
       ],
-      "source": "/preview",
-      "destination": "/landing/preview.html"
-    },
-    {
-      "has": [
-        {
-          "type": "host",
-          "value": "(?:www\\.)?plazapro\\.shop"
-        }
-      ],
       "source": "/privacy",
       "destination": "/landing/privacy.html"
     },
@@ -296,6 +308,15 @@
   ],
   "headers": [
     {
+      "source": "/landing/assets/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=2592000"
+        }
+      ]
+    },
+    {
       "source": "/:path*",
       "headers": [
         {
@@ -325,7 +346,7 @@
       ]
     },
     {
-      "source": "/(|app.html|admin/index.html|landing/index.html|landing/preview.html|landing/privacy.html|landing/terms.html|landing/contact.html|flutter_service_worker.js|flutter_bootstrap.js|admin/flutter_bootstrap.js|manifest.json|admin/main.dart.js)",
+      "source": "/(|app.html|admin/index.html|landing/index.html|landing/privacy.html|landing/terms.html|landing/contact.html|flutter_service_worker.js|flutter_bootstrap.js|admin/flutter_bootstrap.js|manifest.json|admin/main.dart.js)",
       "headers": [
         {
           "key": "Cache-Control",
