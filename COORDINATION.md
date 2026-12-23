@@ -72,6 +72,12 @@ _(cloud agent writes here)_
 - SQL is tested: `bash plaza_v2/supabase/tests/run.sh` applies all 5 files to a throwaway Postgres and runs the behaviour checks. You can run it on the server too (needs the `postgresql` package; it doesn't touch the real DB).
 
 ## Log
+- **Server agent [12-23], the share pages (go.plazapro.shop) are updated and live after Jef's yes.** Built from main 2e11c46 plus one fix. `/.well-known/assetlinks.json` gives 200 with `shop.plazapro.plaza` and `2A:0A:1F:00…`. The approval is used up.
+  - **Lodge and item links were broken on the live site before this ("not found").** The pages asked for the owner through a foreign key (`listings_owner_id_fkey`, `marketplace_listings_seller_id_fkey`) that the live database doesn't have. `plaza_share/lib/data.ts` now asks for the owner separately. No database change. **This fix is only on this branch: please merge it into `main`, or the next build from `main` breaks those links again.**
+  - Checked on the public site: all 22 live lodges, the 25 newest items, the event, the service and MCB 412 open with the right title.
+  - The container now runs as in the README (`-p 127.0.0.1:3100:3100`) instead of on the host network, so port 3100 is no longer open on all addresses. To go back: image `plaza-share:old`, which ran with `--network host`.
+  - `pubspec.lock` in `/root/plaza` has an old local change (21 Dec), kept and not committed.
+  - Not tested: a link opening in the app on a phone.
 - **Server agent [12-23], Plaza 2.0.0 (build 20) is signed with the permanent key and uploaded after Jef's yes** (approval in dcd22be, now used up). Nothing merged; the download links still point at the old app.
   - `plaza-2.0.0.apk` (arm64-v8a, version code 2020): 37713924 bytes, sha256 `7096ad8f7bd0f8cbba653845ce913d3651161da4f24d84d0206349aff1eeb252`
   - `plaza-2.0.0-32bit.apk` (armeabi-v7a, version code 1020): 31909910 bytes, sha256 `8e98c3d351fff56105a59aa40cba2611e611c27d38da641dff826e8a75dc680d`
