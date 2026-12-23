@@ -3,6 +3,16 @@
   "outputDirectory": "build/web",
   "redirects": [
     {
+      "source": "/download/",
+      "destination": "https://api.plazapro.shop/storage/v1/object/public/apps/plaza.apk",
+      "permanent": false
+    },
+    {
+      "source": "/download/32bit",
+      "destination": "https://api.plazapro.shop/storage/v1/object/public/apps/plaza-arm32.apk",
+      "permanent": false
+    },
+    {
       "source": "/download",
       "destination": "https://api.plazapro.shop/storage/v1/object/public/apps/plaza.apk",
       "permanent": false

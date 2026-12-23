@@ -41,3 +41,12 @@ keytool -list -v -keystore plaza.jks -alias plaza | grep SHA256
 ```
 
 Set that value as `ANDROID_CERT_SHA256` on both sites: Vercel (app.plazapro.shop) and the share pages (go.plazapro.shop). It isn't secret. Until then, links open in the browser.
+
+## 4. Send out an update
+
+1. Raise both numbers in `pubspec.yaml`, for example `2.0.1+21`. Phones compare the number after the `+` (under 1000).
+2. Build and sign with the same key. Name the files `plaza-2.0.1.apk` and `plaza-2.0.1-32bit.apk`.
+3. Upload both to the public `apps` storage folder. Use new names each time: Cloudflare keeps old files for hours.
+4. `python3 plaza_v2/tool/release_app.py <folder> "What is new"`, then merge into `main`.
+
+Within minutes, every older Plaza shows "Update Plaza" when it opens and can't be used until it is updated. Without a connection it opens as usual. To undo a bad release, revert that merge; phones that already updated need a newer build.
