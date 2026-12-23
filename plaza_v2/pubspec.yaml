@@ -87,6 +87,7 @@ flutter:
   assets:
     - assets/brand/
     - assets/welcome/
+    - google_fonts/ # inside the app, so text looks right without internet
   fonts:
     - family: Rowdies
       fonts:

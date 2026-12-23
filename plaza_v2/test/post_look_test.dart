@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:plaza/core/photos/photo_field.dart';
 import 'package:plaza/core/photos/photos.dart';
@@ -11,6 +12,13 @@ import 'package:plaza/features/create/post_style.dart';
 double _lum(Color c) => c.computeLuminance() + .05;
 
 void main() {
+  // The real fonts, ready before measuring anything.
+  setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    PlazaTheme.light();
+    await GoogleFonts.pendingFonts();
+  });
+
   final long = 'Very long words that keep going ' * 6;
   final signs = {
     PostKind.item: PriceTag(title: long, price: '999,999,999', note: 'Like new'),
