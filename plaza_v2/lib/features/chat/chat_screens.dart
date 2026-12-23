@@ -9,6 +9,7 @@ import '../../core/theme/tokens.dart';
 import '../../core/utils/format.dart';
 import '../../core/utils/chat_content.dart';
 import '../../core/widgets/listing_card.dart';
+import '../../core/widgets/report.dart';
 import '../../core/widgets/ui.dart';
 import '../housing/housing_screens.dart' show housingByIdProvider;
 import '../marketplace/market_screens.dart' show marketByIdProvider;
@@ -178,6 +179,7 @@ class _ChatThreadState extends ConsumerState<ChatThreadScreen> {
       appBar: AppBar(
         titleSpacing: 0,
         title: conv == null ? null : _PersonHeader(conv.otherUser(me)),
+        actions: [if (conv != null) ReportButton(kind: 'user', id: conv.otherUser(me), ownerId: null)],
         bottom: PreferredSize(preferredSize: const Size.fromHeight(1), child: Divider(color: context.plaza.line)),
       ),
       body: Column(children: [

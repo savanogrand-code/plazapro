@@ -244,36 +244,11 @@ class AdminRepository {
   }
 
   // ── Reports ───────────────────────────────────────────────────────────────────
-  /// A report belongs to the campus of the person who sent it. Reports have no
-  /// foreign key to profiles, so the reporters are fetched separately.
-  Future<List<Map<String, dynamic>>> getPendingReports({String? campusId}) async {
-    final reports = await _supabase.from('reports').select().eq('status', 'pending').order('created_at', ascending: false);
-    final ids = {for (final r in reports) ?(r['reporter_id'] as String?)};
-    if (ids.isEmpty) return campusId == null ? reports : [];
-    final people = await _supabase.from('profiles').select('id, full_name, role, campus_id').inFilter('id', ids.toList());
-    final byId = {for (final p in people) p['id']: p};
-    return [
-      for (final r in reports)
-        if (campusId == null || byId[r['reporter_id']]?['campus_id'] == campusId) {...r, 'profiles': byId[r['reporter_id']]},
-    ];
-  }
+  /// One entry for each post or person reported. The server works out the names and what else matters.
+  Future<List<Map<String, dynamic>>> getPendingReports({String? campusId}) async =>
+      List<Map<String, dynamic>>.from(await _supabase.rpc('open_reports', params: {'p_campus': campusId}) as List);
 
-  Future<void> updateReportStatus(String reportId, String status) async {
-    await _supabase
-        .from('reports')
-        .update({'status': status})
-        .eq('id', reportId);
-  }
-
-  Future<void> deactivateReportedTarget(String targetId, String targetType) async {
-    try {
-      if (targetType == 'housing') {
-        await _supabase.from('listings').update({'status': 'rejected'}).eq('id', targetId);
-      } else if (targetType == 'marketplace') {
-        await _supabase.from('marketplace_listings').update({'status': 'rejected'}).eq('id', targetId);
-      } else if (targetType == 'user') {
-        await _supabase.from('profiles').update({'is_suspended': true}).eq('id', targetId);
-      }
-    } catch (_) {}
-  }
+  /// [action]: nothing, take_down or suspend. The person sees [reason].
+  Future<void> decideReport(String kind, String id, String action, String? reason) =>
+      _supabase.rpc('decide_report', params: {'p_kind': kind, 'p_id': id, 'p_action': action, 'p_note': reason});
 }

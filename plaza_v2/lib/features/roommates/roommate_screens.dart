@@ -10,6 +10,7 @@ import '../../core/providers.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/format.dart';
+import '../../core/widgets/report.dart';
 import '../../core/widgets/ui.dart';
 import '../create/post_form.dart';
 import '../create/post_signs.dart';
@@ -250,7 +251,7 @@ class RoommateDetailScreen extends ConsumerWidget {
             final already = ref.watch(handshakesProvider).value?.any((h) => h.requestId == p.id && h.senderId == me) ?? false;
             final h = p.habits.toJson();
             return Scaffold(
-              appBar: AppBar(),
+              appBar: AppBar(actions: [ReportButton(kind: 'roommates', id: p.id, ownerId: p.userId)]),
               body: ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 120), children: [
                 Row(children: [
                   Avatar(url: p.userAvatar, initials: (p.userName ?? '·')[0].toUpperCase(), size: 72),
@@ -332,7 +333,9 @@ class RoommateDetailScreen extends ConsumerWidget {
               bottomNavigationBar: SafeArea(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-                  child: mineToo
+                  child: mineToo && p.status == 'rejected'
+                      ? Text('Our team took this post down. Contact support if you think that\'s wrong.', textAlign: TextAlign.center, style: context.text.bodyMedium)
+                      : mineToo
                       ? Row(children: [
                           Expanded(child: OutlinedButton(
                           onPressed: () async {

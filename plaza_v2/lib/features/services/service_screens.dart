@@ -14,6 +14,7 @@ import '../../core/theme/tokens.dart';
 import '../../core/utils/contact.dart';
 import '../../core/utils/format.dart';
 import '../../core/utils/share.dart';
+import '../../core/widgets/report.dart';
 import '../../core/widgets/ui.dart';
 import '../create/post_form.dart';
 import '../create/post_signs.dart';
@@ -308,6 +309,7 @@ class ServiceScreen extends ConsumerWidget {
         Builder(
           builder: (c) => IconButton(tooltip: 'Share', icon: const Icon(Icons.ios_share_rounded), onPressed: () => sharePlaza(c, path: '/services/${s.id}', text: '${s.title} · from ${naira(s.price)} on Plaza')),
         ),
+        ReportButton(kind: 'services', id: s.id, ownerId: s.ownerId),
         if (mine)
           PopupMenuButton<String>(
             tooltip: 'Manage',

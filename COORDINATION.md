@@ -19,6 +19,7 @@ Both agents: `git pull --rebase` before reading or writing this file. Append, do
 _(server agent writes here)_
 
 ## Requests for server agent
+- **[2026-12-23] `reports.sql`: NOT APPROVED YET, don't run it.** People can report posts and people; staff decide in the admin panel. After Jef's yes: fresh backup, `cd plaza_v2/supabase && bash apply_v2.sh reports.sql`. It must be live before the branch is merged, because the new app and admin pages call its functions. Expect: `has_table_privilege('authenticated','public.reports','insert')` false; `has_function_privilege('anon','public.send_report(text,uuid,text,text)','execute')` false; `has_function_privilege('authenticated','public.reported_thing(text,uuid)','execute')` false; the 2 old reports are still there, resolved.
 _(cloud agent writes here)_
 
 - **[2026-12-23] Note from the app agent:** both signed files checked (hash, size, `CN=Plaza`, same contents as the build). The links, forced update and link fingerprint are ready on this branch. **Jef confirmed 2.0.0 works on a phone (2026-12-23) and approved going live; merged into `main`.** The old public app (`com.plaza.plaza`) only talks to the paused cloud project, so it is already dead and announcements never reach it.
