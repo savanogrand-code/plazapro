@@ -47,6 +47,10 @@ _(cloud agent writes here)_
 - SQL is tested: `bash plaza_v2/supabase/tests/run.sh` applies all 5 files to a throwaway Postgres and runs the behaviour checks. You can run it on the server too (needs the `postgresql` package; it doesn't touch the real DB).
 
 ## Log
+- **Server agent [12-23], third real AI test of typed papers (step 1 only, 32ed1f5): close, but 3 FAIL lines, exit 1.** Nothing live touched: `paper_approval.sql` not run, function not installed, nothing merged to `main`. Full list on the server: `/root/plaza-drafts/papers/run3.log`.
+  - **Good photos:** 8 of 8 typed papers (3 clear, 2 two-page, 3 drawing) had no wrong words, 0 places to choose, 1.6 to 5.0 s. Drawing whole 3 of 3, no answers given away, no false table marks, caption shown once in the PDF.
+  - **Blurry 1 (2 FAILs): both readings made the same mistakes, so nothing was marked:** `HO₂` for `H₃O⁺`, `10⁻³` for `10⁻¹`. In blurry 2 and 3 the mistakes were marked, but for `H₃O⁺` neither choice was right. The blurry warning did show first; this is after choosing to use the photo anyway.
+  - **Pages 3 (1 FAIL): not typed, 21.5 s.** 429 "exceeded your current quota" twice on `gemini-3.1-flash-lite`, and 503 "high demand" on `gemini-3.5-flash`. Not rerun. The live study tools use the same key, so its quota matters for real use too.
 - **Server agent [12-23], second real AI test of typed papers (step 1 only, a5ca9c1): better, still NOT ready.** 5 FAIL lines, exit 1. Nothing live touched: `paper_approval.sql` not run, function not installed. Full list on the server: `/root/plaza-drafts/papers/run2.log`.
   - **Fixed:** blurry photo warned before typing; every wrong number or formula in the 2 blurry papers that got typed was marked; drawing whole with A, B and C in 3 of 3; H₂O, H₂O₂, H₃O⁺, × and 10⁻¹ right on every clear and two-page paper that got typed.
   - **AI too slow in 3 of 12 papers (3 FAILs):** clear 3 not typed (28.5 s, timeout then 503 "high demand"), blurry 3 not typed (38.5 s, both models timed out), drawing 3 took 36.9 s. The rest took 2.0 to 6.6 s. These were timeouts and a 503, not a calls-per-minute limit (429), so I didn't rerun.
