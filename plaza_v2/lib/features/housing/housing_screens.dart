@@ -139,6 +139,7 @@ class HousingDetailScreen extends ConsumerWidget {
                   headline: '${naira(l.price)} ${rentPeriodLabel(l.rentPeriod)}',
                   tags: [
                     Tag(titleCase(l.category)),
+                    if (statusLabel(l) case final s?) Tag(s, tone: BadgeTone.dark),
                     if (l.isVerified) const Tag('Verified host', tone: BadgeTone.verified, icon: Icons.verified_rounded),
                     if (l.noSuddenIncrement) const Tag('No sudden increment', tone: BadgeTone.accent, icon: Icons.lock_outline_rounded),
                   ],
@@ -162,7 +163,12 @@ class HousingDetailScreen extends ConsumerWidget {
                   chipsTitle: 'Amenities',
                   extraTitle: l.houseRules == null ? null : 'House rules',
                   extraBody: l.houseRules,
-                  primaryAction: 'Message host',
+                  primaryAction: l.status == 'active' ? 'Message host' : null,
+                  onChanged: () {
+                    ref.invalidate(housingFeedProvider);
+                    ref.invalidate(housingByIdProvider(id));
+                    ref.invalidate(myListingsProvider);
+                  },
                 ),
         );
   }

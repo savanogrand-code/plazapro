@@ -78,6 +78,16 @@ abstract class Listing {
   String? get cover => photos.isEmpty ? null : photos.first;
 }
 
+/// What to call a post that isn't open, or null when it is.
+String? statusLabel(Listing l) => switch (l.status) {
+      'active' => null,
+      'sold' => 'Sold',
+      'rented' => 'Rented',
+      'delisted' || 'rejected' => 'Removed by Plaza',
+      'pending' => 'On hold',
+      _ => 'Taken down',
+    };
+
 class HousingListing extends Listing {
   HousingListing({
     required this.id,

@@ -90,7 +90,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (Env.lite && isAppOnly(loc)) return '/get-app';
       if (Env.lite && (loc == '/' || loc == '/get-app')) return null; // open to visitors on the web
       if (state.error != null) return null; // unknown page: errorBuilder
-      if (!signedIn && !_public.contains(loc) && !_guestBrowsable.any(loc.startsWith)) {
+      if (!signedIn && !_public.contains(loc) && (loc.endsWith('/edit') || !_guestBrowsable.any(loc.startsWith))) {
         return withReturn('/welcome', state.uri.toString());
       }
       return null;
@@ -115,6 +115,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         ],
       ),
       GoRoute(path: '/housing/map', builder: (_, _) => Deferred(map.loadLibrary, (_) => map.HousingMapScreen())),
+      GoRoute(path: '/housing/:id/edit', builder: (_, s) => Deferred(create.loadLibrary, (_) => create.EditListingScreen(kind: ListingKind.housing, id: s.pathParameters['id']!))),
+      GoRoute(path: '/market/:id/edit', builder: (_, s) => Deferred(create.loadLibrary, (_) => create.EditListingScreen(kind: ListingKind.marketplace, id: s.pathParameters['id']!))),
       GoRoute(path: '/housing/:id', builder: (_, s) => HousingDetailScreen(id: s.pathParameters['id']!)),
       GoRoute(path: '/market/:id', builder: (_, s) => MarketDetailScreen(id: s.pathParameters['id']!)),
       GoRoute(path: '/chats/:id', builder: (_, s) => Deferred(chat.loadLibrary, (_) => chat.ChatThreadScreen(id: s.pathParameters['id']!))),

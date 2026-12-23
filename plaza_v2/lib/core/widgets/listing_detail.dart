@@ -27,7 +27,7 @@ class ListingDetail extends ConsumerStatefulWidget {
     this.extraTitle,
     this.extraBody,
     this.primaryAction,
-    this.ownerAction,
+    this.onChanged,
     this.map,
   });
 
@@ -37,7 +37,9 @@ class ListingDetail extends ConsumerStatefulWidget {
   final List<Fact> facts;
   final List<String> chips;
   final String? chipsTitle, extraTitle, extraBody, primaryAction;
-  final ({String label, Future<void> Function() run})? ownerAction;
+
+  /// Called after the owner changes the post, so the page can reload it.
+  final VoidCallback? onChanged;
   final ({Widget widget, String caption})? map;
 
   @override
@@ -59,6 +61,49 @@ class _ListingDetailState extends ConsumerState<ListingDetail> {
     } finally {
       if (mounted) setState(() => _opening = false);
     }
+  }
+
+  void _edit() => context.push('/${widget.listing.kind == ListingKind.housing ? 'housing' : 'market'}/${widget.listing.id}/edit');
+
+  Future<void> _setStatus(String status, String done) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref.read(repoProvider).updateListing(widget.listing.kind, widget.listing.id, {'status': status});
+      if (mounted) widget.onChanged?.call();
+      messenger.showSnackBar(SnackBar(content: Text(done)));
+    } catch (_) {
+      messenger.showSnackBar(const SnackBar(content: Text("Couldn't change your post. Check your connection and try again.")));
+    }
+  }
+
+  void _manage() {
+    final l = widget.listing;
+    final home = l.kind == ListingKind.housing;
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (c) {
+        Widget row(IconData icon, String title, String sub, VoidCallback run) => ListTile(
+              leading: Icon(icon),
+              title: Text(title),
+              subtitle: Text(sub),
+              onTap: () {
+                Navigator.pop(c);
+                run();
+              },
+            );
+        return SafeArea(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            row(Icons.edit_outlined, 'Edit', 'Photos, price and details', _edit),
+            if (l.status == 'active') ...[
+              row(Icons.check_circle_outline_rounded, home ? 'Mark as rented' : 'Mark as sold', 'People can no longer message you about it',
+                  () => _setStatus(home ? 'rented' : 'sold', home ? 'Marked as rented' : 'Marked as sold')),
+              row(Icons.visibility_off_outlined, 'Take down', 'Hide it. You can put it back any time', () => _setStatus('archived', 'Taken down')),
+            ] else
+              row(Icons.visibility_outlined, 'Put it back up', 'People can see it and message you again', () => _setStatus('active', "It's live again")),
+          ]),
+        );
+      },
+    );
   }
 
   @override
@@ -242,22 +287,15 @@ class _ListingDetailState extends ConsumerState<ListingDetail> {
             ]),
       bottomNavigationBar: _BottomBar(
         child: isOwner
-            ? Row(children: [
-                if (widget.ownerAction != null) ...[
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () async {
-                        await widget.ownerAction!.run();
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Updated')));
-                        }
-                      },
-                      child: Text(widget.ownerAction!.label),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                ],
-                if (!Env.lite) Expanded(
+            ? l.status == 'delisted' || l.status == 'rejected'
+                ? Text('Our team took this post down. Contact support if you think that\'s wrong.', textAlign: TextAlign.center, style: context.text.bodyMedium)
+                : Row(children: [
+                Expanded(child: OutlinedButton(onPressed: _manage, child: const Text('Manage'))),
+                const SizedBox(width: 10),
+                if (Env.lite || l.status != 'active')
+                  Expanded(child: FilledButton.icon(onPressed: _edit, icon: const Icon(Icons.edit_outlined, size: 20), label: const Text('Edit')))
+                else
+                Expanded(
                   child: FilledButton.icon(
                     onPressed: () async {
                       await checkout.loadLibrary();

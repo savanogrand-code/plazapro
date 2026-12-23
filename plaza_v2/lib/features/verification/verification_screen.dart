@@ -2,7 +2,8 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:image_picker/image_picker.dart';
+import '../../core/photos/photo_field.dart';
+import '../../core/photos/photos.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 import '../../core/data/models/models.dart';
 import '../../core/providers.dart';
@@ -13,24 +14,23 @@ import '../../core/widgets/ui.dart';
 enum _Track { student, resident, host }
 
 class _Doc {
-  _Doc(this.key, this.column, this.title, this.hint, this.icon, {this.camera = false});
+  _Doc(this.key, this.column, this.title, this.hint, this.icon);
   final String key, column, title, hint;
   final IconData icon;
-  final bool camera;
 }
 
 final _docs = {
   _Track.student: [
     _Doc('student_id', 'student_id_url', 'Student ID card', 'Front of your school ID, all text readable', Icons.badge_outlined),
-    _Doc('selfie', 'selfie_with_id_url', 'Selfie holding your ID', 'Your face and the ID together, good light', Icons.face_retouching_natural_outlined, camera: true),
+    _Doc('selfie', 'selfie_with_id_url', 'Selfie holding your ID', 'Your face and the ID together, good light', Icons.face_retouching_natural_outlined),
   ],
   _Track.resident: [
     _Doc('nin', 'nin_url', 'NIN slip or national ID', 'Your name and NIN must be visible', Icons.credit_card_outlined),
-    _Doc('selfie', 'selfie_with_id_url', 'Selfie holding your ID', 'Your face and the ID together, good light', Icons.face_retouching_natural_outlined, camera: true),
+    _Doc('selfie', 'selfie_with_id_url', 'Selfie holding your ID', 'Your face and the ID together, good light', Icons.face_retouching_natural_outlined),
   ],
   _Track.host: [
     _Doc('nin', 'nin_url', 'NIN slip or national ID', 'Your name and NIN must be visible', Icons.credit_card_outlined),
-    _Doc('selfie', 'selfie_with_id_url', 'Selfie holding your ID', 'Your face and the ID together, good light', Icons.face_retouching_natural_outlined, camera: true),
+    _Doc('selfie', 'selfie_with_id_url', 'Selfie holding your ID', 'Your face and the ID together, good light', Icons.face_retouching_natural_outlined),
     _Doc('property_doc', 'property_doc_url', 'Proof of property', 'Receipt, C of O, or letter of authority from the owner', Icons.description_outlined),
   ],
 };
@@ -43,7 +43,7 @@ class VerificationScreen extends ConsumerStatefulWidget {
 
 class _VerificationState extends ConsumerState<VerificationScreen> {
   _Track? _track;
-  final _files = <String, ({String name, Uint8List bytes})>{};
+  final _files = <String, Uint8List>{};
   final _matric = TextEditingController();
   bool _busy = false, _resubmitting = false, _agreed = false;
   String? _progress;
@@ -68,22 +68,14 @@ class _VerificationState extends ConsumerState<VerificationScreen> {
   }
 
   Future<void> _pick(_Doc d) async {
-    final source = d.camera
-        ? await showModalBottomSheet<ImageSource>(
-            context: context,
-            builder: (c) => SafeArea(
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                ListTile(leading: const Icon(Icons.photo_camera_outlined), title: const Text('Take a photo'), onTap: () => Navigator.pop(c, ImageSource.camera)),
-                ListTile(leading: const Icon(Icons.photo_library_outlined), title: const Text('Choose from gallery'), onTap: () => Navigator.pop(c, ImageSource.gallery)),
-              ]),
-            ),
-          )
-        : ImageSource.gallery;
-    if (source == null) return;
-    final f = await ImagePicker().pickImage(source: source, imageQuality: 85, maxWidth: 2000);
-    if (f == null) return;
-    final bytes = await f.readAsBytes();
-    setState(() => _files[d.key] = (name: f.name, bytes: bytes));
+    try {
+      final f = (await pickPhotos(context, room: 1)).firstOrNull;
+      if (f == null) return;
+      final bytes = await preparePhoto(f, maxSide: 2000);
+      if (mounted) setState(() => _files[d.key] = bytes);
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e is PhotoProblem ? e.message : "Couldn't open that photo. Try again.")));
+    }
   }
 
   bool get _complete {
@@ -102,8 +94,7 @@ class _VerificationState extends ConsumerState<VerificationScreen> {
       for (var i = 0; i < docs.length; i++) {
         final d = docs[i];
         setState(() => _progress = 'Uploading ${i + 1} of ${docs.length}…');
-        final f = _files[d.key]!;
-        fields[d.column] = await repo.uploadKycDocument(d.key, f.name, f.bytes);
+        fields[d.column] = await repo.uploadKycDocument(d.key, _files[d.key]!);
       }
       if (_track == _Track.student) fields['matric_number'] = _matric.text.trim().toUpperCase();
       setState(() => _progress = 'Submitting…');
@@ -198,7 +189,7 @@ class _VerificationState extends ConsumerState<VerificationScreen> {
         Text('Documents', style: context.text.titleMedium),
         const SizedBox(height: 10),
         for (final d in _docs[_track]!) ...[
-          _DocTile(doc: d, file: _files[d.key]?.bytes, onTap: _busy ? null : () => _pick(d), onClear: _busy ? null : () => setState(() => _files.remove(d.key))),
+          _DocTile(doc: d, file: _files[d.key], onTap: _busy ? null : () => _pick(d), onClear: _busy ? null : () => setState(() => _files.remove(d.key))),
           const SizedBox(height: 12),
         ],
         if (_track == _Track.student) ...[

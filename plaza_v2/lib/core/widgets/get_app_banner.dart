@@ -27,7 +27,7 @@ class _GetAppBannerState extends State<GetAppBanner> {
             Icon(Icons.phone_android_rounded, size: 18, color: p.accentText),
             const SizedBox(width: 8),
             Expanded(
-              child: Text('Post and pay in the Plaza app',
+              child: Text('Events, tickets and alerts are in the Plaza app',
                   style: context.text.bodySmall?.copyWith(color: context.colors.onSurface)),
             ),
             TextButton(

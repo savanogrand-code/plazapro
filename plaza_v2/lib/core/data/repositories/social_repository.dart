@@ -38,8 +38,6 @@ class SocialRepository {
   }
 
   Future<String> createRoommatePost(Profile me, Map<String, dynamic> data) async {
-    // One active post per person: close older ones first.
-    await _db.from('roommate_requests').update({'status': 'closed'}).eq('user_id', uid!).eq('status', 'active');
     final r = await _db
         .from('roommate_requests')
         .insert({
@@ -54,7 +52,12 @@ class SocialRepository {
         })
         .select('id')
         .single();
-    return r['id'] as String;
+    final id = r['id'] as String;
+    // One active post per person. Older ones close only once the new one is up, so a failure never leaves you with none.
+    try {
+      await _db.from('roommate_requests').update({'status': 'closed'}).eq('user_id', uid!).eq('status', 'active').neq('id', id);
+    } catch (_) {}
+    return id;
   }
 
   Future<void> closeRoommatePost(String id) =>
@@ -116,7 +119,8 @@ class SocialRepository {
     return r == null ? null : CampusEvent.fromJson(r);
   }
 
-  Future<String> createEvent(Profile me, Map<String, dynamic> data) async {
+  /// Paid events wait for an admin first; the database makes sure of it.
+  Future<({String id, bool waiting})> createEvent(Profile me, Map<String, dynamic> data) async {
     final r = await _db
         .from('campus_events')
         .insert({
@@ -125,11 +129,11 @@ class SocialRepository {
           'organizer_name': me.displayName,
           'organizer_avatar': me.avatarUrl,
           'campus_id': me.campusId ?? campusId,
-          'status': 'active',
+          'status': data['is_free'] == true ? 'active' : 'pending_approval',
         })
-        .select('id')
+        .select('id,status')
         .single();
-    return r['id'] as String;
+    return (id: r['id'] as String, waiting: r['status'] == 'pending_approval');
   }
 
   Future<List<EventTicket>> myTickets() async {

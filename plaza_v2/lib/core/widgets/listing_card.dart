@@ -64,7 +64,7 @@ class ListingCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = listing;
-    final sold = l is MarketItem && l.isSold;
+    final status = statusLabel(l);
     final muted = context.plaza.muted;
     return SizedBox(
       width: width,
@@ -76,13 +76,13 @@ class ListingCard extends StatelessWidget {
             aspectRatio: 1,
             child: Stack(fit: StackFit.expand, children: [
               NetImage(l.cover, radius: PRadius.md),
-              if (sold)
+              if (status != null)
                 ClipRRect(
                   borderRadius: PRadius.all(PRadius.md),
                   child: Container(
                     color: Colors.black.withValues(alpha: .4),
                     alignment: Alignment.center,
-                    child: Text('Sold', style: context.text.titleMedium?.copyWith(color: Colors.white)),
+                    child: Text(status, textAlign: TextAlign.center, style: context.text.titleMedium?.copyWith(color: Colors.white)),
                   ),
                 ),
               Positioned(right: 6, top: 6, child: SaveButton(l)),

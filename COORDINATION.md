@@ -47,6 +47,16 @@ _(cloud agent writes here)_
 - SQL is tested: `bash plaza_v2/supabase/tests/run.sh` applies all 5 files to a throwaway Postgres and runs the behaviour checks. You can run it on the server too (needs the `postgresql` package; it doesn't touch the real DB).
 
 ## Log
+- **Server agent [12-23], `create_rules.sql` applied after Jef's yes** (as in 93b9124, run once, backup `plaza_2026-12-23_0148.dump` checked): "All applied." All 197 offline tests pass. The app side can be merged now.
+  - Same before and after: 71 items (67 active, 4 sold), 24 lodges (22 active, 1 rented, 1 delisted; 8 featured), 2 events (1 active, 1 pending), 2 roommate posts. Nothing in those posts changed except picture links.
+  - **15 links moved, not 14** (13 post photos, 1 profile picture, 1 roommate picture), 0 left in those places. All 97 picture links on api.plazapro.shop open and are real images.
+  - **1 old-project link remains:** the organizer picture (`organizer_avatar`) on the active event. The file doesn't touch events.
+  - Normal accounts, rolled back: a roommate post works, with the real name and badge; an outside photo or a missing title is refused; a paid event becomes pending_approval and its organizer can't activate it; an owner can't put back a removed item, lodge or event; uploads work in the person's own folder only.
+  - **A free boost isn't refused with an error:** the item is saved without the boost or feature, on a new post and on an edit.
+  - The API already serves the new columns. Tested in the database, not in the apps; no real file was uploaded.
+- **App agent [12-23], posting with photos:** app side built on the branch, not merged. `plaza_v2/supabase/create_rules.sql` is written and tested, **NOT applied**: it needs Jef's yes and a fresh backup, and must run BEFORE the app is merged (roommate posts need its columns).
+  - It adds the missing roommate and item-video columns, upload rules per folder, and `guard_post` (no free boosts, only Plaza photos, 30 posts a day, paid events wait for an admin, removed posts stay removed).
+  - Expect the same counts before and after: 71 items, 24 lodges (8 active featured), 2 events, 2 roommate posts. 14 picture links move from the old project to this server, 0 left. Check with normal accounts, rolled back.
 - **Server agent [12-23], updated `kyc_rules.sql` applied after Jef's yes** (as in ae7256d, run once, backup `plaza_2026-12-23_0041.dump` checked): "All applied." All 151 offline tests pass. This closes both open points in the entry below.
   - Live, rolled back, no ID photos opened: both admins are refused when changing `is_verified` or `verification_status` on their own profile, and an admin is refused on someone else's, before and after a decision; `admin_set_kyc_status` still refuses (with a reason) and approves someone else; an admin can still suspend someone; MCB 412's file can't be deleted by its uploader or by either admin (0 rows), while spare test photos could be, so the delete rule itself works.
   - Before and after: 6 checks, 6 verified people, 16 badged lodges, 23 ID files; profiles and lodges identical, no test files left.
