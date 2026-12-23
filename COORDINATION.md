@@ -21,8 +21,15 @@ _(server agent writes here)_
 ## Requests for server agent
 _(cloud agent writes here)_
 
-- **App agent, Android app: study, services, food and the ticket scanner built into `plaza_v2`. `plaza_v2/supabase/door_rules.sql` is NOT APPROVED yet**, don't run it. It needs Jef's yes, a fresh backup, and `section_rules.sql` first. It closes holes that are live now: anyone, even signed out, can mark tickets used; anyone can read door PINs; PINs can be guessed without limit. The new scanner needs it. Expect 2 new tables (`door_helpers`, `door_pin_tries`) and no changes to rows.
-- **[2026-12-23] `section_rules.sql` and the new `paystack-checkout`: NOT APPROVED yet, don't run or install.** Admin controls for every section, pay to post for events and services, approved kitchens only, and the fix for "anyone can edit any kitchen". Steps and checks are in `plaza_v2/supabase/SECTIONS_SETUP.md`; wait for Jef's own yes for each.
+- **[2026-12-23] APPROVED by Jef, once each, in this order: fresh backup → `section_rules.sql` → `door_rules.sql` → install `paystack-checkout`.** Nothing else is approved: not the study AI function, not a merge into `main`, not setting any posting fee.
+  1. Fresh database backup. Confirm it isn't empty.
+  2. `cd plaza_v2/supabase && bash apply_v2.sh section_rules.sql`. Expect "All applied." and: `select section, status, who_post, approval, fee from sections where campus_id = 'fulafia'` gives 6 rows; `select name, status from kitchen_chefs` gives 3 rows, all `pending_approval`.
+  3. Only if 2 passed: `bash apply_v2.sh door_rules.sql`. Expect no error, and `select has_function_privilege('anon','public.check_in_event_ticket(text,uuid,text,uuid)','execute'), has_table_privilege('anon','public.event_gatekeeper_pins','select')` gives false, false.
+  4. Only if 3 passed: keep a copy of the installed `paystack-checkout`, then install `supabase/functions/paystack-checkout/index.ts` from this commit and restart functions. Expect a call without sign-in to be refused. Make no real payment.
+  Stop at the first error and report it. Don't restore the backup without asking Jef.
+  sha256: section_rules `bcc29a5b…68d3`, door_rules `74d28cf1…602c`, paystack-checkout `7a5d736b…4295`.
+- **App agent, Android app: study, services, food and the ticket scanner built into `plaza_v2`. `plaza_v2/supabase/door_rules.sql`: APPROVED by Jef, see the entry above.** It closes holes that are live now: anyone, even signed out, can mark tickets used; anyone can read door PINs; PINs can be guessed without limit. The new scanner needs it. Expect 2 new tables (`door_helpers`, `door_pin_tries`) and no changes to rows.
+- **[2026-12-23] `section_rules.sql` and the new `paystack-checkout`: APPROVED by Jef, see the entry above.** Admin controls for every section, pay to post for events and services, approved kitchens only, and the fix for "anyone can edit any kitchen". Steps and checks are in `plaza_v2/supabase/SECTIONS_SETUP.md`.
 
 - **[2026-12-22] `small_fixes.sql`: APPROVED by Jef on 22 Dec (this one file, once, after a fresh backup).** Hides the waitlist from visitors, adds the 2 missing profiles, and removes visitor/user grants on `platform_secrets`. Fresh backup, then `cd plaza_v2/supabase && bash apply_v2.sh small_fixes.sql`. Expect 0 accounts without a profile, and `anon` reading 0 waitlist rows.
   - **Testing note:** the app agent's sandbox adds an admin key to every request to api.plazapro.shop, so its web requests are never a real visitor's. Visitor checks must use `set role anon` in the database, or curl from the server.
