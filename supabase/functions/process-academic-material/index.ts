@@ -15,9 +15,10 @@ import { publicFileUrl } from "./links.ts";
 import { SERIF, SERIF_BOLD } from "./fonts.ts";
 import jpeg from "https://esm.sh/jpeg-js@0.4.4";
 import {
-  A4, cardLines, compareReadings, cut, type Drawing, FIND_DRAWINGS, isBlurry, layout, parsePaper, photoTurn, type Pixels, printable, READ_AGAIN, readDrawings, settled,
+  A4, cardLines, compareReadings, cut, type Drawing, FIND_DRAWINGS, layout, parsePaper, type Pixels, printable, READ_AGAIN, readDrawings, settled,
   sharpened, tidy, TYPE_IT_OUT, unclearCount, wholeDrawing,
 } from "./paper.ts";
+import { askForClearer, openPhoto, type Problem } from "./photo.ts";
 import { fileKind, fromFileName, withAi } from "./reading.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "https://api.plazapro.shop";
@@ -299,31 +300,30 @@ Keep the explanation focused, engaging, and structured with clean markdown bulle
       aiRead = true;
     }
 
-    // Our apps send upright JPEGs. Anything else is read as it is, without the checks that need its pixels.
-    const open = (i: number): Pixels | null => {
-      if (kinds[i] !== "jpg" || photoTurn(files[i])) return null;
-      try {
-        return jpeg.decode(files[i], { useTArray: true, maxMemoryUsageInMB: 200, maxResolutionInMP: 16 });
-      } catch {
-        return null;
-      }
-    };
-    const blurry: number[] = [];
-    const again: string[] = [fileBase64, ...extra]; // the photos for the second reading
+    // Every photo has to be clear, whoever sends it and whatever for: a blurry one is never typed, stamped or saved.
+    const decode = (b: Uint8Array): Pixels => jpeg.decode(b, { useTArray: true, maxMemoryUsageInMB: 200, maxResolutionInMP: 16 });
+    const again: string[] = []; // the photos for the second reading
     let differences = 0, readTwice = false;
-    if (typeOut) {
+    if (!isPdf) {
+      const retake: { page: number; problem: Problem }[] = [];
       for (let i = 0; i < files.length; i++) { // one at a time, to save memory
-        const photo = open(i);
-        if (!photo) continue;
-        if (isBlurry(photo)) blurry.push(i + 1);
-        if (checked || (blurry.length && body.useBlurry !== true)) continue;
-        again[i] = bytesToBase64(new Uint8Array(jpeg.encode(sharpened(photo), 85).data));
+        const opened = await openPhoto(files[i], kinds[i], decode);
+        if ("problem" in opened) {
+          retake.push({ page: i + 1, problem: opened.problem });
+          continue;
+        }
+        if (opened.changed) { // from here on every photo is an upright JPEG
+          files[i] = new Uint8Array(jpeg.encode(opened.photo, 92).data);
+          kinds[i] = "jpg";
+        }
+        if (typeOut && !checked && !retake.length) again[i] = bytesToBase64(new Uint8Array(jpeg.encode(sharpened(opened.photo), 85).data));
       }
-      if (!checked && blurry.length && body.useBlurry !== true) {
-        return reply(200, {
-          blurry,
-          message: `${files.length === 1 ? "This photo is" : `Photo ${blurry.join(" and ")} ${blurry.length === 1 ? "is" : "are"}`} blurry or too small, so numbers and formulas could be read wrongly. Take it again in good light, close to the paper, and hold the phone still.`,
-        });
+      if (retake.length) {
+        const message = askForClearer(retake, files.length);
+        console.log(`Photos refused: ${retake.map((p) => `${p.page} ${p.problem}`).join(", ")}`);
+        // Apps before typed papers know no other answer that shows a message and drops the photo. Any other answer makes
+        // them offer to send the photo without this function.
+        return reply(200, body.typeOut === true ? { retake: retake.map((p) => p.page), message } : { isDuplicate: true, message });
       }
     }
 
@@ -344,15 +344,12 @@ ${typeOut ? TYPE_IT_OUT : "- transcribed_questions: string (brief outline of que
 Do not include markdown quotes, only raw JSON.`;
 
     // Google takes up to 50 MB; a cut-off file can't be read at all, so it is sent whole
-    const asParts = (all: string[], type?: string) =>
-      all.map((data, i) => ({
-        inline_data: { mime_type: (type && again[i] !== (i ? extra[i - 1] : fileBase64) ? type : null) ?? { pdf: "application/pdf", png: "image/png", jpg: "image/jpeg" }[kinds[i]!], data: data.replace(/\s/g, "") },
-      }));
+    const asParts = (all: string[]) => all.map((data) => ({ inline_data: { mime_type: isPdf ? "application/pdf" : "image/jpeg", data } }));
     const readingTime = typeOut ? 30000 : 45000; // finding the drawings afterwards takes up to 12 s
-    const photosSent = [fileBase64, ...extra];
+    const photosSent = isPdf ? [fileBase64.replace(/\s/g, "")] : files.map(bytesToBase64);
     const [ai, second] = checked ? [{ problem: "checked" } as const, null] : await Promise.all([
       askGemini([{ text: prompt }, ...asParts(photosSent)], true, readingTime),
-      typeOut ? askGemini([...asParts(again, "image/jpeg"), { text: READ_AGAIN }], true, readingTime) : null,
+      typeOut ? askGemini([...asParts(again), { text: READ_AGAIN }], true, readingTime) : null,
     ]);
     if ("text" in ai) {
       try {
@@ -388,8 +385,7 @@ Do not include markdown quotes, only raw JSON.`;
               drawings = readDrawings(answer, files.length)
                 .filter((d) => listed[d.n - 1])
                 .map((d) => {
-                  const photo = open(d.photo - 1);
-                  return { ...d, n: listed[d.n - 1].n, box: photo ? wholeDrawing(photo, d.box) : d.box };
+                  return { ...d, n: listed[d.n - 1].n, box: wholeDrawing(decode(files[d.photo - 1]), d.box) };
                 });
             }
           }
@@ -403,7 +399,16 @@ Do not include markdown quotes, only raw JSON.`;
     }
     // The AI is busy or down. Nothing is saved yet: the person can try again, or choose the stamped photo.
     if (typeOut && !checked && !aiRead) {
-      return reply(200, { retry: true, message: "The AI is busy and couldn't read the paper. Your photos are still here, so you can try again." });
+      const wait = "wait" in ai ? ai.wait : 0;
+      return reply(200, {
+        retry: true,
+        wait: Math.min(wait || 20, 120), // seconds before trying again makes sense
+        message: wait > 120
+          ? "The AI has done all it can for now. Try again later today, or send the photos as they are. Your photos are still here."
+          : wait
+          ? "Too many papers are being read right now. Wait a moment, then try again. Your photos are still here."
+          : "The AI is busy right now. Wait a moment, then try again. Your photos are still here.",
+      });
     }
     // What a person still has to fill in
     const missing = (["courseCode", "courseTitle", "sessionYear", "semester"] as const).filter((k) => !parsedData[k]);
@@ -453,10 +458,8 @@ Do not include markdown quotes, only raw JSON.`;
         for (const d of drawings) {
           try {
             if (!pixels.has(d.photo)) {
-              const photo = open(d.photo - 1);
-              if (!photo) throw new Error("only upright JPEG photos can be cut"); // our apps send these
               pixels.clear();
-              pixels.set(d.photo, photo);
+              pixels.set(d.photo, decode(files[d.photo - 1]));
             }
             const part = cut(pixels.get(d.photo)!, d.box);
             const image = await finalPdfDoc.embedJpg(new Uint8Array(jpeg.encode(part, 88).data));
@@ -492,22 +495,13 @@ Do not include markdown quotes, only raw JSON.`;
         const page = finalPdfDoc.addPage([A4.w, A4.h]);
         let photo;
         try {
-          photo = kinds[i] === "png" ? await finalPdfDoc.embedPng(bytes) : await finalPdfDoc.embedJpg(bytes);
+          photo = await finalPdfDoc.embedJpg(bytes);
         } catch (imgErr) {
           console.warn("Could not embed photo:", imgErr);
           return reply(400, { error: `Photo ${i + 1} can't be opened. Try taking it again.` });
         }
-        const turn = photoTurn(bytes), side = turn % 180 !== 0;
-        const k = Math.min(535 / (side ? photo.height : photo.width), 700 / (side ? photo.width : photo.height));
-        const w = photo.width * k, h = photo.height * k; // before turning
-        const left = (A4.w - (side ? h : w)) / 2, low = 60 + (700 - (side ? w : h)) / 2;
-        page.drawImage(photo, {
-          width: w,
-          height: h,
-          rotate: degrees(-turn), // turns around the photo's own corner, so move it to match
-          x: turn === 180 ? left + w : turn === 270 ? left + h : left,
-          y: turn === 90 ? low + w : turn === 180 ? low + h : low,
-        });
+        const k = Math.min(535 / photo.width, 700 / photo.height), w = photo.width * k, h = photo.height * k;
+        page.drawImage(photo, { x: (A4.w - w) / 2, y: 60 + (700 - h) / 2, width: w, height: h });
       }
     }
 
@@ -629,7 +623,7 @@ Do not include markdown quotes, only raw JSON.`;
     if (paperText || typeOut) {
       for (const [i, bytes] of files.entries()) {
         const path = `${fileHash}/${i + 1}.${kinds[i]}`;
-        const { error } = await supabaseAdmin.storage.from("paper-photos").upload(path, bytes, { contentType: kinds[i] === "png" ? "image/png" : "image/jpeg", upsert: true });
+        const { error } = await supabaseAdmin.storage.from("paper-photos").upload(path, bytes, { contentType: "image/jpeg", upsert: true });
         if (error) console.error("Original photo not kept:", error);
         else photos.push(path);
       }
@@ -647,11 +641,10 @@ Do not include markdown quotes, only raw JSON.`;
         missing,
         paperText, // the typed paper, to check against the photo; empty when the photo itself was stamped
         drawings,
-        paper: photos.length ? { text: paperText, drawings, photos, blurry } : null, // saved with the paper, for the admin who checks it
+        paper: photos.length ? { text: paperText, drawings, photos } : null, // saved with the paper, for the admin who checks it
         unclear: unclearCount(paperText),
         differences, // places marked [check: ... ¦ ...], where the two readings differ
         readTwice: checked || readTwice, // false: only one reading, so nothing was compared
-        blurry,
         extractedMetadata: {
           courseCode: parsedData.courseCode,
           courseTitle: parsedData.courseTitle,

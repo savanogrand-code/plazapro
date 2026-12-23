@@ -26,7 +26,9 @@ await import("./index.ts");
 const { compareReadings, settled, isExact, CHECK } = await import("./paper.ts");
 const times = Math.max(1, Number(env.TIMES ?? 3)), CELL = [240, 206, 452, 695]; // where the drawing really is
 console.log(env.GEMINI_API_KEY ? `Real AI, each photo ${times} times` : "No key: layout only, the words are the expected ones");
-let failed = 0;
+let failed = 0, calls = 0;
+const send = g.fetch;
+g.fetch = (...a: any[]) => (calls++, send(...a));
 const fail = (t: string) => { failed++; console.log(`   FAIL ${t}`); };
 const plain = (t: string) => t.replace(/\[drawing[^\]]*\]\n?/gi, "").replace(/\s*\|\s*/g, " | ").trim();
 
@@ -53,16 +55,24 @@ const ask = async (w: any, more = {}) => {
 };
 for (const [name, w] of Object.entries<any>(want)) {
   now = name;
-  const { b: early } = name === "blurry" ? await ask(w) : { b: null };
-  if (early) console.log(early.blurry?.length && !early.success ? "blurry: warned before any typing" : "blurry: no warning");
-  if (early && (early.success || !early.blurry?.length)) fail("the blurry photo was accepted without a warning");
+  if (name === "blurry") { // must be refused, before the AI is asked
+    calls = 0;
+    for (const more of [{}, { useBlurry: true }, { photoOnly: true }]) {
+      pdf = undefined as any;
+      const { b } = await ask(w, more);
+      if (b.success || b.retake?.join() !== "1" || pdf) fail("the blurry photo was accepted");
+      else if (more === undefined || !Object.keys(more).length) console.log(`blurry: refused: ${b.message}`);
+    }
+    if (calls) fail(`the AI was asked ${calls} times about a refused photo`);
+    continue;
+  }
   for (let run = 1; run <= times; run++) {
     if (env.GEMINI_API_KEY) await new Promise((r) => setTimeout(r, 3000)); // stay under the calls allowed per minute
-    const { b, s } = await ask(w, { useBlurry: true }), file = `${out}/${name}_${run}`;
+    const { b, s } = await ask(w), file = `${out}/${name}_${run}`;
     if (b.success && pdf!) writeFileSync(`${file}.pdf`, pdf);
     writeFileSync(`${file}.txt`, `${b.paperText || JSON.stringify(b)}\n\nDrawings: ${JSON.stringify(b.drawings)}\n\nCards:\n${b.extractedMetadata?.transcribedQuestions}`);
     console.log(`${name} ${run}: ${b.paperText ? "typed" : "NOT typed"}, ${s.toFixed(1)} s, read twice: ${b.readTwice ? "yes" : "NO"}, ${b.differences ?? 0} places to choose, ${b.unclear ?? 0} unclear, ${b.extractedMetadata?.courseCode} ${b.extractedMetadata?.sessionYear}`);
-    if (!b.paperText) { fail("not typed (see the text file; may be a limit on calls)"); continue; }
+    if (!b.paperText) { fail(`not typed: ${b.message ?? "see the text file"}`); continue; }
     if (s > 35) fail("took over 35 s");
     if (!b.readTwice) fail("read only once, so nothing was compared");
     for (const [, x, y] of b.paperText.matchAll(CHECK)) console.log(`   marked for the checker: ${x}  or  ${y}`);

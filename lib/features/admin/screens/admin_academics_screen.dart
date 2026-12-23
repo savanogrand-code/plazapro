@@ -519,7 +519,6 @@ class _AdminAcademicsScreenState extends ConsumerState<AdminAcademicsScreen> {
         text: '${mat.paper!['text']}',
         drawings: PaperDrawing.list(mat.paper!['drawings']),
         doneLabel: 'Approve',
-        blurry: (mat.paper!['blurry'] as List? ?? const []).isNotEmpty,
       );
       if (checked == null || !mounted) return;
       await papers.approveTyped(mat, photos, checked.text, checked.drawings);

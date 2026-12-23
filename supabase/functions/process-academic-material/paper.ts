@@ -364,14 +364,17 @@ const gray = (p: Pixels, i: number) => (p.data[i * 4] * 77 + p.data[i * 4 + 1] *
 
 /**
  * How sharp the print is: the share of a letter's edge that happens within one pixel. About 0.65 for a clear photo and
- * 0.3 for a blurred one. Measured on made-up photos. Gives 1 when there is too little print to tell.
+ * 0.3 for a blurred one. Measured on made-up photos. Gives 0 when there is too little sharp print to
+ * tell: a very blurry photo has no strong edges left, so it must not pass.
  */
-export function sharpness(p: Pixels): number {
+export const sharpness = (p: Pixels): number => Math.min(sharpAlong(p, false), sharpAlong(p, true)); // a phone that moves up and down blurs only one way
+
+function sharpAlong(p: Pixels, down: boolean): number {
   let sum = 0, n = 0;
-  const line = new Uint8Array(p.width);
-  for (let y = 0; y < p.height; y += 2) {
-    for (let x = 0; x < p.width; x++) line[x] = gray(p, y * p.width + x);
-    for (let x = 0; x + 6 < p.width; x++) {
+  const length = down ? p.height : p.width, lines = down ? p.width : p.height, line = new Uint8Array(length);
+  for (let y = 0; y < lines; y += 2) {
+    for (let x = 0; x < length; x++) line[x] = gray(p, down ? x * p.width + y : y * p.width + x);
+    for (let x = 0; x + 6 < length; x++) {
       const contrast = Math.abs(line[x + 6] - line[x]);
       if (contrast <= 50) continue;
       let step = 0;
@@ -380,9 +383,8 @@ export function sharpness(p: Pixels): number {
       n++;
     }
   }
-  return n < 500 ? 1 : sum / n;
+  return n < 500 ? 0 : sum / n;
 }
-export const isBlurry = (p: Pixels) => sharpness(p) < 0.4 || Math.max(p.width, p.height) < 1000;
 
 /** The same photo in sharpened grey, so the second reading doesn't start from the very same picture. */
 export function sharpened(p: Pixels): Pixels {

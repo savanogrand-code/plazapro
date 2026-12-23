@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -56,7 +57,6 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
 
   /// The questions the AI typed out of the photos; empty when the photos themselves were stamped.
   String _paperText = '';
-  bool _blurry = false;
   bool _readTwice = true;
   bool _paperChecked = false;
   List<PaperDrawing> _drawings = const [];
@@ -197,8 +197,17 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
     }
   }
 
+  /// Takes the picked paper away again.
+  void _dropPaper() => setState(() {
+        _isScanning = false;
+        _pickedFileName = null;
+        _fileBytes = null;
+        _photos = const [];
+        _scannedMessage = null;
+      });
+
   /// The AI didn't answer: ask it again with the same photos, or go on with the photos as they are.
-  Future<void> _askAgain(String message, {required String fileName, required Uint8List bytes, required String fileType, required String fileFormat, required List<Uint8List> photos, required bool useBlurry}) async {
+  Future<void> _askAgain(String message, {int wait = 0, required String fileName, required List<Uint8List> photos}) async {
     final again = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
@@ -206,13 +215,48 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
         title: const Text("The AI didn't answer"),
         content: Text(message),
         actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Send the photo instead')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Try again')),
+          _WaitButton(seconds: wait, label: 'Try again', onPressed: () => Navigator.pop(ctx, true)),
         ],
       ),
     );
     if (!mounted) return;
-    return _processDocumentWithPlazaAI(fileName: fileName, bytes: bytes, fileType: fileType, fileFormat: fileFormat, photos: photos, useBlurry: useBlurry, photoOnly: again != true);
+    if (again == null) return _dropPaper();
+    return _processDocumentWithPlazaAI(fileName: fileName, bytes: photos.first, fileType: 'image/jpeg', fileFormat: 'PDF', photos: photos, cleaned: true, photoOnly: !again);
+  }
+
+  /// Some pages aren't clear: only those are photographed again, the others are kept.
+  Future<void> _retake(List<int> pages, String message, {required String fileName, required List<Uint8List> photos, required bool photoOnly}) async {
+    final next = [...photos], left = [...pages];
+    while (left.isNotEmpty) {
+      final page = left.first;
+      final from = await showDialog<ImageSource>(
+        context: context,
+        barrierDismissible: false,
+        builder: (ctx) => AlertDialog(
+          title: Text(photos.length == 1 ? 'Take a clearer photo' : 'Take page $page again'),
+          content: Text(photos.length == pages.length ? message : '$message\n\nYour other pages are fine and stay here.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            TextButton(onPressed: () => Navigator.pop(ctx, ImageSource.gallery), child: const Text('Choose a photo')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, ImageSource.camera), child: Text(photos.length == 1 ? 'Take it again' : 'Take page $page')),
+          ],
+        ),
+      );
+      if (!mounted) return;
+      if (from == null) return _dropPaper();
+      try {
+        final image = await ImagePicker().pickImage(source: from, imageQuality: 92);
+        if (image == null) continue; // back from the camera: ask once more
+        next[page - 1] = await cleanPhoto(await image.readAsBytes());
+        left.removeAt(0);
+      } catch (e) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("The photo couldn't be opened: $e"), backgroundColor: Colors.red));
+      }
+      if (!mounted) return;
+    }
+    return _processDocumentWithPlazaAI(fileName: fileName, bytes: next.first, fileType: 'image/jpeg', fileFormat: 'PDF', photos: next, cleaned: true, photoOnly: photoOnly);
   }
 
   // ── 3. Hybrid Two-Stage AI Processing & Watermarking Engine ──
@@ -222,7 +266,7 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
     required String fileType,
     required String fileFormat,
     List<Uint8List> photos = const [],
-    bool useBlurry = false,
+    bool cleaned = false,
     bool photoOnly = false,
   }) async {
     final user = ref.read(authUserProvider).value;
@@ -250,7 +294,7 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
     // Stage 2: Background Cloud Processing via Edge Function
     try {
       if (photos.isNotEmpty) {
-        photos = [for (final p in photos) await cleanPhoto(p)];
+        if (!cleaned) photos = [for (final p in photos) await cleanPhoto(p)];
         bytes = photos.first;
         if (!mounted) return;
         setState(() {
@@ -267,42 +311,18 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
         uploaderId: user?.id,
         campusId: ref.read(activeCampusProvider).id,
         extraPages: photos.skip(1).toList(),
-        useBlurry: useBlurry,
         photoOnly: photoOnly,
       );
 
       if (!mounted) return;
 
       if (result['retry'] == true) {
-        return await _askAgain('${result['message']}', fileName: fileName, bytes: bytes, fileType: fileType, fileFormat: fileFormat, photos: photos, useBlurry: useBlurry);
+        return await _askAgain('${result['message']}', wait: (result['wait'] as num? ?? 0).toInt(), fileName: fileName, photos: photos);
       }
 
-      // Blurry photos make the AI read numbers wrongly, so ask for better ones first
-      if (result['success'] != true && result['blurry'] is List) {
-        final anyway = await showDialog<bool>(
-          context: context,
-          barrierDismissible: false,
-          builder: (ctx) => AlertDialog(
-            title: const Text('Blurry photo'),
-            content: Text('${result['message'] ?? 'Take the photo again in good light, and hold the phone still.'}'),
-            actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Use it anyway')),
-              FilledButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Take it again')),
-            ],
-          ),
-        );
-        if (!mounted) return;
-        if (anyway == true) {
-          return await _processDocumentWithPlazaAI(fileName: fileName, bytes: bytes, fileType: fileType, fileFormat: fileFormat, photos: photos, useBlurry: true);
-        }
-        setState(() {
-          _isScanning = false;
-          _pickedFileName = null;
-          _fileBytes = null;
-          _photos = const [];
-          _scannedMessage = null;
-        });
-        return;
+      // Pages that aren't clear are never used
+      if (result['retake'] is List) {
+        return await _retake([for (final p in result['retake'] as List) (p as num).toInt()], '${result['message']}', fileName: fileName, photos: photos, photoOnly: photoOnly);
       }
 
       // Case A: Reject if existing Plaza watermark is detected
@@ -409,7 +429,6 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
           _paperText = result['paperText'] as String? ?? '';
           _drawings = PaperDrawing.list(result['drawings']);
           _paper = result['paper'] as Map<String, dynamic>?;
-          _blurry = (result['blurry'] as List? ?? const []).isNotEmpty;
           _readTwice = result['readTwice'] != false;
 
           // Auto-fill fields with AI extracted metadata
@@ -449,8 +468,13 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
       }
     } catch (e) {
       debugPrint('Cloud AI processing error, maintaining local preview: $e');
-      if (mounted && photos.isNotEmpty && !photoOnly && (e is! FunctionException || e.status >= 500)) {
-        return _askAgain("The paper couldn't be read. Check your connection. Your photos are still here, so you can try again.", fileName: fileName, bytes: bytes, fileType: fileType, fileFormat: fileFormat, photos: photos, useBlurry: useBlurry);
+      // A photo only goes on after the server has checked it
+      if (mounted && photos.isNotEmpty) {
+        final said = e is FunctionException && e.status < 500 && e.details is Map ? (e.details as Map)['error'] : null;
+        if (said == null) return _askAgain("The paper couldn't be read. Check your connection, then try again. Your photos are still here.", fileName: fileName, photos: photos);
+        _dropPaper();
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$said'), backgroundColor: Colors.red));
+        return;
       }
       if (mounted) {
         setState(() {
@@ -462,7 +486,7 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
   }
 
   Future<void> _checkPaper() async {
-    final words = await CheckPaperScreen.open(context, photos: _photos, text: _paperText, drawings: _drawings, blurry: _blurry, readTwice: _readTwice, drawingsChecked: _paperChecked);
+    final words = await CheckPaperScreen.open(context, photos: _photos, text: _paperText, drawings: _drawings, readTwice: _readTwice, drawingsChecked: _paperChecked);
     if (words == null || !mounted) return;
     setState(() {
       _paperText = words.text;
@@ -583,6 +607,12 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
     try {
       if (_paperText.isNotEmpty && _fingerprint != _madeFrom && !await _remakePaper()) return;
       String finalUrl = _processedFileUrl ?? '';
+
+      // A photo the server hasn't checked is never sent directly
+      if (finalUrl.isEmpty && _photos.isNotEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("This photo wasn't checked yet. Add it again, then send it."), backgroundColor: Colors.orange));
+        return;
+      }
 
       // Fallback: If edge function processing did not pre-upload, upload raw file
       if (finalUrl.isEmpty) {
@@ -920,6 +950,7 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
                   ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<StudyMaterialType>(
+                    isExpanded: true,
                     initialValue: _materialType,
                     decoration: const InputDecoration(
                       labelText: 'Material Type',
@@ -958,6 +989,7 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
               child: Column(
                 children: [
                   DropdownButtonFormField<String>(
+                    isExpanded: true,
                     initialValue: _faculty,
                     decoration: const InputDecoration(
                       labelText: 'Faculty',
@@ -983,6 +1015,7 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
                   ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
+                    isExpanded: true,
                     initialValue: _level,
                     decoration: const InputDecoration(
                       labelText: 'Level',
@@ -1055,4 +1088,39 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
       ),
     );
   }
+}
+
+/// A button that can be pressed after some seconds, and counts them down.
+class _WaitButton extends StatefulWidget {
+  const _WaitButton({required this.seconds, required this.label, required this.onPressed});
+
+  final int seconds;
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  State<_WaitButton> createState() => _WaitButtonState();
+}
+
+class _WaitButtonState extends State<_WaitButton> {
+  late int _left = widget.seconds;
+  late final _timer = Timer.periodic(const Duration(seconds: 1), (t) {
+    if (_left <= 1) t.cancel();
+    setState(() => _left--);
+  });
+
+  @override
+  void initState() {
+    super.initState();
+    if (_left > 0) _timer;
+  }
+
+  @override
+  void dispose() {
+    if (widget.seconds > 0) _timer.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => FilledButton(onPressed: _left > 0 ? null : widget.onPressed, child: Text(_left > 0 ? '${widget.label} in $_left s' : widget.label));
 }

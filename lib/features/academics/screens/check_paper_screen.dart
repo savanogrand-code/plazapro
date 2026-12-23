@@ -17,15 +17,12 @@ typedef CheckedPaper = ({String text, List<PaperDrawing> drawings});
 /// Drawings are boxes on the photo, which can be moved, added or removed.
 /// Gives back the corrected paper, or null when the person goes back.
 class CheckPaperScreen extends StatefulWidget {
-  const CheckPaperScreen({super.key, required this.photos, required this.text, this.drawings = const [], this.doneLabel = "It's correct", this.blurry = false, this.readTwice = true, this.drawingsChecked = false});
+  const CheckPaperScreen({super.key, required this.photos, required this.text, this.drawings = const [], this.doneLabel = "It's correct", this.readTwice = true, this.drawingsChecked = false});
 
   final List<Uint8List> photos;
   final String text;
   final List<PaperDrawing> drawings;
   final String doneLabel;
-
-  /// The photos are blurry, so the words need more care.
-  final bool blurry;
 
   /// The AI read the paper twice and marked the differences.
   final bool readTwice;
@@ -39,12 +36,11 @@ class CheckPaperScreen extends StatefulWidget {
     required String text,
     List<PaperDrawing> drawings = const [],
     String doneLabel = "It's correct",
-    bool blurry = false,
     bool readTwice = true,
     bool drawingsChecked = false,
   }) =>
       Navigator.of(context, rootNavigator: true).push<CheckedPaper>(
-        MaterialPageRoute(fullscreenDialog: true, builder: (_) => CheckPaperScreen(photos: photos, text: text, drawings: drawings, doneLabel: doneLabel, blurry: blurry, readTwice: readTwice, drawingsChecked: drawingsChecked)),
+        MaterialPageRoute(fullscreenDialog: true, builder: (_) => CheckPaperScreen(photos: photos, text: text, drawings: drawings, doneLabel: doneLabel, readTwice: readTwice, drawingsChecked: drawingsChecked)),
       );
 
   @override
@@ -496,7 +492,6 @@ class _CheckPaperScreenState extends State<CheckPaperScreen> {
                   Expanded(
                     child: Text(
                       [
-                        if (widget.blurry && _open == null) 'This photo is blurry.',
                         if (!widget.readTwice && _open == null) 'The AI read this paper only once.',
                         todo?.text ?? (n > 0 ? "The AI couldn't read $n ${n == 1 ? 'word' : 'words'}. Look at the photo and type ${n == 1 ? 'it' : 'them'} in." : 'Compare every highlighted number and formula with the photo.'),
                       ].join(' '),

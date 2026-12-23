@@ -35,7 +35,7 @@ enum StagingStatus {
 class StagedDocumentItem {
   final String id;
   final String fileName;
-  final Uint8List fileBytes;
+  Uint8List fileBytes;
   String fileFormat;
 
   /// The campus chosen when the file was added. It is stamped on the paper, so publishing uses it too.
@@ -71,9 +71,8 @@ class StagedDocumentItem {
   /// Stamp it even though the library already has it.
   bool allowDuplicate = false;
 
-  /// The photos were found too blurry to read safely. An admin can still go on.
-  bool blurry = false;
-  bool useBlurry = false;
+  /// Pages, counting from 1, that are too blurry to use and need a new photo.
+  List<int> retake = const [];
 
   /// The AI didn't answer. The photos are kept, so it can be asked again, or they can be stamped as they are.
   bool canRetry = false;
@@ -250,6 +249,7 @@ class _AdminAcademicsIngestionScreenState
       setState(() {
         item.status = StagingStatus.processing;
         item.canRetry = false;
+        item.retake = const [];
         item.statusMessage = 'AI vision scanning, watermarking & checking duplicates...';
         _currentProcessingIndex = i + 1;
       });
@@ -265,7 +265,6 @@ class _AdminAcademicsIngestionScreenState
               campusId: item.campusId,
               extraPages: item.extraPages,
               allowDuplicate: item.allowDuplicate,
-              useBlurry: item.useBlurry,
               photoOnly: item.photoOnly,
             );
 
@@ -277,9 +276,9 @@ class _AdminAcademicsIngestionScreenState
             item.status = StagingStatus.error;
             item.statusMessage = result['message'] as String?;
           });
-        } else if (result['success'] != true && result['blurry'] is List) {
+        } else if (result['retake'] is List) {
           setState(() {
-            item.blurry = true;
+            item.retake = [for (final p in result['retake'] as List) (p as num).toInt()];
             item.status = StagingStatus.error;
             item.statusMessage = result['message'] as String?;
           });
@@ -550,8 +549,27 @@ class _AdminAcademicsIngestionScreenState
     }
   }
 
+  /// A clearer photo for the first refused page. The other pages stay as they are.
+  Future<void> _replacePhoto(StagedDocumentItem item) async {
+    final page = item.retake.first;
+    final files = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: ['png', 'jpg', 'jpeg']);
+    if (files.isEmpty) return;
+    final photo = await cleanPhoto(await files.first.readAsBytes());
+    if (!mounted) return;
+    setState(() {
+      if (page == 1) {
+        item.fileBytes = photo;
+      } else {
+        item.extraPages = [...item.extraPages]..[page - 2] = photo;
+      }
+      item.retake = item.retake.sublist(1);
+      if (item.retake.isEmpty) item.status = StagingStatus.queued;
+    });
+    if (item.retake.isEmpty) _processQueue();
+  }
+
   Future<void> _checkPaper(StagedDocumentItem item) async {
-    final words = await CheckPaperScreen.open(context, photos: [item.fileBytes, ...item.extraPages], text: item.paperText, drawings: item.drawings, blurry: item.blurry, readTwice: item.readTwice, drawingsChecked: item.paperChecked);
+    final words = await CheckPaperScreen.open(context, photos: [item.fileBytes, ...item.extraPages], text: item.paperText, drawings: item.drawings, readTwice: item.readTwice, drawingsChecked: item.paperChecked);
     if (words == null || !mounted) return;
     setState(() {
       item.paperText = words.text;
@@ -1272,16 +1290,10 @@ class _AdminAcademicsIngestionScreenState
                   },
                   child: const Text('Use photo'),
                 ),
-            ] else if (item.blurry && !item.useBlurry)
+            ] else if (item.retake.isNotEmpty)
               TextButton(
-                onPressed: () {
-                  setState(() {
-                    item.useBlurry = true;
-                    item.status = StagingStatus.queued;
-                  });
-                  _processQueue();
-                },
-                child: const Text('Use anyway'),
+                onPressed: () => _replacePhoto(item),
+                child: Text(item.extraPages.isEmpty ? 'Replace photo' : 'Replace page ${item.retake.first}'),
               ),
           ],
         );
