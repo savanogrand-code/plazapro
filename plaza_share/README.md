@@ -11,6 +11,9 @@ never phone numbers or emails.
 | `/housing/{id}` | Lodge: photos, rent, location, amenities, landlord name and verification |
 | `/market/{id}` | Item: photos, price, condition, seller name and verification |
 | `/events/{id}` | Event: banner, date, venue, price, spots left |
+| `/services/{id}` | Service: photos, prices, area, provider name |
+| `/food/{id}` | Approved kitchen: photo, what it cooks, delivery fee |
+| `/study/{id}` | Approved paper: course, session, the first questions |
 | `/og?t=…` | Branded fallback preview image |
 
 Paths match the Flutter app's routes, so "Open in Plaza" goes to `APP_URL` + the same path.

@@ -58,6 +58,7 @@ class DoorScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => ref.watch(doorStatusProvider(id)).when(
         skipLoadingOnReload: true,
         skipLoadingOnRefresh: true,
+        skipError: true, // losing the connection keeps the scanner open
         loading: () => Scaffold(appBar: AppBar(), body: const Center(child: CircularProgressIndicator())),
         error: (_, _) => Scaffold(appBar: AppBar(), body: ErrorState(onRetry: () => ref.invalidate(doorStatusProvider(id)))),
         data: (d) => d == null
@@ -117,7 +118,7 @@ class _PinState extends ConsumerState<_PinPage> {
           TextField(
             controller: _pin,
             autofocus: true,
-            enabled: !_busy,
+            readOnly: _busy, // keeps the keyboard up for another try
             textAlign: TextAlign.center,
             keyboardType: TextInputType.number,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],

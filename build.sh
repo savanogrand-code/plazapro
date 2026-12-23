@@ -104,6 +104,13 @@ cp -r build/staging_student/* build/web/
 if [ -d "web/.well-known" ]; then
   cp -r web/.well-known build/web/
 fi
+# The signing key's fingerprint lets shared links open in the Android app.
+# See plaza_v2/android/SIGNING.md.
+if [ -n "$ANDROID_CERT_SHA256" ]; then
+  sed -i "s/%%RELEASE_SHA256_FINGERPRINT%%/$ANDROID_CERT_SHA256/" build/web/.well-known/assetlinks.json
+else
+  rm -f build/web/.well-known/assetlinks.json
+fi
 
 # 2. Subdirectory /admin receives Admin Console (served at admin.plazapro.shop)
 mkdir -p build/web/admin

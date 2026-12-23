@@ -1,0 +1,43 @@
+# The Plaza signing key
+
+Android only installs an update if it is signed with the same key as the app already on the phone. **If this key is lost, every user must delete Plaza and install it again.** So it is made once, kept in two safe places, and never committed.
+
+## 1. Make the key (once, on your own computer or the server)
+
+```sh
+keytool -genkeypair -keystore plaza.jks -storetype PKCS12 -alias plaza \
+  -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Plaza"
+```
+
+It asks for a password. Choose a long one and keep it in a password manager. Copy `plaza.jks` to a second place that isn't the server.
+
+## 2. Give it to the build
+
+GitHub → the repository → Settings → Secrets and variables → Actions:
+
+| Secret | What to put |
+|---|---|
+| `PLAZA_KEYSTORE_BASE64` | the output of `base64 -w0 plaza.jks` |
+| `PLAZA_KEYSTORE_PASSWORD` | the password |
+| `SUPABASE_ANON_KEY` | the public (anon) key |
+| `MAPBOX_TOKEN` | the public `pk.` token |
+| `FCM_ANDROID_APP_ID` | Firebase → Project settings → the `shop.plazapro.plaza` app → App ID |
+
+Then Actions → "Build Plaza Android app" → Run workflow. The app is attached to the run. Nothing is published.
+
+To build on your own computer, put this in `android/key.properties` (ignored by git):
+
+```
+storeFile=/full/path/plaza.jks
+storePassword=...
+```
+
+Without a key the build makes **Plaza test**, a separate app that can sit next to the real one.
+
+## 3. Let shared links open in the app
+
+```sh
+keytool -list -v -keystore plaza.jks -alias plaza | grep SHA256
+```
+
+Set that value as `ANDROID_CERT_SHA256` on both sites: Vercel (app.plazapro.shop) and the share pages (go.plazapro.shop). It isn't secret. Until then, links open in the browser.
