@@ -110,13 +110,13 @@ class _UpdateScreenState extends ConsumerState<UpdateScreen> {
                 ),
               const SizedBox(height: 24),
               if (busy) ...[
-                LinearProgressIndicator(value: _done, minHeight: 8, borderRadius: BorderRadius.circular(4), semanticsLabel: 'Download'),
+                LinearProgressIndicator(value: _done, minHeight: 8, backgroundColor: context.plaza.muted.withValues(alpha: .2), borderRadius: BorderRadius.circular(4), semanticsLabel: 'Download'),
                 const SizedBox(height: 8),
                 Text(_done! < 1 ? 'Downloading… ${(_done! * 100).floor()}% of ${(u.size / 1e6).ceil()} MB' : 'Checking the file…', style: muted),
               ] else ...[
                 FilledButton(onPressed: _go, child: Text(_path == null ? 'Update now (${(u.size / 1e6).ceil()} MB)' : 'Install')),
                 const SizedBox(height: 10),
-                Text('If your phone asks, allow Plaza to install apps, then come back and tap ${_path == null ? 'Update' : 'Install'} again.', style: muted),
+                Text('If your phone asks, allow Plaza to install apps. Plaza may close when you do: open it again and tap Update. It won\'t download twice.', style: muted),
               ],
               if (_problem != null) ...[
                 const SizedBox(height: 12),
