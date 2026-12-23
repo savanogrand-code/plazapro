@@ -15,6 +15,8 @@ import '../../core/theme/tokens.dart';
 import '../../core/utils/format.dart';
 import '../../core/widgets/ui.dart';
 import '../create/post_form.dart';
+import '../create/post_signs.dart';
+import '../create/post_style.dart';
 import '../payments/checkout_sheet.dart';
 import '../../core/utils/share.dart';
 
@@ -232,6 +234,8 @@ class _EventDetailState extends ConsumerState<EventDetailScreen> {
             Widget cta;
             if (ticket != null) {
               cta = FilledButton.icon(onPressed: () => context.push('/tickets/${ticket.id}'), icon: const Icon(Icons.qr_code_rounded), label: const Text('View my ticket'));
+            } else if (e.status != 'active') {
+              cta = OutlinedButton(onPressed: null, child: Text(e.status == 'pending_approval' ? 'Waiting for our team to check it' : 'This event is closed'));
             } else if (e.isPast) {
               cta = const OutlinedButton(onPressed: null, child: Text('This event has ended'));
             } else if (e.soldOut) {
@@ -514,23 +518,10 @@ class _CreateEventState extends ConsumerState<CreateEventScreen> {
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(s)));
 
-  Future<void> _pickBanner() async {
-    try {
-      final f = await pickPhotos(context, room: 1);
-      if (f.isEmpty) return;
-      final before = _banner.items.firstOrNull;
-      if (before != null) _banner.remove(before);
-      final note = await _banner.add(f);
-      if (note != null && mounted) _say(note);
-    } catch (_) {
-      if (mounted) _say('Plaza can\'t open your photos. Allow photo and camera access in your phone settings.');
-    }
-  }
-
   Future<void> _submit() async {
     FocusScope.of(context).unfocus();
     setState(() => _tried = true); // from now on, errors clear as they're fixed
-    if (!_form.currentState!.validate()) return _say('Check the fields marked in red');
+    if (!checkForm(_form)) return _say('Check the fields marked in red');
     if (_date == null || _time == null) return _say('Pick the date and time');
     final when = DateTime(_date!.year, _date!.month, _date!.day, _time!.hour, _time!.minute);
     if (when.isBefore(DateTime.now())) return _say('That time has passed. Pick a later one.');
@@ -569,106 +560,96 @@ class _CreateEventState extends ConsumerState<CreateEventScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final cats = Map.of(eventCategories)..remove(null);
+    final cats = {for (final e in eventCategories.entries) ?e.key: e.value};
     return LeaveGuard(
       busy: _busy,
       changed: () => _changed,
-      child: Scaffold(
-      appBar: AppBar(title: const Text('Post an event')),
-      body: Form(
-        key: _form,
-        autovalidateMode: _tried ? AutovalidateMode.onUserInteraction : AutovalidateMode.disabled,
-        child: AbsorbPointer(absorbing: _busy, child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 32), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          InkWell(
-            borderRadius: PRadius.all(PRadius.lg),
-            onTap: _pickBanner,
-            child: AspectRatio(
-              aspectRatio: 16 / 9,
-              child: Container(
-                decoration: BoxDecoration(color: context.plaza.accentSoft, borderRadius: PRadius.all(PRadius.lg)),
-                clipBehavior: Clip.antiAlias,
-                child: ListenableBuilder(listenable: _banner, builder: (context, _) => _banner.isEmpty
-                    ? Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        Icon(Icons.add_photo_alternate_outlined, size: 32, color: context.plaza.accentText),
-                        const SizedBox(height: 6),
-                        Text('Add a wide photo (optional)', style: context.text.titleSmall?.copyWith(color: context.plaza.accentText)),
-                      ])
-                    : _banner.items.first.bytes == null
-                    ? const Center(child: CircularProgressIndicator())
-                    : Image.memory(_banner.items.first.bytes!, fit: BoxFit.cover, semanticLabel: 'Event photo, tap to change')),
-              ),
-            ),
+      child: PostScaffold(
+        kind: PostKind.event,
+        title: 'Post an event',
+        onClose: () => context.canPop() ? Navigator.maybePop(context) : context.go('/'),
+        sign: ListenableBuilder(
+          listenable: Listenable.merge([_banner, _title, _venue, _price]),
+          builder: (context, _) => TicketSign(
+            photo: coverOf(_banner),
+            title: _title.text,
+            when: [if (_date != null) DateFormat('EEE d MMM').format(_date!), if (_time != null) _time!.format(context)].join(', '),
+            venue: _venue.text,
+            price: _free ? 'FREE' : '₦${_price.text.isEmpty ? ' ?' : _price.text}',
           ),
-          const SizedBox(height: 20),
-          TextFormField(
-            controller: _title,
-            maxLength: 80,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(labelText: 'Event name'),
-            validator: (v) => (v ?? '').trim().length < 4 ? 'Give it a name' : null,
-          ),
-          const SizedBox(height: 16),
-          DropdownButtonFormField<String>(
-            initialValue: _category,
-            decoration: const InputDecoration(labelText: 'Category'),
-            items: [for (final e in cats.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
-            onChanged: (v) => setState(() => _category = v!),
-          ),
-          const SizedBox(height: 16),
-          Row(children: [
-            Expanded(
-              child: OutlinedButton.icon(
-                icon: const Icon(Icons.event_outlined, size: 18),
-                label: Text(_date == null ? 'Date' : DateFormat('d MMM y').format(_date!)),
-                onPressed: () async {
-                  final now = DateTime.now();
-                  final d = await showDatePicker(context: context, firstDate: now, lastDate: now.add(const Duration(days: 365)), initialDate: _date ?? now);
-                  if (d != null) setState(() => _date = d);
-                },
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: OutlinedButton.icon(
-                icon: const Icon(Icons.schedule_rounded, size: 18),
-                label: Text(_time == null ? 'Time' : _time!.format(context)),
-                onPressed: () async {
-                  final t = await showTimePicker(context: context, initialTime: _time ?? const TimeOfDay(hour: 16, minute: 0));
-                  if (t != null) setState(() => _time = t);
-                },
-              ),
-            ),
-          ]),
-          const SizedBox(height: 16),
-          TextFormField(
-            controller: _venue,
-            decoration: const InputDecoration(labelText: 'Venue', hintText: 'Main Auditorium, Permanent Site'),
-            validator: (v) => (v ?? '').trim().isEmpty ? 'Where is it?' : null,
-          ),
-          const SizedBox(height: 16),
-          TextFormField(controller: _capacity, keyboardType: TextInputType.number, inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)], decoration: const InputDecoration(labelText: 'Capacity (optional)', hintText: 'Leave empty for unlimited')),
-          const SizedBox(height: 16),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Free event'),
-            subtitle: Text(_free ? 'Guests RSVP and get a QR pass' : 'Guests pay with Paystack. Our team checks paid events before they go live'),
-            value: _free,
-            onChanged: (v) => setState(() => _free = v),
-          ),
-          if (!_free) ...[
-            const SizedBox(height: 8),
-            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Expanded(child: TextFormField(controller: _price, keyboardType: TextInputType.number, inputFormatters: [NairaFormatter()], validator: (v) => _free || nairaValue(v ?? '') > 0 ? null : 'Enter a price', decoration: const InputDecoration(labelText: 'Regular', prefixText: '₦ '))),
-              const SizedBox(width: 12),
-              Expanded(child: TextFormField(controller: _vip, keyboardType: TextInputType.number, inputFormatters: [NairaFormatter()], decoration: const InputDecoration(labelText: 'VIP (optional)', prefixText: '₦ '))),
+        ),
+        bar: PublishBar(label: 'Publish event', photos: _banner, busy: _busy, onPressed: _submit),
+        form: Form(
+          key: _form,
+          autovalidateMode: _tried ? AutovalidateMode.onUserInteraction : AutovalidateMode.disabled,
+          child: AbsorbPointer(
+            absorbing: _busy,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              PostSection('Photo (optional)', sub: 'A wide one works best.', children: [PhotoField(photos: _banner, enabled: !_busy)]),
+              PostSection('The event', children: [
+                TextFormField(
+                  controller: _title,
+                  maxLength: 80,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: const InputDecoration(labelText: 'Event name'),
+                  validator: (v) => (v ?? '').trim().length < 4 ? 'Give it a name' : null,
+                ),
+                Choices(label: 'Type', options: cats, icons: _eventIcons, isOn: (k) => k == _category, onPick: (k) => setState(() => _category = k)),
+              ]),
+              PostSection('When and where', children: [
+                Row(children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      icon: const Icon(Icons.event_outlined, size: 20),
+                      label: Text(_date == null ? 'Date' : DateFormat('d MMM y').format(_date!)),
+                      onPressed: () async {
+                        final now = DateTime.now();
+                        final d = await showDatePicker(context: context, firstDate: now, lastDate: now.add(const Duration(days: 365)), initialDate: _date ?? now);
+                        if (d != null && mounted) setState(() => _date = d);
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      icon: const Icon(Icons.schedule_rounded, size: 20),
+                      label: Text(_time == null ? 'Time' : _time!.format(context)),
+                      onPressed: () async {
+                        final t = await showTimePicker(context: context, initialTime: _time ?? const TimeOfDay(hour: 16, minute: 0));
+                        if (t != null && mounted) setState(() => _time = t);
+                      },
+                    ),
+                  ),
+                ]),
+                TextFormField(
+                  controller: _venue,
+                  decoration: const InputDecoration(labelText: 'Venue', hintText: 'Main Auditorium, Permanent Site'),
+                  validator: (v) => (v ?? '').trim().isEmpty ? 'Where is it?' : null,
+                ),
+              ]),
+              PostSection('Tickets', children: [
+                Choices(options: const {'free': 'Free', 'paid': 'Paid'}, isOn: (k) => _free == (k == 'free'), onPick: (k) => setState(() => _free = k == 'free')),
+                Text(_free ? 'Guests RSVP and get a QR pass.' : 'Guests pay with Paystack. Our team checks paid events before they go live.', style: context.text.bodyMedium?.copyWith(color: context.plaza.muted)),
+                if (!_free)
+                  TwoUp(
+                    TextFormField(controller: _price, keyboardType: TextInputType.number, inputFormatters: [NairaFormatter()], validator: (v) => _free || nairaValue(v ?? '') > 0 ? null : 'Enter a price', decoration: const InputDecoration(labelText: 'Regular ticket', prefixText: '₦ ')),
+                    TextFormField(controller: _vip, keyboardType: TextInputType.number, inputFormatters: [NairaFormatter()], decoration: const InputDecoration(labelText: 'VIP (optional)', prefixText: '₦ ')),
+                    from: 300,
+                  ),
+                TextFormField(controller: _capacity, keyboardType: TextInputType.number, inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)], decoration: const InputDecoration(labelText: 'How many people? (optional)', hintText: 'Leave empty for no limit')),
+              ]),
+              PostSection('Anything else?', children: [
+                TextFormField(controller: _desc, minLines: 4, maxLines: 8, maxLength: 2000, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Description', alignLabelWithHint: true)),
+              ]),
             ]),
-          ],
-          const SizedBox(height: 16),
-          TextFormField(controller: _desc, maxLines: 5, maxLength: 2000, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Description', alignLabelWithHint: true)),
-        ]))),
-      ),
-      bottomNavigationBar: PublishBar(label: 'Publish event', photos: _banner, busy: _busy, onPressed: _submit),
+          ),
+        ),
       ),
     );
   }
 }
+
+const _eventIcons = {
+  'party': Icons.celebration_rounded, 'academic': Icons.school_rounded, 'tech': Icons.memory_rounded, 'sports': Icons.sports_soccer_rounded, //
+  'faith': Icons.volunteer_activism_rounded, 'dinner': Icons.restaurant_rounded, 'other': Icons.category_rounded, //
+};

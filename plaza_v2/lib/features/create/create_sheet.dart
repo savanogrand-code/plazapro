@@ -1,71 +1,92 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../core/config/env.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
+import 'post_signs.dart';
+import 'post_style.dart';
 
 void showCreateSheet(BuildContext context) {
+  Widget pic(String name) => Image.asset('assets/welcome/$name.jpg', fit: BoxFit.cover, cacheWidth: 300);
+  final items = [
+    (PostKind.item, 'Sell an item', 'Gadgets, books, furniture', PriceTag(photo: pic('laptop'), title: 'Still very clean', bigNote: 'FOR SALE'), '/create/item'),
+    (PostKind.place, 'List a place', 'Lodge, room or apartment', ToLetBoard(photo: pic('room_furnished'), title: 'Self-contain', place: 'Near campus'), '/create/housing'),
+    (PostKind.roommate, 'Find roommates', 'Share the rent with a good match', const RoomNote(hasRoom: false, about: 'Neat, quiet, can cook'), '/roommates/new'),
+    if (!Env.lite) (PostKind.event, 'Post an event', 'Parties, talks, meet-ups', const TicketSign(title: 'Freshers night', when: 'Friday', venue: 'Main hall', price: 'FREE'), '/events/new'),
+  ];
   showModalBottomSheet(
     context: context,
     isScrollControlled: true,
-    builder: (sheet) {
-      void go(String route) {
-        Navigator.pop(sheet);
-        context.push(route);
-      }
-
-      final items = [
-        (Icons.add_home_work_outlined, 'List a place', 'Lodge, room or apartment', '/create/housing'),
-        (Icons.sell_outlined, 'Sell an item', 'Gadgets, books, furniture', '/create/item'),
-        (Icons.people_alt_outlined, 'Find roommates', 'Share rent with someone you match', '/roommates/new'),
-        if (!Env.lite) (Icons.event_outlined, 'Post an event', 'Parties, talks, meetups', '/events/new'),
-      ];
-      return SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Create', style: context.text.headlineMedium),
-            const SizedBox(height: 16),
-            GridView.count(
-              crossAxisCount: 2,
-              shrinkWrap: true,
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12,
-              childAspectRatio: 1.15,
-              physics: const NeverScrollableScrollPhysics(),
-              children: [
-                for (final (icon, title, sub, route) in items)
-                  Card(
-                    clipBehavior: Clip.antiAlias,
-                    child: InkWell(
-                      onTap: () => go(route),
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Container(
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(color: context.plaza.accentSoft, shape: BoxShape.circle),
-                            child: Icon(icon, color: context.plaza.accentText),
-                          ),
-                          const Spacer(),
-                          Text(title, style: context.text.titleMedium),
-                          Text(sub, style: context.text.bodySmall, maxLines: 2, overflow: TextOverflow.ellipsis),
-                        ]),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Row(children: [
-              Icon(Icons.verified_user_outlined, size: 16, color: context.plaza.muted),
-              const SizedBox(width: 6),
-              Expanded(child: Text('Fake posts are removed, and can get your account suspended.', style: context.text.bodySmall)),
-            ]),
-            const SizedBox(height: PSpace.sm),
-          ]),
-        ),
-      );
-    },
+    constraints: const BoxConstraints(maxWidth: 980),
+    builder: (sheet) => SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 0, 4, 14),
+            child: Text('What are you posting?', style: signFont(25, color: context.colors.onSurface)),
+          ),
+          LayoutBuilder(builder: (context, c) {
+            final wide = c.maxWidth >= 620;
+            final tiles = [
+              for (final (kind, title, sub, sign, route) in items)
+                _Tile(kind: kind, title: title, sub: sub, sign: sign, tall: wide, onTap: () {
+                  Navigator.pop(sheet);
+                  context.push(route);
+                }),
+            ];
+            return wide
+                ? Row(children: [for (final (i, t) in tiles.indexed) Expanded(child: Padding(padding: EdgeInsets.only(left: i == 0 ? 0 : 12), child: t))])
+                : Column(children: [for (final t in tiles) Padding(padding: const EdgeInsets.only(bottom: 10), child: t)]);
+          }),
+          const SizedBox(height: 10),
+          Text('Only post what is real. Fake posts come down and can get your account suspended.', style: context.text.bodySmall),
+        ]),
+      ),
+    ),
   );
+}
+
+class _Tile extends StatelessWidget {
+  const _Tile({required this.kind, required this.title, required this.sub, required this.sign, required this.tall, required this.onTap});
+  final PostKind kind;
+  final String title, sub;
+  final Widget sign;
+  final bool tall;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final words = Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+      Text(title, style: signFont(20)),
+      const SizedBox(height: 4),
+      Text(sub, style: context.text.bodyMedium?.copyWith(color: PColors.ink)),
+    ]);
+    return Semantics(
+      button: true,
+      child: Material(
+        color: kind.pop,
+        borderRadius: PRadius.all(20),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: tall
+              ? SizedBox(
+                  height: 260,
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Expanded(child: Center(child: Padding(padding: const EdgeInsets.fromLTRB(14, 18, 14, 0), child: FittedBox(child: Padding(padding: const EdgeInsets.all(8), child: sign))))),
+                    Padding(padding: const EdgeInsets.all(18), child: words),
+                  ]),
+                )
+              : ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 112),
+                  child: Row(children: [
+                    Expanded(flex: 10, child: Padding(padding: const EdgeInsets.fromLTRB(18, 14, 8, 14), child: words)),
+                    Expanded(flex: 9, child: Padding(padding: const EdgeInsets.fromLTRB(0, 10, 12, 10), child: FittedBox(child: Padding(padding: const EdgeInsets.all(8), child: sign)))),
+                  ]),
+                ),
+        ),
+      ),
+    );
+  }
 }

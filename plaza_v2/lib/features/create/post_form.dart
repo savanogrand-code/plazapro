@@ -33,6 +33,17 @@ class NairaFormatter extends TextInputFormatter {
   }
 }
 
+/// Checks the form and moves to the first field that needs attention.
+bool checkForm(GlobalKey<FormState> form) {
+  final wrong = form.currentState!.validateGranularly();
+  if (wrong.isEmpty) return true;
+  // Fields come back in no fixed order, so go to the highest one.
+  double top(FormFieldState<Object?> f) => (f.context.findRenderObject()! as RenderBox).localToGlobal(Offset.zero).dy;
+  final first = wrong.reduce((a, b) => top(a) <= top(b) ? a : b);
+  Scrollable.ensureVisible(first.context, alignment: .2, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+  return false;
+}
+
 /// Asks before leaving a form with something in it.
 class LeaveGuard extends StatelessWidget {
   const LeaveGuard({super.key, required this.changed, required this.busy, this.editing = false, required this.child});
@@ -79,16 +90,27 @@ class PublishBar extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
           child: ListenableBuilder(
             listenable: photos,
-            builder: (_, _) => FilledButton(
-              onPressed: busy || photos.preparing ? null : onPressed,
-              child: Text(
-                !busy
-                    ? (photos.preparing ? 'Getting photos ready…' : label)
-                    : photos.saved < photos.items.length
-                    ? 'Uploading photo ${photos.saved + 1} of ${photos.items.length}…'
-                    : 'Saving…',
+            builder: (context, _) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              if (busy && !photos.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween(end: photos.saved / photos.items.length),
+                    duration: const Duration(milliseconds: 300),
+                    builder: (_, v, _) => LinearProgressIndicator(value: v, minHeight: 8, borderRadius: BorderRadius.circular(8), semanticsLabel: 'Photos uploaded'),
+                  ),
+                ),
+              FilledButton(
+                onPressed: busy || photos.preparing ? null : onPressed,
+                child: Text(
+                  !busy
+                      ? (photos.preparing ? 'Getting photos ready…' : label)
+                      : photos.saved < photos.items.length
+                      ? 'Uploading photo ${photos.saved + 1} of ${photos.items.length}…'
+                      : 'Saving…',
+                ),
               ),
-            ),
+            ]),
           ),
         ),
       );

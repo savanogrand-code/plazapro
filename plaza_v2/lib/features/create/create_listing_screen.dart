@@ -15,6 +15,8 @@ import '../housing/housing_screens.dart';
 import '../map/housing_map_screen.dart';
 import '../marketplace/market_screens.dart';
 import 'post_form.dart';
+import 'post_signs.dart';
+import 'post_style.dart';
 
 /// After a post changes, everything that shows it loads again.
 void refreshListing(WidgetRef ref, ListingKind kind, String id) {
@@ -112,7 +114,7 @@ class _CreateListingState extends ConsumerState<CreateListingScreen> {
   Future<void> _submit() async {
     FocusScope.of(context).unfocus();
     setState(() => _tried = true); // from now on, errors clear as they're fixed
-    final valid = _form.currentState!.validate();
+    final valid = checkForm(_form);
     if (_photos.isEmpty) {
       _scroll.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
       return _say('Add at least one photo');
@@ -171,123 +173,109 @@ class _CreateListingState extends ConsumerState<CreateListingScreen> {
       busy: _busy,
       editing: _old != null,
       changed: () => _snapshot != _start,
-      child: Scaffold(
-      appBar: AppBar(
-        leading: context.canPop() ? null : CloseButton(onPressed: () => context.go('/')),
-        title: Text(_old != null ? 'Edit post' : _housing ? 'List a place' : 'Sell an item'),
-      ),
-      body: Form(
-        key: _form,
-        autovalidateMode: _tried ? AutovalidateMode.onUserInteraction : AutovalidateMode.disabled,
-        child: AbsorbPointer(absorbing: _busy, child: SingleChildScrollView(controller: _scroll, padding: const EdgeInsets.fromLTRB(20, 8, 20, 32), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('Photos', style: context.text.titleMedium),
-          const SizedBox(height: 4),
-          Text('Use clear photos you took yourself. Tap one to make it the cover.', style: context.text.bodySmall),
-          const SizedBox(height: 12),
-          PhotoField(photos: _photos, enabled: !_busy),
-          const SizedBox(height: 24),
-          TextFormField(
-            controller: _title,
-            textCapitalization: TextCapitalization.sentences,
-            maxLength: 70,
-            textInputAction: TextInputAction.next,
-            decoration: InputDecoration(labelText: 'Title', hintText: _housing ? 'Self-contain near North Gate' : 'iPhone 12, 128GB'),
-            validator: (v) => (v ?? '').trim().length < 5 ? 'Give it a clear title, at least 5 letters' : null,
-          ),
-          const SizedBox(height: 16),
-          DropdownButtonFormField<String>(
-            initialValue: _category,
-            decoration: const InputDecoration(labelText: 'Category'),
-            items: [for (final e in cats.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
-            onChanged: (v) => setState(() => _category = v!),
-          ),
-          const SizedBox(height: 16),
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Expanded(
-              child: TextFormField(
-                controller: _price,
-                keyboardType: TextInputType.number,
-                inputFormatters: [NairaFormatter()],
-                decoration: InputDecoration(labelText: _housing ? 'Rent' : 'Price', prefixText: '₦ '),
-                validator: (v) => nairaValue(v ?? '') > 0 ? null : 'Enter an amount',
-              ),
-            ),
-            if (_housing) ...[
-              const SizedBox(width: 12),
-              Expanded(
-                child: DropdownButtonFormField<String>(
-                  initialValue: _period,
-                  decoration: const InputDecoration(labelText: 'Per'),
-                  items: [for (final e in periods.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
-                  onChanged: (v) => setState(() => _period = v!),
+      child: PostScaffold(
+        kind: _housing ? PostKind.place : PostKind.item,
+        title: _old != null ? 'Edit your post' : _housing ? 'List a place' : 'Sell an item',
+        scroll: _scroll,
+        onClose: () => context.canPop() ? Navigator.maybePop(context) : context.go('/'),
+        sign: ListenableBuilder(
+          listenable: Listenable.merge([_photos, _title, _price, _place]),
+          builder: (_, _) => _housing
+              ? ToLetBoard(photo: coverOf(_photos), title: _title.text, price: _price.text, period: periods[_period]!.toLowerCase(), place: _place.text)
+              : PriceTag(photo: coverOf(_photos), title: _title.text, price: _price.text, note: conds[_condition]!),
+        ),
+        bar: PublishBar(label: _old != null ? 'Save changes' : _housing ? 'Put up the board' : 'Put it up for sale', photos: _photos, busy: _busy, onPressed: _submit),
+        form: Form(
+          key: _form,
+          autovalidateMode: _tried ? AutovalidateMode.onUserInteraction : AutovalidateMode.disabled,
+          child: AbsorbPointer(
+            absorbing: _busy,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              PostSection('Photos', sub: 'Clear ones you took yourself. Tap a photo to make it the cover.', children: [PhotoField(photos: _photos, enabled: !_busy)]),
+              PostSection(_housing ? 'The place' : 'The item', children: [
+                TextFormField(
+                  controller: _title,
+                  textCapitalization: TextCapitalization.sentences,
+                  maxLength: 70,
+                  textInputAction: TextInputAction.next,
+                  decoration: InputDecoration(labelText: 'Title', hintText: _housing ? 'Self-contain near North Gate' : 'iPhone 12, 128GB'),
+                  validator: (v) => (v ?? '').trim().length < 5 ? 'Give it a clear title, at least 5 letters' : null,
                 ),
-              ),
-            ],
-          ]),
-          if (!_housing) ...[
-            const SizedBox(height: 20),
-            Text('Condition', style: context.text.titleSmall),
-            const SizedBox(height: 8),
-            Wrap(spacing: 8, runSpacing: 8, children: [
-              for (final e in conds.entries)
-                ChoiceChip(label: Text(e.value), selected: _condition == e.key, onSelected: (_) => setState(() => _condition = e.key)),
-            ]),
-          ],
-          const SizedBox(height: 16),
-          TextFormField(
-            controller: _place,
-            decoration: InputDecoration(labelText: _housing ? 'Address / area' : 'Meet-up spot', hintText: _housing ? 'Behind Permanent Site gate' : 'Faculty of Science'),
-            validator: (v) => _housing && (v ?? '').trim().isEmpty ? 'Where is it?' : null,
-          ),
-          if (_housing) ...[
-            const SizedBox(height: 12),
-            OutlinedButton.icon(
-              icon: Icon(_pin == null ? Icons.add_location_alt_outlined : Icons.location_on_rounded, color: _pin == null ? null : context.colors.primary),
-              label: Text(_pin == null ? 'Pin it on the map (recommended)' : 'Pinned · ${distanceFromCampus(_pin!.latitude, _pin!.longitude, home)}'),
-              onPressed: () async {
-                final p = await Navigator.of(context).push<LatLng>(MaterialPageRoute(builder: (_) => LocationPickerScreen(initial: _pin, campus: home)));
-                if (p != null) setState(() => _pin = p);
-              },
-            ),
-          ],
-          const SizedBox(height: 16),
-          TextFormField(
-            controller: _desc,
-            minLines: 4,
-            maxLines: 8,
-            maxLength: 2000,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: InputDecoration(
-              labelText: 'Description',
-              alignLabelWithHint: true,
-              hintText: _housing ? 'Water, light, how far from school, what the rent covers' : 'Any faults, what comes with it, why you\'re selling',
-            ),
-          ),
-          if (_housing) ...[
-            const SizedBox(height: 20),
-            Text('Amenities', style: context.text.titleSmall),
-            const SizedBox(height: 8),
-            Wrap(spacing: 8, runSpacing: 8, children: [
-              for (final a in {..._amenityOptions, ..._amenities})
-                FilterChip(
-                  label: Text(titleCase(a)),
-                  selected: _amenities.contains(a),
-                  onSelected: (on) => setState(() => on ? _amenities.add(a) : _amenities.remove(a)),
+                Choices(label: 'Type', options: cats, icons: _icons, isOn: (k) => k == _category, onPick: (k) => setState(() => _category = k)),
+                if (!_housing) Choices(label: 'Condition', options: conds, isOn: (k) => k == _condition, onPick: (k) => setState(() => _condition = k)),
+              ]),
+              PostSection(_housing ? 'Rent' : 'Price', children: [
+                TextFormField(
+                  controller: _price,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [NairaFormatter()],
+                  style: signFont(26, color: context.colors.onSurface),
+                  decoration: InputDecoration(labelText: _housing ? 'Rent' : 'Price', prefixText: '₦ ', prefixStyle: signFont(26, color: context.colors.onSurface)),
+                  validator: (v) => nairaValue(v ?? '') > 0 ? null : 'Enter an amount',
                 ),
+                if (_housing) ...[
+                  Choices(label: 'Paid every', options: periods, isOn: (k) => k == _period, onPick: (k) => setState(() => _period = k)),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('No sudden rent increase'),
+                    subtitle: const Text('Promise tenants the price is locked for their stay'),
+                    value: _noIncrement,
+                    onChanged: (v) => setState(() => _noIncrement = v),
+                  ),
+                ],
+              ]),
+              PostSection(_housing ? 'Where it is' : 'Where to meet', children: [
+                TextFormField(
+                  controller: _place,
+                  decoration: InputDecoration(labelText: _housing ? 'Address or area' : 'Meet-up spot (optional)', hintText: _housing ? 'Behind Permanent Site gate' : 'Faculty of Science'),
+                  validator: (v) => _housing && (v ?? '').trim().isEmpty ? 'Where is it?' : null,
+                ),
+                if (_housing)
+                  OutlinedButton.icon(
+                    icon: Icon(_pin == null ? Icons.add_location_alt_outlined : Icons.location_on_rounded),
+                    label: Text(_pin == null ? 'Pin it on the map (recommended)' : 'Pinned · ${distanceFromCampus(_pin!.latitude, _pin!.longitude, home)}'),
+                    onPressed: () async {
+                      final p = await Navigator.of(context).push<LatLng>(MaterialPageRoute(builder: (_) => LocationPickerScreen(initial: _pin, campus: home)));
+                      if (p != null && mounted) setState(() => _pin = p);
+                    },
+                  ),
+              ]),
+              if (_housing)
+                PostSection('What it has', children: [
+                  Choices(
+                    options: {for (final a in {..._amenityOptions, ..._amenities}) a: a == 'wifi' ? 'Wi-Fi' : titleCase(a)},
+                    icons: _icons,
+                    isOn: _amenities.contains,
+                    onPick: (a) => setState(() => _amenities.contains(a) ? _amenities.remove(a) : _amenities.add(a)),
+                  ),
+                ]),
+              PostSection('Anything else?', children: [
+                TextFormField(
+                  controller: _desc,
+                  minLines: 4,
+                  maxLines: 8,
+                  maxLength: 2000,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: InputDecoration(
+                    labelText: 'Description',
+                    alignLabelWithHint: true,
+                    hintText: _housing ? 'Water, light, how far from school, what the rent covers' : "Any faults, what comes with it, why you're selling",
+                  ),
+                ),
+              ]),
             ]),
-            const SizedBox(height: 12),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('No sudden rent increment'),
-              subtitle: const Text('Promise tenants the price is locked for their stay'),
-              value: _noIncrement,
-              onChanged: (v) => setState(() => _noIncrement = v),
-            ),
-          ],
-        ]))),
-      ),
-      bottomNavigationBar: PublishBar(label: _old == null ? 'Publish' : 'Save changes', photos: _photos, busy: _busy, onPressed: _submit),
+          ),
+        ),
       ),
     );
   }
 }
+
+const _icons = {
+  'electronics': Icons.devices_rounded, 'books': Icons.menu_book_rounded, 'furniture': Icons.chair_rounded, 'appliances': Icons.kitchen_rounded, //
+  'fashion': Icons.checkroom_rounded, 'other': Icons.category_rounded, //
+  'hostel': Icons.apartment_rounded, 'self_contained': Icons.home_rounded, 'single_room': Icons.bed_rounded, 'apartment': Icons.holiday_village_rounded, //
+  'water': Icons.water_drop_rounded, 'electricity': Icons.bolt_rounded, 'prepaid_meter': Icons.electric_meter_rounded, 'security': Icons.security_rounded, //
+  'fenced': Icons.fence_rounded, 'tiled': Icons.grid_view_rounded, 'wardrobe': Icons.door_sliding_rounded, 'kitchen': Icons.soup_kitchen_rounded, //
+  'parking': Icons.local_parking_rounded, 'wifi': Icons.wifi_rounded, //
+};

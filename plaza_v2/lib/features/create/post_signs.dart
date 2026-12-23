@@ -1,0 +1,281 @@
+import 'dart:math' as math;
+import 'package:material_ui/material_ui.dart';
+import '../../core/photos/photos.dart';
+import '../../core/theme/tokens.dart';
+import '../../core/widgets/ui.dart';
+import 'post_style.dart';
+
+/// The first photo on the form, for the sign. Null until there is one.
+Widget? coverOf(PhotoSet set) {
+  final p = set.items.firstOrNull;
+  if (p?.bytes != null) return Image.memory(p!.bytes!, fit: BoxFit.cover, cacheWidth: 400, gaplessPlayback: true);
+  return p?.url == null ? null : NetImage(p!.url);
+}
+
+const _paper = Color(0xFFFFFDF8);
+const _faint = Color(0xFF766D62);
+const _shadow = [BoxShadow(color: Color(0x33000000), offset: Offset(0, 3), blurRadius: 0)];
+const _w = 330.0; // signs are drawn at this width, then scaled to the screen
+
+Widget _photo(Widget? photo, IconData icon, PostKind k, double w, double h, {double radius = 8}) => ClipRRect(
+      borderRadius: BorderRadius.circular(radius),
+      child: SizedBox(
+        width: w,
+        height: h,
+        child: photo ?? ColoredBox(color: Color.alphaBlend(k.pop.withValues(alpha: .4), _paper), child: Icon(icon, size: math.min(w, h) * .42, color: k.deep)),
+      ),
+    );
+
+Widget _words(String text, String empty, {double size = 15, int lines = 2, bool sign = false}) => Text(
+      text.trim().isEmpty ? empty : text.trim(),
+      maxLines: lines,
+      overflow: TextOverflow.ellipsis,
+      style: sign
+          ? signFont(size, color: text.trim().isEmpty ? _faint : PColors.ink)
+          : TextStyle(fontSize: size, height: 1.25, fontWeight: FontWeight.w600, color: text.trim().isEmpty ? _faint : PColors.ink),
+    );
+
+Widget _oneLine(Widget child) => SizedBox(width: double.infinity, child: FittedBox(alignment: Alignment.centerLeft, fit: BoxFit.scaleDown, child: child));
+
+/// Signs repeat what's in the form, so screen readers skip them, and system text size doesn't break them.
+class _Sign extends StatelessWidget {
+  const _Sign({required this.child, this.tilt = 0});
+  final Widget child;
+  final double tilt; // degrees
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+        child: MediaQuery.withNoTextScaling(
+          child: AnimatedRotation(turns: tilt / 360, duration: motion(context, 260), curve: Curves.easeOut, child: SizedBox(width: _w, child: child)),
+        ),
+      );
+}
+
+/// Items: a price tag on a string. It swings a little when the price changes.
+class PriceTag extends StatelessWidget {
+  const PriceTag({super.key, this.photo, this.title = '', this.price, this.note = '', this.bigNote});
+  final Widget? photo;
+  final String title, note;
+  final String? bigNote;
+  final String? price; // null leaves the price off
+
+  @override
+  Widget build(BuildContext context) => _Sign(
+        tilt: (price ?? '').length.isEven ? -2 : 1.2,
+        child: CustomPaint(
+          painter: const _TagPainter(),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(52, 14, 14, 16),
+            child: Row(children: [
+              _photo(photo, Icons.sell_rounded, PostKind.item, 96, 108),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  _words(title, 'What are you selling?', size: 14.5),
+                  const SizedBox(height: 6),
+                  if (price != null) _oneLine(Text('₦${price!.isEmpty ? ' ?' : price}', style: signFont(33))),
+                  if (bigNote != null) _oneLine(Text(bigNote!, style: signFont(33))),
+                  if (note.isNotEmpty) Text(note, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: _faint)),
+                ]),
+              ),
+            ]),
+          ),
+        ),
+      );
+}
+
+class _TagPainter extends CustomPainter {
+  const _TagPainter();
+  @override
+  void paint(Canvas canvas, Size s) {
+    final hole = Offset(27, s.height / 2);
+    final tag = Path.combine(
+      PathOperation.difference,
+      Path()
+        ..moveTo(36, 0)
+        ..lineTo(s.width - 12, 0)
+        ..quadraticBezierTo(s.width, 0, s.width, 12)
+        ..lineTo(s.width, s.height - 12)
+        ..quadraticBezierTo(s.width, s.height, s.width - 12, s.height)
+        ..lineTo(36, s.height)
+        ..lineTo(4, s.height / 2 + 26)
+        ..quadraticBezierTo(0, s.height / 2 + 22, 0, s.height / 2 + 16)
+        ..lineTo(0, s.height / 2 - 16)
+        ..quadraticBezierTo(0, s.height / 2 - 22, 4, s.height / 2 - 26)
+        ..close(),
+      Path()..addOval(Rect.fromCircle(center: hole, radius: 8)),
+    );
+    canvas.drawPath(tag.shift(const Offset(0, 4)), Paint()..color = const Color(0x33000000));
+    canvas.drawPath(tag, Paint()..color = _paper);
+    canvas.drawCircle(hole, 11, Paint()..color = const Color(0xFFD64B2F)..style = PaintingStyle.stroke..strokeWidth = 5);
+    canvas.drawPath(
+      Path()
+        ..moveTo(hole.dx, hole.dy)
+        ..cubicTo(6, hole.dy - 30, -30, hole.dy + 14, -70, hole.dy - 34),
+      Paint()..color = PColors.ink..style = PaintingStyle.stroke..strokeWidth = 2.6..strokeCap = StrokeCap.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_TagPainter old) => false;
+}
+
+/// Lodges: the painted TO LET board.
+class ToLetBoard extends StatelessWidget {
+  const ToLetBoard({super.key, this.photo, this.title = '', this.price, this.period = '', this.place = ''});
+  final Widget? photo;
+  final String title, period, place;
+  final String? price;
+
+  @override
+  Widget build(BuildContext context) => _Sign(
+        child: Stack(children: [
+          for (final x in [48.0, _w - 60])
+            Positioned(left: x, top: 20, bottom: 0, width: 12, child: const ColoredBox(color: Color(0xFF6B4A2B))),
+          Container(
+            margin: const EdgeInsets.only(bottom: 22),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(color: _paper, borderRadius: BorderRadius.circular(6), border: Border.all(color: PostKind.place.deep, width: 5), boxShadow: _shadow),
+            child: Row(children: [
+              _photo(photo, Icons.home_rounded, PostKind.place, 102, 112, radius: 3),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  _oneLine(Text('TO LET', style: signFont(36, color: const Color(0xFFC62B1A), height: 1))),
+                  const SizedBox(height: 4),
+                  _words(title, 'Self-contain? A room?', size: 13.5, lines: 1),
+                  const SizedBox(height: 4),
+                  if (price != null) _oneLine(Text(price!.isEmpty ? '₦ ?' : '₦$price / $period', style: signFont(20))),
+                  _words(place, 'Where is it?', size: 12.5, lines: 1),
+                ]),
+              ),
+            ]),
+          ),
+        ]),
+      );
+}
+
+/// Roommates: a note pinned to the notice board, with strips to tear off.
+class RoomNote extends StatelessWidget {
+  const RoomNote({super.key, this.photo, required this.hasRoom, this.price, this.place = '', this.about = ''});
+  final Widget? photo;
+  final bool hasRoom;
+  final String place, about;
+  final String? price;
+
+  @override
+  Widget build(BuildContext context) => _Sign(
+        tilt: hasRoom ? 1.2 : -1.4,
+        child: Stack(clipBehavior: Clip.none, alignment: Alignment.topCenter, children: [
+          Column(children: [
+            Container(
+              color: _paper,
+              padding: const EdgeInsets.fromLTRB(16, 22, 16, 12),
+              child: Row(children: [
+                if (hasRoom) ...[_photo(photo, Icons.bed_rounded, PostKind.roommate, 84, 84, radius: 4), const SizedBox(width: 14)],
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    _oneLine(Text(hasRoom ? 'ROOM TO SHARE' : 'ROOMMATE NEEDED', style: signFont(25))),
+                    const SizedBox(height: 4),
+                    _words(place, hasRoom ? 'Where is the room?' : 'Anywhere near campus', size: 14, lines: 1),
+                    const SizedBox(height: 2),
+                    _words(about, 'Say a little about you', size: 13, lines: hasRoom ? 1 : 2),
+                  ]),
+                ),
+              ]),
+            ),
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              for (var i = 0; i < 7; i++)
+                if (i == 5)
+                  const Spacer() // someone already took this one
+                else
+                  Expanded(
+                    child: Container(
+                      height: 62,
+                      margin: EdgeInsets.only(left: i == 0 ? 0 : 1.5),
+                      padding: const EdgeInsets.all(5),
+                      color: _paper,
+                      child: RotatedBox(quarterTurns: 1, child: FittedBox(fit: BoxFit.scaleDown, child: Text(price == null ? 'Chat me' : price!.isEmpty ? '₦ ?' : '₦$price', style: signFont(15)))),
+                    ),
+                  ),
+            ]),
+          ]),
+          Positioned(
+            top: -7,
+            child: Container(
+              width: 20,
+              height: 20,
+              decoration: const BoxDecoration(color: Color(0xFFC62B1A), shape: BoxShape.circle, boxShadow: _shadow),
+              child: const Align(alignment: Alignment(-.4, -.5), child: SizedBox.square(dimension: 6, child: DecoratedBox(decoration: BoxDecoration(color: Colors.white70, shape: BoxShape.circle)))),
+            ),
+          ),
+        ]),
+      );
+}
+
+/// Events: a ticket with a stub.
+class TicketSign extends StatelessWidget {
+  const TicketSign({super.key, this.photo, this.title = '', this.when = '', this.venue = '', this.price = ''});
+  final Widget? photo;
+  final String title, when, venue, price;
+
+  @override
+  Widget build(BuildContext context) => _Sign(
+        tilt: -1.6,
+        child: DecoratedBox(
+          decoration: const BoxDecoration(),
+          child: PhysicalShape(
+            clipper: const _TicketShape(),
+            color: _paper,
+            elevation: 0,
+            clipBehavior: Clip.antiAlias,
+            child: SizedBox(
+              height: 140,
+              child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                _photo(photo, Icons.celebration_rounded, PostKind.event, 92, 140, radius: 0),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 12, 10, 12),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
+                      _words(title, "What's happening?", size: 19, sign: true),
+                      const SizedBox(height: 6),
+                      _words(when, 'Pick a day', size: 12.5, lines: 1),
+                      _words(venue, 'Pick a venue', size: 12.5, lines: 1),
+                    ]),
+                  ),
+                ),
+                const VerticalDivider(width: 1, thickness: 0),
+                SizedBox(
+                  width: 58,
+                  child: ColoredBox(
+                    color: PostKind.event.deep,
+                    child: Padding(
+                      padding: const EdgeInsets.all(10),
+                      child: RotatedBox(quarterTurns: 3, child: FittedBox(fit: BoxFit.scaleDown, child: Text(price, style: signFont(28, color: Colors.white)))),
+                    ),
+                  ),
+                ),
+              ]),
+            ),
+          ),
+        ),
+      );
+}
+
+class _TicketShape extends CustomClipper<Path> {
+  const _TicketShape();
+  @override
+  Path getClip(Size s) {
+    final x = s.width - 58;
+    final cut = Path();
+    for (final y in [0.0, s.height]) {
+      cut.addOval(Rect.fromCircle(center: Offset(x, y), radius: 9));
+    }
+    for (var y = 16.0; y < s.height - 12; y += 10) {
+      cut.addOval(Rect.fromCircle(center: Offset(x, y), radius: 2));
+    }
+    return Path.combine(PathOperation.difference, Path()..addRRect(RRect.fromRectAndRadius(Offset.zero & s, const Radius.circular(12))), cut);
+  }
+
+  @override
+  bool shouldReclip(_TicketShape old) => false;
+}

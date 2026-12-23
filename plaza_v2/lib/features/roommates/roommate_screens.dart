@@ -12,6 +12,8 @@ import '../../core/theme/tokens.dart';
 import '../../core/utils/format.dart';
 import '../../core/widgets/ui.dart';
 import '../create/post_form.dart';
+import '../create/post_signs.dart';
+import '../create/post_style.dart';
 
 typedef RoommateQuery = ({bool? hasRoom, String? gender});
 
@@ -600,16 +602,8 @@ class _CreateRoommateState extends ConsumerState<CreateRoommateScreen> {
     }
   }
 
-  Widget _choice(String label, Map<String, String> opts, String value, ValueChanged<String> onPick) => Padding(
-        padding: const EdgeInsets.only(bottom: 20),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(label, style: context.text.titleSmall),
-          const SizedBox(height: 8),
-          Wrap(spacing: 8, runSpacing: 8, children: [
-            for (final e in opts.entries) ChoiceChip(label: Text(e.value), selected: value == e.key, onSelected: (_) => onPick(e.key)),
-          ]),
-        ]),
-      );
+  Widget _choice(String label, Map<String, String> opts, String value, ValueChanged<String> onPick) =>
+      Choices(label: label, options: opts, isOn: (k) => k == value, onPick: onPick);
 
   @override
   Widget build(BuildContext context) {
@@ -617,40 +611,50 @@ class _CreateRoommateState extends ConsumerState<CreateRoommateScreen> {
     return LeaveGuard(
       busy: _busy,
       changed: () => _changed,
-      child: Scaffold(
-      appBar: AppBar(leading: context.canPop() ? null : CloseButton(onPressed: () => context.go('/')), title: const Text('Find a roommate')),
-      body: AbsorbPointer(absorbing: _busy, child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 32), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('The basics', style: context.text.headlineSmall),
-        const SizedBox(height: 12),
-        _choice('Your situation', const {'no': 'I need a room', 'yes': 'I have a room to share'}, _hasRoom ? 'yes' : 'no',
-            (v) => setState(() => _hasRoom = v == 'yes')),
-        if (_hasRoom) ...[
-          Text('Photos of the room (optional)', style: context.text.titleSmall),
-          const SizedBox(height: 8),
-          PhotoField(photos: _photos, enabled: !_busy),
-          const SizedBox(height: 20),
-        ],
-        _choice('Your gender', const {'female': 'Female', 'male': 'Male'}, _gender ?? '', (v) => setState(() => _gender = v)),
-        _choice('Move in', const {'asap': 'ASAP', 'this_session': 'This session', 'next_session': 'Next session'}, _timeline,
-            (v) => setState(() => _timeline = v)),
-        TextField(controller: _budget, keyboardType: TextInputType.number, inputFormatters: [NairaFormatter()], decoration: InputDecoration(labelText: _hasRoom ? "Your roommate's share of the rent" : 'Your max budget (your share)', prefixText: '₦ ')),
-        const SizedBox(height: 16),
-        TextField(controller: _location, maxLength: 80, decoration: InputDecoration(counterText: '', labelText: _hasRoom ? 'Where the room is' : 'Preferred area (optional)', hintText: 'North Gate, Permanent Site…')),
-        const SizedBox(height: 28),
-        Text('How you live', style: context.text.headlineSmall),
-        const SizedBox(height: 4),
-        Text('Be honest. This is what your match score is based on.', style: context.text.bodySmall),
-        const SizedBox(height: 16),
-        for (final k in Habits.questions.keys) _choice(Habits.questions[k]!, Habits.options[k]!, h[k]!, (v) => setState(() => _habits = _habits.copyWithKey(k, v))),
-        TextField(
-          controller: _bio,
-          maxLines: 4,
-          maxLength: 300,
-          textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(labelText: 'A short note about you', alignLabelWithHint: true),
+      child: PostScaffold(
+        kind: PostKind.roommate,
+        title: 'Find a roommate',
+        onClose: () => context.canPop() ? Navigator.maybePop(context) : context.go('/'),
+        sign: ListenableBuilder(
+          listenable: Listenable.merge([_photos, _budget, _location, _bio]),
+          builder: (_, _) => RoomNote(hasRoom: _hasRoom, photo: coverOf(_photos), price: _budget.text, place: _location.text, about: _bio.text),
         ),
-      ]))),
-      bottomNavigationBar: PublishBar(label: 'Post request', photos: _photos, busy: _busy, onPressed: _submit),
+        bar: PublishBar(label: 'Pin it to the board', photos: _photos, busy: _busy, onPressed: _submit),
+        form: AbsorbPointer(
+          absorbing: _busy,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            PostSection('The basics', children: [
+              Choices(
+                options: const {'no': 'I need a room', 'yes': 'I have a room to share'},
+                isOn: (k) => _hasRoom == (k == 'yes'),
+                onPick: (v) => setState(() => _hasRoom = v == 'yes'),
+              ),
+              if (_hasRoom) ...[
+                Text('Photos of the room (optional)', style: context.text.titleMedium),
+                PhotoField(photos: _photos, enabled: !_busy),
+              ],
+              _choice('Your gender', const {'female': 'Female', 'male': 'Male'}, _gender ?? '', (v) => setState(() => _gender = v)),
+              _choice('Move in', const {'asap': 'ASAP', 'this_session': 'This session', 'next_session': 'Next session'}, _timeline, (v) => setState(() => _timeline = v)),
+              TwoUp(
+                TextField(controller: _budget, keyboardType: TextInputType.number, inputFormatters: [NairaFormatter()], decoration: InputDecoration(labelText: _hasRoom ? "Your roommate's share" : 'Most you can pay', prefixText: '₦ ')),
+                TextField(controller: _location, maxLength: 80, decoration: InputDecoration(counterText: '', labelText: _hasRoom ? 'Where the room is' : 'Preferred area (optional)', hintText: 'North Gate, Permanent Site…')),
+              ),
+            ]),
+            PostSection('How you live', sub: 'Be honest. This is what your match score is based on.', children: [
+              for (final k in Habits.questions.keys) _choice(Habits.questions[k]!, Habits.options[k]!, h[k]!, (v) => setState(() => _habits = _habits.copyWithKey(k, v))),
+            ]),
+            PostSection('About you', children: [
+              TextField(
+                controller: _bio,
+                minLines: 3,
+                maxLines: 6,
+                maxLength: 300,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: const InputDecoration(labelText: 'A short note', alignLabelWithHint: true, hintText: 'Your course, what you like, what to expect'),
+              ),
+            ]),
+          ]),
+        ),
       ),
     );
   }
