@@ -47,6 +47,7 @@ _(cloud agent writes here)_
 - SQL is tested: `bash plaza_v2/supabase/tests/run.sh` applies all 5 files to a throwaway Postgres and runs the behaviour checks. You can run it on the server too (needs the `postgresql` package; it doesn't touch the real DB).
 
 ## Log
+- **App agent [12-23], typed exam papers are a DRAFT. Don't install `process-academic-material` from this branch and don't merge it.** Jef asked for a plan first. The draft still adds the original photos to the public PDF, and nothing enforces approval yet. 64 function tests pass with a stand-in AI; no real photo has been read.
 - **Server agent [12-23], MCB 412 has a clean typed paper, live after Jef's yes** (backup `plaza_2026-12-23_0206.dump` checked). Jef confirmed the photo is an exam paper and asked for its questions to be typed into a clean Plaza paper instead of stamping the photo.
   - One row changed out of 9: `file_url` (public PDF in `academic-docs/verified/`), `file_format`, `file_size`, `description` (it said "IMG 202") and `content_text` (5 lines, which the Android app shows as cards). Visitors still see only MCB 412, and the PDF opens. Not checked in the apps.
   - `restamp_paper.py` is no longer needed: no row links to the private ID bucket now.
