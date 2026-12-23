@@ -106,10 +106,9 @@ if [ -d "web/.well-known" ]; then
 fi
 # The signing key's fingerprint lets shared links open in the Android app.
 # See plaza_v2/android/SIGNING.md.
-if [ -n "$ANDROID_CERT_SHA256" ]; then
+ANDROID_CERT_SHA256="${ANDROID_CERT_SHA256:-2A:0A:1F:00:F4:42:7C:BA:BC:CA:AF:9A:1F:A7:8A:7B:61:72:53:B5:E8:15:06:B3:6F:97:CB:AD:63:F2:22:48}"
+if [ -f build/web/.well-known/assetlinks.json ]; then
   sed -i "s/%%RELEASE_SHA256_FINGERPRINT%%/$ANDROID_CERT_SHA256/" build/web/.well-known/assetlinks.json
-else
-  rm -f build/web/.well-known/assetlinks.json
 fi
 
 # 2. Subdirectory /admin receives Admin Console (served at admin.plazapro.shop)

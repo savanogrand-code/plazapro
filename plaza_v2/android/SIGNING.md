@@ -40,7 +40,9 @@ Without a key the build makes **Plaza test**, a separate app that can sit next t
 keytool -list -v -keystore plaza.jks -alias plaza | grep SHA256
 ```
 
-Set that value as `ANDROID_CERT_SHA256` on both sites: Vercel (app.plazapro.shop) and the share pages (go.plazapro.shop). It isn't secret. Until then, links open in the browser.
+It isn't secret. The current one is already in `build.sh` and `plaza_share/app/.well-known/assetlinks.json/route.ts`; the setting `ANDROID_CERT_SHA256` overrides it.
+
+To sign a finished APK by hand: `apksigner sign --ks plaza.jks --ks-key-alias plaza --ks-pass file:password app.apk`. Leave out `--key-pass`: with the same file for both, apksigner reads a second line and fails.
 
 ## 4. Send out an update
 

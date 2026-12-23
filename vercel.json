@@ -4,27 +4,27 @@
   "redirects": [
     {
       "source": "/download/",
-      "destination": "https://api.plazapro.shop/storage/v1/object/public/apps/plaza.apk",
+      "destination": "https://api.plazapro.shop/storage/v1/object/public/apps/plaza-2.0.0.apk",
       "permanent": false
     },
     {
       "source": "/download/32bit",
-      "destination": "https://api.plazapro.shop/storage/v1/object/public/apps/plaza-arm32.apk",
+      "destination": "https://api.plazapro.shop/storage/v1/object/public/apps/plaza-2.0.0-32bit.apk",
       "permanent": false
     },
     {
       "source": "/download",
-      "destination": "https://api.plazapro.shop/storage/v1/object/public/apps/plaza.apk",
+      "destination": "https://api.plazapro.shop/storage/v1/object/public/apps/plaza-2.0.0.apk",
       "permanent": false
     },
     {
       "source": "/download/plaza.apk",
-      "destination": "https://api.plazapro.shop/storage/v1/object/public/apps/plaza.apk",
+      "destination": "https://api.plazapro.shop/storage/v1/object/public/apps/plaza-2.0.0.apk",
       "permanent": false
     },
     {
       "source": "/plaza.apk",
-      "destination": "https://api.plazapro.shop/storage/v1/object/public/apps/plaza.apk",
+      "destination": "https://api.plazapro.shop/storage/v1/object/public/apps/plaza-2.0.0.apk",
       "permanent": false
     },
     {
