@@ -1,4 +1,27 @@
-# Study materials: AI reading and joined photos (server steps)
+# Typed exam papers and approval (server steps, not installed yet)
+
+The AI types photographed papers out; people check the words against the photo; an admin approves; students see a clean PDF.
+Each part needs Jef's yes. Order matters: **SQL, then function, then merge.**
+
+1. **Try the real AI first. Touches nothing live.** In `/root/plaza` on `claude/busy-goodall-veqsfb`, in a temporary Node 22+ container
+   (needs npm), pass `GEMINI_API_KEY` and `GEMINI_MODEL` from the server's `.env` without printing them:
+   `OUT=/root/plaza-drafts/papers bash plaza_v2/supabase/tests/study_materials/real_ai.sh`
+   It reads four made-up photos (clear, blurry, two pages, drawing and table) and lists missing and extra words.
+   Report that list, the times, and whether each drawing is whole in the PDF. A blurry word may be `[unclear]`; it must not be a wrong word.
+   **Stop here and show Jef** if any words are wrong or a paper takes over 35 s.
+2. Fresh backup, then run `plaza_v2/supabase/paper_approval.sql` once, in one transaction. Check: MCB 412 still shows to visitors, the 8
+   samples stay hidden, `paper-photos` exists and is private, and (rolled back) a normal user's paper is `is_verified = false` and another user can't see it.
+3. Install `process-academic-material`: back up the live folder, compare it with aac306e (the last install), then copy all **seven** files:
+   `index.ts`, `campus.ts`, `reading.ts`, `gemini.ts`, `links.ts`, `paper.ts`, `fonts.ts`. Restart `supabase-edge-functions`.
+   It now also loads `@pdf-lib/fontkit` and `jpeg-js` from esm.sh, so look for import errors in the log. Then do the checks in step 7 below.
+4. Tell the app agent, who merges the admin page after Jef's yes.
+
+Undo: the first lines of `paper_approval.sql`, and copy the function backup back. Older apps keep working: they get stamped photos as before,
+and those wait for approval too.
+
+---
+
+# Earlier install: AI reading and joined photos (done)
 
 Updates one function. No database change. Needs Jef's yes first.
 Install this **after** the matching admin page is live: the older page fills blanks with "GST 111".

@@ -13,7 +13,8 @@ import { bannerText, type Campus, fitSize, pdfText, shortName, watermarkText } f
 import { askGemini } from "./gemini.ts";
 import { publicFileUrl } from "./links.ts";
 import { SERIF, SERIF_BOLD } from "./fonts.ts";
-import { A4, layout, parsePaper, photoTurn, printable, tidy, TYPE_IT_OUT, unclearCount } from "./paper.ts";
+import jpeg from "https://esm.sh/jpeg-js@0.4.4";
+import { A4, cardLines, cut, type Drawing, layout, parsePaper, photoTurn, type Pixels, printable, readDrawings, tidy, TYPE_IT_OUT, unclearCount } from "./paper.ts";
 import { fileKind, fromFileName, withAi } from "./reading.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "https://api.plazapro.shop";
@@ -32,7 +33,7 @@ const reply = (status: number, body: unknown) =>
 // checked here rather than in the query, so this also works before that column exists.
 // deno-lint-ignore no-explicit-any
 const visible = (rows: any[] | null) => {
-  const m = rows?.find((row) => !row.hidden_at);
+  const m = rows?.find((row) => !row.hidden_at && row.is_verified !== false); // papers still waiting for an admin don't count
   return m && { id: m.id, course_code: m.course_code, course_title: m.course_title, session_year: m.session_year, material_type: m.material_type, file_url: m.file_url };
 };
 
@@ -257,6 +258,7 @@ Keep the explanation focused, engaging, and structured with clean markdown bulle
     let aiRead = false;
     // The whole paper, typed out. Only for photos, and only for apps that let a person check the words first.
     let paperText = "";
+    let drawings: Drawing[] = [];
     // A person has checked the words and details: use theirs, and don't ask the AI again.
     const checked = typeof body.paperText === "string" && !isPdf;
     const typeOut = !isPdf && body.typeOut === true;
@@ -268,7 +270,8 @@ Keep the explanation focused, engaging, and structured with clean markdown bulle
         course_code: d.courseCode, course_title: d.courseTitle, faculty: d.faculty, department: d.department, //
         level: d.level, session_year: d.sessionYear, semester: d.semester, material_type: d.materialType,
       });
-      extractedQuestions = paperText;
+      drawings = readDrawings(body.drawings, files.length);
+      extractedQuestions = cardLines(paperText);
       aiRead = true;
     }
 
@@ -309,9 +312,12 @@ Do not include markdown quotes, only raw JSON.`;
         parsedData = withAi(parsedData, found);
         if (typeOut && typeof found.paper_text === "string") {
           const typed = tidy(found.paper_text);
-          if (typed.replace(/\[unclear\]/gi, "").replace(/\s/g, "").length >= 40) paperText = typed; // too little to be a paper: keep the photo
+          if (typed.replace(/\[unclear\]/gi, "").replace(/\s/g, "").length >= 40) { // less is no paper: keep the photo
+            paperText = typed;
+            drawings = readDrawings(found.drawings, files.length);
+          }
         }
-        const questions = paperText || found.transcribed_questions;
+        const questions = paperText ? cardLines(paperText) : found.transcribed_questions;
         extractedQuestions = typeof questions === "string" ? questions : Array.isArray(questions) ? questions.join("\n") : "";
         aiRead = true;
       } catch (e) {
@@ -359,6 +365,23 @@ Do not include markdown quotes, only raw JSON.`;
         const has = new Set(serif.getCharacterSet());
         const say = (t: string) => printable(t, has);
         const named = (word: string, name: string) => (!name ? "" : new RegExp(`^${word}|division|school|college`, "i").test(name) ? name : `${word} of ${name}`);
+        // Cut the drawings out of the photos. The photos themselves never go into the public paper.
+        const pixels = new Map<number, Pixels>();
+        // deno-lint-ignore no-explicit-any
+        const pictures = new Map<number, any>();
+        for (const d of drawings) {
+          try {
+            const bytes = files[d.photo - 1];
+            if (kinds[d.photo - 1] !== "jpg" || photoTurn(bytes)) throw new Error("only upright JPEG photos can be cut"); // our apps send these
+            if (!pixels.has(d.photo)) pixels.set(d.photo, jpeg.decode(bytes, { useTArray: true, maxMemoryUsageInMB: 200, maxResolutionInMP: 16 }));
+            const part = cut(pixels.get(d.photo)!, d.box);
+            const image = await finalPdfDoc.embedJpg(new Uint8Array(jpeg.encode(part, 88).data));
+            pictures.set(d.n, { image, width: part.width, height: part.height, share: (d.box[3] - d.box[1]) / 1000 });
+          } catch (e) {
+            console.error(`Drawing ${d.n}:`, e instanceof Error ? e.message : e);
+          }
+        }
+        pixels.clear();
         const drawn = layout(
           {
             school: say(campus.name.toUpperCase()),
@@ -369,18 +392,19 @@ Do not include markdown quotes, only raw JSON.`;
           },
           parsePaper(say(paperText)),
           (t, size, b) => (b ? bold : serif).widthOfTextAtSize(t, size),
+          pictures,
         );
         for (const items of drawn) {
           const page = finalPdfDoc.addPage([A4.w, A4.h]);
           for (const d of items) {
             if (d.t === "text") page.drawText(d.s, { x: d.x, y: A4.h - d.y, size: d.size, font: d.bold ? bold : serif, color: rgb(0.08, 0.08, 0.08) });
+            else if (d.t === "picture") page.drawImage(pictures.get(d.n).image, { x: d.x, y: A4.h - d.y, width: d.w, height: d.h });
             else page.drawLine({ start: { x: d.x1, y: A4.h - d.y1 }, end: { x: d.x2, y: A4.h - d.y2 }, thickness: 0.7, color: rgb(0.35, 0.35, 0.35) });
           }
         }
       }
-      // Then each photo on its own page, so anyone can compare
-      const caption = await finalPdfDoc.embedFont(StandardFonts.Helvetica);
-      for (const [i, bytes] of files.entries()) {
+      // Not typed out: each photo becomes a page
+      for (const [i, bytes] of paperText ? [] : files.entries()) {
         const page = finalPdfDoc.addPage([A4.w, A4.h]);
         let photo;
         try {
@@ -400,11 +424,6 @@ Do not include markdown quotes, only raw JSON.`;
           x: turn === 180 ? left + w : turn === 270 ? left + h : left,
           y: turn === 90 ? low + w : turn === 180 ? low + h : low,
         });
-        if (paperText) {
-          page.drawText(`Original photo${files.length > 1 ? ` ${i + 1} of ${files.length}` : ""}. The typed paper was made from this. If they differ, trust the photo.`, {
-            x: 36, y: A4.h - 34, size: 10, font: caption, color: rgb(0.3, 0.3, 0.3),
-          });
-        }
       }
     }
 
@@ -521,6 +540,16 @@ Do not include markdown quotes, only raw JSON.`;
       }
       console.error(`Storage upload error (${bucket}):`, error);
     }
+    // 8. Keep the original photos where only admins can open them
+    const photos: string[] = [];
+    if (paperText || typeOut) {
+      for (const [i, bytes] of files.entries()) {
+        const path = `${fileHash}/${i + 1}.${kinds[i]}`;
+        const { error } = await supabaseAdmin.storage.from("paper-photos").upload(path, bytes, { contentType: kinds[i] === "png" ? "image/png" : "image/jpeg", upsert: true });
+        if (error) console.error("Original photo not kept:", error);
+        else photos.push(path);
+      }
+    }
     if (!finalFileUrl) return reply(500, { error: "The stamped paper couldn't be saved. Please try again." });
 
     return new Response(
@@ -533,6 +562,8 @@ Do not include markdown quotes, only raw JSON.`;
         aiRead,
         missing,
         paperText, // the typed paper, to check against the photo; empty when the photo itself was stamped
+        drawings,
+        paper: photos.length ? { text: paperText, drawings, photos } : null, // saved with the paper, for the admin who checks it
         unclear: unclearCount(paperText),
         extractedMetadata: {
           courseCode: parsedData.courseCode,

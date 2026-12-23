@@ -1,9 +1,9 @@
 // Run with run.sh.
-import {PDFDocument} from 'pdf-lib'; import {readSession,readCourseCode,fromFileName,withAi} from './reading.ts'; import {tidy,parsePaper,wrap,photoTurn,layout,unclearCount,printable} from './paper.ts'; import {writeFileSync} from 'node:fs';
+import {PDFDocument} from 'pdf-lib'; import {readSession,readCourseCode,fromFileName,withAi} from './reading.ts'; import {tidy,parsePaper,wrap,photoTurn,layout,unclearCount,printable,cardLines,readDrawings,cut} from './paper.ts'; import {writeFileSync} from 'node:fs';
 const g=globalThis as any; let key='k',own:string|undefined,pub:string|undefined,urls:string[]=[],refuse:string[]=[],calls:any[]=[],ai:any=()=>new Response('{}',{status:404});g.Deno={env:{get:(k:string)=>k==='SUPABASE_URL'?'http://api-gw:8000':k==='SUPABASE_PUBLIC_URL'?pub:k.includes('SERVICE')?'svc':k==='GEMINI_MODEL'?own:k==='GEMINI_API_KEY'?key:undefined}};
 console.error=()=>{};console.warn=()=>{};
-const C=[{id:'unilag',name:'University of Lagos',short_name:'UNILAG'}];let mats:any[]=[],up:any;
-g.createClient=(url:string)=>(urls.push(url),{from:(t:string)=>{let rows=t==='campuses'?C as any[]:mats;const q:any={select:()=>q,limit:(n:number)=>(rows=rows.slice(0,n),q),eq:(k:string,v:any)=>(rows=rows.filter(r=>r[k]===v),q),maybeSingle:async()=>({data:rows[0]??null,error:null}),then:(f:any)=>f({data:rows,error:null})};return q},storage:{from:(bucket:string)=>({upload:async(n:string,b:any)=>{if(refuse.includes(bucket))return{error:{message:'no'}};up=b;return{error:null}}})}});
+const C=[{id:'unilag',name:'University of Lagos',short_name:'UNILAG'}];let mats:any[]=[],up:any,saved:any={};
+g.createClient=(url:string)=>(urls.push(url),{from:(t:string)=>{let rows=t==='campuses'?C as any[]:mats;const q:any={select:()=>q,limit:(n:number)=>(rows=rows.slice(0,n),q),eq:(k:string,v:any)=>(rows=rows.filter(r=>r[k]===v),q),maybeSingle:async()=>({data:rows[0]??null,error:null}),then:(f:any)=>f({data:rows,error:null})};return q},storage:{from:(bucket:string)=>({upload:async(n:string,b:any)=>{if(refuse.includes(bucket))return{error:{message:'no'}};saved[bucket+'/'+n]=b;if(bucket!=='paper-photos')up=b;return{error:null}}})}});
 g.fetch=async(u:string,o:any)=>{calls.push({u,h:o.headers,b:JSON.parse(o.body)});return ai(u)};
 const says=(o:any)=>()=>new Response(JSON.stringify({candidates:[{content:{parts:[{text:typeof o==='string'?o:JSON.stringify(o)}]}}]}));
 await import('./index.ts');
@@ -84,7 +84,7 @@ SECTION B
 (b) Solve for x: ∫(2x + 1)dx = 12, where 0 ≤ x ≤ π. [10 marks]
 (i) State the method used.
 (ii) Give the answer to 2 decimal places. [3 marks]
-[Diagram: a plant cell with parts labelled A to E]
+[Drawing 1: a plant cell with parts labelled A to E]
 5. Use the table to find the mean and the variance.
 Score | Frequency | Remark
 10–19 | 4 | Low
@@ -92,21 +92,22 @@ Score | Frequency | Remark
 30–39 | 7 | High
 `+Array.from({length:14},(_,i)=>`${i+6}. Discuss, with examples, the role of the state in the growth of small businesses since 1999, and say which policy worked best. [15 marks]`).join('\n');
 mats=[];ai=says({course_code:'BIO 101',course_title:'General Biology',faculty:'Science',department:'Biological Sciences',session_year:'2022/2023',semester:'First Semester',level:'100 Level',material_type:'pastQuestion',paper_text:TEXT});
-r=await call({fileBase64:f('p1.jpg'),extraPages:[f('p2.png')],fileName:'IMG_1.jpg',typeOut:true});let doc=await PDFDocument.load(up);const typed=doc.getPageCount()-2;
-ok('typed pages come first, then both photos: '+doc.getPageCount()+' pages',r.b.success&&typed>=2&&r.b.paperText.startsWith('Time allowed')&&r.b.unclear===1);
-ok('the whole text is kept for reading and the AI helper',r.b.extractedMetadata.transcribedQuestions===r.b.paperText);
+r=await call({fileBase64:f('p1.jpg'),extraPages:[f('p2.png')],fileName:'IMG_1.jpg',typeOut:true});let doc=await PDFDocument.load(up);const typed=doc.getPageCount();
+ok('only typed pages: '+doc.getPageCount()+' pages',r.b.success&&typed>=2&&r.b.paperText.startsWith('Time allowed')&&r.b.unclear===1);
+const cards=r.b.extractedMetadata.transcribedQuestions.split('\n');ok('one card per question or part: '+cards.length,cards.length===20&&cards[0]==='1. The derivative of x² + 3x is A. 2x + 3 B. x + 3 C. 2x D. 3'&&cards[3].startsWith('4(a) Define osmosis')&&cards[4].startsWith('4(b) Solve')&&/\(ii\) Give.*\[Drawing: a plant cell/.test(cards[4])&&/\[Table: Score \| Frequency \| Remark; 10–19/.test(cards[5]));
+ok('the photos are kept privately, not in the paper',r.b.paper.photos.length===2&&r.b.paper.photos.every((p:string)=>saved['paper-photos/'+p])&&!doc.context.enumerateIndirectObjects().some(([,o]:any)=>String(o?.dict??'').includes('/Subtype /Image')));
 ok('the AI is told to copy, not solve',/word for word/.test(calls[0].b.contents[0].parts[0].text)&&/Never answer/.test(calls[0].b.contents[0].parts[0].text));
 if(process.env.OUT)writeFileSync(process.env.OUT,up);
 ai=()=>{throw new Error('must not be asked')};mats=[];
 r=await call({fileBase64:f('p1.jpg'),fileName:'IMG_1.jpg',paperText:'1. Corrected question?\n2. Another 😀 one',details:{courseCode:'bio 102',courseTitle:'Botany',sessionYear:'2020/2021',semester:'Second Semester',level:'100 Level',materialType:'pastQuestion'}});
-ok('corrected words used, no AI',r.b.success&&calls.length===0&&r.b.extractedMetadata.courseCode==='BIO 102'&&/Corrected/.test(r.b.paperText)&&(await PDFDocument.load(up)).getPageCount()===2);
+ok('corrected words used, no AI',r.b.success&&calls.length===0&&r.b.extractedMetadata.courseCode==='BIO 102'&&/Corrected/.test(r.b.paperText)&&(await PDFDocument.load(up)).getPageCount()===1);
 r=await call({fileBase64:f('p1.jpg'),fileName:'IMG_1.jpg',paperText:'  '});ok('empty text refused',r.s===400);
 mats=[];ai=says({course_code:'BIO 101',paper_text:'[unclear] [unclear] [unclear] [unclear] [unclear]'});r=await call({fileBase64:f('p1.jpg'),fileName:'a.jpg',typeOut:true});ok('unreadable photo: the photo itself is stamped',r.b.success&&r.b.paperText===''&&(await PDFDocument.load(up)).getPageCount()===1);
 ai=says({course_code:'BIO 101',paper_text:TEXT});r=await call({fileBase64:pdf,fileName:'a.pdf',typeOut:true});ok('PDFs stay as they are',r.b.paperText===''&&!/word for word/.test(calls[0].b.contents[0].parts[0].text)&&(await PDFDocument.load(up)).getPageCount()===1);
 
 const has=new Set([...TEXT.normalize('NFC')].filter(c=>c!=='\n').map(c=>c.codePointAt(0)!));
 ok('line breaks survive the font check',printable(TEXT,has).split('\n').length===TEXT.split('\n').length&&printable('a😀',has)==='a□');
-const laid=layout({school:'X',faculty:'',department:'',exam:'',course:''},parsePaper(TEXT),(s,z)=>s.length*z*.55);
+const laid=layout({school:'X',faculty:'',department:'',exam:'',course:''},parsePaper(TEXT),(s:string,z:number)=>s.length*z*.55);
 ok('every question is set out, inside the page',Array.from({length:19},(_,i)=>i+1).every(n=>laid.flat().some((d:any)=>d.s===`${n}.`))&&laid.flat().every((d:any)=>d.t==='line'?d.y2<=800&&d.x2<=546:d.y<=800&&d.x>=49&&d.x+d.s.length*d.size*.55<=547));
 
 const fix={fileBase64:f('p1.jpg'),fileName:'IMG_1.jpg',paperText:'1. A corrected question?',details:{courseCode:'BIO 102',sessionYear:'2020/2021'}};
@@ -115,3 +116,16 @@ r=await call({...fix,allowDuplicate:true});ok('and is stamped when asked',r.b.su
 mats=[];ai=says({course_code:'BIO 101',paper_text:TEXT,transcribed_questions:'outline'});r=await call({fileBase64:f('p1.jpg'),fileName:'a.jpg'});
 ok('older apps, which cannot check the words, get what they always got',r.b.paperText===''&&r.b.extractedMetadata.transcribedQuestions==='outline'&&(await PDFDocument.load(up)).getPageCount()===1);
 ok('"4. (a)" is a question and its first part',kinds('4. (a) Define osmosis. [5 marks]\n(b) More')==='question,part,part'&&kinds('2(a) Define')==='question,part');
+
+// Drawings
+ok('odd boxes dropped',JSON.stringify(readDrawings([{n:1,photo:1,box_2d:[100,100,300,400]},{n:1,photo:1,box_2d:[0,0,900,900]},{n:2,photo:9,box_2d:[1,1,500,500]},{n:3,box_2d:[5,5,6,6]},{n:4,photo:1,box_2d:['a',1,2,3]},{n:5,photo:2,box:[-50,0,2000,500]},null],2))==='[{"n":1,"photo":1,"box":[88,88,312,412]},{"n":5,"photo":2,"box":[0,0,1000,500]}]');
+const grid={width:10,height:10,data:Uint8Array.from({length:400},(_,i)=>i>>2)},bit=cut(grid,[200,300,500,700]);ok('cut takes just the box',bit.width===4&&bit.height===3&&bit.data[0]===23&&bit.data[bit.data.length-4]===46);
+const D='1. Name the parts shown below. [5 marks]\n[Drawing 1: a plant cell]\n2. What does part A do in the cell?';
+ai=says({course_code:'BIO 101',paper_text:D,drawings:[{n:1,photo:1,box_2d:[0,0,500,500]}]});r=await call({fileBase64:f('p1.jpg'),fileName:'a.jpg',typeOut:true});
+const pics=async()=>(await PDFDocument.load(up)).context.enumerateIndirectObjects().filter(([,o]:any)=>String(o?.dict??'').includes('/Subtype /Image')).map(([,o]:any)=>String(o.dict).match(/\/Width (\d+)/)![1]).join();
+ok('only the cut-out drawing is in the paper',await pics()==='5'&&r.b.drawings.length===1);
+r=await call({fileBase64:f('p1.jpg'),fileName:'a.jpg',paperText:D,drawings:[{n:1,photo:1,box:[0,0,1000,1000]}],typeOut:true});ok('a moved box is used, without the AI',await pics()==='8'&&calls.length===0);
+ai=says({course_code:'BIO 101',paper_text:D,drawings:[{n:1,photo:1,box_2d:[0,0,500,500]}]});r=await call({fileBase64:f('p2.png'),fileName:'a.png',typeOut:true});ok('a drawing that cannot be cut never stops the paper',r.b.success&&await pics()==='');
+refuse=['paper-photos'];r=await call({fileBase64:f('p1.jpg'),fileName:'a.jpg',typeOut:true});ok('photos not kept: paper still made, and it says so',r.b.success&&r.b.paper===null);refuse=[];
+mats=[{...kept,course_code:'BIO 101',session_year:'2020/2021',is_verified:false}];ai=says({course_code:'BIO 101',session_year:'2020/2021',paper_text:TEXT});r=await call({fileBase64:f('p1.jpg'),fileName:'a.jpg',typeOut:true});ok('a paper still waiting is no duplicate',r.b.success);
+mats=[];ok('a handout stays line by line',cardLines('Cell theory\nAll living things have cells')==='Cell theory\nAll living things have cells');

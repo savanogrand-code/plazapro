@@ -92,6 +92,7 @@ class UploadMaterialController extends StateNotifier<AsyncValue<void>> {
     bool hasWatermark = true,
     bool isVerified = false,
     String? fileHash,
+    Map<String, dynamic>? paper,
   }) async {
     state = const AsyncValue.loading();
     try {
@@ -121,6 +122,7 @@ class UploadMaterialController extends StateNotifier<AsyncValue<void>> {
         if (semester != null) 'semester': semester,
         'has_watermark': hasWatermark,
         if (fileHash != null) 'file_hash': fileHash,
+        if (paper != null) 'paper': paper,
         'download_count': 0,
         'upvote_count': 0,
         'description': description,

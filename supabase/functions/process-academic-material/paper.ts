@@ -10,9 +10,38 @@ Rules for paper_text:
   * Put marks at the end of the line in square brackets: [5 marks].
   * Write maths with normal characters: x², H₂O, √(x+1), (a+b)/(c−d), ∫, ∑, π, ≤. Never LaTeX or $ signs.
   * Write a table as one row per line, with | between the columns.
-  * Where there is a drawing, graph or map, write [Diagram: what it shows].
+  * Where there is a drawing, graph, map or chemical structure, write [Drawing 1: what it shows] on its own line, numbered in order. Never describe an answer.
   * Write [unclear] for any word you can't read for sure. Never guess.
-  * Leave out handwriting and anything that isn't part of the printed paper.`;
+  * Leave out handwriting and anything that isn't part of the printed paper.
+- drawings: list, one item for each [Drawing n] in paper_text: {"n": number, "photo": which photo it is on, counting from 1, "box_2d": [ymin, xmin, ymax, xmax] from 0 to 1000 around the whole drawing with its labels and caption}. Empty list if there are none.`;
+
+/** A drawing on photo number [photo]. [box] is top, left, bottom, right, from 0 to 1000. */
+export type Drawing = { n: number; photo: number; box: [number, number, number, number] };
+
+/** Keeps only drawings that make sense, whoever sent them. */
+export function readDrawings(list: unknown, photos: number): Drawing[] {
+  const out: Drawing[] = [];
+  for (const d of Array.isArray(list) ? list.slice(0, 30) : []) {
+    const box = d?.box_2d ?? d?.box, n = Number(d?.n ?? out.length + 1), photo = Number(d?.photo ?? 1);
+    if (!Array.isArray(box) || box.length !== 4 || !box.every((v) => Number.isFinite(Number(v)))) continue;
+    const spare = d?.box_2d ? 12 : 0; // the AI draws tight boxes, which cut off labels
+    const [t, l, b, r] = box.map((v, i) => Math.round(Math.min(1000, Math.max(0, Number(v) + (i < 2 ? -spare : spare)))));
+    if (b - t < 10 + 2 * spare || r - l < 10 + 2 * spare || !Number.isInteger(n) || n < 1 || !Number.isInteger(photo) || photo < 1 || photo > photos || out.some((o) => o.n === n)) continue;
+    out.push({ n, photo, box: [t, l, b, r] });
+  }
+  return out;
+}
+
+export type Pixels = { width: number; height: number; data: Uint8Array };
+
+/** Cuts a drawing out of a photo, so nothing else on the photo ends up in the public paper. */
+export function cut(p: Pixels, [t, l, b, r]: Drawing["box"]): Pixels {
+  const x0 = Math.floor((l / 1000) * p.width), y0 = Math.floor((t / 1000) * p.height);
+  const width = Math.max(1, Math.min(p.width, Math.ceil((r / 1000) * p.width)) - x0), height = Math.max(1, Math.min(p.height, Math.ceil((b / 1000) * p.height)) - y0);
+  const data = new Uint8Array(width * height * 4);
+  for (let y = 0; y < height; y++) data.set(p.data.subarray(((y0 + y) * p.width + x0) * 4, ((y0 + y) * p.width + x0 + width) * 4), y * width * 4);
+  return { width, height, data };
+}
 
 const SUP: Record<string, string> = { "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹", "+": "⁺", "-": "⁻", "−": "⁻", n: "ⁿ", i: "ⁱ" };
 const SUB: Record<string, string> = { "0": "₀", "1": "₁", "2": "₂", "3": "₃", "4": "₄", "5": "₅", "6": "₆", "7": "₇", "8": "₈", "9": "₉", "+": "₊", "-": "₋", "−": "₋", n: "ₙ", i: "ᵢ" };
@@ -43,7 +72,7 @@ export function tidy(text: string): string {
 
 export const unclearCount = (text: string) => (text.match(/\[unclear\]/gi) ?? []).length;
 
-export type Block = { kind: "section" | "question" | "part" | "sub" | "option" | "text" | "diagram"; label: string; body: string; marks: string } | { kind: "table"; rows: string[][] };
+export type Block = { kind: "section" | "question" | "part" | "sub" | "option" | "text"; label: string; body: string; marks: string } | { kind: "diagram"; n: number; body: string } | { kind: "table"; rows: string[][] };
 
 export function parsePaper(text: string): Block[] {
   const out: Block[] = [];
@@ -58,8 +87,9 @@ export function parsePaper(text: string): Block[] {
       else out.push({ kind: "table", rows: [row] });
       continue;
     }
-    if (/^\[(diagram|figure|graph|map)\b.*\]$/i.test(line)) {
-      out.push({ kind: "diagram", label: "", body: line.slice(1, -1), marks: "" });
+    const drawing = /^\[(?:drawing|diagram|figure|graph|map)\s*(\d*)\s*:?\s*(.*)\]$/i.exec(line);
+    if (drawing) {
+      out.push({ kind: "diagram", n: Number(drawing[1]) || 0, body: drawing[2] });
       continue;
     }
     if (/^(section|part)\s+([A-Z]|[IVX]+|\d+|one|two|three)\b/i.test(line) && line.length <= 90 && !/[.?]$/.test(line)) {
@@ -68,7 +98,7 @@ export function parsePaper(text: string): Block[] {
     }
     let marks = "";
     line = line.replace(/\s*[[(]\s*(\d+(?:\.\d+|½)?)\s*(?:marks?|mks?)\.?\s*[\])]\s*\.?$/i, (_, n) => ((marks = `[${n} ${n === "1" ? "mark" : "marks"}]`), ""));
-    const rules: [Exclude<Block["kind"], "table">, RegExp][] = [
+    const rules: ["question" | "sub" | "part" | "option", RegExp][] = [
       ["question", /^((?:Q(?:uestion)?\.?\s*)?\d{1,3}[.):])\s+(.*)$/i],
       ["sub", /^(\(?(?:i{1,3}|iv|v|vi{1,3}|ix|x)[.)])\s+(.*)$/],
       ["part", /^(\(?[a-z][.)])\s+(.*)$/],
@@ -111,7 +141,7 @@ export function wrap(text: string, max: number, width: (s: string) => number): s
 }
 
 /** Things to draw on one page, measured from the top. */
-export type Draw = { t: "text"; x: number; y: number; s: string; size: number; bold: boolean; soft?: boolean } | { t: "line"; x1: number; y1: number; x2: number; y2: number };
+export type Draw = { t: "text"; x: number; y: number; s: string; size: number; bold: boolean; soft?: boolean } | { t: "line"; x1: number; y1: number; x2: number; y2: number } | { t: "picture"; n: number; x: number; y: number; w: number; h: number };
 
 export type Head = { school: string; faculty: string; department: string; exam: string; course: string };
 
@@ -119,7 +149,7 @@ export const A4 = { w: 595.28, h: 841.89 };
 const LEFT = 50, RIGHT = A4.w - 50, BOTTOM = A4.h - 48;
 
 /** Sets the paper out on A4 pages. [firstTop] leaves room for the banner on page 1. */
-export function layout(head: Head, blocks: Block[], width: Width, firstTop = 84): Draw[][] {
+export function layout(head: Head, blocks: Block[], width: Width, pictures = new Map<number, { width: number; height: number; share: number }>(), firstTop = 84): Draw[][] {
   const pages: Draw[][] = [[]];
   let y = firstTop;
   const page = () => pages[pages.length - 1];
@@ -196,7 +226,17 @@ export function layout(head: Head, blocks: Block[], width: Width, firstTop = 84)
       room(60); // never leave a section name alone at the foot of a page
       centre(b.body, 11.5, true, 2);
     } else if (b.kind === "diagram") {
-      para(LEFT + 24, "", `[${b.body}. See the original photo at the end.]`, "", 3);
+      const pic = pictures.get(b.n);
+      if (!pic) para(LEFT + 24, "", `[Drawing not shown: ${b.body}]`, "", 3);
+      else {
+        // About as wide as on the printed page, but never too small to read
+        const max = RIGHT - LEFT - 24, k = Math.min(Math.max(pic.share * A4.w, 170), max) / pic.width;
+        const fit = Math.min(k, 330 / pic.height), w = pic.width * fit, h = pic.height * fit;
+        y += 8;
+        room(h);
+        page().push({ t: "picture", n: b.n, x: LEFT + 24 + (max - w) / 2, y: y + h, w, h });
+        y += h + 8;
+      }
     } else if (b.kind === "option") {
       // Short options sit two on a line, as on a printed paper
       const half = (RIGHT - LEFT - 24) / 2;
@@ -253,4 +293,40 @@ export function photoTurn(b: Uint8Array): number {
     p += 2 + len;
   }
   return 0;
+}
+
+/** The app shows one card per line: a line for each question or part, with its options, table and drawings on it. */
+export function cardLines(text: string): string {
+  const cards: string[] = [];
+  let q = "", stem = "", open = false;
+  const add = (more: string) => {
+    if (!open || !more) return;
+    if (stem) stem += ` ${more}`;
+    else cards[cards.length - 1] += ` ${more}`;
+  };
+  const flush = () => {
+    if (stem) cards.push(stem);
+    stem = "";
+  };
+  for (const b of parsePaper(text)) {
+    if (b.kind === "section") {
+      flush();
+      open = false; // section names and instructions are on the paper itself
+    } else if (b.kind === "question") {
+      flush();
+      q = b.label.replace(/^Q(uestion)?\.?\s*/i, "").replace(/\D+$/, "");
+      stem = [`${q}.`, b.body, b.marks].filter(Boolean).join(" ");
+      open = true;
+    } else if (b.kind === "part") {
+      if (stem !== `${q}.`) flush();
+      stem = "";
+      cards.push([`${q}(${b.label.replace(/[().]/g, "")})`, b.body, b.marks].filter(Boolean).join(" "));
+      open = true;
+    } else if (b.kind === "table") add(`[Table: ${b.rows.map((r) => r.join(" | ")).join("; ")}]`);
+    else if (b.kind === "diagram") add(`[Drawing: ${b.body}. It is on the paper.]`);
+    else add([b.label, b.body, b.marks].filter(Boolean).join(" "));
+  }
+  flush();
+  // No numbered questions, e.g. a handout: keep it line by line
+  return cards.length ? cards.join("\n") : text.split("\n").map((l) => l.trim()).filter(Boolean).join("\n");
 }

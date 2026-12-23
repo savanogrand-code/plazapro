@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/academic_material.dart';
+import '../utils/exam_text.dart';
 import '../../../core/services/plaza_cache_service.dart';
 
 final academicRepositoryProvider = Provider<AcademicRepository>((ref) {
@@ -172,6 +173,7 @@ class AcademicRepository {
     /// The questions as a person corrected them. The paper is then made from these, without the AI.
     String? paperText,
     Map<String, String>? details,
+    List<PaperDrawing> drawings = const [],
   }) async {
     const maxPdfBytes = 25 * 1024 * 1024; // 25 MB limit to protect memory on mobile
     if (extraPages.fold(fileBytes.length, (n, p) => n + p.length) > maxPdfBytes) {
@@ -194,7 +196,7 @@ class AcademicRepository {
           if (extraPages.isNotEmpty) 'extraPages': [for (final p in extraPages) base64Encode(p)],
           if (allowDuplicate) 'allowDuplicate': true,
           'typeOut': true, // this app lets people check the typed questions before publishing
-          if (paperText != null) ...{'paperText': paperText, 'details': details ?? const {}},
+          if (paperText != null) ...{'paperText': paperText, 'details': details ?? const {}, 'drawings': [for (final d in drawings) d.toJson()]},
         },
       );
 

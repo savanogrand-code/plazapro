@@ -634,7 +634,7 @@ class _MaterialReaderScreenState extends ConsumerState<MaterialReaderScreen> {
                 borderRadius: BorderRadius.circular(4),
               ),
               child: const Text(
-                'COMMUNITY',
+                'WAITING',
                 style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: Colors.amber),
               ),
             ),
@@ -775,15 +775,10 @@ class _MaterialReaderScreenState extends ConsumerState<MaterialReaderScreen> {
     final List<Widget> cards = [];
 
     int qIndex = 1;
-    for (final block in examBlocks(text)) {
-      final cleanLine = block.text;
-      if (block.isHeading) {
-        cards.add(Padding(
-          padding: const EdgeInsets.fromLTRB(4, 8, 4, 12),
-          child: Text(cleanLine, style: TextStyle(fontSize: 13, height: 1.45, fontWeight: FontWeight.w700, color: textColor)),
-        ));
-        continue;
-      }
+    for (final line in text.split('\n')) {
+      final cleanLine = line.trim().replaceAll(RegExp(r'^[-*#\s]+'), '');
+      if (cleanLine.length < 5) continue;
+      final number = questionNumber(cleanLine);
 
       cards.add(
         Container(
@@ -810,14 +805,14 @@ class _MaterialReaderScreenState extends ConsumerState<MaterialReaderScreen> {
                     ),
                     alignment: Alignment.center,
                     child: Text(
-                      block.number.isEmpty ? '$qIndex' : block.number,
+                      number.isEmpty ? '$qIndex' : number.split('(').first,
                       style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: accent),
                     ),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      block.number.isEmpty ? 'Exam Question / Topic' : 'Question ${block.number}',
+                      number.isEmpty ? 'Exam Question / Topic' : 'Question $number',
                       style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: accent),
                     ),
                   ),

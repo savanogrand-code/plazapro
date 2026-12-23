@@ -1,19 +1,34 @@
+import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import '../utils/exam_text.dart';
 
+typedef CheckedPaper = ({String text, List<PaperDrawing> drawings});
+
 /// Shows the photos beside the words the AI typed out, so a person can correct them.
-/// Gives back the corrected words, or null when the person goes back.
+/// Drawings are boxes on the photo, which can be moved, added or removed.
+/// Gives back the corrected paper, or null when the person goes back.
 class CheckPaperScreen extends StatefulWidget {
-  const CheckPaperScreen({super.key, required this.photos, required this.text});
+  const CheckPaperScreen({super.key, required this.photos, required this.text, this.drawings = const [], this.doneLabel = "It's correct"});
 
   final List<Uint8List> photos;
   final String text;
+  final List<PaperDrawing> drawings;
+  final String doneLabel;
 
-  static Future<String?> open(BuildContext context, {required List<Uint8List> photos, required String text}) =>
-      Navigator.of(context, rootNavigator: true).push<String>(MaterialPageRoute(fullscreenDialog: true, builder: (_) => CheckPaperScreen(photos: photos, text: text)));
+  static Future<CheckedPaper?> open(
+    BuildContext context, {
+    required List<Uint8List> photos,
+    required String text,
+    List<PaperDrawing> drawings = const [],
+    String doneLabel = "It's correct",
+  }) =>
+      Navigator.of(context, rootNavigator: true).push<CheckedPaper>(
+        MaterialPageRoute(fullscreenDialog: true, builder: (_) => CheckPaperScreen(photos: photos, text: text, drawings: drawings, doneLabel: doneLabel)),
+      );
 
   @override
   State<CheckPaperScreen> createState() => _CheckPaperScreenState();
@@ -24,6 +39,108 @@ class _CheckPaperScreenState extends State<CheckPaperScreen> {
   final _focus = FocusNode();
   final _pages = PageController();
   int _page = 0;
+  late List<PaperDrawing> _drawings = [...widget.drawings];
+  bool _boxes = false;
+  bool _moved = false;
+  late final List<Future<double>> _shapes = [
+    for (final p in widget.photos)
+      decodeImageFromList(p).then((i) {
+        final shape = i.width / i.height;
+        i.dispose();
+        return shape;
+      }),
+  ];
+
+  void _addDrawing() {
+    final n = [0, ..._drawings.map((d) => d.n), ...drawingMark.allMatches(_text.text).map((m) => int.tryParse(m[1]!) ?? 0)].reduce(max) + 1;
+    setState(() {
+      _boxes = _moved = true;
+      _drawings.add(PaperDrawing(n: n, photo: _page + 1, box: const [350, 250, 650, 750]));
+    });
+    // On a line of its own, after the line being typed
+    final t = _text.text, from = _text.selection.isValid ? _text.selection.end : t.length;
+    final at = t.indexOf('\n', from) < 0 ? t.length : t.indexOf('\n', from);
+    final mark = '\n[Drawing $n: what it shows]';
+    _text.value = TextEditingValue(text: t.replaceRange(at, at, mark), selection: TextSelection(baseOffset: at + mark.length - 14, extentOffset: at + mark.length - 1));
+  }
+
+  void _removeDrawing(int n) {
+    setState(() {
+      _moved = true;
+      _drawings.removeWhere((d) => d.n == n);
+    });
+    final mark = drawingMark.allMatches(_text.text).where((m) => m[1] == '$n').firstOrNull;
+    if (mark != null) _text.text = _text.text.replaceRange(mark.start, mark.end, '').replaceAll(RegExp(r'\n{3,}'), '\n\n');
+  }
+
+  void _moveCorner(PaperDrawing d, Offset by, Size size, {required bool first}) => setState(() {
+        _moved = true;
+        final b = [...d.box], i = first ? 0 : 2;
+        b[i] = (b[i] + by.dy / size.height * 1000).clamp(first ? 0 : b[0] + 30, first ? b[2] - 30 : 1000);
+        b[i + 1] = (b[i + 1] + by.dx / size.width * 1000).clamp(first ? 0 : b[1] + 30, first ? b[3] - 30 : 1000);
+        _drawings = [for (final x in _drawings) x.n == d.n ? PaperDrawing(n: d.n, photo: d.photo, box: b) : x];
+      });
+
+  Widget _corner(PaperDrawing d, Size size, {required bool first}) => Positioned(
+        left: (first ? d.box[1] : d.box[3]) / 1000 * size.width - 22,
+        top: (first ? d.box[0] : d.box[2]) / 1000 * size.height - 22,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          dragStartBehavior: DragStartBehavior.down, // follow the finger from where it landed
+          onPanUpdate: (e) => _moveCorner(d, e.delta, size, first: first),
+          child: Semantics(
+            label: 'Drawing ${d.n}, ${first ? 'top left' : 'bottom right'} corner',
+            child: const SizedBox.square(
+              dimension: 44,
+              child: Center(child: DecoratedBox(decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, border: Border.fromBorderSide(BorderSide(color: Colors.deepOrange, width: 4))), child: SizedBox.square(dimension: 20))),
+            ),
+          ),
+        ),
+      );
+
+  Widget _photo(int i) => FutureBuilder(
+        future: _shapes[i],
+        builder: (_, shape) => Center(
+          child: AspectRatio(
+            aspectRatio: shape.data ?? 0.75,
+            child: LayoutBuilder(
+              builder: (_, c) {
+                final size = c.biggest;
+                final mine = [for (final d in _drawings) if (d.photo == i + 1) d];
+                return Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Positioned.fill(child: Image.memory(widget.photos[i], fit: BoxFit.fill, semanticLabel: 'Photo ${i + 1} of the paper')),
+                    for (final d in mine)
+                      Positioned(
+                        left: d.box[1] / 1000 * size.width,
+                        top: d.box[0] / 1000 * size.height,
+                        width: (d.box[3] - d.box[1]) / 1000 * size.width,
+                        height: (d.box[2] - d.box[0]) / 1000 * size.height,
+                        child: IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(border: Border.all(color: Colors.deepOrange, width: 2)))),
+                      ),
+                    if (_boxes)
+                      for (final d in mine) ...[
+                        _corner(d, size, first: true),
+                        _corner(d, size, first: false),
+                        Positioned(
+                          left: d.box[3] / 1000 * size.width - 40,
+                          top: d.box[0] / 1000 * size.height,
+                          child: IconButton.filled(
+                            tooltip: 'Remove drawing ${d.n}',
+                            style: IconButton.styleFrom(backgroundColor: Colors.deepOrange, minimumSize: const Size(36, 36), padding: EdgeInsets.zero),
+                            onPressed: () => _removeDrawing(d.n),
+                            icon: const Icon(Icons.close_rounded, size: 18, color: Colors.white),
+                          ),
+                        ),
+                      ],
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      );
 
   static const _signs = ['[unclear]', '²', '³', '₂', '√', '×', '÷', '±', '≤', '≥', '≠', '∫', '∑', 'π', 'θ', 'Δ', '°', '→', '₦'];
 
@@ -52,7 +169,7 @@ class _CheckPaperScreenState extends State<CheckPaperScreen> {
   }
 
   Future<void> _leave() async {
-    if (_text.text == widget.text) return Navigator.pop(context);
+    if (_text.text == widget.text && !_moved) return Navigator.pop(context);
     final leave = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -80,12 +197,29 @@ class _CheckPaperScreenState extends State<CheckPaperScreen> {
           color: Colors.black,
           child: PageView.builder(
             controller: _pages,
+            physics: _boxes ? const NeverScrollableScrollPhysics() : null, // dragging moves a corner instead
             itemCount: widget.photos.length,
             onPageChanged: (i) => setState(() => _page = i),
             itemBuilder: (_, i) => InteractiveViewer(
               maxScale: 6,
-              child: Center(child: Image.memory(widget.photos[i], semanticLabel: 'Photo ${i + 1} of the paper')),
+              panEnabled: !_boxes,
+              child: _photo(i),
             ),
+          ),
+        ),
+        Positioned(
+          top: 6,
+          right: 6,
+          child: Row(
+            children: [
+              if (_boxes) FilledButton.tonalIcon(onPressed: _addDrawing, icon: const Icon(Icons.add_rounded, size: 18), label: const Text('Add')),
+              const SizedBox(width: 6),
+              FilledButton.tonalIcon(
+                onPressed: () => setState(() => _boxes = !_boxes),
+                icon: Icon(_boxes ? Icons.check_rounded : Icons.crop_rounded, size: 18),
+                label: Text(_boxes ? 'Done' : 'Drawings (${_drawings.length})'),
+              ),
+            ],
           ),
         ),
         if (widget.photos.length > 1)
@@ -121,16 +255,16 @@ class _CheckPaperScreenState extends State<CheckPaperScreen> {
         ValueListenableBuilder(
           valueListenable: _text,
           builder: (_, value, _) {
-            final n = unclearCount(value.text);
+            final n = unclearCount(value.text), bare = drawingsWithoutPicture(value.text, _drawings);
             return Container(
               width: double.infinity,
-              color: n > 0 ? Colors.orange.withValues(alpha: 0.16) : scheme.surfaceContainerHighest,
+              color: n > 0 || bare > 0 ? Colors.orange.withValues(alpha: 0.16) : scheme.surfaceContainerHighest,
               padding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
               child: Row(
                 children: [
                   Expanded(
                     child: Text(
-                      n > 0 ? "The AI couldn't read $n ${n == 1 ? 'word' : 'words'}. Look at the photo and type ${n == 1 ? 'it' : 'them'} in." : 'Compare every question with the photo. Fix anything that is wrong.',
+                      n > 0 ? "The AI couldn't read $n ${n == 1 ? 'word' : 'words'}. Look at the photo and type ${n == 1 ? 'it' : 'them'} in." : bare > 0 ? '$bare ${bare == 1 ? 'drawing has' : 'drawings have'} no picture. Tap Drawings, then Add, and put the box around it.' : 'Compare every question and drawing with the photo. Fix anything that is wrong.',
                       style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
                     ),
                   ),
@@ -194,8 +328,8 @@ class _CheckPaperScreenState extends State<CheckPaperScreen> {
               child: ValueListenableBuilder(
                 valueListenable: _text,
                 builder: (_, value, _) => FilledButton(
-                  onPressed: value.text.trim().isEmpty ? null : () => Navigator.pop(context, value.text.trim()),
-                  child: const Text("It's correct"),
+                  onPressed: value.text.trim().isEmpty ? null : () => Navigator.pop<CheckedPaper>(context, (text: value.text.trim(), drawings: _drawings)),
+                  child: Text(widget.doneLabel),
                 ),
               ),
             ),

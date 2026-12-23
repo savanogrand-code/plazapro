@@ -17,6 +17,7 @@ import 'package:plaza/features/academics/models/academic_material.dart';
 import 'package:plaza/features/academics/providers/academic_provider.dart';
 import 'package:plaza/features/academics/repositories/academic_repository.dart';
 import 'package:plaza/features/academics/screens/check_paper_screen.dart';
+import 'package:plaza/features/academics/utils/clean_photo.dart';
 import 'package:plaza/features/academics/utils/exam_text.dart';
 import 'package:plaza/features/admin/providers/admin_academics_provider.dart';
 import 'package:plaza/features/auth/providers/auth_provider.dart';
@@ -76,6 +77,8 @@ class StagedDocumentItem {
   /// The questions the AI typed out of the photos. Empty for a PDF, or when it couldn't read them.
   String paperText = '';
   bool paperChecked = false;
+  List<PaperDrawing> drawings = const [];
+  Map<String, dynamic>? paper;
   bool get needsCheck => paperText.isNotEmpty && !paperChecked;
 
   /// What the clean paper was last made from. It is made again when an admin changes any of it.
@@ -90,7 +93,7 @@ class StagedDocumentItem {
         'semester': semester,
         'materialType': materialType.name,
       };
-  String get fingerprint => '$paperText|$details';
+  String get fingerprint => '$paperText|$details|${[for (final d in drawings) d.toJson()]}';
 
   /// What still has to be filled in before publishing.
   List<String> get missing => [
@@ -189,8 +192,9 @@ class _AdminAcademicsIngestionScreenState
         final fileSizeNum = await file.length();
         if (fileSizeNum > 30 * 1024 * 1024) continue; // Skip files > 30MB
 
-        final bytes = await file.readAsBytes();
+        var bytes = await file.readAsBytes();
         final ext = (file.name.contains('.') ? file.name.split('.').last : 'PDF').toUpperCase();
+        if (ext != 'PDF') bytes = await cleanPhoto(bytes);
 
         final newItem = StagedDocumentItem(
           id: 'item_${DateTime.now().microsecondsSinceEpoch}_$addedCount',
@@ -309,6 +313,8 @@ class _AdminAcademicsIngestionScreenState
               }
             }
             item.paperText = result['paperText'] as String? ?? '';
+            item.drawings = PaperDrawing.list(result['drawings']);
+            item.paper = result['paper'] as Map<String, dynamic>?;
             item.paperChecked = false;
             item.madeFrom = item.fingerprint;
           });
@@ -455,6 +461,7 @@ class _AdminAcademicsIngestionScreenState
           'semester': item.semester,
           'has_watermark': true,
           if (item.fileHash != null) 'file_hash': item.fileHash,
+          if (item.paper != null) 'paper': item.paper,
           'description': item.description,
         };
 
@@ -518,10 +525,11 @@ class _AdminAcademicsIngestionScreenState
   }
 
   Future<void> _checkPaper(StagedDocumentItem item) async {
-    final words = await CheckPaperScreen.open(context, photos: [item.fileBytes, ...item.extraPages], text: item.paperText);
+    final words = await CheckPaperScreen.open(context, photos: [item.fileBytes, ...item.extraPages], text: item.paperText, drawings: item.drawings);
     if (words == null || !mounted) return;
     setState(() {
-      item.paperText = words;
+      item.paperText = words.text;
+      item.drawings = words.drawings;
       item.paperChecked = true;
     });
   }
@@ -538,6 +546,7 @@ class _AdminAcademicsIngestionScreenState
           allowDuplicate: item.allowDuplicate,
           paperText: item.paperText,
           details: item.details,
+          drawings: item.drawings,
         );
     if (result['isDuplicate'] == true) {
       if (mounted) {
@@ -553,7 +562,9 @@ class _AdminAcademicsIngestionScreenState
     item.fileHash = result['fileHash'] as String?;
     item.fileSize = result['fileSize'] as String? ?? item.fileSize;
     item.paperText = result['paperText'] as String? ?? item.paperText;
-    item.contentQuestions = item.paperText;
+    item.drawings = PaperDrawing.list(result['drawings']);
+    item.paper = result['paper'] as Map<String, dynamic>?;
+    item.contentQuestions = (result['extractedMetadata'] as Map?)?['transcribedQuestions'] as String? ?? item.paperText;
     item.madeFrom = item.fingerprint;
   }
 

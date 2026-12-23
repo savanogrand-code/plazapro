@@ -11,6 +11,8 @@ import 'package:plaza/shared/widgets/campus_card.dart';
 import 'package:plaza/shared/widgets/campus_empty_state.dart';
 import '../providers/admin_academics_provider.dart';
 import '../../academics/models/academic_material.dart';
+import '../../academics/screens/check_paper_screen.dart';
+import '../../academics/utils/exam_text.dart';
 
 class AdminAcademicsScreen extends ConsumerStatefulWidget {
   const AdminAcademicsScreen({super.key});
@@ -283,7 +285,14 @@ class _AdminAcademicsScreenState extends ConsumerState<AdminAcademicsScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Expanded(
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
                 // Course Code Badge
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -302,7 +311,6 @@ class _AdminAcademicsScreenState extends ConsumerState<AdminAcademicsScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
                 // Material Type Badge
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -319,7 +327,6 @@ class _AdminAcademicsScreenState extends ConsumerState<AdminAcademicsScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
                 if (mat.isVerified)
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -358,13 +365,14 @@ class _AdminAcademicsScreenState extends ConsumerState<AdminAcademicsScreen> {
                       ],
                     ),
                   ),
-                const SizedBox(width: 8),
                 // Format & Size
                 Text(
                   '${mat.fileFormat} • ${mat.fileSize}',
                   style: CampusTextStyles.labelSM(color: textSecondary),
                 ),
-                const Spacer(),
+                    ],
+                  ),
+                ),
                 // Delete button
                 IconButton(
                   icon: const Icon(Icons.delete_outline_rounded, color: CampusColors.error, size: 20),
@@ -421,8 +429,12 @@ class _AdminAcademicsScreenState extends ConsumerState<AdminAcademicsScreen> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: ElevatedButton.icon(
-                    onPressed: () async {
+                    onPressed: _approving != null ? null : () async {
                       HapticFeedback.lightImpact();
+                      if (!mat.isVerified) {
+                        if (!await _fineIfAlreadyThere(mat)) return;
+                        if (_hasTypedPaper(mat)) return _checkAndApprove(mat);
+                      }
                       final success = await ref
                           .read(adminAcademicsControllerProvider.notifier)
                           .toggleVerifyMaterial(mat.id, mat.isVerified);
@@ -432,8 +444,8 @@ class _AdminAcademicsScreenState extends ConsumerState<AdminAcademicsScreen> {
                           content: Text(
                             success
                                 ? (mat.isVerified
-                                    ? 'Material moved to pending review.'
-                                    : 'Material approved & verified for campus library!')
+                                    ? 'Hidden from students until an admin approves it again.'
+                                    : 'Approved. Students can see it now.')
                                 : 'Failed to update material verification status.',
                           ),
                         ));
@@ -441,7 +453,13 @@ class _AdminAcademicsScreenState extends ConsumerState<AdminAcademicsScreen> {
                     },
                     icon: Icon(mat.isVerified ? Icons.undo_rounded : Icons.verified_rounded, size: 16),
                     label: Text(
-                      mat.isVerified ? 'Revoke Verification' : 'Verify & Approve',
+                      mat.isVerified
+                          ? 'Hide from students'
+                          : _approving == mat.id
+                              ? 'Working...'
+                              : _hasTypedPaper(mat)
+                                  ? 'Check and approve'
+                                  : 'Approve',
                       style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                     ),
                     style: ElevatedButton.styleFrom(
@@ -460,12 +478,64 @@ class _AdminAcademicsScreenState extends ConsumerState<AdminAcademicsScreen> {
     );
   }
 
+  String? _approving; // the paper being opened or made
+
+  bool _hasTypedPaper(AcademicMaterial m) => '${m.paper?['text'] ?? ''}'.trim().isNotEmpty && (m.paper?['photos'] as List? ?? const []).isNotEmpty;
+
+  void _say(String text, {bool bad = false}) =>
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text), backgroundColor: bad ? CampusColors.error : CampusColors.success));
+
+  Future<bool> _fineIfAlreadyThere(AcademicMaterial mat) async {
+    try {
+      if (await ref.read(adminAcademicsControllerProvider.notifier).othersLike(mat) == 0) return true;
+    } catch (_) {
+      if (mounted) _say("Couldn't check for copies. Try again.", bad: true);
+      return false;
+    }
+    if (!mounted) return false;
+    return await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Already in the library'),
+            content: Text('Students can already see a paper for ${mat.courseCode}, ${mat.sessionYear}. Approve this one too?'),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+              FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Continue')),
+            ],
+          ),
+        ) ??
+        false;
+  }
+
+  Future<void> _checkAndApprove(AcademicMaterial mat) async {
+    final papers = ref.read(adminAcademicsControllerProvider.notifier);
+    setState(() => _approving = mat.id);
+    try {
+      final photos = await papers.originalPhotos(mat);
+      if (!mounted) return;
+      final checked = await CheckPaperScreen.open(
+        context,
+        photos: photos,
+        text: '${mat.paper!['text']}',
+        drawings: PaperDrawing.list(mat.paper!['drawings']),
+        doneLabel: 'Approve',
+      );
+      if (checked == null || !mounted) return;
+      await papers.approveTyped(mat, photos, checked.text, checked.drawings);
+      if (mounted) _say('Approved. Students can see the clean paper now.');
+    } catch (e) {
+      if (mounted) _say("That didn't work, so students still can't see it. $e", bad: true);
+    } finally {
+      if (mounted) setState(() => _approving = null);
+    }
+  }
+
   void _confirmDelete(AcademicMaterial mat) {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Delete Academic Material?', style: GoogleFonts.instrumentSerif(fontSize: 22, fontWeight: FontWeight.bold)),
-        content: Text('Are you sure you want to delete "${mat.courseCode}: ${mat.courseTitle}"? Students will no longer be able to download this document.'),
+        title: Text(mat.isVerified ? 'Delete Academic Material?' : 'Refuse and delete this paper?', style: GoogleFonts.instrumentSerif(fontSize: 22, fontWeight: FontWeight.bold)),
+        content: Text('Are you sure you want to delete "${mat.courseCode}: ${mat.courseTitle}"? ${mat.isVerified ? 'Students will no longer be able to download it.' : 'Students never see it.'} Its original photos are deleted too.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
@@ -481,7 +551,7 @@ class _AdminAcademicsScreenState extends ConsumerState<AdminAcademicsScreen> {
               HapticFeedback.lightImpact();
               final success = await ref
                   .read(adminAcademicsControllerProvider.notifier)
-                  .deleteMaterial(mat.id);
+                  .deleteMaterial(mat);
               if (mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(SnackBar(
                   backgroundColor: success ? CampusColors.success : CampusColors.error,

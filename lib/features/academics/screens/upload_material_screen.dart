@@ -13,6 +13,7 @@ import 'package:plaza/features/auth/providers/auth_provider.dart';
 import '../models/academic_material.dart';
 import '../providers/academic_provider.dart';
 import '../repositories/academic_repository.dart';
+import '../utils/clean_photo.dart';
 import '../utils/exam_text.dart';
 import 'check_paper_screen.dart';
 
@@ -55,6 +56,8 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
   /// The questions the AI typed out of the photos; empty when the photos themselves were stamped.
   String _paperText = '';
   bool _paperChecked = false;
+  List<PaperDrawing> _drawings = const [];
+  Map<String, dynamic>? _paper;
 
   /// What the clean paper was last made from. It is made again when the person changes any of it.
   String _madeFrom = '';
@@ -69,7 +72,7 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
         'semester': _yearController.text.toLowerCase().contains('second') ? 'Second Semester' : 'First Semester',
         'materialType': _materialType.name,
       };
-  String get _fingerprint => '$_paperText|$_details';
+  String get _fingerprint => '$_paperText|$_details|${[for (final d in _drawings) d.toJson()]}';
 
   final List<String> _faculties = [
     'Science',
@@ -213,6 +216,8 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
       _photos = photos;
       _paperText = '';
       _paperChecked = false;
+      _drawings = const [];
+      _paper = null;
       _contentQuestions = null;
       _scannedMessage = 'Reading the paper. This can take up to a minute...';
     });
@@ -221,6 +226,15 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
 
     // Stage 2: Background Cloud Processing via Edge Function
     try {
+      if (photos.isNotEmpty) {
+        photos = [for (final p in photos) await cleanPhoto(p)];
+        bytes = photos.first;
+        if (!mounted) return;
+        setState(() {
+          _photos = photos;
+          _fileBytes = bytes;
+        });
+      }
       final repo = ref.read(academicRepositoryProvider);
       final result = await repo.processAcademicMaterial(
         fileName: fileName,
@@ -336,6 +350,8 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
           _semester = meta['semester'] as String? ?? _semester;
           _contentQuestions = meta['transcribedQuestions'] as String?;
           _paperText = result['paperText'] as String? ?? '';
+          _drawings = PaperDrawing.list(result['drawings']);
+          _paper = result['paper'] as Map<String, dynamic>?;
 
           // Auto-fill fields with AI extracted metadata
           if (meta['courseCode'] != null && (meta['courseCode'] as String).isNotEmpty) {
@@ -366,7 +382,7 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
           // Details the AI couldn't find come from the form, so the paper has to be made again with them
           _madeFrom = (result['missing'] as List? ?? const []).isEmpty ? _fingerprint : '';
           _scannedMessage = _paperText.isNotEmpty
-              ? 'The AI typed out the questions. Check them against the photo before you publish.'
+              ? 'The AI typed out the questions. Check them against the photo before you send it.'
               : result['aiRead'] == true
               ? '✨ Plaza Verified Clean Paper Created: Official Watermark & Header Applied'
               : "Stamped, but the AI couldn't read this paper. Check every detail below.";
@@ -384,12 +400,13 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
   }
 
   Future<void> _checkPaper() async {
-    final words = await CheckPaperScreen.open(context, photos: _photos, text: _paperText);
+    final words = await CheckPaperScreen.open(context, photos: _photos, text: _paperText, drawings: _drawings);
     if (words == null || !mounted) return;
     setState(() {
-      _paperText = words;
+      _paperText = words.text;
+      _drawings = words.drawings;
       _paperChecked = true;
-      _scannedMessage = 'Questions checked. Your clean paper is ready to publish.';
+      _scannedMessage = 'Questions checked. Your clean paper is ready to send.';
     });
   }
 
@@ -406,6 +423,7 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
           extraPages: _photos.skip(1).toList(),
           paperText: _paperText,
           details: _details,
+          drawings: _drawings,
         );
     if (!mounted) return false;
     if (result['success'] != true) {
@@ -418,7 +436,9 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
     _fileHash = result['fileHash'] as String?;
     _fileSize = result['fileSize'] as String? ?? _fileSize;
     _paperText = result['paperText'] as String? ?? _paperText;
-    _contentQuestions = _paperText;
+    _drawings = PaperDrawing.list(result['drawings']);
+    _paper = result['paper'] as Map<String, dynamic>?;
+    _contentQuestions = (result['extractedMetadata'] as Map?)?['transcribedQuestions'] as String? ?? _paperText;
     _madeFrom = _fingerprint;
     return true;
   }
@@ -530,13 +550,14 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
             hasWatermark: _isWatermarkedCleanPaper,
             isVerified: _isWatermarkedCleanPaper && _codeController.text.trim().isNotEmpty,
             fileHash: _fileHash,
+            paper: _paper,
           );
 
       if (result != null && mounted) {
         HapticFeedback.heavyImpact();
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('🎉 Verified Material Published! Clean paper watermark & contributor badge credited.'),
+          SnackBar(
+            content: Text(result.isVerified ? 'Published. Students can see it now.' : 'Thank you! An admin will check it before other students see it.'),
             backgroundColor: Colors.green,
             behavior: SnackBarBehavior.floating,
           ),
@@ -957,10 +978,10 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
                     ),
                     child: Text(
                       _paperText.isNotEmpty && !_paperChecked
-                          ? 'Check the questions, then publish'
+                          ? 'Check the questions, then send'
                           : _isWatermarkedCleanPaper
-                          ? 'Publish Plaza Watermarked Paper'
-                          : 'Publish Material to Academic Hub',
+                          ? 'Send clean paper'
+                          : 'Send material',
                       style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
                     ),
                   ),

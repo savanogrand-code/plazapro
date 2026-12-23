@@ -4,41 +4,35 @@ library;
 final unclearMark = RegExp(r'\[unclear\]', caseSensitive: false);
 int unclearCount(String text) => unclearMark.allMatches(text).length;
 
-/// One question with its parts and options, or a heading such as "SECTION A" or the instructions.
-class ExamBlock {
-  const ExamBlock({required this.text, this.number = '', this.isHeading = false});
-  final String text;
-  final String number;
-  final bool isHeading;
+/// The number a saved question starts with: "4" or "4(a)". Empty when it has none.
+String questionNumber(String line) {
+  final m = RegExp(r'^(\d{1,3})\s*(?:\(([a-z]{1,3})\)|[.):](?!\d))').firstMatch(line.trim());
+  return m == null ? '' : '${m[1]}${m[2] == null ? '' : '(${m[2]})'}';
 }
 
-final _question = RegExp(r'^(?:Q(?:uestion)?\.?\s*)?(\d{1,3})(?:[.):]\s*|\s*(?=\([a-z]\)))(?=\S)(?!\d)', caseSensitive: false);
-final _section = RegExp(r'^(section|part)\s+([A-Z]|[IVX]+|\d+|one|two|three)\b', caseSensitive: false);
+/// A drawing on one of the photos. The words point to it with "[Drawing 1: ...]".
+class PaperDrawing {
+  const PaperDrawing({required this.n, required this.photo, required this.box});
 
-/// Splits a paper into questions. Text without numbered questions (older papers hold a short outline) gives one block per line.
-List<ExamBlock> examBlocks(String text) {
-  final lines = [for (final l in text.split('\n')) l.trim().replaceFirst(RegExp(r'^[-*#]+\s+'), '')].where((l) => l.isNotEmpty).toList();
-  if (!lines.any(_question.hasMatch)) return [for (final l in lines) if (l.length >= 5) ExamBlock(text: l)];
+  final int n;
 
-  final out = <ExamBlock>[];
-  final held = <String>[];
-  var number = '';
-  void close() {
-    if (held.isNotEmpty) out.add(ExamBlock(text: held.join('\n'), number: number, isHeading: number.isEmpty));
-    held.clear();
-    number = '';
-  }
+  /// Which photo, counting from 1.
+  final int photo;
 
-  for (final l in lines) {
-    final m = _question.firstMatch(l);
-    if (m != null) {
-      close();
-      number = m[1]!;
-    } else if (_section.hasMatch(l) && l.length <= 90 && !RegExp(r'[.?]$').hasMatch(l)) {
-      close();
-    }
-    held.add(l);
-  }
-  close();
-  return out;
+  /// Top, left, bottom, right, from 0 to 1000.
+  final List<double> box;
+
+  static List<PaperDrawing> list(Object? json) => [
+        for (final d in json is List ? json : const [])
+          if (d is Map && d['n'] is num && d['photo'] is num && d['box'] is List && (d['box'] as List).length == 4 && (d['box'] as List).every((v) => v is num))
+            PaperDrawing(n: (d['n'] as num).toInt(), photo: (d['photo'] as num).toInt(), box: [for (final v in d['box'] as List) (v as num).toDouble()]),
+      ];
+
+  Map<String, dynamic> toJson() => {'n': n, 'photo': photo, 'box': [for (final v in box) v.round()]};
 }
+
+final drawingMark = RegExp(r'\[(?:drawing|diagram|figure|graph|map)\s*(\d*)[^\]\n]*\]', caseSensitive: false);
+
+/// Drawings the words mention that have no picture yet.
+int drawingsWithoutPicture(String text, List<PaperDrawing> drawings) =>
+    drawingMark.allMatches(text).where((m) => !drawings.any((d) => '${d.n}' == m[1])).length;
