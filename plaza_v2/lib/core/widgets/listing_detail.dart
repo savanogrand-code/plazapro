@@ -6,6 +6,7 @@ import '../providers.dart';
 import '../theme/theme.dart';
 import '../theme/tokens.dart';
 import 'listing_card.dart';
+import 'report.dart';
 import 'ui.dart';
 import 'sign_in_prompt.dart';
 import '../config/env.dart';
@@ -225,13 +226,25 @@ class _ListingDetailState extends ConsumerState<ListingDetail> {
           Expanded(
             child: Text(
               l.kind == ListingKind.housing
-                  ? 'Inspect the property in person before paying anything. Report suspicious listings.'
+                  ? 'Inspect the property in person before paying anything.'
                   : 'Meet in a public place on campus and check the item before paying.',
               style: context.text.bodyMedium?.copyWith(color: context.plaza.accentText),
             ),
           ),
         ]),
       ),
+      if (!isOwner)
+        Center(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: TextButton.icon(
+              style: TextButton.styleFrom(foregroundColor: context.plaza.muted),
+              onPressed: () => showReportSheet(context, ref, kind: l.kind == ListingKind.housing ? 'housing' : 'market', id: l.id),
+              icon: const Icon(Icons.outlined_flag_rounded, size: 20),
+              label: const Text('Report this post'),
+            ),
+          ),
+        ),
       const SizedBox(height: 120),
     ]);
 

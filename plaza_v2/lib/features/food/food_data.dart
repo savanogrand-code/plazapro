@@ -24,12 +24,13 @@ class Kitchen {
         about = j['bio'] as String? ?? '',
         photo = j['avatar_url'] as String? ?? '',
         whatsapp = j['whatsapp_number'] as String?,
+        ownerId = j['user_id'] as String?,
         deliveryFee = (j['delivery_fee'] as num?)?.toInt() ?? 0,
         open = j['is_open_now'] as bool? ?? true,
         boosted = isBoosted(j),
         status = j['status'] as String? ?? 'pending_approval';
   final String id, name, place, food, about, photo, status;
-  final String? whatsapp;
+  final String? whatsapp, ownerId;
   final int deliveryFee;
   final bool open, boosted;
 

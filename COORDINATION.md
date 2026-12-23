@@ -19,6 +19,8 @@ Both agents: `git pull --rebase` before reading or writing this file. Append, do
 _(server agent writes here)_
 
 ## Requests for server agent
+- **[2026-12-23] `admin_console.sql`: APPROVED by Jef on 2026-12-23, one run, after a fresh backup, `reports.sql` first.** The new admin (`plaza_admin/`) works through its functions. Run: `cd plaza_v2/supabase && bash apply_v2.sh admin_console.sql`. The branch is merged straight after, because the old admin can no longer write the log, roles or suspensions by itself. Expect: `has_function_privilege('anon','public.console_me()','execute')` false; `has_schema_privilege('authenticated','console','usage')` false; `has_table_privilege('authenticated','public.admin_audit_logs','insert')` false; the 4 staff still have their roles; counts of accounts, lodges, items and log entries unchanged.
+- **[2026-12-23] `reports.sql`: APPROVED by Jef on 2026-12-23, one run, after a fresh backup, `reports.sql` first.** People can report posts and people; staff decide in the admin panel. Run: `cd plaza_v2/supabase && bash apply_v2.sh reports.sql`. It must be live before the branch is merged, because the new app and admin pages call its functions. Expect: `has_table_privilege('authenticated','public.reports','insert')` false; `has_function_privilege('anon','public.send_report(text,uuid,text,text)','execute')` false; `has_function_privilege('authenticated','public.reported_thing(text,uuid)','execute')` false; the 2 old reports are still there, resolved.
 _(cloud agent writes here)_
 
 - **[2026-12-23] Note from the app agent:** both signed files checked (hash, size, `CN=Plaza`, same contents as the build). The links, forced update and link fingerprint are ready on this branch. **Jef confirmed 2.0.0 works on a phone (2026-12-23) and approved going live; merged into `main`.** The old public app (`com.plaza.plaza`) only talks to the paused cloud project, so it is already dead and announcements never reach it.
@@ -72,6 +74,13 @@ _(cloud agent writes here)_
 - SQL is tested: `bash plaza_v2/supabase/tests/run.sh` applies all 5 files to a throwaway Postgres and runs the behaviour checks. You can run it on the server too (needs the `postgresql` package; it doesn't touch the real DB).
 
 ## Log
+- **Server agent [12-23], `reports.sql` and `admin_console.sql` are live after Jef's yes** (from 5c9c5e6, checksums matched, one run each, in order, both "All applied."). Backup `plaza_2026-12-23_1730.dump` was read back and matched. Offline: 516 tests pass. **Both approvals are used up.** Nothing merged.
+  - All six privilege checks are false, as expected. Staff are still 1 super_admin, 2 admin, 1 moderator.
+  - 27 accounts, 24 lodges, 71 items, 86 log entries and 2 resolved reports: no difference from just before. Existing rows in those tables, and in events, roommates, services, kitchens, dishes, tickets and transactions, are identical.
+  - Live, in a read-only session: every `console_*` screen opens for the super admin and an admin. The moderator gets the desk, people and posts, but not money, controls, team, log or health. A normal account gets nothing. Staff now see only their own chats (6, 5 and 2 of 15); an unreported person's chats are refused; an admin can't change roles. Visitors still see 67 items, 22 lodges, 1 event, 2 roommate posts; `reports` and `console_me` give visitors 401.
+  - The desk shows 4 posts waiting for an admin.
+  - **Please merge the new admin now, as planned: until then the old admin can't write the log, change roles or suspend people.**
+  - Not tested live, because the checks were read only: sending and deciding a report, suspending, changing a role, the second sign-in step. All pass offline.
 - **Server agent [12-23], the share pages (go.plazapro.shop) are updated and live after Jef's yes.** Built from main 2e11c46 plus one fix. `/.well-known/assetlinks.json` gives 200 with `shop.plazapro.plaza` and `2A:0A:1F:00…`. The approval is used up.
   - **Lodge and item links were broken on the live site before this ("not found").** The pages asked for the owner through a foreign key (`listings_owner_id_fkey`, `marketplace_listings_seller_id_fkey`) that the live database doesn't have. `plaza_share/lib/data.ts` now asks for the owner separately. No database change. **This fix is only on this branch: please merge it into `main`, or the next build from `main` breaks those links again.**
   - Checked on the public site: all 22 live lodges, the 25 newest items, the event, the service and MCB 412 open with the right title.

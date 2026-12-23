@@ -1,0 +1,19 @@
+{
+  "name": "plaza-admin",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "check": "tsc --noEmit",
+    "build": "tsc --noEmit && vite build"
+  },
+  "devDependencies": {
+    "@preact/preset-vite": "^2.10.6",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5"
+  },
+  "dependencies": {
+    "@supabase/auth-js": "^2.121.0",
+    "preact": "^11.3.0"
+  }
+}

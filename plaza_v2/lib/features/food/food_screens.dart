@@ -7,6 +7,7 @@ import '../../core/theme/tokens.dart';
 import '../../core/utils/contact.dart';
 import '../../core/utils/format.dart';
 import '../../core/utils/share.dart';
+import '../../core/widgets/report.dart';
 import '../../core/widgets/ui.dart';
 import 'food_data.dart';
 
@@ -163,6 +164,7 @@ class KitchenScreen extends ConsumerWidget {
                   pinned: true,
                   actions: [
                     Builder(builder: (c) => IconButton(tooltip: 'Share', icon: const Icon(Icons.ios_share_rounded), onPressed: () => sharePlaza(c, path: '/food/${k.id}', text: '${k.name} on Plaza'))),
+                    ReportButton(kind: 'food', id: k.id, ownerId: k.ownerId, name: k.name),
                   ],
                   flexibleSpace: FlexibleSpaceBar(background: NetImage(k.photo, icon: Icons.ramen_dining_rounded)),
                 ),

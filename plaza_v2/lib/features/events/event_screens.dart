@@ -14,6 +14,7 @@ import '../../core/providers.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/format.dart';
+import '../../core/widgets/report.dart';
 import '../../core/widgets/ui.dart';
 import '../create/post_form.dart';
 import '../create/post_signs.dart';
@@ -293,6 +294,7 @@ class _EventDetailState extends ConsumerState<EventDetailScreen> {
                         onPressed: () => sharePlaza(bctx, path: '/events/${e.id}', text: '${e.title} · ${_priceLabel(e)} on Plaza'),
                       ),
                     ),
+                    ReportButton(kind: 'events', id: e.id, ownerId: e.organizerId),
                   ],
                   flexibleSpace: FlexibleSpaceBar(background: NetImage(e.bannerUrl, icon: Icons.celebration_outlined)),
                 ),

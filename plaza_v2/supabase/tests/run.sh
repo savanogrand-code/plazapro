@@ -56,3 +56,9 @@ $PSQL -d plaza -v ON_ERROR_STOP=1 -At -f tests/door_rules.sql 2>&1 | grep -v NOT
 
 echo "=== paid_rules.sql and fix_lost_dish.sql"
 $PSQL -d plaza -v ON_ERROR_STOP=1 -At -f tests/paid_rules.sql 2>&1 | grep -v NOTICE
+
+echo "=== reports.sql"
+$PSQL -d plaza -v ON_ERROR_STOP=1 -At -f tests/reports.sql 2>&1 | grep -v NOTICE
+
+echo "=== admin_console.sql"
+$PSQL -d plaza -v ON_ERROR_STOP=1 -At -f tests/admin_console.sql 2>&1 | grep -v NOTICE

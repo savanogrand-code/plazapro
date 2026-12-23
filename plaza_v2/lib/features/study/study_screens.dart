@@ -10,6 +10,7 @@ import '../../core/router/web_links.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/share.dart';
+import '../../core/widgets/report.dart';
 import '../../core/widgets/ui.dart';
 import '../create/post_style.dart';
 import 'exam_text.dart';
@@ -239,17 +240,22 @@ class _PaperState extends ConsumerState<PaperScreen> {
                 ),
               if (p.verified)
                 Builder(builder: (c) => IconButton(tooltip: 'Share', icon: const Icon(Icons.ios_share_rounded), onPressed: () => sharePlaza(c, path: '/study/${p.id}', text: '${p.code} ${p.title} on Plaza'))),
+              if (p.verified) ReportButton(kind: 'study', id: p.id, ownerId: p.uploaderId),
             ]),
             floatingActionButton: FloatingActionButton.extended(shape: const StadiumBorder(), onPressed: () => _ask(p), icon: const Icon(Icons.lightbulb_outline_rounded), label: const Text('Ask for help')),
             body: Column(children: [
               if (p.words.isNotEmpty && p.hasFile)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                  child: SegmentedButton<bool>(
-                    segments: const [ButtonSegment(value: false, label: Text('Questions')), ButtonSegment(value: true, label: Text('Paper'))],
-                    selected: {pdf},
-                    showSelectedIcon: false,
-                    onSelectionChanged: (v) => setState(() => _pdf = v.first),
+                  child: SizedBox(
+                    width: 260,
+                    child: SegmentedButton<bool>(
+                      expandedInsets: EdgeInsets.zero,
+                      segments: const [ButtonSegment(value: false, label: Text('Questions')), ButtonSegment(value: true, label: Text('Paper'))],
+                      selected: {pdf},
+                      showSelectedIcon: false,
+                      onSelectionChanged: (v) => setState(() => _pdf = v.first),
+                    ),
                   ),
                 ),
               Expanded(child: pdf ? _PdfPage(p) : _questions(p)),

@@ -14,6 +14,7 @@ import 'package:firebase_messaging/firebase_messaging.dart' show AuthorizationSt
       'chat' => (icon: Icons.chat_bubble_outline_rounded, accent: true),
       'roommate' => (icon: Icons.people_alt_outlined, accent: true),
       'ticket' => (icon: Icons.confirmation_number_outlined, accent: true),
+      'report' => (icon: Icons.outlined_flag_rounded, accent: false),
       'verification' => (icon: Icons.verified_outlined, accent: false),
       'listing_bump' || 'payment' => (icon: Icons.bolt_rounded, accent: true),
       _ => (icon: Icons.notifications_none_rounded, accent: false),
