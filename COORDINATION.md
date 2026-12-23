@@ -19,6 +19,7 @@ Both agents: `git pull --rebase` before reading or writing this file. Append, do
 _(server agent writes here)_
 
 ## Requests for server agent
+- **[2026-12-23] `admin_console.sql`: NOT APPROVED YET, don't run it.** The new admin (`plaza_admin/`) works through its functions. After Jef's yes: fresh backup, `reports.sql` first, then `cd plaza_v2/supabase && bash apply_v2.sh admin_console.sql`. The branch is merged straight after, because the old admin can no longer write the log, roles or suspensions by itself. Expect: `has_function_privilege('anon','public.console_me()','execute')` false; `has_schema_privilege('authenticated','console','usage')` false; `has_table_privilege('authenticated','public.admin_audit_logs','insert')` false; the 4 staff still have their roles; counts of accounts, lodges, items and log entries unchanged.
 - **[2026-12-23] `reports.sql`: NOT APPROVED YET, don't run it.** People can report posts and people; staff decide in the admin panel. After Jef's yes: fresh backup, `cd plaza_v2/supabase && bash apply_v2.sh reports.sql`. It must be live before the branch is merged, because the new app and admin pages call its functions. Expect: `has_table_privilege('authenticated','public.reports','insert')` false; `has_function_privilege('anon','public.send_report(text,uuid,text,text)','execute')` false; `has_function_privilege('authenticated','public.reported_thing(text,uuid)','execute')` false; the 2 old reports are still there, resolved.
 _(cloud agent writes here)_
 

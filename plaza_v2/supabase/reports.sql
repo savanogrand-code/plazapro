@@ -107,6 +107,7 @@ begin
   if not found then raise exception 'Someone already handled this report.' using errcode = 'P0001', hint = 'report_done'; end if;
   select * into t from public.reported_thing(p_kind, p_id);
   select coalesce(t.owner_id, max(x.owner_id::text)::uuid), coalesce(t.title, max(x.title), 'Post') into owner, name from public.reports x where x.target_id = p_id and x.status = 'pending';
+  perform set_config('plaza.logged', '1', true); -- this function writes its own log entry
   if owner = auth.uid() then raise exception 'This is about you, so someone else on the team has to decide.' using errcode = '42501'; end if;
 
   if p_action <> 'nothing' and note is null then raise exception 'Write the reason. They will see it.' using errcode = '22023'; end if;

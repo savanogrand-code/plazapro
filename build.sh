@@ -1,9 +1,6 @@
 #!/bin/bash
 set -e
 
-# Trap directory swapping cleanup on unexpected exit or error
-trap 'if [ -d "web_student_tmp" ]; then rm -rf web && mv web_student_tmp web; fi' EXIT ERR
-
 echo "=== Cleaning and Initializing Build Directory ==="
 rm -rf build/web
 
@@ -76,26 +73,14 @@ rm -f "build/web/b/$RELEASE"/canvaskit/*.symbols "build/web/b/$RELEASE"/canvaski
 mkdir -p build/staging_student
 mv build/web/* build/staging_student/
 
-echo "=== Building Standalone Admin Web Console ==="
-# Temporarily swap web/ → web_admin/ so flutter uses the admin index.html
-mv web web_student_tmp
-cp -r web_admin web
-
-flutter build web \
-  -t lib/main_admin.dart \
-  --release \
-  --tree-shake-icons \
-  --no-wasm-dry-run \
-  --base-href "/admin/" \
-  $DART_DEFINES
-
-# Restore student web/
-rm -rf web
-mv web_student_tmp web
-
-# Stage compiled admin console build output
+echo "=== Building Plaza Admin ==="
+(
+  cd plaza_admin
+  npm ci --include=dev --no-audit --no-fund
+  VITE_SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" npm run build
+)
 mkdir -p build/staging_admin
-mv build/web/* build/staging_admin/
+cp -r plaza_admin/dist/. build/staging_admin/
 
 echo "=== Assembling Unified Production Web Output ==="
 # 1. Root / receives the Plaza v2 lite app (served at app.plazapro.shop)
