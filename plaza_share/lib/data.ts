@@ -22,6 +22,8 @@ async function one<T>(table: string, id: string, select: string): Promise<T | nu
 // Never select phone numbers, emails or anything private: these pages are public.
 export type Person = { full_name: string | null; avatar_url: string | null; is_verified: boolean | null };
 const PERSON = "full_name,avatar_url,is_verified";
+/** The owner, asked for separately: the live database has no foreign key from posts to profiles, so they can't be embedded. */
+const person = (id: string | null) => (id ? one<Person>("profiles", id, PERSON) : null);
 
 export type Housing = {
   id: string; title: string; description: string | null; category: string | null; rent_amount: number | null;
@@ -29,17 +31,21 @@ export type Housing = {
   photos: string[] | null; status: string; is_verified: boolean | null; room_type: string | null; lodge_name: string | null;
   owner: Person | null;
 };
-export const getHousing = (id: string) =>
-  one<Housing>("listings", id,
-    `id,title,description,category,rent_amount,rent_period,address,location,amenities,photos,status,is_verified,room_type,lodge_name,owner:profiles!listings_owner_id_fkey(${PERSON})`);
+export const getHousing = async (id: string): Promise<Housing | null> => {
+  const l = await one<Omit<Housing, "owner"> & { owner_id: string | null }>("listings", id,
+    `id,title,description,category,rent_amount,rent_period,address,location,amenities,photos,status,is_verified,room_type,lodge_name,owner_id`);
+  return l && { ...l, owner: await person(l.owner_id) };
+};
 
 export type Item = {
   id: string; title: string; description: string | null; price: number | null; condition: string | null;
   category: string | null; photos: string[] | null; location_text: string | null; status: string; seller: Person | null;
 };
-export const getItem = (id: string) =>
-  one<Item>("marketplace_listings", id,
-    `id,title,description,price,condition,category,photos,location_text,status,seller:profiles!marketplace_listings_seller_id_fkey(${PERSON})`);
+export const getItem = async (id: string): Promise<Item | null> => {
+  const i = await one<Omit<Item, "seller"> & { seller_id: string | null }>("marketplace_listings", id,
+    `id,title,description,price,condition,category,photos,location_text,status,seller_id`);
+  return i && { ...i, seller: await person(i.seller_id) };
+};
 
 export type CampusEvent = {
   id: string; title: string; description: string | null; category: string | null; venue: string | null;
