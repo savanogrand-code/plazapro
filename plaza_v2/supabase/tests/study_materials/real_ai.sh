@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Shows how well the AI reads four made-up exam photos: clear, blurry, two pages, and one with a drawing and a table.
 #   GEMINI_API_KEY (and GEMINI_MODEL) from the environment, OUT=folder for the papers it makes.
+# Each photo is read 3 times (TIMES=1 for a quick look). Fails when a number or formula is wrong and not marked, or a drawing is cut off.
 # Needs Node 22+ and npm. The database and storage are stand-ins, so it touches nothing live. It never prints the key.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"

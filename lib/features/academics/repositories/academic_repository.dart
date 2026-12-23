@@ -170,6 +170,9 @@ class AcademicRepository {
     List<Uint8List> extraPages = const [],
     bool allowDuplicate = false,
 
+    /// Read the photos even though they are blurry.
+    bool useBlurry = false,
+
     /// The questions as a person corrected them. The paper is then made from these, without the AI.
     String? paperText,
     Map<String, String>? details,
@@ -195,6 +198,7 @@ class AcademicRepository {
           'campusId': campusId,
           if (extraPages.isNotEmpty) 'extraPages': [for (final p in extraPages) base64Encode(p)],
           if (allowDuplicate) 'allowDuplicate': true,
+          if (useBlurry) 'useBlurry': true,
           'typeOut': true, // this app lets people check the typed questions before publishing
           if (paperText != null) ...{'paperText': paperText, 'details': details ?? const {}, 'drawings': [for (final d in drawings) d.toJson()]},
         },

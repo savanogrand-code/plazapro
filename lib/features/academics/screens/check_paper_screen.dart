@@ -1,10 +1,15 @@
 import 'dart:math';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import '../utils/exam_text.dart';
+
+/// Small raised and lowered signs such as ⁻ and ₂, which many fonts lack.
+const _maths = ['PlazaMaths'];
 
 typedef CheckedPaper = ({String text, List<PaperDrawing> drawings});
 
@@ -12,12 +17,21 @@ typedef CheckedPaper = ({String text, List<PaperDrawing> drawings});
 /// Drawings are boxes on the photo, which can be moved, added or removed.
 /// Gives back the corrected paper, or null when the person goes back.
 class CheckPaperScreen extends StatefulWidget {
-  const CheckPaperScreen({super.key, required this.photos, required this.text, this.drawings = const [], this.doneLabel = "It's correct"});
+  const CheckPaperScreen({super.key, required this.photos, required this.text, this.drawings = const [], this.doneLabel = "It's correct", this.blurry = false, this.readTwice = true, this.drawingsChecked = false});
 
   final List<Uint8List> photos;
   final String text;
   final List<PaperDrawing> drawings;
   final String doneLabel;
+
+  /// The photos are blurry, so the words need more care.
+  final bool blurry;
+
+  /// The AI read the paper twice and marked the differences.
+  final bool readTwice;
+
+  /// This person already confirmed the drawings.
+  final bool drawingsChecked;
 
   static Future<CheckedPaper?> open(
     BuildContext context, {
@@ -25,9 +39,12 @@ class CheckPaperScreen extends StatefulWidget {
     required String text,
     List<PaperDrawing> drawings = const [],
     String doneLabel = "It's correct",
+    bool blurry = false,
+    bool readTwice = true,
+    bool drawingsChecked = false,
   }) =>
       Navigator.of(context, rootNavigator: true).push<CheckedPaper>(
-        MaterialPageRoute(fullscreenDialog: true, builder: (_) => CheckPaperScreen(photos: photos, text: text, drawings: drawings, doneLabel: doneLabel)),
+        MaterialPageRoute(fullscreenDialog: true, builder: (_) => CheckPaperScreen(photos: photos, text: text, drawings: drawings, doneLabel: doneLabel, blurry: blurry, readTwice: readTwice, drawingsChecked: drawingsChecked)),
       );
 
   @override
@@ -35,13 +52,15 @@ class CheckPaperScreen extends StatefulWidget {
 }
 
 class _CheckPaperScreenState extends State<CheckPaperScreen> {
-  late final _text = TextEditingController(text: widget.text);
+  late final _text = _PaperText(text: widget.text);
   final _focus = FocusNode();
   final _pages = PageController();
   int _page = 0;
   late List<PaperDrawing> _drawings = [...widget.drawings];
   bool _boxes = false;
   bool _moved = false;
+  /// Drawings this person has seen whole.
+  late final Set<int> _whole = {if (widget.drawingsChecked) for (final d in widget.drawings) d.n};
   late final List<Future<double>> _shapes = [
     for (final p in widget.photos)
       decodeImageFromList(p).then((i) {
@@ -52,11 +71,15 @@ class _CheckPaperScreenState extends State<CheckPaperScreen> {
   ];
 
   void _addDrawing() {
-    final n = [0, ..._drawings.map((d) => d.n), ...drawingMark.allMatches(_text.text).map((m) => int.tryParse(m[1]!) ?? 0)].reduce(max) + 1;
+    final marks = [for (final m in drawingMark.allMatches(_text.text)) int.tryParse(m[1]!) ?? 0];
+    // A drawing the words already mention comes first
+    final waiting = marks.where((n) => n > 0 && !_drawings.any((d) => d.n == n)).firstOrNull;
+    final n = waiting ?? [0, ..._drawings.map((d) => d.n), ...marks].reduce(max) + 1;
     setState(() {
       _boxes = _moved = true;
       _drawings.add(PaperDrawing(n: n, photo: _page + 1, box: const [350, 250, 650, 750]));
     });
+    if (waiting != null) return;
     // On a line of its own, after the line being typed
     final t = _text.text, from = _text.selection.isValid ? _text.selection.end : t.length;
     final at = t.indexOf('\n', from) < 0 ? t.length : t.indexOf('\n', from);
@@ -68,6 +91,7 @@ class _CheckPaperScreenState extends State<CheckPaperScreen> {
     setState(() {
       _moved = true;
       _drawings.removeWhere((d) => d.n == n);
+      _whole.remove(n);
     });
     final mark = drawingMark.allMatches(_text.text).where((m) => m[1] == '$n').firstOrNull;
     if (mark != null) _text.text = _text.text.replaceRange(mark.start, mark.end, '').replaceAll(RegExp(r'\n{3,}'), '\n\n');
@@ -75,6 +99,7 @@ class _CheckPaperScreenState extends State<CheckPaperScreen> {
 
   void _moveCorner(PaperDrawing d, Offset by, Size size, {required bool first}) => setState(() {
         _moved = true;
+        _whole.remove(d.n);
         final b = [...d.box], i = first ? 0 : 2;
         b[i] = (b[i] + by.dy / size.height * 1000).clamp(first ? 0 : b[0] + 30, first ? b[2] - 30 : 1000);
         b[i + 1] = (b[i + 1] + by.dx / size.width * 1000).clamp(first ? 0 : b[1] + 30, first ? b[3] - 30 : 1000);
@@ -142,7 +167,7 @@ class _CheckPaperScreenState extends State<CheckPaperScreen> {
         ),
       );
 
-  static const _signs = ['[unclear]', '²', '³', '₂', '√', '×', '÷', '±', '≤', '≥', '≠', '∫', '∑', 'π', 'θ', 'Δ', '°', '→', '₦'];
+  static const _signs = ['[unclear]', '²', '³', '⁺', '⁻', '⁻¹', '₂', '₃', '₄', '√', '×', '÷', '±', '≤', '≥', '≠', '∫', '∑', 'π', 'θ', 'Δ', '°', '→', '₦'];
 
   @override
   void dispose() {
@@ -152,6 +177,63 @@ class _CheckPaperScreenState extends State<CheckPaperScreen> {
     super.dispose();
   }
 
+  late final Widget _symbols = SizedBox(
+          height: 46,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            children: [
+              for (final s in _signs)
+                TextButton(
+                  onPressed: () => _insert(s),
+                  style: TextButton.styleFrom(minimumSize: const Size(44, 44), padding: const EdgeInsets.symmetric(horizontal: 10)),
+                  child: Text(s, style: TextStyle(fontSize: s.length > 2 ? 13 : 17, fontFamilyFallback: _maths)),
+                ),
+            ],
+          ),
+        );
+
+  /// The two readings, to choose from.
+  Widget _choices(RegExpMatch m) => Container(
+        width: double.infinity,
+        color: Colors.orange.withValues(alpha: 0.16),
+        padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('What does the photo say?', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 6),
+            ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height < 700 ? 56 : 150),
+              child: SingleChildScrollView(
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    for (final side in {m[1]!, m[2]!})
+                      if (side != '?')
+                        FilledButton.tonal(
+                          onPressed: () => _pick(m, checkChoice(side)),
+                          child: Text(side == 'nothing' ? 'Nothing there' : checkChoice(side).trim(), style: const TextStyle(fontSize: 16, fontFamilyFallback: _maths)),
+                        ),
+                    OutlinedButton(onPressed: () => _pick(m, '[unclear]'), child: const Text("Can't tell")),
+                    OutlinedButton(
+                      onPressed: () {
+                        final first = checkChoice(m[1]!);
+                        _pick(m, first);
+                        final start = _text.text.indexOf(first, max(0, m.start - 1));
+                        if (start >= 0) _select(start, start + first.length); // typing replaces it
+                      },
+                      child: const Text('Type it'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+
   void _insert(String sign) {
     final at = _text.selection;
     final start = at.isValid ? at.start : _text.text.length, end = at.isValid ? at.end : start;
@@ -159,13 +241,91 @@ class _CheckPaperScreenState extends State<CheckPaperScreen> {
     _focus.requestFocus();
   }
 
-  void _nextUnclear() {
-    final all = unclearMark.allMatches(_text.text).toList();
+  void _select(int start, int end) {
+    _focus.requestFocus();
+    _text.selection = TextSelection(baseOffset: start, extentOffset: end);
+  }
+
+  void _nextUnclear(RegExp mark) {
+    final all = mark.allMatches(_text.text).toList();
     if (all.isEmpty) return;
     final from = _text.selection.isValid ? _text.selection.end : 0;
     final next = all.firstWhere((m) => m.start >= from, orElse: () => all.first);
-    _focus.requestFocus();
-    _text.selection = TextSelection(baseOffset: next.start, extentOffset: next.end);
+    _select(next.start, next.end);
+  }
+
+  /// The place the cursor is in where the two readings differ.
+  RegExpMatch? get _open {
+    final at = _text.selection;
+    return at.isValid ? checkMark.allMatches(_text.text).where((m) => at.start >= m.start && at.end <= m.end).firstOrNull : null;
+  }
+
+  void _pick(RegExpMatch m, String choice) {
+    final text = _text.text;
+    // Choosing "nothing" also takes away the space before it
+    final start = choice.isEmpty && m.start > 0 && text[m.start - 1] == ' ' ? m.start - 1 : m.start;
+    _text.value = TextEditingValue(text: text.replaceRange(start, m.end, choice), selection: TextSelection.collapsed(offset: start + choice.length));
+    if (checkMark.hasMatch(_text.text)) _nextUnclear(checkMark);
+  }
+
+  /// Shows a drawing with what is around its box, so a missing label is easy to see.
+  Future<void> _lookAt(PaperDrawing d) async {
+    if (d.photo > widget.photos.length) return;
+    final photo = await decodeImageFromList(widget.photos[d.photo - 1]);
+    if (!mounted) return photo.dispose();
+    final whole = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Drawing ${d.n}: is it whole?'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(width: 520, height: min(MediaQuery.sizeOf(ctx).width < 500 ? 220 : 360, MediaQuery.sizeOf(ctx).height * 0.4), child: CustomPaint(painter: _CropPainter(photo, d.box))),
+              const SizedBox(height: 12),
+              const Text('Only the bright part goes on the paper. Every line, letter and label must be inside, and no question text.'),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Move the box')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text("Yes, it's whole")),
+        ],
+      ),
+    );
+    Future.delayed(const Duration(seconds: 1), photo.dispose); // after the closing animation
+    if (whole == null || !mounted) return;
+    if (_page != d.photo - 1) _pages.jumpToPage(d.photo - 1);
+    setState(() {
+      whole ? _whole.add(d.n) : _whole.remove(d.n);
+      _boxes = !whole;
+    });
+  }
+
+  /// What still has to be done before the paper can go on, and how to get there. Null when all is settled.
+  ({String text, String label, VoidCallback go})? get _todo {
+    final text = _text.text, checks = checkCount(text), bare = drawingsWithoutPicture(text, _drawings);
+    if (checks > 0) {
+      return (
+        text: '$checks ${checks == 1 ? 'place is' : 'places are'} not certain: the AI read ${checks == 1 ? 'it' : 'them'} in two ways. Look at the photo and choose.',
+        label: 'Show next',
+        go: () => _nextUnclear(checkMark.hasMatch(text) ? checkMark : RegExp(r'\[check\b|¦')),
+      );
+    }
+    if (bare > 0) {
+      return (
+        text: '$bare ${bare == 1 ? 'drawing has' : 'drawings have'} no picture. Tap Add and put the box around it, or delete its line.',
+        label: 'Show',
+        go: () {
+          setState(() => _boxes = true);
+          final m = drawingMark.allMatches(text).firstWhere((m) => !_drawings.any((d) => '${d.n}' == m[1]));
+          _select(m.start, m.end);
+        },
+      );
+    }
+    final next = _drawings.where((d) => !_whole.contains(d.n)).firstOrNull;
+    if (next == null) return null;
+    return (text: 'Check that drawing ${next.n} is whole: nothing cut off, and no question text in it.', label: 'Check', go: () => _lookAt(next));
   }
 
   Future<void> _leave() async {
@@ -215,7 +375,11 @@ class _CheckPaperScreenState extends State<CheckPaperScreen> {
               if (_boxes) FilledButton.tonalIcon(onPressed: _addDrawing, icon: const Icon(Icons.add_rounded, size: 18), label: const Text('Add')),
               const SizedBox(width: 6),
               FilledButton.tonalIcon(
-                onPressed: () => setState(() => _boxes = !_boxes),
+                onPressed: () {
+                  setState(() => _boxes = !_boxes);
+                  final next = _boxes ? null : _drawings.where((d) => d.photo == _page + 1 && !_whole.contains(d.n)).firstOrNull;
+                  if (next != null) _lookAt(next); // moved or new: look at the result
+                },
                 icon: Icon(_boxes ? Icons.check_rounded : Icons.crop_rounded, size: 18),
                 label: Text(_boxes ? 'Done' : 'Drawings (${_drawings.length})'),
               ),
@@ -255,27 +419,39 @@ class _CheckPaperScreenState extends State<CheckPaperScreen> {
         ValueListenableBuilder(
           valueListenable: _text,
           builder: (_, value, _) {
-            final n = unclearCount(value.text), bare = drawingsWithoutPicture(value.text, _drawings);
+            final n = unclearCount(value.text), todo = _todo;
             return Container(
               width: double.infinity,
-              color: n > 0 || bare > 0 ? Colors.orange.withValues(alpha: 0.16) : scheme.surfaceContainerHighest,
+              color: n > 0 || todo != null ? Colors.orange.withValues(alpha: 0.16) : scheme.surfaceContainerHighest,
               padding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
               child: Row(
                 children: [
                   Expanded(
                     child: Text(
-                      n > 0 ? "The AI couldn't read $n ${n == 1 ? 'word' : 'words'}. Look at the photo and type ${n == 1 ? 'it' : 'them'} in." : bare > 0 ? '$bare ${bare == 1 ? 'drawing has' : 'drawings have'} no picture. Tap Drawings, then Add, and put the box around it.' : 'Compare every question and drawing with the photo. Fix anything that is wrong.',
+                      [
+                        if (widget.blurry) 'This photo is blurry.',
+                        if (!widget.readTwice) 'The AI read this paper only once.',
+                        todo?.text ?? (n > 0 ? "The AI couldn't read $n ${n == 1 ? 'word' : 'words'}. Look at the photo and type ${n == 1 ? 'it' : 'them'} in." : 'Compare every highlighted number and formula with the photo.'),
+                      ].join(' '),
                       style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
                     ),
                   ),
-                  if (n > 0) TextButton(onPressed: _nextUnclear, child: const Text('Show next')) else const SizedBox(height: 40),
+                  if (todo != null)
+                    TextButton(onPressed: todo.go, child: Text(todo.label))
+                  else if (n > 0)
+                    TextButton(onPressed: () => _nextUnclear(unclearMark), child: const Text('Show next'))
+                  else
+                    const SizedBox(height: 40),
                 ],
               ),
             );
           },
         ),
         Expanded(
-          child: TextField(
+          child: ValueListenableBuilder(
+            valueListenable: _text,
+            builder: (_, _, _) => TextField(
+            readOnly: !kIsWeb && _open != null, // no keyboard while choosing; the web text box can't switch while in use
             controller: _text,
             focusNode: _focus,
             maxLines: null,
@@ -283,7 +459,7 @@ class _CheckPaperScreenState extends State<CheckPaperScreen> {
             maxLength: 60000,
             keyboardType: TextInputType.multiline,
             textAlignVertical: TextAlignVertical.top,
-            style: const TextStyle(fontSize: 15, height: 1.5),
+            style: const TextStyle(fontSize: 15, height: 1.5, fontFamilyFallback: _maths),
             decoration: const InputDecoration(
               border: InputBorder.none,
               enabledBorder: InputBorder.none,
@@ -294,21 +470,14 @@ class _CheckPaperScreenState extends State<CheckPaperScreen> {
               hintText: 'Type the questions, one per line',
             ),
           ),
-        ),
-        SizedBox(
-          height: 46,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            children: [
-              for (final s in _signs)
-                TextButton(
-                  onPressed: () => _insert(s),
-                  style: TextButton.styleFrom(minimumSize: const Size(44, 44), padding: const EdgeInsets.symmetric(horizontal: 10)),
-                  child: Text(s, style: TextStyle(fontSize: s.length > 1 ? 13 : 17)),
-                ),
-            ],
           ),
+        ),
+        ValueListenableBuilder(
+          valueListenable: _text,
+          builder: (_, _, _) {
+            final m = _open;
+            return m == null ? _symbols : _choices(m);
+          },
         ),
       ],
     );
@@ -328,7 +497,13 @@ class _CheckPaperScreenState extends State<CheckPaperScreen> {
               child: ValueListenableBuilder(
                 valueListenable: _text,
                 builder: (_, value, _) => FilledButton(
-                  onPressed: value.text.trim().isEmpty ? null : () => Navigator.pop<CheckedPaper>(context, (text: value.text.trim(), drawings: _drawings)),
+                  onPressed: value.text.trim().isEmpty
+                      ? null
+                      : () {
+                          final todo = _todo;
+                          if (todo != null) return todo.go(); // the bar above the words says what is left
+                          Navigator.pop<CheckedPaper>(context, (text: value.text.trim(), drawings: _drawings));
+                        },
                   child: Text(widget.doneLabel),
                 ),
               ),
@@ -341,7 +516,7 @@ class _CheckPaperScreenState extends State<CheckPaperScreen> {
               : Column(
                   children: [
                     // Leave room for the words while the keyboard is up
-                    SizedBox(height: size.height * (typing ? 0.18 : 0.38), width: double.infinity, child: photos),
+                    SizedBox(height: size.height * (typing ? 0.18 : size.height < 700 ? 0.32 : 0.38), width: double.infinity, child: photos),
                     Expanded(child: words),
                   ],
                 ),
@@ -349,4 +524,52 @@ class _CheckPaperScreenState extends State<CheckPaperScreen> {
       ),
     );
   }
+}
+
+/// Highlights numbers and formulas, and more strongly what isn't settled yet.
+class _PaperText extends TextEditingController {
+  _PaperText({super.text});
+
+  static final _parts = RegExp('(${checkMark.pattern}|\\[unclear\\])|(${drawingMark.pattern})|${exactPart.pattern}', caseSensitive: false);
+
+  @override
+  TextSpan buildTextSpan({required BuildContext context, TextStyle? style, required bool withComposing}) {
+    final parts = <TextSpan>[];
+    var at = 0;
+    for (final m in _parts.allMatches(text)) {
+      if (m.start > at) parts.add(TextSpan(text: text.substring(at, m.start)));
+      final open = m[1] != null, drawing = m[4] != null;
+      parts.add(TextSpan(
+        text: m[0],
+        style: drawing ? const TextStyle(fontStyle: FontStyle.italic) : TextStyle(backgroundColor: open ? Colors.orange.withValues(alpha: 0.55) : Colors.yellow.withValues(alpha: 0.35)),
+      ));
+      at = m.end;
+    }
+    parts.add(TextSpan(text: text.substring(at)));
+    return TextSpan(style: style, children: parts);
+  }
+}
+
+/// A drawing's box with the photo around it dimmed.
+class _CropPainter extends CustomPainter {
+  _CropPainter(this.photo, this.box);
+
+  final ui.Image photo;
+  final List<double> box;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = photo.width / 1000, h = photo.height / 1000;
+    final crop = Rect.fromLTRB(box[1] * w, box[0] * h, box[3] * w, box[2] * h);
+    final around = crop.inflate(80 * w).intersect(Rect.fromLTWH(0, 0, photo.width.toDouble(), photo.height.toDouble()));
+    final scale = min(size.width / around.width, size.height / around.height);
+    final to = Alignment.center.inscribe(around.size * scale, Offset.zero & size);
+    canvas.drawImageRect(photo, around, to, Paint()..filterQuality = FilterQuality.medium);
+    final bright = Rect.fromLTWH(to.left + (crop.left - around.left) * scale, to.top + (crop.top - around.top) * scale, crop.width * scale, crop.height * scale);
+    canvas.drawPath(Path()..fillType = PathFillType.evenOdd..addRect(to)..addRect(bright), Paint()..color = Colors.black.withValues(alpha: 0.55));
+    canvas.drawRect(bright, Paint()..style = PaintingStyle.stroke..strokeWidth = 2..color = Colors.deepOrange);
+  }
+
+  @override
+  bool shouldRepaint(_CropPainter old) => old.photo != photo || old.box != box;
 }

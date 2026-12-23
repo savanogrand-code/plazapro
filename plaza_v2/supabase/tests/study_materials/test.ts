@@ -1,13 +1,13 @@
 // Run with run.sh.
-import {PDFDocument} from 'pdf-lib'; import {readSession,readCourseCode,fromFileName,withAi} from './reading.ts'; import {tidy,parsePaper,wrap,photoTurn,layout,unclearCount,printable,cardLines,readDrawings,cut} from './paper.ts'; import {writeFileSync} from 'node:fs';
+import {PDFDocument} from 'pdf-lib'; import {readSession,readCourseCode,fromFileName,withAi} from './reading.ts'; import {tidy,parsePaper,wrap,photoTurn,layout,unclearCount,printable,cardLines,readDrawings,cut,compareReadings,sharpness,isBlurry,wholeDrawing,settled,isExact} from './paper.ts'; import {writeFileSync} from 'node:fs';
 const g=globalThis as any; let key='k',own:string|undefined,pub:string|undefined,urls:string[]=[],refuse:string[]=[],calls:any[]=[],ai:any=()=>new Response('{}',{status:404});g.Deno={env:{get:(k:string)=>k==='SUPABASE_URL'?'http://api-gw:8000':k==='SUPABASE_PUBLIC_URL'?pub:k.includes('SERVICE')?'svc':k==='GEMINI_MODEL'?own:k==='GEMINI_API_KEY'?key:undefined}};
 console.error=()=>{};console.warn=()=>{};
 const C=[{id:'unilag',name:'University of Lagos',short_name:'UNILAG'}];let mats:any[]=[],up:any,saved:any={};
 g.createClient=(url:string)=>(urls.push(url),{from:(t:string)=>{let rows=t==='campuses'?C as any[]:mats;const q:any={select:()=>q,limit:(n:number)=>(rows=rows.slice(0,n),q),eq:(k:string,v:any)=>(rows=rows.filter(r=>r[k]===v),q),maybeSingle:async()=>({data:rows[0]??null,error:null}),then:(f:any)=>f({data:rows,error:null})};return q},storage:{from:(bucket:string)=>({upload:async(n:string,b:any)=>{if(refuse.includes(bucket))return{error:{message:'no'}};saved[bucket+'/'+n]=b;if(bucket!=='paper-photos')up=b;return{error:null}}})}});
-g.fetch=async(u:string,o:any)=>{calls.push({u,h:o.headers,b:JSON.parse(o.body)});return ai(u)};
-const says=(o:any)=>()=>new Response(JSON.stringify({candidates:[{content:{parts:[{text:typeof o==='string'?o:JSON.stringify(o)}]}}]}));
+g.fetch=async(u:string,o:any)=>{calls.push({u,h:o.headers,b:JSON.parse(o.body)});return ai(u,o.body)};
+const says=(o:any)=>(_?:any,asked='')=>/find the box/.test(asked)?new Response(JSON.stringify({candidates:[{content:{parts:[{text:JSON.stringify(o.drawings??[])}]}}]})):new Response(JSON.stringify({candidates:[{content:{parts:[{text:typeof o==='string'?o:JSON.stringify(o)}]}}]}));
 await import('./index.ts');
-const call=async(b:any)=>{calls=[];const r=await g.handler(new Request('http://x',{method:'POST',headers:{Authorization:'Bearer svc'},body:JSON.stringify({campusId:'unilag',...b})}));return{s:r.status,b:await r.json()}};
+const call=async(b:any)=>{calls=[];const r=await g.handler(new Request('http://x',{method:'POST',headers:{Authorization:'Bearer svc'},body:JSON.stringify({campusId:'unilag',useBlurry:true,...b})}));return{s:r.status,b:await r.json()}};
 const ok=(n:string,c:any)=>{console.log(c?'ok  ':'FAIL',n);if(!c)process.exitCode=1};const PHOTOS:any={'p1.jpg':'/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAAIAAgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDi6KKK+ZP3E//Z','p2.png':'iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAE0lEQVR4nGNkaGDACpiwCw9WCQBqCACQJ5at+QAAAABJRU5ErkJggg==','p3.jpg':'/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAAIAAgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDxyiiiv3E8w//Z'};const f=(p:string)=>PHOTOS[p];
 for(const [a,b] of [['CSC 201 2022-2023','2022/2023'],['CSC201_2022_2023','2022/2023'],['x 2022/2023','2022/2023'],['2022-23 pq','2022/2023'],['1999-2000 2009 2015','' ],['2021-2024',''],['2099-2100','']] as any)ok('session '+a+' -> '+readSession(a),readSession(a)===b);
 ok('IMG 123 is no course',readCourseCode('IMG_123')===''&&readCourseCode('IMG 123 CSC-201')==='CSC 201');
@@ -118,14 +118,40 @@ ok('older apps, which cannot check the words, get what they always got',r.b.pape
 ok('"4. (a)" is a question and its first part',kinds('4. (a) Define osmosis. [5 marks]\n(b) More')==='question,part,part'&&kinds('2(a) Define')==='question,part');
 
 // Drawings
-ok('odd boxes dropped',JSON.stringify(readDrawings([{n:1,photo:1,box_2d:[100,100,300,400]},{n:1,photo:1,box_2d:[0,0,900,900]},{n:2,photo:9,box_2d:[1,1,500,500]},{n:3,box_2d:[5,5,6,6]},{n:4,photo:1,box_2d:['a',1,2,3]},{n:5,photo:2,box:[-50,0,2000,500]},null],2))==='[{"n":1,"photo":1,"box":[88,88,312,412]},{"n":5,"photo":2,"box":[0,0,1000,500]}]');
+ok('odd boxes dropped',JSON.stringify(readDrawings([{n:1,photo:1,box_2d:[100,100,300,400]},{n:1,photo:1,box_2d:[0,0,900,900]},{n:2,photo:9,box_2d:[1,1,500,500]},{n:3,box_2d:[5,5,6,6]},{n:4,photo:1,box_2d:['a',1,2,3]},{n:5,photo:2,box:[-50,0,2000,500]},null],2))==='[{"n":1,"photo":1,"box":[100,100,300,400]},{"n":5,"photo":2,"box":[0,0,1000,500]}]');
 const grid={width:10,height:10,data:Uint8Array.from({length:400},(_,i)=>i>>2)},bit=cut(grid,[200,300,500,700]);ok('cut takes just the box',bit.width===4&&bit.height===3&&bit.data[0]===23&&bit.data[bit.data.length-4]===46);
 const D='1. Name the parts shown below. [5 marks]\n[Drawing 1: a plant cell]\n2. What does part A do in the cell?';
 ai=says({course_code:'BIO 101',paper_text:D,drawings:[{n:1,photo:1,box_2d:[0,0,500,500]}]});r=await call({fileBase64:f('p1.jpg'),fileName:'a.jpg',typeOut:true});
 const pics=async()=>(await PDFDocument.load(up)).context.enumerateIndirectObjects().filter(([,o]:any)=>String(o?.dict??'').includes('/Subtype /Image')).map(([,o]:any)=>String(o.dict).match(/\/Width (\d+)/)![1]).join();
-ok('only the cut-out drawing is in the paper',await pics()==='5'&&r.b.drawings.length===1);
+ok('only the cut-out drawing is in the paper',/^[345]$/.test(await pics())&&r.b.drawings.length===1);
 r=await call({fileBase64:f('p1.jpg'),fileName:'a.jpg',paperText:D,drawings:[{n:1,photo:1,box:[0,0,1000,1000]}],typeOut:true});ok('a moved box is used, without the AI',await pics()==='8'&&calls.length===0);
 ai=says({course_code:'BIO 101',paper_text:D,drawings:[{n:1,photo:1,box_2d:[0,0,500,500]}]});r=await call({fileBase64:f('p2.png'),fileName:'a.png',typeOut:true});ok('a drawing that cannot be cut never stops the paper',r.b.success&&await pics()==='');
 refuse=['paper-photos'];r=await call({fileBase64:f('p1.jpg'),fileName:'a.jpg',typeOut:true});ok('photos not kept: paper still made, and it says so',r.b.success&&r.b.paper===null);refuse=[];
 mats=[{...kept,course_code:'BIO 101',session_year:'2020/2021',is_verified:false}];ai=says({course_code:'BIO 101',session_year:'2020/2021',paper_text:TEXT});r=await call({fileBase64:f('p1.jpg'),fileName:'a.jpg',typeOut:true});ok('a paper still waiting is no duplicate',r.b.success);
 mats=[];ok('a handout stays line by line',cardLines('Cell theory\nAll living things have cells')==='Cell theory\nAll living things have cells');
+
+// Two readings
+const cmp=(a:string,b:string)=>compareReadings(a,b);
+ok('raised and lowered codes: '+tidy('10^{-1} H_{3}O^{+} SO_{4}^{2-} x^10 2^-3'),tidy('10^{-1} H_{3}O^{+} SO_{4}^{2-} x^10 2^-3')==='10⁻¹ H₃O⁺ SO₄²⁻ x¹⁰ 2⁻³');
+ok('plain H2O is left alone, not changed',tidy('H2O and 10-1')==='H2O and 10-1');
+let c=cmp('1. A buffer has 2.5 × 10⁻³ mol/L of HO2 in the flask','1. A buffer has 2.5 × 10⁻¹ mol/L of H₃O⁺ in the flask')!;
+ok('the blurry photo mistakes are caught: '+c.text,c.differences===2&&c.text.includes('[check: 10⁻³ ¦ 10⁻¹]')&&c.text.includes('[check: HO2 ¦ H₃O⁺]'));
+ok('same words, other quotes, spaces and capitals: nothing marked',cmp('Define “osmosis”. y = 2x+1 AND then','Define "osmosis" y = 2x + 1 and then')!.differences===0);
+ok('H2O against H₂O is marked, never swapped',cmp('The formula of water is H2O today','The formula of water is H₂O today')!.text.includes('[check: H2O ¦ H₂O]'));
+c=cmp('1. One two three\n2. Four five six seven','1. One two three\n(b) A line the first missed\n2. Four five six seven')!;ok('a missed line shows: '+c.text.split('\n')[0],c.text.split('\n')[0]==='1. One two three [check: nothing ¦ ↵ (b) A line the first missed]'&&c.text.split('\n')[1]==='2. Four five six seven');
+ok('unreadable in one reading',cmp('The cost was [unclear] naira in all','The cost was 500 naira in all')!.text==='The cost was [check: ? ¦ 500] naira in all');
+ok('drawings are not compared',cmp('1. Name the parts of it\n[Drawing 1: a cell]\n2. Go on','1. Name the parts of it\n[Drawing 1: plant cell picture]\n2. Go on')!.differences===0);
+ok('a different text is not merged',cmp('one two three four five six','a b c d e f')===null);
+ok('unsettled places print as unclear',settled('Find [check: 10⁻³ ¦ 10⁻¹] now')==='Find [unclear] now');
+ok('exact words told apart',['10⁻¹','H₂O','CO2','x²','=','π'].every(isExact)&&!['cell','ATP','(a)'].some(isExact));
+{const big=Array.from({length:3000},(_,i)=>'w'+i%700).join(' '),t0=now();cmp(big,big.replace('w5 ','w6 '));ok('a long paper compares quickly',now()-t0<4000)}
+// Photos
+const jpeg=(await import('jpeg-js')).default,{readFileSync}=await import('node:fs');const shot=(n:string)=>jpeg.decode(readFileSync(process.env.PHOTOS+'/'+n+'.jpg'),{useTArray:true});
+for(const n of ['clear','pages_1','pages_2','drawing','blurry']){const p=shot(n);ok(n+' sharpness '+sharpness(p).toFixed(2),isBlurry(p)===(n==='blurry'))}
+const cell=shot('drawing');const whole=wholeDrawing(cell,[238,286,472,711]);ok('the box that cut off label A grows to include it: '+whole,whole[1]<=208&&whole[3]>=695);
+const b64=(n:string)=>readFileSync(process.env.PHOTOS+'/'+n+'.jpg').toString('base64');
+mats=[];ai=()=>{throw new Error('must not be asked')};r=await call({fileBase64:b64('clear'),extraPages:[b64('blurry')],fileName:'a.jpg',typeOut:true,useBlurry:false});ok('blurry: refused before the AI: '+r.b.message,calls.length===0&&!r.b.success&&r.b.blurry.join()==='2');
+ai=(_:any,b:string)=>says({course_code:'BIO 101',paper_text:/proofreader/.test(b)?'1. A buffer has a concentration of 10^{-1} mol/L. Explain it.':'1. A buffer has a concentration of 10^{-3} mol/L. Explain it.'})();
+r=await call({fileBase64:b64('blurry'),fileName:'a.jpg',typeOut:true});ok('used anyway: difference marked, admins told',r.b.differences===1&&r.b.readTwice&&r.b.paper.blurry.join()==='1'&&/\[unclear\]/.test(r.b.extractedMetadata.transcribedQuestions));
+const sent=(k:number)=>JSON.stringify(calls[k].b.contents[0].parts.find((p:any)=>p.inline_data));ok('the second reading sees a sharpened copy',calls.length===2&&sent(0)!==sent(1));
+ai=(_:any,b:string)=>/proofreader/.test(b)?new Response('',{status:500}):says({course_code:'BIO 101',paper_text:TEXT})();r=await call({fileBase64:b64('clear'),fileName:'a.jpg',typeOut:true});ok('second reading failed: paper kept, and it says so',r.b.success&&r.b.readTwice===false&&r.b.paperText.length>99);

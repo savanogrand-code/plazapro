@@ -71,6 +71,11 @@ class StagedDocumentItem {
   /// Stamp it even though the library already has it.
   bool allowDuplicate = false;
 
+  /// The photos were found too blurry to read safely. An admin can still go on.
+  bool blurry = false;
+  bool useBlurry = false;
+  bool readTwice = true;
+
   /// The AI read the paper itself, not just the file name.
   bool aiRead = false;
 
@@ -255,11 +260,18 @@ class _AdminAcademicsIngestionScreenState
               campusId: item.campusId,
               extraPages: item.extraPages,
               allowDuplicate: item.allowDuplicate,
+              useBlurry: item.useBlurry,
             );
 
         if (!mounted) return;
 
-        if (result['isDuplicate'] == true) {
+        if (result['success'] != true && result['blurry'] is List) {
+          setState(() {
+            item.blurry = true;
+            item.status = StagingStatus.error;
+            item.statusMessage = result['message'] as String?;
+          });
+        } else if (result['isDuplicate'] == true) {
           setState(() {
             item.status = StagingStatus.duplicate;
             item.statusMessage = result['message'] as String? ?? 'Document already exists in library';
@@ -316,6 +328,7 @@ class _AdminAcademicsIngestionScreenState
             item.drawings = PaperDrawing.list(result['drawings']);
             item.paper = result['paper'] as Map<String, dynamic>?;
             item.paperChecked = false;
+            item.readTwice = result['readTwice'] != false;
             item.madeFrom = item.fingerprint;
           });
         } else {
@@ -525,7 +538,7 @@ class _AdminAcademicsIngestionScreenState
   }
 
   Future<void> _checkPaper(StagedDocumentItem item) async {
-    final words = await CheckPaperScreen.open(context, photos: [item.fileBytes, ...item.extraPages], text: item.paperText, drawings: item.drawings);
+    final words = await CheckPaperScreen.open(context, photos: [item.fileBytes, ...item.extraPages], text: item.paperText, drawings: item.drawings, blurry: item.blurry, readTwice: item.readTwice, drawingsChecked: item.paperChecked);
     if (words == null || !mounted) return;
     setState(() {
       item.paperText = words.text;
@@ -1130,7 +1143,7 @@ class _AdminAcademicsIngestionScreenState
               child: Text(
                 [
                   if (missing.isNotEmpty) 'Needs ${missing.join(', ')}.',
-                  if (item.needsCheck) unclear > 0 ? 'Check the questions: $unclear unclear.' : 'Check the questions against the photo.',
+                  if (item.needsCheck) checkCount(item.paperText) > 0 ? 'Check the questions: ${checkCount(item.paperText)} not certain.' : unclear > 0 ? 'Check the questions: $unclear unclear.' : 'Check the questions against the photo.',
                   if (!item.aiRead) "The AI couldn't read this paper. Check every detail.",
                   if (!check) item.overwriteDuplicate ? 'Stamped. Will replace the existing paper' : item.statusMessage ?? 'Stamped',
                 ].join(' '),
@@ -1223,10 +1236,21 @@ class _AdminAcademicsIngestionScreenState
               child: Text(
                 item.statusMessage ?? 'Error',
                 style: const TextStyle(fontSize: 11, color: Colors.red),
-                maxLines: 3,
+                maxLines: 5,
                 overflow: TextOverflow.ellipsis,
               ),
             ),
+            if (item.blurry && !item.useBlurry)
+              TextButton(
+                onPressed: () {
+                  setState(() {
+                    item.useBlurry = true;
+                    item.status = StagingStatus.queued;
+                  });
+                  _processQueue();
+                },
+                child: const Text('Use anyway'),
+              ),
           ],
         );
     }

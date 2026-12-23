@@ -14,7 +14,10 @@ import { askGemini } from "./gemini.ts";
 import { publicFileUrl } from "./links.ts";
 import { SERIF, SERIF_BOLD } from "./fonts.ts";
 import jpeg from "https://esm.sh/jpeg-js@0.4.4";
-import { A4, cardLines, cut, type Drawing, layout, parsePaper, photoTurn, type Pixels, printable, readDrawings, tidy, TYPE_IT_OUT, unclearCount } from "./paper.ts";
+import {
+  A4, cardLines, compareReadings, cut, type Drawing, FIND_DRAWINGS, isBlurry, layout, parsePaper, photoTurn, type Pixels, printable, READ_AGAIN, readDrawings, settled,
+  sharpened, tidy, TYPE_IT_OUT, unclearCount, wholeDrawing,
+} from "./paper.ts";
 import { fileKind, fromFileName, withAi } from "./reading.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "https://api.plazapro.shop";
@@ -36,6 +39,27 @@ const visible = (rows: any[] | null) => {
   const m = rows?.find((row) => !row.hidden_at && row.is_verified !== false); // papers still waiting for an admin don't count
   return m && { id: m.id, course_code: m.course_code, course_title: m.course_title, session_year: m.session_year, material_type: m.material_type, file_url: m.file_url };
 };
+
+// deno-lint-ignore no-explicit-any
+function readJson(text: string, list = false): any {
+  const answer = JSON.parse(text.replace(/^```(json)?/i, "").replace(/```$/, "").trim());
+  return !list && Array.isArray(answer) ? answer[0] : answer; // some models wrap it in a list
+}
+
+// deno-lint-ignore no-explicit-any
+function tryJson(text: string, list = false): any {
+  try {
+    return readJson(text, list);
+  } catch {
+    return null;
+  }
+}
+
+function bytesToBase64(b: Uint8Array): string {
+  let s = "";
+  for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768));
+  return btoa(s);
+}
 
 // Base64 to Uint8Array helper
 function base64ToUint8Array(base64: string): Uint8Array {
@@ -271,8 +295,36 @@ Keep the explanation focused, engaging, and structured with clean markdown bulle
         level: d.level, session_year: d.sessionYear, semester: d.semester, material_type: d.materialType,
       });
       drawings = readDrawings(body.drawings, files.length);
-      extractedQuestions = cardLines(paperText);
+      extractedQuestions = cardLines(settled(paperText));
       aiRead = true;
+    }
+
+    // Our apps send upright JPEGs. Anything else is read as it is, without the checks that need its pixels.
+    const open = (i: number): Pixels | null => {
+      if (kinds[i] !== "jpg" || photoTurn(files[i])) return null;
+      try {
+        return jpeg.decode(files[i], { useTArray: true, maxMemoryUsageInMB: 200, maxResolutionInMP: 16 });
+      } catch {
+        return null;
+      }
+    };
+    const blurry: number[] = [];
+    const again: string[] = [fileBase64, ...extra]; // the photos for the second reading
+    let differences = 0, readTwice = false;
+    if (typeOut) {
+      for (let i = 0; i < files.length; i++) { // one at a time, to save memory
+        const photo = open(i);
+        if (!photo) continue;
+        if (isBlurry(photo)) blurry.push(i + 1);
+        if (checked || (blurry.length && body.useBlurry !== true)) continue;
+        again[i] = bytesToBase64(new Uint8Array(jpeg.encode(sharpened(photo), 85).data));
+      }
+      if (!checked && blurry.length && body.useBlurry !== true) {
+        return reply(200, {
+          blurry,
+          message: `${files.length === 1 ? "This photo is" : `Photo ${blurry.join(" and ")} ${blurry.length === 1 ? "is" : "are"}`} blurry or too small, so numbers and formulas could be read wrongly. Take it again in good light, close to the paper, and hold the phone still.`,
+        });
+      }
     }
 
     const prompt = `Analyze this Nigerian university academic paper from ${campus.name}.
@@ -292,16 +344,19 @@ ${typeOut ? TYPE_IT_OUT : "- transcribed_questions: string (brief outline of que
 Do not include markdown quotes, only raw JSON.`;
 
     // Google takes up to 50 MB; a cut-off file can't be read at all, so it is sent whole
-    const ai = checked ? { problem: "checked" } as const : await askGemini([
-      { text: prompt },
-      ...[fileBase64, ...extra].map((data: string, i) => ({
-        inline_data: { mime_type: { pdf: "application/pdf", png: "image/png", jpg: "image/jpeg" }[kinds[i]!], data: data.replace(/\s/g, "") },
-      })),
-    ], true);
+    const asParts = (all: string[], type?: string) =>
+      all.map((data, i) => ({
+        inline_data: { mime_type: (type && again[i] !== (i ? extra[i - 1] : fileBase64) ? type : null) ?? { pdf: "application/pdf", png: "image/png", jpg: "image/jpeg" }[kinds[i]!], data: data.replace(/\s/g, "") },
+      }));
+    const readingTime = typeOut ? 38000 : 50000; // finding the drawings afterwards takes up to 12 s
+    const photosSent = [fileBase64, ...extra];
+    const [ai, second] = checked ? [{ problem: "checked" } as const, null] : await Promise.all([
+      askGemini([{ text: prompt }, ...asParts(photosSent)], true, readingTime),
+      typeOut ? askGemini([...asParts(again, "image/jpeg"), { text: READ_AGAIN }], true, readingTime) : null,
+    ]);
     if ("text" in ai) {
       try {
-        const answer = JSON.parse(ai.text.replace(/^```(json)?/i, "").replace(/```$/, "").trim());
-        const found = Array.isArray(answer) ? answer[0] : answer; // some models wrap it in a list
+        const found = readJson(ai.text);
         if (!found || typeof found !== "object") throw new Error("not an object");
         if (found.has_plaza_watermark === true) {
           return reply(400, {
@@ -314,10 +369,27 @@ Do not include markdown quotes, only raw JSON.`;
           const typed = tidy(found.paper_text);
           if (typed.replace(/\[unclear\]/gi, "").replace(/\s/g, "").length >= 40) { // less is no paper: keep the photo
             paperText = typed;
-            drawings = readDrawings(found.drawings, files.length);
+            const other = second && "text" in second ? tryJson(second.text) : null;
+            const both = typeof other?.paper_text === "string" ? compareReadings(paperText, tidy(other.paper_text)) : null;
+            if (both) {
+              paperText = both.text;
+              differences = both.differences;
+              readTwice = true;
+            }
+            const listed = [...paperText.matchAll(/\[drawing (\d+):?\s*([^\]]*)\]/gi)];
+            if (listed.length) {
+              const boxes = await askGemini([{ text: FIND_DRAWINGS(listed.map((m) => m[2])) }, ...asParts(photosSent)], true, 12000);
+              const answer = "text" in boxes ? tryJson(boxes.text, true) : null;
+              drawings = readDrawings(answer, files.length)
+                .filter((d) => listed[d.n - 1])
+                .map((d) => {
+                  const photo = open(d.photo - 1);
+                  return { ...d, n: Number(listed[d.n - 1][1]), box: photo ? wholeDrawing(photo, d.box) : d.box };
+                });
+            }
           }
         }
-        const questions = paperText ? cardLines(paperText) : found.transcribed_questions;
+        const questions = paperText ? cardLines(settled(paperText)) : found.transcribed_questions;
         extractedQuestions = typeof questions === "string" ? questions : Array.isArray(questions) ? questions.join("\n") : "";
         aiRead = true;
       } catch (e) {
@@ -371,9 +443,12 @@ Do not include markdown quotes, only raw JSON.`;
         const pictures = new Map<number, any>();
         for (const d of drawings) {
           try {
-            const bytes = files[d.photo - 1];
-            if (kinds[d.photo - 1] !== "jpg" || photoTurn(bytes)) throw new Error("only upright JPEG photos can be cut"); // our apps send these
-            if (!pixels.has(d.photo)) pixels.set(d.photo, jpeg.decode(bytes, { useTArray: true, maxMemoryUsageInMB: 200, maxResolutionInMP: 16 }));
+            if (!pixels.has(d.photo)) {
+              const photo = open(d.photo - 1);
+              if (!photo) throw new Error("only upright JPEG photos can be cut"); // our apps send these
+              pixels.clear();
+              pixels.set(d.photo, photo);
+            }
             const part = cut(pixels.get(d.photo)!, d.box);
             const image = await finalPdfDoc.embedJpg(new Uint8Array(jpeg.encode(part, 88).data));
             pictures.set(d.n, { image, width: part.width, height: part.height, share: (d.box[3] - d.box[1]) / 1000 });
@@ -390,7 +465,7 @@ Do not include markdown quotes, only raw JSON.`;
             exam: say([parsedData.semester, parsedData.sessionYear].filter(Boolean).join(", ")),
             course: say([parsedData.courseCode, parsedData.courseTitle].filter(Boolean).join(": ")),
           },
-          parsePaper(say(paperText)),
+          parsePaper(say(settled(paperText))),
           (t, size, b) => (b ? bold : serif).widthOfTextAtSize(t, size),
           pictures,
         );
@@ -563,8 +638,11 @@ Do not include markdown quotes, only raw JSON.`;
         missing,
         paperText, // the typed paper, to check against the photo; empty when the photo itself was stamped
         drawings,
-        paper: photos.length ? { text: paperText, drawings, photos } : null, // saved with the paper, for the admin who checks it
+        paper: photos.length ? { text: paperText, drawings, photos, blurry } : null, // saved with the paper, for the admin who checks it
         unclear: unclearCount(paperText),
+        differences, // places marked [check: ... ¦ ...], where the two readings differ
+        readTwice: checked || readTwice, // false: only one reading, so nothing was compared
+        blurry,
         extractedMetadata: {
           courseCode: parsedData.courseCode,
           courseTitle: parsedData.courseTitle,

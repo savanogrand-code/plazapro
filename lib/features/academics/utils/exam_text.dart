@@ -4,6 +4,20 @@ library;
 final unclearMark = RegExp(r'\[unclear\]', caseSensitive: false);
 int unclearCount(String text) => unclearMark.allMatches(text).length;
 
+/// Where two readings of the photo differ: "[check: 10⁻³ ¦ 10⁻¹]". A person picks one.
+final checkMark = RegExp(r'\[check: ([^\]\n]*?) ¦ ([^\]\n]*?)\]');
+
+/// Places still to settle, damaged marks included.
+int checkCount(String text) => RegExp(r'\[check\b|¦').allMatches(text.replaceAll(checkMark, '¦')).length;
+
+/// A side of a mark as it goes into the paper: "?" is a word that reading couldn't make out.
+String checkChoice(String side) => side == 'nothing'
+    ? ''
+    : side.replaceAll('↵ ', '\n').replaceAll('⟦', '[').replaceAll('⟧', ']').replaceAll(RegExp(r'(?<!\S)\?(?!\S)'), '[unclear]');
+
+/// Numbers, powers, signs and formulas, where one wrong character changes the answer.
+final exactPart = RegExp(r'\S*[0-9⁰¹²³⁴-ⁿ₀-ₜ×÷±√∫∑=<>≤≥≠π°^]\S*');
+
 /// The number a saved question starts with: "4" or "4(a)". Empty when it has none.
 String questionNumber(String line) {
   final m = RegExp(r'^(\d{1,3})\s*(?:\(([a-z]{1,3})\)|[.):](?!\d))').firstMatch(line.trim());

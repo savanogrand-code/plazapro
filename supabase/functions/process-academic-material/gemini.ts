@@ -5,7 +5,7 @@ export type AiResult = { text: string } | { problem: "no_key" | "failed" };
 const MODELS = ["gemini-3.1-flash-lite", "gemini-3.5-flash"];
 
 // deno-lint-ignore no-explicit-any
-export async function askGemini(parts: any[], json = false): Promise<AiResult> {
+export async function askGemini(parts: any[], json = false, most = json ? 50000 : 24000): Promise<AiResult> {
   const key = Deno.env.get("GEMINI_API_KEY");
   if (!key) {
     console.error("Gemini: GEMINI_API_KEY is not set");
@@ -14,8 +14,8 @@ export async function askGemini(parts: any[], json = false): Promise<AiResult> {
   const own = Deno.env.get("GEMINI_MODEL");
   // The server stops a call after about a minute, so all tries share 50 s (papers) or 24 s (questions).
   // Typing out a long paper is slow: the first model may use most of it.
-  const end = Date.now() + (json ? 50000 : 24000);
-  let limit = json ? 35000 : 12000;
+  const end = Date.now() + most;
+  const limit = json ? Math.min(35000, most * 0.7) : 12000;
   for (const model of new Set(own ? [own, ...MODELS] : MODELS)) {
     try {
       const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {

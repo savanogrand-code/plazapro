@@ -55,6 +55,8 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
 
   /// The questions the AI typed out of the photos; empty when the photos themselves were stamped.
   String _paperText = '';
+  bool _blurry = false;
+  bool _readTwice = true;
   bool _paperChecked = false;
   List<PaperDrawing> _drawings = const [];
   Map<String, dynamic>? _paper;
@@ -201,6 +203,7 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
     required String fileType,
     required String fileFormat,
     List<Uint8List> photos = const [],
+    bool useBlurry = false,
   }) async {
     final user = ref.read(authUserProvider).value;
     final uploaderName = user?.userMetadata?['full_name'] as String? ?? 'Campus Student';
@@ -244,9 +247,38 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
         uploaderId: user?.id,
         campusId: ref.read(activeCampusProvider).id,
         extraPages: photos.skip(1).toList(),
+        useBlurry: useBlurry,
       );
 
       if (!mounted) return;
+
+      // Blurry photos make the AI read numbers wrongly, so ask for better ones first
+      if (result['success'] != true && result['blurry'] is List) {
+        final anyway = await showDialog<bool>(
+          context: context,
+          barrierDismissible: false,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Blurry photo'),
+            content: Text('${result['message'] ?? 'Take the photo again in good light, and hold the phone still.'}'),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Use it anyway')),
+              FilledButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Take it again')),
+            ],
+          ),
+        );
+        if (!mounted) return;
+        if (anyway == true) {
+          return await _processDocumentWithPlazaAI(fileName: fileName, bytes: bytes, fileType: fileType, fileFormat: fileFormat, photos: photos, useBlurry: true);
+        }
+        setState(() {
+          _isScanning = false;
+          _pickedFileName = null;
+          _fileBytes = null;
+          _photos = const [];
+          _scannedMessage = null;
+        });
+        return;
+      }
 
       // Case A: Reject if existing Plaza watermark is detected
       if (result['isWatermarkedByPlaza'] == true) {
@@ -352,6 +384,8 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
           _paperText = result['paperText'] as String? ?? '';
           _drawings = PaperDrawing.list(result['drawings']);
           _paper = result['paper'] as Map<String, dynamic>?;
+          _blurry = (result['blurry'] as List? ?? const []).isNotEmpty;
+          _readTwice = result['readTwice'] != false;
 
           // Auto-fill fields with AI extracted metadata
           if (meta['courseCode'] != null && (meta['courseCode'] as String).isNotEmpty) {
@@ -400,7 +434,7 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
   }
 
   Future<void> _checkPaper() async {
-    final words = await CheckPaperScreen.open(context, photos: _photos, text: _paperText, drawings: _drawings);
+    final words = await CheckPaperScreen.open(context, photos: _photos, text: _paperText, drawings: _drawings, blurry: _blurry, readTwice: _readTwice, drawingsChecked: _paperChecked);
     if (words == null || !mounted) return;
     setState(() {
       _paperText = words.text;
@@ -804,6 +838,8 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
                                 label: Text(
                                   _paperChecked
                                       ? 'Questions checked. Edit again'
+                                      : checkCount(_paperText) > 0
+                                          ? 'Check the questions (${checkCount(_paperText)} not certain)'
                                       : unclearCount(_paperText) > 0
                                           ? 'Check the questions (${unclearCount(_paperText)} unclear)'
                                           : 'Check the questions',

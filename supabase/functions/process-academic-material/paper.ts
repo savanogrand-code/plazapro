@@ -8,12 +8,25 @@ Rules for paper_text:
   * One question, sub-question or option per line, keeping its own number: "1. ...", "(a) ...", "(ii) ...", "A. ...".
   * Put section names on their own line, such as "SECTION A".
   * Put marks at the end of the line in square brackets: [5 marks].
-  * Write maths with normal characters: x², H₂O, √(x+1), (a+b)/(c−d), ∫, ∑, π, ≤. Never LaTeX or $ signs.
+  * RAISED and LOWERED characters change the meaning, so always mark them: raised as ^{...}, lowered as _{...}, even a single digit.
+    Water is H_{2}O, never H2O. Also H_{2}O_{2}, H_{3}O^{+}, Ca^{2+}, SO_{4}^{2-}, x^{2}, 10^{-1}, 2.5 × 10^{-3}, log_{10}.
+  * The multiplication sign is ×, never the letter x. Also use ÷ ± √( ) ∫ ∑ π θ Δ ° ≤ ≥ ≠ → where printed. Fractions as (a+b)/(c-d). No other LaTeX and no $ signs.
+  * Numbers, powers, signs and formulas: read them digit by digit from the photo. Never write the value you would expect. If one digit, power or sign isn't sharp, write [unclear] in place of the whole number or formula.
   * Write a table as one row per line, with | between the columns.
   * Where there is a drawing, graph, map or chemical structure, write [Drawing 1: what it shows] on its own line, numbered in order. Never describe an answer.
-  * Write [unclear] for any word you can't read for sure. Never guess.
-  * Leave out handwriting and anything that isn't part of the printed paper.
-- drawings: list, one item for each [Drawing n] in paper_text: {"n": number, "photo": which photo it is on, counting from 1, "box_2d": [ymin, xmin, ymax, xmax] from 0 to 1000 around the whole drawing with its labels and caption}. Empty list if there are none.`;
+  * Write [unclear] for any word you can't read for sure. Never guess: a wrong word is far worse than [unclear].
+  * Leave out handwriting and anything that isn't part of the printed paper.`;
+
+/** The second reading, made without seeing the first. Where the two differ, a person decides. */
+export const READ_AGAIN = `These photos show the pages of one printed exam paper, in order. Transcribe them like a proofreader: character by character, not from what would make sense.
+Reply in STRICT JSON: {"paper_text": string}.
+${TYPE_IT_OUT}`;
+
+/** Asked on its own, because boxes are more exact when the AI does nothing else. */
+export const FIND_DRAWINGS = (list: string[]) => `These photos show the pages of one exam paper, in order. It has ${list.length} drawing${list.length === 1 ? "" : "s"}:
+${list.map((d, i) => `${i + 1}. ${d}`).join("\n")}
+For each one, find the box around ALL of it: the picture, every letter or word that labels it, every line that leads to a label, and its caption ("Fig. 1: ..."). Labels often stand far out to the left or right. Leave out the questions above and below.
+Reply in STRICT JSON: a list of {"n": number from the list above, "photo": which photo, counting from 1, "box_2d": [ymin, xmin, ymax, xmax] from 0 to 1000}.`;
 
 /** A drawing on photo number [photo]. [box] is top, left, bottom, right, from 0 to 1000. */
 export type Drawing = { n: number; photo: number; box: [number, number, number, number] };
@@ -24,9 +37,8 @@ export function readDrawings(list: unknown, photos: number): Drawing[] {
   for (const d of Array.isArray(list) ? list.slice(0, 30) : []) {
     const box = d?.box_2d ?? d?.box, n = Number(d?.n ?? out.length + 1), photo = Number(d?.photo ?? 1);
     if (!Array.isArray(box) || box.length !== 4 || !box.every((v) => Number.isFinite(Number(v)))) continue;
-    const spare = d?.box_2d ? 12 : 0; // the AI draws tight boxes, which cut off labels
-    const [t, l, b, r] = box.map((v, i) => Math.round(Math.min(1000, Math.max(0, Number(v) + (i < 2 ? -spare : spare)))));
-    if (b - t < 10 + 2 * spare || r - l < 10 + 2 * spare || !Number.isInteger(n) || n < 1 || !Number.isInteger(photo) || photo < 1 || photo > photos || out.some((o) => o.n === n)) continue;
+    const [t, l, b, r] = box.map((v) => Math.round(Math.min(1000, Math.max(0, Number(v)))));
+    if (b - t < 10 || r - l < 10 || !Number.isInteger(n) || n < 1 || !Number.isInteger(photo) || photo < 1 || photo > photos || out.some((o) => o.n === n)) continue;
     out.push({ n, photo, box: [t, l, b, r] });
   }
   return out;
@@ -59,13 +71,13 @@ const WORDS: Record<string, string> = {
 /** Tidies text from the AI or a person: plain lines, and maths codes turned into real signs. */
 export function tidy(text: string): string {
   let s = text.slice(0, 60000).replace(/\r\n?/g, "\n").replace(/\t/g, " ").replace(/^```\w*$/gm, "").replace(/\*\*(.+?)\*\*/g, "$1").replace(/^#+\s+/gm, "");
-  if (/\\[a-zA-Z]+|\$[^$\n]+\$|\^\{|_\{/.test(s)) {
+  if (/\\[a-zA-Z]+|\$[^$\n]+\$|\^\{|_\{|\^[-−+]?\d/.test(s)) {
     s = s.replace(/\$\$?([^$\n]+)\$\$?/g, "$1").replace(/\\[()[\]]/g, "");
     for (let i = 0; i < 3; i++) {
       s = s.replace(/\\[dt]?frac\{([^{}]*)\}\{([^{}]*)\}/g, "($1)/($2)").replace(/\\sqrt\{([^{}]*)\}/g, "√($1)").replace(/\\(?:text|mathrm|mathbf|vec|overline)\{([^{}]*)\}/g, "$1");
     }
     s = s.replace(/\^\\circ/g, "°").replace(/\\([a-zA-Z]+) ?/g, (all, w) => WORDS[w] ?? (["sin", "cos", "tan", "log", "ln", "lim", "max", "min"].includes(w) ? `${w} ` : all));
-    s = s.replace(/\^(?:\{([^{}]*)\}|([0-9n]))/g, small(SUP, "^")).replace(/_(?:\{([^{}]*)\}|([0-9]))(?!_)/g, small(SUB, "_"));
+    s = s.replace(/\^(?:\{([^{}]*)\}|([-−+]?\d+|n))/g, small(SUP, "^")).replace(/_(?:\{([^{}]*)\}|(\d+))(?!_)/g, small(SUB, "_"));
   }
   return s.split("\n").map((l) => l.replace(/ {2,}/g, " ").trimEnd()).join("\n").replace(/\n{3,}/g, "\n\n").trim();
 }
@@ -329,4 +341,143 @@ export function cardLines(text: string): string {
   flush();
   // No numbered questions, e.g. a handout: keep it line by line
   return cards.length ? cards.join("\n") : text.split("\n").map((l) => l.trim()).filter(Boolean).join("\n");
+}
+
+const gray = (p: Pixels, i: number) => (p.data[i * 4] * 77 + p.data[i * 4 + 1] * 150 + p.data[i * 4 + 2] * 29) >> 8;
+
+/**
+ * How sharp the print is: the share of a letter's edge that happens within one pixel. About 0.65 for a clear photo and
+ * 0.3 for a blurred one. Measured on made-up photos. Gives 1 when there is too little print to tell.
+ */
+export function sharpness(p: Pixels): number {
+  let sum = 0, n = 0;
+  const line = new Uint8Array(p.width);
+  for (let y = 0; y < p.height; y += 2) {
+    for (let x = 0; x < p.width; x++) line[x] = gray(p, y * p.width + x);
+    for (let x = 0; x + 6 < p.width; x++) {
+      const contrast = Math.abs(line[x + 6] - line[x]);
+      if (contrast <= 50) continue;
+      let step = 0;
+      for (let k = x; k < x + 6; k++) step = Math.max(step, Math.abs(line[k + 1] - line[k]));
+      sum += step / contrast;
+      n++;
+    }
+  }
+  return n < 500 ? 1 : sum / n;
+}
+export const isBlurry = (p: Pixels) => sharpness(p) < 0.4 || Math.max(p.width, p.height) < 1000;
+
+/** The same photo in sharpened grey, so the second reading doesn't start from the very same picture. */
+export function sharpened(p: Pixels): Pixels {
+  const { width: w, height: h } = p, g = new Uint8Array(w * h), data = new Uint8Array(w * h * 4);
+  for (let i = 0; i < g.length; i++) g[i] = gray(p, i);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x, up = y ? i - w : i, down = y < h - 1 ? i + w : i, left = x ? i - 1 : i, right = x < w - 1 ? i + 1 : i;
+      const v = Math.max(0, Math.min(255, g[i] + 0.8 * (4 * g[i] - g[up] - g[down] - g[left] - g[right])));
+      data[i * 4] = data[i * 4 + 1] = data[i * 4 + 2] = v;
+      data[i * 4 + 3] = 255;
+    }
+  }
+  return { width: w, height: h, data };
+}
+
+/**
+ * Moves an edge that cuts through ink. Left and right move out, to take in a label at the end of its line; top and bottom
+ * go to the nearest gap, out or in, because questions stand close by. A person still checks the result.
+ */
+export function wholeDrawing(p: Pixels, box: Drawing["box"]): Drawing["box"] {
+  const out: Drawing["box"] = [...box];
+  const inked = (side: number, at: number) => { // does a strip just outside this edge cross ink?
+    const down = side % 2 === 0, skip = (out[2] - out[0]) * 0.12; // near the top and bottom, other text may stand beside it
+    const from = down ? out[1] : out[0] + skip, to = down ? out[3] : out[2] - skip, reach = down ? 4 : 14, dir = side < 2 ? -1 : 1;
+    for (let q = from; q <= to; q += 1) {
+      let lo = 255, hi = 0;
+      for (let d = 0; d <= reach; d++) {
+        const a = Math.max(0, Math.min(999, at + dir * d));
+        const x = Math.floor(((down ? q : a) / 1000) * p.width), y = Math.floor(((down ? a : q) / 1000) * p.height);
+        const v = gray(p, Math.min(p.height - 1, y) * p.width + Math.min(p.width - 1, x));
+        lo = Math.min(lo, v);
+        hi = Math.max(hi, v);
+      }
+      if (hi - lo > 45) return true;
+    }
+    return false;
+  };
+  for (const side of [1, 3, 0, 2]) { // left and right first: that is where labels stand
+    const dir = side < 2 ? -1 : 1, most = side % 2 ? 110 : 40;
+    for (let d = 0; d <= most; d += 2) {
+      const at = (side % 2 ? [d] : [d, -d]).map((v) => Math.max(0, Math.min(1000, box[side] + dir * v))).find((v) => !inked(side, v));
+      if (at === undefined) continue;
+      out[side] = Math.max(0, Math.min(1000, at + (side % 2 ? dir * 6 : 0)));
+      break;
+    }
+  }
+  return out;
+}
+
+export const CHECK = /\[check: ([^\]\n]*?) ¦ ([^\]\n]*?)\]/g;
+/** For the PDF and the cards: what nobody has settled yet is unclear. */
+export const settled = (text: string) => text.replace(CHECK, "[unclear]");
+
+/** Holds a number, power, sign or formula: where a wrong character changes the answer. */
+export const isExact = (w: string) => /[0-9⁰¹²³⁴-ⁿ₀-ₜ⁺⁻×÷±√∫∑=<>≤≥≠π°^]/.test(w);
+
+const plainWord = (w: string) => {
+  const s = w.replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—−]/g, "-");
+  const bare = s.replace(/^["'(]+|["'.,;:)]+$/g, "") || s;
+  return isExact(s) || bare.length === 1 ? s.replace(/[.,;:]+$/, "") : bare.toLowerCase();
+};
+
+/**
+ * Marks every place where two readings of the same paper differ: "[check: first ¦ second]". "?" means that reading
+ * couldn't tell, "nothing" that it has no word there, and "↵" a new line. Null when they are too long or too different to compare.
+ */
+export function compareReadings(first: string, second: string): { text: string; differences: number } | null {
+  type Word = { w: string; k: string; line: number };
+  const drawing = /^\s*\[(?:drawing|diagram|figure|graph|map)\b.*\]\s*$/i; // worded differently each time
+  const split = (t: string) => t.split("\n").flatMap((l, line): Word[] => (drawing.test(l) ? [] : l.split(" ").filter(Boolean).map((w) => ({ w, k: plainWord(w), line }))));
+  const a = split(first), b = split(second);
+  if (!a.length || !b.length || a.length * b.length > 16e6) return null;
+  const W = b.length + 1, best = new Uint16Array((a.length + 1) * W);
+  for (let i = a.length - 1; i >= 0; i--) {
+    for (let j = b.length - 1; j >= 0; j--) best[i * W + j] = a[i].k === b[j].k ? best[(i + 1) * W + j + 1] + 1 : Math.max(best[(i + 1) * W + j], best[i * W + j + 1]);
+  }
+  if (best[0] < a.length * 0.5) return null;
+
+  const lines: string[][] = first.split("\n").map((l) => (drawing.test(l) ? [l] : []));
+  let differences = 0;
+  const say = (ws: Word[]) => ws.map((x, i) => (i && x.line !== ws[i - 1].line ? "↵ " : "") + x.w).join(" ").replace(/\[unclear\]/gi, "?").replace(/\[/g, "⟦").replace(/\]/g, "⟧") || "nothing";
+  let i = 0, j = 0;
+  while (i < a.length || j < b.length) {
+    if (i < a.length && j < b.length && a[i].k === b[j].k) {
+      lines[a[i].line].push(a[i].w);
+      i++;
+      j++;
+      continue;
+    }
+    const x: Word[] = [], y: Word[] = [];
+    while ((i < a.length || j < b.length) && !(i < a.length && j < b.length && a[i].k === b[j].k)) {
+      if (j >= b.length || (i < a.length && best[(i + 1) * W + j] >= best[i * W + j + 1])) x.push(a[i++]);
+      else y.push(b[j++]);
+    }
+    const joined = (ws: Word[]) => ws.map((z) => z.k).join("");
+    if (joined(x) === joined(y)) { // only the spaces differ
+      x.forEach((z) => lines[z.line].push(z.w));
+      continue;
+    }
+    differences++;
+    if (!x.length) {
+      const at = a[i - 1]?.line ?? 0; // after the word before it
+      lines[at].push(`[check: nothing ¦ ${b[j - y.length].line !== b[j - y.length - 1]?.line && i ? "↵ " : ""}${say(y)}]`);
+      continue;
+    }
+    // Keep the first reading's lines apart
+    const rows = [...new Set(x.map((z) => z.line))];
+    rows.forEach((line, n) => {
+      const part = x.filter((z) => z.line === line);
+      lines[line].push(`[check: ${say(part)} ¦ ${n === 0 ? say(y) : "nothing"}]`);
+    });
+  }
+  return { text: lines.map((l) => l.join(" ")).join("\n"), differences };
 }

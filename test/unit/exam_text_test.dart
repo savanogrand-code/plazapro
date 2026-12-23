@@ -19,6 +19,11 @@ void main() {
     expect(d.length, 1);
     expect(drawingsWithoutPicture('[Drawing 1: a]\n[Drawing 2: b]\n[unclear]', d), 1);
   });
+  test('two readings', () {
+    expect(checkCount('a [check: 1 ¦ 2] b [check: x'), 2);
+    expect(checkCount('a clean line [6 marks]'), 0);
+    expect([for (final x in ['nothing', '↵ (b) Why?', '⟦6 marks⟧', 'is ?']) checkChoice(x)], ['', '\n(b) Why?', '[6 marks]', 'is [unclear]']);
+  });
   testWidgets('a phone photo becomes an upright JPEG', (t) async {
     final sideways = await t.runAsync(() => cleanPhoto((img.JpegEncoder()..setQuality(90)).encode(img.Image(width: 60, height: 30)..exif.imageIfd.orientation = 6)));
     final out = img.decodeJpg(sideways!)!;
@@ -34,10 +39,29 @@ void main() {
       CheckedPaper? got;
       await t.pumpWidget(MaterialApp(
         home: Builder(
-          builder: (c) => TextButton(onPressed: () async => got = await CheckPaperScreen.open(c, photos: [_photo, _photo], text: '1. The [unclear] of a cell', drawings: const [PaperDrawing(n: 1, photo: 1, box: [100, 100, 400, 400])]), child: const Text('go')),
+          builder: (c) => TextButton(onPressed: () async => got = await CheckPaperScreen.open(c, photos: [_photo, _photo], text: '1. The [unclear] of a cell has [check: 10⁻³ ¦ 10⁻¹] mol [check: nothing ¦ of H₂O]', drawings: const [PaperDrawing(n: 1, photo: 1, box: [100, 100, 400, 400])]), child: const Text('go')),
         ),
       ));
       await t.tap(find.text('go'));
+      await t.pumpAndSettle();
+      // Differences first: the button won't finish while one is open
+      expect(find.textContaining('2 places are not certain'), findsOneWidget);
+      await t.tap(find.text("It's correct"));
+      await t.pumpAndSettle();
+      expect(got, isNull);
+      expect(find.text('What does the photo say?'), findsOneWidget);
+      await t.tap(find.text('10⁻¹'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Nothing there'));
+      await t.pumpAndSettle();
+      expect(t.widget<TextField>(find.byType(TextField)).controller!.text, '1. The [unclear] of a cell has 10⁻¹ mol');
+      // Then the drawing has to be seen whole
+      await t.tap(find.text("It's correct"));
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await t.pumpAndSettle();
+      expect(got, isNull);
+      expect(find.text('Drawing 1: is it whole?'), findsOneWidget);
+      await t.tap(find.text("Yes, it's whole"));
       await t.pumpAndSettle();
       expect(find.textContaining("couldn't read 1 word"), findsOneWidget);
       expect(find.text('1 of 2'), findsOneWidget);
@@ -47,7 +71,7 @@ void main() {
       expect(field.selection.textInside(field.text), '[unclear]');
       await t.enterText(find.byType(TextField), '1. The nucleus of a cell');
       await t.pump();
-      expect(find.textContaining('Compare every question'), findsOneWidget);
+      expect(find.textContaining('Compare every highlighted'), findsOneWidget);
       await t.tap(find.text('Drawings (1)'));
       await t.pumpAndSettle();
       await t.drag(find.bySemanticsLabel('Drawing 1, bottom right corner'), const Offset(90, 70));
@@ -56,7 +80,10 @@ void main() {
       expect(t.widget<TextField>(find.byType(TextField)).controller!.text, '1. The nucleus of a cell\n[Drawing 2: what it shows]');
       await t.tap(find.byTooltip('Remove drawing 2'));
       await t.pumpAndSettle();
-      await t.tap(find.text('Done'));
+      await t.tap(find.text('Done')); // a moved box is asked about again
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await t.pumpAndSettle();
+      await t.tap(find.text("Yes, it's whole"));
       await t.pumpAndSettle();
       await t.tap(find.byTooltip('Close'));
       await t.pumpAndSettle();
