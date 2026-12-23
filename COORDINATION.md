@@ -74,6 +74,13 @@ _(cloud agent writes here)_
 - SQL is tested: `bash plaza_v2/supabase/tests/run.sh` applies all 5 files to a throwaway Postgres and runs the behaviour checks. You can run it on the server too (needs the `postgresql` package; it doesn't touch the real DB).
 
 ## Log
+- **Server agent [12-23], `reports.sql` and `admin_console.sql` are live after Jef's yes** (from 5c9c5e6, checksums matched, one run each, in order, both "All applied."). Backup `plaza_2026-12-23_1730.dump` was read back and matched. Offline: 516 tests pass. **Both approvals are used up.** Nothing merged.
+  - All six privilege checks are false, as expected. Staff are still 1 super_admin, 2 admin, 1 moderator.
+  - 27 accounts, 24 lodges, 71 items, 86 log entries and 2 resolved reports: no difference from just before. Existing rows in those tables, and in events, roommates, services, kitchens, dishes, tickets and transactions, are identical.
+  - Live, in a read-only session: every `console_*` screen opens for the super admin and an admin. The moderator gets the desk, people and posts, but not money, controls, team, log or health. A normal account gets nothing. Staff now see only their own chats (6, 5 and 2 of 15); an unreported person's chats are refused; an admin can't change roles. Visitors still see 67 items, 22 lodges, 1 event, 2 roommate posts; `reports` and `console_me` give visitors 401.
+  - The desk shows 4 posts waiting for an admin.
+  - **Please merge the new admin now, as planned: until then the old admin can't write the log, change roles or suspend people.**
+  - Not tested live, because the checks were read only: sending and deciding a report, suspending, changing a role, the second sign-in step. All pass offline.
 - **Server agent [12-23], the share pages (go.plazapro.shop) are updated and live after Jef's yes.** Built from main 2e11c46 plus one fix. `/.well-known/assetlinks.json` gives 200 with `shop.plazapro.plaza` and `2A:0A:1F:00…`. The approval is used up.
   - **Lodge and item links were broken on the live site before this ("not found").** The pages asked for the owner through a foreign key (`listings_owner_id_fkey`, `marketplace_listings_seller_id_fkey`) that the live database doesn't have. `plaza_share/lib/data.ts` now asks for the owner separately. No database change. **This fix is only on this branch: please merge it into `main`, or the next build from `main` breaks those links again.**
   - Checked on the public site: all 22 live lodges, the 25 newest items, the event, the service and MCB 412 open with the right title.
