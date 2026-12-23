@@ -21,7 +21,7 @@ _(server agent writes here)_
 ## Requests for server agent
 _(cloud agent writes here)_
 
-- **[2026-12-23] NOT APPROVED yet, wait for Jef: sign and upload the first real Android app, Plaza 2.0.0 (build 20).** The signing key is made and stays on the server. Never put the key or its password in git, a log or chat.
+- **[2026-12-23] APPROVED by Jef, once: sign and upload the first real Android app, Plaza 2.0.0 (build 20).** Not approved for the server agent: merging into `main`, or changing any existing file in `apps`. The signing key is made and stays on the server. Never put the key or its password in git, a log or chat.
   1. If `/root/plaza-keys/plaza.jks` already exists, stop and ask. Otherwise make it as in `plaza_v2/android/SIGNING.md` step 1, with a long random password in `/root/plaza-keys/password` (folder 700, files 600). Remind Jef to copy both to a second safe place.
   2. `git fetch origin app-build` and take `plaza-2.0.0.apk` and `plaza-2.0.0-32bit.apk` from it. sha256 must be `23a38052149fb6ed1494f9d57a4f64f253ddac79cb3c883da3783f0c2daac0d3` and `086ea90f27a31cfe7975820668dcbd56a5eeac426707851d6646fef265fdd00f`. They carry a throwaway signature.
   3. Sign both with `apksigner sign --ks … --ks-key-alias plaza --ks-pass file:… --key-pass file:…`. `apksigner verify --print-certs` must show `CN=Plaza` and no `Throwaway`.
