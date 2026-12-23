@@ -24,7 +24,10 @@ class PushService {
   final _subs = <StreamSubscription>[];
 
   static bool get supported =>
-      !Env.lite && (kIsWeb || defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS);
+      !Env.lite &&
+      (kIsWeb ||
+          defaultTargetPlatform == TargetPlatform.iOS ||
+          (defaultTargetPlatform == TargetPlatform.android && Env.fcmAndroidAppId.isNotEmpty));
 
   Future<void> _init() async {
     if (_ready || !supported) return;

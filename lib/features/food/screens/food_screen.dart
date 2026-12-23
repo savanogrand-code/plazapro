@@ -62,6 +62,11 @@ class _FoodScreenState extends ConsumerState<FoodScreen> {
           style: CampusTextStyles.displayMD(color: textPrimary),
         ),
         actions: [
+          IconButton(
+            icon: Icon(Icons.storefront_outlined, color: textPrimary),
+            onPressed: () => context.push('/my-kitchen'),
+            tooltip: 'My kitchen',
+          ),
           Stack(
             children: [
               IconButton(

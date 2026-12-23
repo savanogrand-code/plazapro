@@ -8,7 +8,7 @@ String postProblem(Object e) {
   if (e is PhotoProblem) return e.message;
   if (e is PostgrestException) {
     final h = e.hint ?? '';
-    if (h.startsWith('post_') || h == 'campus_not_open') return e.message;
+    if (h.startsWith('post_') || h.startsWith('section_') || h.startsWith('need_') || const {'campus_not_open', 'fee_not_set', 'sign_in', 'pay_to_post'}.contains(h)) return e.message;
     return "Plaza couldn't save this. Your text and photos are still here, so try again in a moment.";
   }
   return "Couldn't publish. Check your connection and try again. Your text and photos are still here.";

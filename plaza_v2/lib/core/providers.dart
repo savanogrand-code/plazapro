@@ -94,3 +94,36 @@ final notificationsProvider = StreamProvider<List<PlazaNotification>>((ref) {
 
 final unreadCountProvider = Provider<int>(
     (ref) => ref.watch(notificationsProvider).value?.where((n) => !n.isRead).length ?? 0);
+
+/// What an admin decided about one part of Plaza on this campus, for this person.
+/// The database enforces it; this only lets the app say so before someone fills in a form.
+class SectionInfo {
+  const SectionInfo({this.status = 'on', this.canSee = true, this.canPost = true, this.hint, this.message, this.fee});
+  factory SectionInfo.fromJson(Map<String, dynamic> j) => SectionInfo(
+        status: j['status'] as String? ?? 'on',
+        canSee: j['can_see'] as bool? ?? true,
+        canPost: j['can_post'] as bool? ?? true,
+        hint: j['hint'] as String?,
+        message: j['message'] as String?,
+        fee: (j['fee'] as num?)?.toInt(),
+      );
+  final String status; // on | soon | testers | off
+  final bool canSee, canPost;
+  final String? hint, message;
+
+  /// Naira for one post.
+  final int? fee;
+  bool get needsVerification => hint == 'need_hosts' || hint == 'need_verified';
+}
+
+/// market, housing, roommates, events, services, food. One that isn't in the map is open.
+final sectionsProvider = FutureProvider<Map<String, SectionInfo>>((ref) async {
+  ref.watch(currentUserIdProvider);
+  final campus = ref.watch(campusProvider.select((c) => c.id));
+  try {
+    final rows = await ref.watch(supabaseProvider).rpc('my_sections', params: {'p_campus': campus}) as List;
+    return {for (final r in rows.cast<Map<String, dynamic>>()) r['section'] as String: SectionInfo.fromJson(r)};
+  } catch (_) {
+    return const {}; // offline, or a server without sections yet: the database still decides
+  }
+});

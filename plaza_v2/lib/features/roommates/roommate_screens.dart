@@ -14,6 +14,7 @@ import '../../core/widgets/ui.dart';
 import '../create/post_form.dart';
 import '../create/post_signs.dart';
 import '../create/post_style.dart';
+import '../payments/boost.dart';
 
 typedef RoommateQuery = ({bool? hasRoom, String? gender});
 
@@ -133,7 +134,9 @@ class _RoommatesState extends ConsumerState<RoommatesScreen> {
             data: (all) {
               final me = ref.watch(currentUserIdProvider);
               final list = all.where((p) => p.userId != me).toList()
-                ..sort((a, b) => (_match(ref, b)?.score ?? 0).compareTo(_match(ref, a)?.score ?? 0));
+                ..sort((a, b) => a.boosted || b.boosted
+                    ? (a.boosted && b.boosted ? all.indexOf(a) - all.indexOf(b) : a.boosted ? -1 : 1) // boosted ones stay in the order the database gave
+                    : (_match(ref, b)?.score ?? 0).compareTo(_match(ref, a)?.score ?? 0));
               if (list.isEmpty) {
                 return [
                   const SliverFillRemaining(
@@ -210,6 +213,7 @@ class _RoommateCard extends StatelessWidget {
             ]),
             const SizedBox(height: 12),
             Wrap(spacing: 6, runSpacing: 6, children: [
+              if (p.boosted) const Tag('Featured', tone: BadgeTone.accent, icon: Icons.bolt_rounded),
               Tag(p.hasRoom ? 'Has a room' : 'Needs a room', tone: p.hasRoom ? BadgeTone.verified : BadgeTone.accent, icon: p.hasRoom ? Icons.key_rounded : Icons.search_rounded),
               if (p.budgetMax > 0) Tag('≤ ${naira(p.budgetMax)}'),
               if (p.preferredLocation != null) Tag(p.preferredLocation!, icon: Icons.place_outlined),
@@ -329,7 +333,8 @@ class RoommateDetailScreen extends ConsumerWidget {
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
                   child: mineToo
-                      ? OutlinedButton(
+                      ? Row(children: [
+                          Expanded(child: OutlinedButton(
                           onPressed: () async {
                             await ref.read(socialRepoProvider).closeRoommatePost(p.id);
                             ref.invalidate(myRoommatePostProvider);
@@ -337,7 +342,23 @@ class RoommateDetailScreen extends ConsumerWidget {
                             if (context.mounted) context.pop();
                           },
                           child: const Text('Close my post'),
-                        )
+                          )),
+                          if (p.status == 'active' && BoostButton.available) ...[
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: BoostButton(
+                                section: 'roommates',
+                                id: p.id,
+                                title: 'Roommate post',
+                                boosted: p.boosted,
+                                filled: true,
+                                onBoosted: () => ref
+                                  ..invalidate(roommateByIdProvider(p.id))
+                                  ..invalidate(roommateFeedProvider),
+                              ),
+                            ),
+                          ],
+                        ])
                       : FilledButton.icon(
                           onPressed: already ? null : () => _handshakeSheet(context, ref, p, match),
                           icon: const Icon(Icons.handshake_outlined),

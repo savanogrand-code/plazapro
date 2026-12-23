@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show FunctionException;
 
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
@@ -13,6 +15,9 @@ import 'package:plaza/features/auth/providers/auth_provider.dart';
 import '../models/academic_material.dart';
 import '../providers/academic_provider.dart';
 import '../repositories/academic_repository.dart';
+import '../utils/clean_photo.dart';
+import '../utils/exam_text.dart';
+import 'check_paper_screen.dart';
 
 class UploadMaterialScreen extends ConsumerStatefulWidget {
   const UploadMaterialScreen({super.key});
@@ -46,6 +51,31 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
   String? _fileHash;
   String? _contentQuestions;
   String _semester = 'First Semester';
+
+  /// The photos of a paper, in page order. Empty for a PDF.
+  List<Uint8List> _photos = const [];
+
+  /// The questions the AI typed out of the photos; empty when the photos themselves were stamped.
+  String _paperText = '';
+  bool _readTwice = true;
+  bool _paperChecked = false;
+  List<PaperDrawing> _drawings = const [];
+  Map<String, dynamic>? _paper;
+
+  /// What the clean paper was last made from. It is made again when the person changes any of it.
+  String _madeFrom = '';
+
+  Map<String, String> get _details => {
+        'courseCode': _codeController.text.trim(),
+        'courseTitle': _titleController.text.trim(),
+        'faculty': _faculty,
+        'department': _departmentController.text.trim(),
+        'level': _level,
+        'sessionYear': _yearController.text.trim(),
+        'semester': _yearController.text.toLowerCase().contains('second') ? 'Second Semester' : 'First Semester',
+        'materialType': _materialType.name,
+      };
+  String get _fingerprint => '$_paperText|$_details|${[for (final d in _drawings) d.toJson()]}';
 
   final List<String> _faculties = [
     'Science',
@@ -85,6 +115,8 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
 
       if (files.isNotEmpty) {
         final file = files.first;
+        // Several photos are the pages of one paper
+        final photos = [for (final f in files) if (RegExp(r'\.(jpe?g|png)$', caseSensitive: false).hasMatch(f.name)) f];
         final fileSizeNum = await file.length();
 
         if (fileSizeNum > 25 * 1024 * 1024) {
@@ -107,6 +139,7 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
           bytes: bytes,
           fileType: ext == 'PDF' ? 'application/pdf' : 'image/jpeg',
           fileFormat: ext,
+          photos: photos.length == files.length ? [bytes, for (final f in photos.skip(1)) await f.readAsBytes()] : photos.contains(file) ? [bytes] : const [],
         );
       }
     } catch (e) {
@@ -123,14 +156,28 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
     HapticFeedback.lightImpact();
     try {
       final picker = ImagePicker();
-      final image = await picker.pickImage(
-        source: ImageSource.camera,
-        imageQuality: 92,
-        maxWidth: 2048,
-      );
-
-      if (image != null) {
-        final bytes = await image.readAsBytes();
+      final pages = <Uint8List>[];
+      while (true) {
+        final image = await picker.pickImage(source: ImageSource.camera, imageQuality: 92, maxWidth: 2048);
+        if (image != null) pages.add(await image.readAsBytes());
+        if (pages.isEmpty || !mounted) return;
+        final more = await showDialog<bool>(
+          context: context,
+          barrierDismissible: false,
+          builder: (ctx) => AlertDialog(
+            title: Text(pages.length == 1 ? 'Page 1 added' : '${pages.length} pages added'),
+            content: const Text('Does the paper have another page?'),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Snap next page')),
+              FilledButton(onPressed: () => Navigator.pop(ctx, false), child: const Text("That's all")),
+            ],
+          ),
+        );
+        if (!mounted) return;
+        if (more != true) break;
+      }
+      {
+        final bytes = pages.first;
         final fileName = 'Exam_${DateTime.now().millisecondsSinceEpoch}.jpg';
 
         await _processDocumentWithPlazaAI(
@@ -138,6 +185,7 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
           bytes: bytes,
           fileType: 'image/jpeg',
           fileFormat: 'PDF',
+          photos: pages,
         );
       }
     } catch (e) {
@@ -149,12 +197,77 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
     }
   }
 
+  /// Takes the picked paper away again.
+  void _dropPaper() => setState(() {
+        _isScanning = false;
+        _pickedFileName = null;
+        _fileBytes = null;
+        _photos = const [];
+        _scannedMessage = null;
+      });
+
+  /// The AI didn't answer: ask it again with the same photos, or go on with the photos as they are.
+  Future<void> _askAgain(String message, {int wait = 0, required String fileName, required List<Uint8List> photos}) async {
+    final again = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        title: const Text("The AI didn't answer"),
+        content: Text(message),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Send the photo instead')),
+          _WaitButton(seconds: wait, label: 'Try again', onPressed: () => Navigator.pop(ctx, true)),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    if (again == null) return _dropPaper();
+    return _processDocumentWithPlazaAI(fileName: fileName, bytes: photos.first, fileType: 'image/jpeg', fileFormat: 'PDF', photos: photos, cleaned: true, photoOnly: !again);
+  }
+
+  /// Some pages aren't clear: only those are photographed again, the others are kept.
+  Future<void> _retake(List<int> pages, String message, {required String fileName, required List<Uint8List> photos, required bool photoOnly}) async {
+    final next = [...photos], left = [...pages];
+    while (left.isNotEmpty) {
+      final page = left.first;
+      final from = await showDialog<ImageSource>(
+        context: context,
+        barrierDismissible: false,
+        builder: (ctx) => AlertDialog(
+          title: Text(photos.length == 1 ? 'Take a clearer photo' : 'Take page $page again'),
+          content: Text(photos.length == pages.length ? message : '$message\n\nYour other pages are fine and stay here.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            TextButton(onPressed: () => Navigator.pop(ctx, ImageSource.gallery), child: const Text('Choose a photo')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, ImageSource.camera), child: Text(photos.length == 1 ? 'Take it again' : 'Take page $page')),
+          ],
+        ),
+      );
+      if (!mounted) return;
+      if (from == null) return _dropPaper();
+      try {
+        final image = await ImagePicker().pickImage(source: from, imageQuality: 92);
+        if (image == null) continue; // back from the camera: ask once more
+        next[page - 1] = await cleanPhoto(await image.readAsBytes());
+        left.removeAt(0);
+      } catch (e) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("The photo couldn't be opened: $e"), backgroundColor: Colors.red));
+      }
+      if (!mounted) return;
+    }
+    return _processDocumentWithPlazaAI(fileName: fileName, bytes: next.first, fileType: 'image/jpeg', fileFormat: 'PDF', photos: next, cleaned: true, photoOnly: photoOnly);
+  }
+
   // ── 3. Hybrid Two-Stage AI Processing & Watermarking Engine ──
   Future<void> _processDocumentWithPlazaAI({
     required String fileName,
     required Uint8List bytes,
     required String fileType,
     required String fileFormat,
+    List<Uint8List> photos = const [],
+    bool cleaned = false,
+    bool photoOnly = false,
   }) async {
     final user = ref.read(authUserProvider).value;
     final uploaderName = user?.userMetadata?['full_name'] as String? ?? 'Campus Student';
@@ -167,13 +280,28 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
       _isScanning = true;
       _isWatermarkedCleanPaper = false;
       _processedFileUrl = null;
-      _scannedMessage = '⚡ Scanning paper & generating official Plaza clean watermark...';
+      _photos = photos;
+      _paperText = '';
+      _paperChecked = false;
+      _drawings = const [];
+      _paper = null;
+      _contentQuestions = null;
+      _scannedMessage = 'Reading the paper. This can take up to a minute...';
     });
 
     _smartScanFilename(fileName);
 
     // Stage 2: Background Cloud Processing via Edge Function
     try {
+      if (photos.isNotEmpty) {
+        if (!cleaned) photos = [for (final p in photos) await cleanPhoto(p)];
+        bytes = photos.first;
+        if (!mounted) return;
+        setState(() {
+          _photos = photos;
+          _fileBytes = bytes;
+        });
+      }
       final repo = ref.read(academicRepositoryProvider);
       final result = await repo.processAcademicMaterial(
         fileName: fileName,
@@ -182,9 +310,20 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
         uploaderName: uploaderName,
         uploaderId: user?.id,
         campusId: ref.read(activeCampusProvider).id,
+        extraPages: photos.skip(1).toList(),
+        photoOnly: photoOnly,
       );
 
       if (!mounted) return;
+
+      if (result['retry'] == true) {
+        return await _askAgain('${result['message']}', wait: (result['wait'] as num? ?? 0).toInt(), fileName: fileName, photos: photos);
+      }
+
+      // Pages that aren't clear are never used
+      if (result['retake'] is List) {
+        return await _retake([for (final p in result['retake'] as List) (p as num).toInt()], '${result['message']}', fileName: fileName, photos: photos, photoOnly: photoOnly);
+      }
 
       // Case A: Reject if existing Plaza watermark is detected
       if (result['isWatermarkedByPlaza'] == true) {
@@ -287,6 +426,10 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
           _fileFormat = 'PDF';
           _semester = meta['semester'] as String? ?? _semester;
           _contentQuestions = meta['transcribedQuestions'] as String?;
+          _paperText = result['paperText'] as String? ?? '';
+          _drawings = PaperDrawing.list(result['drawings']);
+          _paper = result['paper'] as Map<String, dynamic>?;
+          _readTwice = result['readTwice'] != false;
 
           // Auto-fill fields with AI extracted metadata
           if (meta['courseCode'] != null && (meta['courseCode'] as String).isNotEmpty) {
@@ -314,13 +457,25 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
             _materialType = StudyMaterialTypeX.fromString(meta['materialType'] as String);
           }
 
-          _scannedMessage = result['aiRead'] == true
+          // Details the AI couldn't find come from the form, so the paper has to be made again with them
+          _madeFrom = (result['missing'] as List? ?? const []).isEmpty ? _fingerprint : '';
+          _scannedMessage = _paperText.isNotEmpty
+              ? 'The AI typed out the questions. Check them against the photo before you send it.'
+              : result['aiRead'] == true
               ? '✨ Plaza Verified Clean Paper Created: Official Watermark & Header Applied'
               : "Stamped, but the AI couldn't read this paper. Check every detail below.";
         });
       }
     } catch (e) {
       debugPrint('Cloud AI processing error, maintaining local preview: $e');
+      // A photo only goes on after the server has checked it
+      if (mounted && photos.isNotEmpty) {
+        final said = e is FunctionException && e.status < 500 && e.details is Map ? (e.details as Map)['error'] : null;
+        if (said == null) return _askAgain("The paper couldn't be read. Check your connection, then try again. Your photos are still here.", fileName: fileName, photos: photos);
+        _dropPaper();
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$said'), backgroundColor: Colors.red));
+        return;
+      }
       if (mounted) {
         setState(() {
           _isScanning = false;
@@ -328,6 +483,50 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
         });
       }
     }
+  }
+
+  Future<void> _checkPaper() async {
+    final words = await CheckPaperScreen.open(context, photos: _photos, text: _paperText, drawings: _drawings, readTwice: _readTwice, drawingsChecked: _paperChecked);
+    if (words == null || !mounted) return;
+    setState(() {
+      _paperText = words.text;
+      _drawings = words.drawings;
+      _paperChecked = true;
+      _scannedMessage = 'Questions checked. Your clean paper is ready to send.';
+    });
+  }
+
+  /// Makes the clean paper again when the questions or course details were changed. False when that isn't possible.
+  Future<bool> _remakePaper() async {
+    final user = ref.read(authUserProvider).value;
+    final result = await ref.read(academicRepositoryProvider).processAcademicMaterial(
+          fileName: _pickedFileName ?? 'Exam.jpg',
+          fileBytes: _photos.first,
+          fileType: 'image/jpeg',
+          uploaderName: user?.userMetadata?['full_name'] as String? ?? 'Campus Student',
+          uploaderId: user?.id,
+          campusId: ref.read(activeCampusProvider).id,
+          extraPages: _photos.skip(1).toList(),
+          paperText: _paperText,
+          details: _details,
+          drawings: _drawings,
+        );
+    if (!mounted) return false;
+    if (result['success'] != true) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(result['message'] as String? ?? result['error'] as String? ?? "The clean paper couldn't be made. Try again."), backgroundColor: Colors.orange),
+      );
+      return false;
+    }
+    _processedFileUrl = result['processedFileUrl'] as String?;
+    _fileHash = result['fileHash'] as String?;
+    _fileSize = result['fileSize'] as String? ?? _fileSize;
+    _paperText = result['paperText'] as String? ?? _paperText;
+    _drawings = PaperDrawing.list(result['drawings']);
+    _paper = result['paper'] as Map<String, dynamic>?;
+    _contentQuestions = (result['extractedMetadata'] as Map?)?['transcribedQuestions'] as String? ?? _paperText;
+    _madeFrom = _fingerprint;
+    return true;
   }
 
   void _smartScanFilename(String rawName) {
@@ -389,6 +588,11 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
 
     if (!_formKey.currentState!.validate()) return;
 
+    if (_paperText.isNotEmpty && !_paperChecked) {
+      await _checkPaper();
+      return;
+    }
+
     final user = ref.read(authUserProvider).value;
     if (user == null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -401,7 +605,14 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
     HapticFeedback.mediumImpact();
 
     try {
+      if (_paperText.isNotEmpty && _fingerprint != _madeFrom && !await _remakePaper()) return;
       String finalUrl = _processedFileUrl ?? '';
+
+      // A photo the server hasn't checked is never sent directly
+      if (finalUrl.isEmpty && _photos.isNotEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("This photo wasn't checked yet. Add it again, then send it."), backgroundColor: Colors.orange));
+        return;
+      }
 
       // Fallback: If edge function processing did not pre-upload, upload raw file
       if (finalUrl.isEmpty) {
@@ -427,17 +638,18 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
             sessionYear: _yearController.text.trim(),
             uploaderId: user.id,
             contentText: _contentQuestions,
-            semester: _semester,
+            semester: _paperText.isNotEmpty ? _details['semester'] : _semester,
             hasWatermark: _isWatermarkedCleanPaper,
             isVerified: _isWatermarkedCleanPaper && _codeController.text.trim().isNotEmpty,
             fileHash: _fileHash,
+            paper: _paper,
           );
 
       if (result != null && mounted) {
         HapticFeedback.heavyImpact();
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('🎉 Verified Material Published! Clean paper watermark & contributor badge credited.'),
+          SnackBar(
+            content: Text(result.isVerified ? 'Published. Students can see it now.' : 'Thank you! An admin will check it before other students see it.'),
             backgroundColor: Colors.green,
             behavior: SnackBarBehavior.floating,
           ),
@@ -532,7 +744,7 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'Plaza AI scans the paper, extracts course details, and stamps clean watermark',
+                          'Snap the paper. The AI types out the questions on a clean Plaza paper, and you check them.',
                           style: TextStyle(color: plaza.textSecondary, fontSize: 12),
                           textAlign: TextAlign.center,
                         ),
@@ -633,7 +845,7 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
                             IconButton(
                               icon: const Icon(Icons.change_circle_outlined, color: Colors.blue),
                               tooltip: 'Select another file',
-                              onPressed: _pickDocument,
+                              onPressed: _isScanning || _isSubmitting ? null : _pickDocument,
                             ),
                           ],
                         ),
@@ -674,6 +886,25 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
                               ],
                             ),
                           ),
+                          if (_paperText.isNotEmpty) ...[
+                            const SizedBox(height: 12),
+                            SizedBox(
+                              width: double.infinity,
+                              child: OutlinedButton.icon(
+                                onPressed: _isSubmitting ? null : _checkPaper,
+                                icon: Icon(_paperChecked ? Icons.check_circle_rounded : Icons.fact_check_outlined, size: 18),
+                                label: Text(
+                                  _paperChecked
+                                      ? 'Questions checked. Edit again'
+                                      : checkCount(_paperText) > 0
+                                          ? 'Check the questions (${checkCount(_paperText)} not certain)'
+                                      : unclearCount(_paperText) > 0
+                                          ? 'Check the questions (${unclearCount(_paperText)} unclear)'
+                                          : 'Check the questions',
+                                ),
+                              ),
+                            ),
+                          ],
                         ],
                       ],
                     ),
@@ -719,6 +950,7 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
                   ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<StudyMaterialType>(
+                    isExpanded: true,
                     initialValue: _materialType,
                     decoration: const InputDecoration(
                       labelText: 'Material Type',
@@ -757,6 +989,7 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
               child: Column(
                 children: [
                   DropdownButtonFormField<String>(
+                    isExpanded: true,
                     initialValue: _faculty,
                     decoration: const InputDecoration(
                       labelText: 'Faculty',
@@ -782,6 +1015,7 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
                   ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
+                    isExpanded: true,
                     initialValue: _level,
                     decoration: const InputDecoration(
                       labelText: 'Level',
@@ -840,9 +1074,11 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
                       ),
                     ),
                     child: Text(
-                      _isWatermarkedCleanPaper
-                          ? 'Publish Plaza Watermarked Paper'
-                          : 'Publish Material to Academic Hub',
+                      _paperText.isNotEmpty && !_paperChecked
+                          ? 'Check the questions, then send'
+                          : _isWatermarkedCleanPaper
+                          ? 'Send clean paper'
+                          : 'Send material',
                       style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
                     ),
                   ),
@@ -852,4 +1088,39 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
       ),
     );
   }
+}
+
+/// A button that can be pressed after some seconds, and counts them down.
+class _WaitButton extends StatefulWidget {
+  const _WaitButton({required this.seconds, required this.label, required this.onPressed});
+
+  final int seconds;
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  State<_WaitButton> createState() => _WaitButtonState();
+}
+
+class _WaitButtonState extends State<_WaitButton> {
+  late int _left = widget.seconds;
+  late final _timer = Timer.periodic(const Duration(seconds: 1), (t) {
+    if (_left <= 1) t.cancel();
+    setState(() => _left--);
+  });
+
+  @override
+  void initState() {
+    super.initState();
+    if (_left > 0) _timer;
+  }
+
+  @override
+  void dispose() {
+    if (widget.seconds > 0) _timer.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => FilledButton(onPressed: _left > 0 ? null : widget.onPressed, child: Text(_left > 0 ? '${widget.label} in $_left s' : widget.label));
 }

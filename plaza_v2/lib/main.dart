@@ -1,3 +1,6 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
@@ -12,6 +15,12 @@ import 'core/services/push_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  GoogleFonts.config.allowRuntimeFetching = false; // they ship in google_fonts/
+  LicenseRegistry.addLicense(() async* {
+    for (final f in ['DMSans', 'InstrumentSerif']) {
+      yield LicenseEntryWithLineBreaks([f], await rootBundle.loadString('google_fonts/OFL-$f.txt'));
+    }
+  });
   usePathUrlStrategy(); // real paths, so shared and older links open the right page
   // Show opened listings and chats in the address bar, so refresh and copy-link work.
   GoRouter.optionURLReflectsImperativeAPIs = true;

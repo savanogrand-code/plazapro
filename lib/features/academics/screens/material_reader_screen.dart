@@ -11,6 +11,7 @@ import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_colors.dart';
 import 'package:plaza/core/services/document_cache_service.dart';
 import '../models/academic_material.dart';
+import '../utils/exam_text.dart';
 import '../providers/academic_provider.dart';
 import '../repositories/academic_repository.dart';
 
@@ -633,7 +634,7 @@ class _MaterialReaderScreenState extends ConsumerState<MaterialReaderScreen> {
                 borderRadius: BorderRadius.circular(4),
               ),
               child: const Text(
-                'COMMUNITY',
+                'WAITING',
                 style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: Colors.amber),
               ),
             ),
@@ -771,13 +772,13 @@ class _MaterialReaderScreenState extends ConsumerState<MaterialReaderScreen> {
   }
 
   List<Widget> _parseQuestionsIntoCards(String text, Color textColor, Color accent) {
-    final lines = text.split('\n').where((l) => l.trim().isNotEmpty).toList();
     final List<Widget> cards = [];
 
     int qIndex = 1;
-    for (final line in lines) {
+    for (final line in text.split('\n')) {
       final cleanLine = line.trim().replaceAll(RegExp(r'^[-*#\s]+'), '');
       if (cleanLine.length < 5) continue;
+      final number = questionNumber(cleanLine);
 
       cards.add(
         Container(
@@ -804,14 +805,14 @@ class _MaterialReaderScreenState extends ConsumerState<MaterialReaderScreen> {
                     ),
                     alignment: Alignment.center,
                     child: Text(
-                      '$qIndex',
+                      number.isEmpty ? '$qIndex' : number.split('(').first,
                       style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: accent),
                     ),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Exam Question / Topic',
+                      number.isEmpty ? 'Exam Question / Topic' : 'Question $number',
                       style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: accent),
                     ),
                   ),

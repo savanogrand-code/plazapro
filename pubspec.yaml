@@ -68,6 +68,11 @@ flutter:
   assets:
     - assets/images/
 
+  fonts:
+    - family: PlazaMaths # DejaVu Sans, only letters and maths signs
+      fonts:
+        - asset: assets/fonts/PlazaMaths.ttf
+
 flutter_launcher_icons:
   android: true
   ios: true

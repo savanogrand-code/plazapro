@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../auth/providers/auth_provider.dart';
 import 'package:plaza/core/providers/campus_provider.dart';
+import '../../sections/sections.dart';
 import '../models/event_model.dart';
 import '../repositories/event_repository.dart';
 
@@ -189,9 +190,10 @@ class CreateEventController extends StateNotifier<AsyncValue<void>> {
       final profile = _ref.read(userProfileProvider).value;
       final activeCampus = _ref.read(activeCampusProvider);
 
-      // Paid events require admin review if created by students
+      // The database has the last word: unpaid posts wait, and events that sell tickets are checked by an admin
+      final mustPay = (await _ref.read(sectionsProvider.future))['events']?.mustPay ?? false;
       final isPaid = !isFree && (regularPrice > 0 || vipPrice > 0);
-      final status = isPaid ? 'pending_approval' : 'active';
+      final status = mustPay ? 'awaiting_payment' : isPaid ? 'pending_approval' : 'active';
 
       final data = <String, dynamic>{
         'campus_id': activeCampus.id,

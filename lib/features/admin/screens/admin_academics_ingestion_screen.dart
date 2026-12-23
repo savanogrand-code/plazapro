@@ -16,6 +16,9 @@ import 'package:plaza/core/theme/campus_spacing.dart';
 import 'package:plaza/features/academics/models/academic_material.dart';
 import 'package:plaza/features/academics/providers/academic_provider.dart';
 import 'package:plaza/features/academics/repositories/academic_repository.dart';
+import 'package:plaza/features/academics/screens/check_paper_screen.dart';
+import 'package:plaza/features/academics/utils/clean_photo.dart';
+import 'package:plaza/features/academics/utils/exam_text.dart';
 import 'package:plaza/features/admin/providers/admin_academics_provider.dart';
 import 'package:plaza/features/auth/providers/auth_provider.dart';
 import 'package:plaza/shared/widgets/campus_card.dart';
@@ -32,7 +35,7 @@ enum StagingStatus {
 class StagedDocumentItem {
   final String id;
   final String fileName;
-  final Uint8List fileBytes;
+  Uint8List fileBytes;
   String fileFormat;
 
   /// The campus chosen when the file was added. It is stamped on the paper, so publishing uses it too.
@@ -68,8 +71,37 @@ class StagedDocumentItem {
   /// Stamp it even though the library already has it.
   bool allowDuplicate = false;
 
+  /// Pages, counting from 1, that are too blurry to use and need a new photo.
+  List<int> retake = const [];
+
+  /// The AI didn't answer. The photos are kept, so it can be asked again, or they can be stamped as they are.
+  bool canRetry = false;
+  bool photoOnly = false;
+  bool readTwice = true;
+
   /// The AI read the paper itself, not just the file name.
   bool aiRead = false;
+
+  /// The questions the AI typed out of the photos. Empty for a PDF, or when it couldn't read them.
+  String paperText = '';
+  bool paperChecked = false;
+  List<PaperDrawing> drawings = const [];
+  Map<String, dynamic>? paper;
+  bool get needsCheck => paperText.isNotEmpty && !paperChecked;
+
+  /// What the clean paper was last made from. It is made again when an admin changes any of it.
+  String madeFrom = '';
+  Map<String, String> get details => {
+        'courseCode': courseCode.trim(),
+        'courseTitle': courseTitle.trim(),
+        'faculty': faculty,
+        'department': department.trim(),
+        'level': level,
+        'sessionYear': sessionYear.trim(),
+        'semester': semester,
+        'materialType': materialType.name,
+      };
+  String get fingerprint => '$paperText|$details|${[for (final d in drawings) d.toJson()]}';
 
   /// What still has to be filled in before publishing.
   List<String> get missing => [
@@ -168,8 +200,9 @@ class _AdminAcademicsIngestionScreenState
         final fileSizeNum = await file.length();
         if (fileSizeNum > 30 * 1024 * 1024) continue; // Skip files > 30MB
 
-        final bytes = await file.readAsBytes();
+        var bytes = await file.readAsBytes();
         final ext = (file.name.contains('.') ? file.name.split('.').last : 'PDF').toUpperCase();
+        if (ext != 'PDF') bytes = await cleanPhoto(bytes);
 
         final newItem = StagedDocumentItem(
           id: 'item_${DateTime.now().microsecondsSinceEpoch}_$addedCount',
@@ -215,6 +248,8 @@ class _AdminAcademicsIngestionScreenState
 
       setState(() {
         item.status = StagingStatus.processing;
+        item.canRetry = false;
+        item.retake = const [];
         item.statusMessage = 'AI vision scanning, watermarking & checking duplicates...';
         _currentProcessingIndex = i + 1;
       });
@@ -230,11 +265,24 @@ class _AdminAcademicsIngestionScreenState
               campusId: item.campusId,
               extraPages: item.extraPages,
               allowDuplicate: item.allowDuplicate,
+              photoOnly: item.photoOnly,
             );
 
         if (!mounted) return;
 
-        if (result['isDuplicate'] == true) {
+        if (result['retry'] == true) {
+          setState(() {
+            item.canRetry = true;
+            item.status = StagingStatus.error;
+            item.statusMessage = result['message'] as String?;
+          });
+        } else if (result['retake'] is List) {
+          setState(() {
+            item.retake = [for (final p in result['retake'] as List) (p as num).toInt()];
+            item.status = StagingStatus.error;
+            item.statusMessage = result['message'] as String?;
+          });
+        } else if (result['isDuplicate'] == true) {
           setState(() {
             item.status = StagingStatus.duplicate;
             item.statusMessage = result['message'] as String? ?? 'Document already exists in library';
@@ -287,6 +335,12 @@ class _AdminAcademicsIngestionScreenState
                 item.materialType = StudyMaterialTypeX.fromString(meta['materialType'].toString());
               }
             }
+            item.paperText = result['paperText'] as String? ?? '';
+            item.drawings = PaperDrawing.list(result['drawings']);
+            item.paper = result['paper'] as Map<String, dynamic>?;
+            item.paperChecked = false;
+            item.readTwice = result['readTwice'] != false;
+            item.madeFrom = item.fingerprint;
           });
         } else {
           setState(() {
@@ -299,6 +353,7 @@ class _AdminAcademicsIngestionScreenState
         setState(() {
           item.status = StagingStatus.error;
           final details = e is FunctionException ? e.details : null;
+          item.canRetry = e is! FunctionException || e.status >= 500;
           item.statusMessage = details is Map && details['error'] != null ? '${details['error']}' : 'Error: $e';
         });
       }
@@ -386,6 +441,14 @@ class _AdminAcademicsIngestionScreenState
       return;
     }
 
+    final unchecked = itemsToPublish.where((it) => it.needsCheck).toList();
+    if (unchecked.isNotEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Check the typed questions against the photo first: ${unchecked.first.courseCode} (${unchecked.first.fileName}).'), backgroundColor: CampusColors.error),
+      );
+      return;
+    }
+
     setState(() => _isPublishing = true);
     HapticFeedback.mediumImpact();
 
@@ -396,6 +459,11 @@ class _AdminAcademicsIngestionScreenState
 
       int publishedCount = 0;
       int overwrittenCount = 0;
+
+      // Make changed papers again before anything is published, so a failure leaves nothing half done
+      for (final item in itemsToPublish) {
+        if (item.paperText.isNotEmpty && item.fingerprint != item.madeFrom) await _remakePaper(item);
+      }
 
       for (final item in itemsToPublish) {
         final payload = {
@@ -418,6 +486,7 @@ class _AdminAcademicsIngestionScreenState
           'semester': item.semester,
           'has_watermark': true,
           if (item.fileHash != null) 'file_hash': item.fileHash,
+          if (item.paper != null) 'paper': item.paper,
           'description': item.description,
         };
 
@@ -478,6 +547,69 @@ class _AdminAcademicsIngestionScreenState
         );
       }
     }
+  }
+
+  /// A clearer photo for the first refused page. The other pages stay as they are.
+  Future<void> _replacePhoto(StagedDocumentItem item) async {
+    final page = item.retake.first;
+    final files = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: ['png', 'jpg', 'jpeg']);
+    if (files.isEmpty) return;
+    final photo = await cleanPhoto(await files.first.readAsBytes());
+    if (!mounted) return;
+    setState(() {
+      if (page == 1) {
+        item.fileBytes = photo;
+      } else {
+        item.extraPages = [...item.extraPages]..[page - 2] = photo;
+      }
+      item.retake = item.retake.sublist(1);
+      if (item.retake.isEmpty) item.status = StagingStatus.queued;
+    });
+    if (item.retake.isEmpty) _processQueue();
+  }
+
+  Future<void> _checkPaper(StagedDocumentItem item) async {
+    final words = await CheckPaperScreen.open(context, photos: [item.fileBytes, ...item.extraPages], text: item.paperText, drawings: item.drawings, readTwice: item.readTwice, drawingsChecked: item.paperChecked);
+    if (words == null || !mounted) return;
+    setState(() {
+      item.paperText = words.text;
+      item.drawings = words.drawings;
+      item.paperChecked = true;
+    });
+  }
+
+  Future<void> _remakePaper(StagedDocumentItem item) async {
+    final result = await ref.read(academicRepositoryProvider).processAcademicMaterial(
+          fileName: item.fileName,
+          fileBytes: item.fileBytes,
+          fileType: 'image/jpeg',
+          uploaderName: 'System Admin',
+          uploaderId: ref.read(authUserProvider).value?.id,
+          campusId: item.campusId,
+          extraPages: item.extraPages,
+          allowDuplicate: item.allowDuplicate,
+          paperText: item.paperText,
+          details: item.details,
+          drawings: item.drawings,
+        );
+    if (result['isDuplicate'] == true) {
+      if (mounted) {
+        setState(() {
+          item.status = StagingStatus.duplicate;
+          item.duplicateMatch = result['existingMaterial'] as Map<String, dynamic>?;
+        });
+      }
+      throw '${item.courseCode} ${item.sessionYear} is already in the library. Choose what to do with it, then publish again.';
+    }
+    if (result['success'] != true) throw result['error'] as String? ?? "The clean paper for ${item.courseCode} couldn't be made.";
+    item.processedFileUrl = result['processedFileUrl'] as String?;
+    item.fileHash = result['fileHash'] as String?;
+    item.fileSize = result['fileSize'] as String? ?? item.fileSize;
+    item.paperText = result['paperText'] as String? ?? item.paperText;
+    item.drawings = PaperDrawing.list(result['drawings']);
+    item.paper = result['paper'] as Map<String, dynamic>?;
+    item.contentQuestions = (result['extractedMetadata'] as Map?)?['transcribedQuestions'] as String? ?? item.paperText;
+    item.madeFrom = item.fingerprint;
   }
 
   // ── 5. Edit Staged Document Details Modal ──
@@ -762,7 +894,7 @@ class _AdminAcademicsIngestionScreenState
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  'Add PDFs or photos. Save Word files as PDF first. The AI reads each paper and stamps it. Check the details before you publish.',
+                                  'Add PDFs or photos. Save Word files as PDF first. The AI types photographed papers out on a clean Plaza paper. Check the questions before you publish.',
                                   style: CampusTextStyles.bodySM(color: textSecondary),
                                 ),
                               ],
@@ -979,6 +1111,13 @@ class _AdminAcademicsIngestionScreenState
             ),
             const SizedBox(width: 12),
 
+            if (item.status == StagingStatus.ready && item.paperText.isNotEmpty)
+              IconButton(
+                icon: Icon(item.paperChecked ? Icons.check_circle_rounded : Icons.fact_check_outlined, size: 20, color: item.paperChecked ? Colors.green : Colors.orange),
+                tooltip: 'Check the questions',
+                onPressed: _isPublishing ? null : () => _checkPaper(item),
+              ),
+
             // Row Action Buttons (Edit / Remove)
             IconButton(
               icon: const Icon(Icons.edit_note_rounded, size: 20, color: CampusColors.amber),
@@ -1025,7 +1164,8 @@ class _AdminAcademicsIngestionScreenState
 
       case StagingStatus.ready:
         final missing = item.missing;
-        final check = missing.isNotEmpty || !item.aiRead;
+        final unclear = unclearCount(item.paperText);
+        final check = missing.isNotEmpty || !item.aiRead || item.needsCheck;
         return Row(
           children: [
             Icon(check ? Icons.edit_note_rounded : Icons.verified_rounded, size: 16, color: check ? Colors.orange : Colors.green),
@@ -1034,6 +1174,7 @@ class _AdminAcademicsIngestionScreenState
               child: Text(
                 [
                   if (missing.isNotEmpty) 'Needs ${missing.join(', ')}.',
+                  if (item.needsCheck) checkCount(item.paperText) > 0 ? 'Check the questions: ${checkCount(item.paperText)} not certain.' : unclear > 0 ? 'Check the questions: $unclear unclear.' : 'Check the questions against the photo.',
                   if (!item.aiRead) "The AI couldn't read this paper. Check every detail.",
                   if (!check) item.overwriteDuplicate ? 'Stamped. Will replace the existing paper' : item.statusMessage ?? 'Stamped',
                 ].join(' '),
@@ -1126,10 +1267,34 @@ class _AdminAcademicsIngestionScreenState
               child: Text(
                 item.statusMessage ?? 'Error',
                 style: const TextStyle(fontSize: 11, color: Colors.red),
-                maxLines: 3,
+                maxLines: 5,
                 overflow: TextOverflow.ellipsis,
               ),
             ),
+            if (item.canRetry) ...[
+              TextButton(
+                onPressed: () {
+                  setState(() => item.status = StagingStatus.queued);
+                  _processQueue();
+                },
+                child: const Text('Try again'),
+              ),
+              if (item.fileFormat != 'PDF')
+                TextButton(
+                  onPressed: () {
+                    setState(() {
+                      item.photoOnly = true;
+                      item.status = StagingStatus.queued;
+                    });
+                    _processQueue();
+                  },
+                  child: const Text('Use photo'),
+                ),
+            ] else if (item.retake.isNotEmpty)
+              TextButton(
+                onPressed: () => _replacePhoto(item),
+                child: Text(item.extraPages.isEmpty ? 'Replace photo' : 'Replace page ${item.retake.first}'),
+              ),
           ],
         );
     }

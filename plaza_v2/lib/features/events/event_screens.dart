@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../core/campus.dart';
 import '../../core/data/models/social.dart';
 import '../../core/data/repositories/plaza_repository.dart';
 import '../../core/photos/photo_field.dart';
@@ -17,7 +18,9 @@ import '../../core/widgets/ui.dart';
 import '../create/post_form.dart';
 import '../create/post_signs.dart';
 import '../create/post_style.dart';
+import '../payments/boost.dart';
 import '../payments/checkout_sheet.dart';
+import 'event_money.dart';
 import '../../core/utils/share.dart';
 
 final eventFeedProvider = FutureProvider.family<List<CampusEvent>, String?>((ref, c) => ref.watch(socialRepoProvider).events(category: c));
@@ -26,6 +29,10 @@ final myTicketsProvider = FutureProvider<List<EventTicket>>((ref) {
   ref.watch(currentUserIdProvider);
   return ref.watch(socialRepoProvider).myTickets();
 });
+
+/// Pays the posting fee for an event that is saved but not live.
+Future<bool> payForEvent(BuildContext context, String id, String title, int fee) async =>
+    (await showCheckout(context, title: 'Post your event', subtitle: title, amount: fee, purpose: 'posting_fee', metadata: {'section': 'events', 'post_id': id}))?.ok ?? false;
 
 String _priceLabel(CampusEvent e) => e.isFree ? 'Free' : 'From ${naira(e.regularPrice)}';
 
@@ -62,6 +69,7 @@ class _EventsState extends ConsumerState<EventsScreen> {
         title: Text('Events', style: context.text.headlineMedium),
         actions: [
           TextButton.icon(onPressed: () => context.push('/tickets'), icon: const Icon(Icons.confirmation_number_outlined), label: const Text('My tickets')),
+          IconButton(tooltip: 'My events', onPressed: () => context.push('/events/mine'), icon: const Icon(Icons.edit_calendar_outlined)),
           const SizedBox(width: 8),
         ],
       ),
@@ -122,6 +130,7 @@ class _EventCard extends StatelessWidget {
             child: Stack(fit: StackFit.expand, children: [
               NetImage(e.bannerUrl, radius: PRadius.xl, icon: Icons.celebration_outlined),
               Positioned(left: 12, top: 12, child: _DateBlock(e.eventDate)),
+              if (e.boosted) const Positioned(left: 12, bottom: 12, child: Tag('Featured', tone: BadgeTone.accent, icon: Icons.bolt_rounded)),
               Positioned(
                 right: 12,
                 top: 12,
@@ -231,9 +240,34 @@ class _EventDetailState extends ConsumerState<EventDetailScreen> {
             final ticket = ref.watch(myTicketsProvider).value?.where((t) => t.eventId == e.id).firstOrNull;
             final fill = e.capacity > 0 ? (e.attendees / e.capacity).clamp(0.0, 1.0) : null;
 
+            final mine = e.organizerId == ref.watch(currentUserIdProvider);
+
             Widget cta;
-            if (ticket != null) {
+            if (mine && e.status == 'active') {
+              final manage = FilledButton.icon(onPressed: () => context.push('/events/${e.id}/manage'), icon: const Icon(Icons.groups_2_outlined), label: Text(e.isFree ? 'Guests' : 'Manage'));
+              cta = e.eventDate.isBefore(DateTime.now()) || !BoostButton.available
+                  ? manage
+                  : Row(children: [
+                      Expanded(
+                        child: BoostButton(section: 'events', id: e.id, title: e.title, boosted: e.boosted, onBoosted: () => ref
+                          ..invalidate(eventByIdProvider(e.id))
+                          ..invalidate(eventFeedProvider)),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(child: manage),
+                    ]);
+            } else if (ticket != null) {
               cta = FilledButton.icon(onPressed: () => context.push('/tickets/${ticket.id}'), icon: const Icon(Icons.qr_code_rounded), label: const Text('View my ticket'));
+            } else if (e.status == 'awaiting_payment') {
+              final fee = ref.watch(sectionsProvider).value?['events']?.fee ?? 0;
+              cta = FilledButton(
+                onPressed: fee == 0
+                    ? null
+                    : () async {
+                        if (await payForEvent(context, e.id, e.title, fee)) ref.invalidate(eventByIdProvider(e.id));
+                      },
+                child: Text(fee == 0 ? 'Not live yet' : 'Pay ${naira(fee)} to post it'),
+              );
             } else if (e.status != 'active') {
               cta = OutlinedButton(onPressed: null, child: Text(e.status == 'pending_approval' ? 'Waiting for our team to check it' : 'This event is closed'));
             } else if (e.isPast) {
@@ -321,6 +355,13 @@ class _EventDetailState extends ConsumerState<EventDetailScreen> {
                         ]),
                       ),
                     ),
+                    if (!mine && e.status == 'active' && !e.isPast) ...[
+                      const SizedBox(height: 12),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton.icon(onPressed: () => context.push('/events/${e.id}/door'), icon: const Icon(Icons.door_front_door_outlined), label: const Text('Work at the door')),
+                      ),
+                    ],
                   ]),
                 ),
               ]),
@@ -530,6 +571,7 @@ class _CreateEventState extends ConsumerState<CreateEventScreen> {
     try {
       final me = await ref.read(myProfileProvider.future);
       if (me == null) throw StateError('no profile');
+      final fee = (await ref.read(sectionsProvider.future))['events']?.fee ?? 0;
       final repo = ref.read(repoProvider);
       final banner = await _banner.upload((b) => repo.uploadPhoto(b, folder: PhotoFolder.events));
       final made = await ref.read(socialRepoProvider).createEvent(me, {
@@ -545,11 +587,20 @@ class _CreateEventState extends ConsumerState<CreateEventScreen> {
         'vip_price': _free ? 0 : nairaValue(_vip.text),
         'capacity': int.tryParse(_capacity.text.trim()) ?? 0,
         'attendees_count': 0,
-      });
+      }, mustPay: fee > 0);
       ref.invalidate(eventFeedProvider);
       if (mounted) {
+        final unpaid = made.status == 'awaiting_payment';
+        final paid = unpaid && await payForEvent(context, made.id, _title.text.trim(), fee);
+        if (!mounted) return;
         context.pushReplacement('/events/${made.id}');
-        _say(made.waiting ? 'Sent. Our team checks paid events before they go live.' : "It's live. People can see it now.");
+        _say(unpaid && !paid
+            ? "Saved, but not live. Pay for it on the event's page."
+            : made.status == 'pending_approval' || !_free
+                ? 'Sent. Our team checks events that sell tickets before they go live.'
+                : unpaid
+                    ? "Paid. We'll tell you as soon as it's live."
+                    : "It's live. People can see it now.");
       }
     } catch (e) {
       if (mounted) _say(postProblem(e));
@@ -585,6 +636,11 @@ class _CreateEventState extends ConsumerState<CreateEventScreen> {
           child: AbsorbPointer(
             absorbing: _busy,
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                if ((ref.watch(sectionsProvider).value?['events']?.fee ?? 0) case final fee when fee > 0)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: Text('Posting costs ${naira(fee)}, also for free events. You pay at the end, then it goes up.', style: context.text.titleSmall),
+                  ),
               PostSection('Photo (optional)', sub: 'A wide one works best.', children: [PhotoField(photos: _banner, enabled: !_busy)]),
               PostSection('The event', children: [
                 TextFormField(
@@ -636,6 +692,7 @@ class _CreateEventState extends ConsumerState<CreateEventScreen> {
                     TextFormField(controller: _vip, keyboardType: TextInputType.number, inputFormatters: [NairaFormatter()], decoration: const InputDecoration(labelText: 'VIP (optional)', prefixText: '₦ ')),
                     from: 300,
                   ),
+                if (!_free) _Share(_price, _vip),
                 TextFormField(controller: _capacity, keyboardType: TextInputType.number, inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)], decoration: const InputDecoration(labelText: 'How many people? (optional)', hintText: 'Leave empty for no limit')),
               ]),
               PostSection('Anything else?', children: [
@@ -645,6 +702,32 @@ class _CreateEventState extends ConsumerState<CreateEventScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// What the organizer keeps of each ticket, while they type the price.
+class _Share extends ConsumerWidget {
+  const _Share(this.price, this.vip);
+  final TextEditingController price, vip;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final String campus = ref.watch(myProfileProvider).value?.campusId ?? ref.watch(campusProvider.select((c) => c.id));
+    final percent = ref.watch(ticketShareProvider(campus)).value;
+    if (percent == null) return const SizedBox.shrink();
+    return ListenableBuilder(
+      listenable: Listenable.merge([price, vip]),
+      builder: (context, _) {
+        final p = nairaValue(price.text), v = nairaValue(vip.text);
+        return Text(
+          [
+            percent == 0 ? 'You keep all of the ticket money.' : 'Plaza keeps ${percentText(percent)} of each ticket.',
+            if (p > 0 && percent > 0) 'You get ${naira(organizerShare(p, percent))} for each regular ticket${v > 0 ? ' and ${naira(organizerShare(v, percent))} for each VIP' : ''}.',
+            'We send your money after the event.',
+          ].join(' '),
+          style: context.text.titleSmall,
+        );
+      },
     );
   }
 }

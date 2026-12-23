@@ -89,7 +89,7 @@ Phase 3: Paystack, food and services, escrow.
 - **Secrets on the function:** `FCM_SERVICE_ACCOUNT` (full JSON from Firebase → Project settings → Service accounts → Generate new private key) and `SUPABASE_SERVICE_ROLE_KEY`.
 - **App:** `PushService` asks for permission only when the user opts in (inbox banner or Settings switch), registers the token on sign-in, removes it on sign-out, and opens `data.route` when a push is tapped.
 - **Web:** needs `--dart-define FCM_VAPID_KEY=...` (Firebase → Cloud Messaging → Web Push certificates). The service worker is `web/firebase-messaging-sw.js`.
-- **Android:** v2's package is `shop.plazapro.plaza`. Add an Android app with that package in Firebase (the existing one is `com.plaza.plaza`).
+- **Android:** v2's package is `shop.plazapro.plaza`. Add an Android app with that package in Firebase (the existing one is `com.plaza.plaza`) and pass its App ID as `--dart-define FCM_ANDROID_APP_ID=...`. Without it the app hides its notification switches. Signing: `android/SIGNING.md`.
 
 ## Privacy fix (`supabase/privacy_policies.sql`)
 

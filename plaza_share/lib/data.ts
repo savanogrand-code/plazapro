@@ -51,6 +51,32 @@ export const getEvent = (id: string) =>
   one<CampusEvent>("campus_events", id,
     "id,title,description,category,venue,event_date,time_string,banner_url,is_free,regular_price,vip_price,capacity,attendees_count,status,organizer_name,is_organizer_verified");
 
+export type Service = {
+  id: string; title: string; description: string | null; category: string | null; starting_price: number | null; location: string | null;
+  portfolio_photos: string[] | null; status: string; provider_name: string | null; provider_avatar: string | null; is_provider_verified: boolean | null;
+  packages: { title?: string; price?: number }[] | null;
+};
+export const getService = async (id: string) => {
+  const s = await one<Service>("campus_services", id,
+    "id,title,description,category,starting_price,location,portfolio_photos,status,provider_name,provider_avatar,is_provider_verified,packages");
+  // The first app put the same stock picture on every service
+  return s && { ...s, portfolio_photos: (s.portfolio_photos ?? []).filter((p) => !p.includes("unsplash.com")) };
+};
+
+export type Kitchen = {
+  id: string; name: string; specialty: string | null; lodge_name: string | null; bio: string | null; avatar_url: string | null;
+  delivery_fee: number | null; is_open_now: boolean | null; status: string;
+};
+export const getKitchen = (id: string) =>
+  one<Kitchen>("kitchen_chefs", id, "id,name,specialty,lodge_name,bio,avatar_url,delivery_fee,is_open_now,status");
+
+export type Paper = {
+  id: string; course_code: string; course_title: string; department: string | null; level: string | null; session_year: string | null;
+  semester: string | null; content_text: string | null; is_verified: boolean;
+};
+export const getPaper = (id: string) =>
+  one<Paper>("academic_materials", id, "id,course_code,course_title,department,level,session_year,semester,content_text,is_verified");
+
 // ── formatting ──
 export const naira = (n: number | null | undefined) =>
   n == null ? "" : "₦" + Math.round(n).toLocaleString("en-NG");

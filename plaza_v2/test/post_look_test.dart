@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:plaza/core/photos/photo_field.dart';
 import 'package:plaza/core/photos/photos.dart';
@@ -11,11 +12,21 @@ import 'package:plaza/features/create/post_style.dart';
 double _lum(Color c) => c.computeLuminance() + .05;
 
 void main() {
+  // The real fonts, ready before measuring anything.
+  setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    PlazaTheme.light();
+    await GoogleFonts.pendingFonts();
+  });
+
   final long = 'Very long words that keep going ' * 6;
   final signs = {
     PostKind.item: PriceTag(title: long, price: '999,999,999', note: 'Like new'),
     PostKind.place: ToLetBoard(title: long, price: '999,999,999', period: 'semester', place: long),
     PostKind.roommate: RoomNote(hasRoom: true, price: '999,999,999', place: long, about: long),
+    PostKind.service: ServiceCard(title: long, price: '999,999,999', where: long),
+    PostKind.food: MenuBoard(name: long, food: long, place: long),
+    PostKind.paper: PaperSheet(code: 'ABCD 201', title: long, year: '2024/2025'),
     PostKind.event: TicketSign(title: long, when: 'Wed 30 Sep, 12:00 PM', venue: long, price: '₦999,999,999'),
   };
 

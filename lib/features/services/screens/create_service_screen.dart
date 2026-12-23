@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
 import 'package:plaza/features/auth/providers/auth_provider.dart';
+import '../../sections/sections.dart';
 import '../models/service_model.dart';
 import '../providers/service_provider.dart';
 
@@ -109,23 +110,24 @@ class _CreateServiceScreenState extends ConsumerState<CreateServiceScreen> {
               : (ref.read(userProfileProvider).value?.phoneNumber ?? ''),
         );
 
+    if (!mounted) return;
     setState(() => _isSubmitting = false);
-
-    if (mounted) {
-      if (result != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('🎉 Your campus service is now live on Plaza!'),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-        context.pop();
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Failed to publish service. Try again!')),
-        );
-      }
+    if (result == null) {
+      final e = ref.read(createServiceControllerProvider).error;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(postProblem(e ?? 'failed'))));
+      return;
     }
+    var said = result.status == 'active' ? 'Your service is live now.' : 'Sent. Our team will check it before it goes live.';
+    if (result.status == 'awaiting_payment') {
+      final fee = ref.read(sectionsProvider).value?['services']?.fee ?? 0;
+      final paid = fee > 0 && await payToPost(context, section: 'services', postId: result.id, title: result.title, fee: fee);
+      if (paid) ref.invalidate(servicesFeedProvider);
+      said = paid ? "Paid. We'll tell you as soon as it's live." : 'Saved, but not live. Pay for it any time on the Services page.';
+    }
+    if (!mounted) return;
+    ref.invalidate(unpaidPostsProvider('services'));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(said), behavior: SnackBarBehavior.floating));
+    context.pop();
   }
 
   @override
@@ -152,6 +154,7 @@ class _CreateServiceScreenState extends ConsumerState<CreateServiceScreen> {
         child: ListView(
           padding: const EdgeInsets.all(AppSpacing.lg),
           children: [
+            const PostingFeeNote('services'),
             Text(
               'Publish your freelance service, haircuts, braiding, phone repairs, photography, or coaching to fellow students across campus.',
               style: TextStyle(color: plaza.textSecondary, fontSize: 13, height: 1.3),

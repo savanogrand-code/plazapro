@@ -1,3 +1,4 @@
+import 'package:plaza/features/sections/sections.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -764,21 +765,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   Widget _buildCampusHubBar(BuildContext context, bool isDark) {
-    final modules = [
+    final modules = <Map<String, Object>>[
       {
         'label': 'Food',
+        'section': 'food',
         'icon': Icons.restaurant_rounded,
         'route': '/food',
         'color': const Color(0xFFDC2626),
       },
       {
         'label': 'Housing',
+        'section': 'housing',
         'icon': Icons.home_outlined,
         'route': '/housing',
         'color': const Color(0xFF2563EB),
       },
       {
         'label': 'Market',
+        'section': 'market',
         'icon': Icons.storefront_outlined,
         'route': '/marketplace',
         'color': const Color(0xFFD97706),
@@ -791,18 +795,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       },
       {
         'label': 'Roommates',
+        'section': 'roommates',
         'icon': Icons.people_outline_rounded,
         'route': '/roommates',
         'color': const Color(0xFF0D9488),
       },
       {
         'label': 'Events',
+        'section': 'events',
         'icon': Icons.event_outlined,
         'route': '/events',
         'color': const Color(0xFF7C3AED),
       },
       {
         'label': 'Services',
+        'section': 'services',
         'icon': Icons.handyman_outlined,
         'route': '/services',
         'color': const Color(0xFF0284C7),
@@ -814,6 +821,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         'color': const Color(0xFF00838F),
       },
     ];
+    // Sections an admin closed are left out; ones on the way say so
+    final sections = ref.watch(sectionsProvider).value ?? const <String, SectionInfo>{};
+    modules.removeWhere((m) => sections[m['section']]?.status == 'off' && !sections[m['section']]!.canSee);
+    for (final m in modules) {
+      final info = sections[m['section']];
+      if (info != null && !info.canSee && info.status != 'on') m['comingSoon'] = true;
+    }
 
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
@@ -823,6 +837,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         vertical: 6,
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: List.generate(modules.length, (index) {
           final m = modules[index];
           final icon = m['icon'] as IconData;
@@ -844,7 +859,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               isComingSoon: isComingSoon,
               onTap: () {
                 HapticFeedback.lightImpact();
-                if (isComingSoon) {
+                if (isComingSoon && route != '/food') { // the food page also takes kitchen registrations
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       content: Text('$label is coming soon!'),
@@ -1442,7 +1457,7 @@ class _AnimatedHubTileState extends State<_AnimatedHubTile>
                 child: Icon(
                   widget.icon,
                   size: 24,
-                  color: widget.color,
+                  color: widget.color.withValues(alpha: widget.isComingSoon ? 0.45 : 1),
                 ),
               ),
               const SizedBox(height: 7),
@@ -1456,6 +1471,7 @@ class _AnimatedHubTileState extends State<_AnimatedHubTile>
                       : const Color(0xFF1C1917),
                 ),
               ),
+              if (widget.isComingSoon) Text('Soon', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: widget.isDark ? Colors.white70 : const Color(0xFF57534E))),
             ],
           ),
         ),

@@ -5,7 +5,7 @@ import '../models/review.dart';
 import 'cloudinary_uploader.dart';
 
 /// Where post photos are kept, by kind of post.
-enum PhotoFolder { marketplace, listings, roommates, events }
+enum PhotoFolder { marketplace, listings, roommates, events, services, food }
 
 /// Single data gateway for Phase 1. Every query is scoped to the campus and
 /// relies on the RLS policies already live on the server.
@@ -52,7 +52,7 @@ class PlazaRepository {
     if (verifiedOnly) q = q.eq('is_verified', true);
     if (query != null && query.trim().isNotEmpty) q = q.ilike('title', '%${_escape(query)}%');
     final rows = await q
-        .order('is_featured', ascending: false)
+        .order('boosted_at', ascending: false) // running boosts, newest first (paid_rules.sql)
         .order('created_at', ascending: false)
         .limit(limit);
     return rows.map(HousingListing.fromJson).toList();
@@ -78,7 +78,7 @@ class PlazaRepository {
     if (category != null) q = q.eq('category', category);
     if (query != null && query.trim().isNotEmpty) q = q.ilike('title', '%${_escape(query)}%');
     final rows = await q
-        .order('is_featured', ascending: false)
+        .order('boosted_at', ascending: false) // running boosts, newest first (paid_rules.sql)
         .order('created_at', ascending: false)
         .limit(limit);
     return rows.map(MarketItem.fromJson).toList();

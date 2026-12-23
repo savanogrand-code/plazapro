@@ -18,6 +18,7 @@ class FoodRepository {
       final res = await _client
           .from('kitchen_chefs')
           .select()
+          .eq('status', 'active')
           .order('rating', ascending: false)
           .limit(limit);
       unawaited(PlazaCacheService.set('food_chefs_feed', res, ttl: const Duration(hours: 1)));

@@ -36,9 +36,11 @@ class AdminShell extends ConsumerWidget {
       _NavItem('Verifications', Icons.verified_user_outlined, Icons.verified_user_rounded, '/verifications'),
       _NavItem('Reports', Icons.gavel_outlined, Icons.gavel_rounded, '/reports'),
       _NavItem('Campuses', Icons.account_balance_outlined, Icons.account_balance_rounded, '/campuses'),
+      _NavItem('Sections', Icons.tune_outlined, Icons.tune_rounded, '/sections'),
       _NavItem('Users', Icons.group_outlined, Icons.group_rounded, '/users'),
       _NavItem('Listings', Icons.storefront_outlined, Icons.storefront_rounded, '/listings'),
       _NavItem('Transactions', Icons.receipt_long_outlined, Icons.receipt_long_rounded, '/transactions'),
+      _NavItem('Payouts', Icons.payments_outlined, Icons.payments_rounded, '/payouts'),
       _NavItem('Ambassadors', Icons.military_tech_outlined, Icons.military_tech_rounded, '/ambassadors'),
       if (isSuperAdmin)
         _NavItem('Admin Team', Icons.admin_panel_settings_outlined, Icons.admin_panel_settings_rounded, '/team'),

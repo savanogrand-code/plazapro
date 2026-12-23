@@ -134,60 +134,23 @@ class AdminListingsController extends StateNotifier<AsyncValue<void>> {
     }
   }
 
-  Future<bool> boostMarketplaceListing(String id, int days) async {
-    final expiresAt = DateTime.now().add(Duration(days: days)).toIso8601String();
+  /// Puts a post on top for some days, or ends its boost with 0 days. The database adds to what is left and keeps a record.
+  Future<bool> _boost(String section, String id, int days) async {
     try {
-      await Supabase.instance.client.from('marketplace_listings').update({
-        'is_boosted': true,
-        'boost_expires_at': expiresAt,
-      }).eq('id', id);
-      ref.invalidate(adminMarketplaceListingsProvider);
+      await Supabase.instance.client.rpc('admin_boost', params: {'p_section': section, 'p_post': id, 'p_days': days});
+      ref.invalidate(section == 'market' ? adminMarketplaceListingsProvider : adminHousingListingsProvider);
       return true;
     } catch (_) {
       return false;
     }
   }
 
-  Future<bool> removeMarketplaceBoost(String id) async {
-    try {
-      await Supabase.instance.client.from('marketplace_listings').update({
-        'is_boosted': false,
-        'boost_expires_at': null,
-      }).eq('id', id);
-      ref.invalidate(adminMarketplaceListingsProvider);
-      return true;
-    } catch (_) {
-      return false;
-    }
-  }
-
-  Future<bool> boostHousingListing(String id, int days) async {
-    final expiresAt = DateTime.now().add(Duration(days: days)).toIso8601String();
-    try {
-      await Supabase.instance.client.from('listings').update({
-        'is_boosted': true,
-        'boost_expires_at': expiresAt,
-      }).eq('id', id);
-      ref.invalidate(adminHousingListingsProvider);
-      return true;
-    } catch (_) {
-      return false;
-    }
-  }
-
-  Future<bool> removeHousingBoost(String id) async {
-    try {
-      await Supabase.instance.client.from('listings').update({
-        'is_boosted': false,
-        'boost_expires_at': null,
-      }).eq('id', id);
-      ref.invalidate(adminHousingListingsProvider);
-      return true;
-    } catch (_) {
-      return false;
-    }
-  }
+  Future<bool> boostMarketplaceListing(String id, int days) => _boost('market', id, days);
+  Future<bool> removeMarketplaceBoost(String id) => _boost('market', id, 0);
+  Future<bool> boostHousingListing(String id, int days) => _boost('housing', id, days);
+  Future<bool> removeHousingBoost(String id) => _boost('housing', id, 0);
 }
+
 
 final adminListingsControllerProvider =
     StateNotifierProvider<AdminListingsController, AsyncValue<void>>((ref) {

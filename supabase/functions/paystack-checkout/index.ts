@@ -75,103 +75,38 @@ async function fulfillPayment(
       .eq("reference", reference);
   } catch (_) {}
 
-  // 3. FULFILLMENT: EVENT TICKET
-  let createdTicket = null;
+  // 3. FULFILLMENT: EVENT TICKET. The same reference always gives the same ticket. An error must reach Paystack,
+  // which sends the webhook again: otherwise someone pays and gets nothing.
+  let createdTicket: any = null;
   if (purpose === "event_ticket" && metadata?.event_id) {
-    const { data: existingTicket } = await supabaseAdmin
-      .from("event_tickets")
-      .select()
-      .eq("payment_reference", reference)
-      .maybeSingle();
-
-    if (existingTicket) {
-      createdTicket = existingTicket;
-    } else {
-      const { data: eventData } = await supabaseAdmin
-        .from("campus_events")
-        .select()
-        .eq("id", metadata.event_id)
-        .single();
-
-      if (eventData) {
-        const randCode = `PLZ-EVT-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
-        const ticketInsert = {
-          event_id: eventData.id,
-          event_title: eventData.title,
-          venue: eventData.venue,
-          event_date: eventData.event_date,
-          time_string: eventData.time_string,
-          banner_url: eventData.banner_url,
-          user_id: userId,
-          user_name: metadata.user_name || "Guest",
-          ticket_type: metadata.ticket_type || "regular",
-          price_paid: Math.round(amountKobo / 100),
-          ticket_code: randCode,
-          payment_reference: reference,
-          is_paid: true,
-          payment_method: channel || "paystack",
-          status: "valid",
-          purchased_at: new Date().toISOString(),
-        };
-
-        const { data: newTicket, error: ticketErr } = await supabaseAdmin
-          .from("event_tickets")
-          .insert(ticketInsert)
-          .select()
-          .single();
-
-        if (!ticketErr && newTicket) {
-          createdTicket = newTicket;
-          await supabaseAdmin
-            .from("campus_events")
-            .update({
-              attendees_count: (eventData.attendees_count || 0) + 1,
-            })
-            .eq("id", eventData.id);
-        }
-      }
-    }
+    const { data, error } = await supabaseAdmin.rpc("issue_paid_ticket", {
+      p_reference: reference, p_event: metadata.event_id, p_user: userId, p_name: metadata.user_name || "",
+      p_type: metadata.ticket_type || "regular", p_amount: amountKobo / 100, p_channel: channel || "paystack",
+    }).single();
+    if (error || !data) throw new Error(`Ticket ${reference} is paid but not issued: ${error?.message}`);
+    createdTicket = data;
   }
 
-  // 4. FULFILLMENT: LISTING BUMP / BOOST
-  let updatedListing = null;
-  if ((purpose === "listing_bump" || purpose === "listing_boost") && metadata?.listing_id) {
-    const bumpDays = parseInt(metadata.bump_days || "7", 10);
-    const featuredUntil = new Date(Date.now() + bumpDays * 24 * 60 * 60 * 1000).toISOString();
-    const bumpedAt = new Date().toISOString();
-
-    if (metadata.listing_type === "marketplace") {
-      const { data: mkt } = await supabaseAdmin
-        .from("marketplace_listings")
-        .update({
-          is_featured: true,
-          is_boosted: true,
-          boost_expires_at: featuredUntil,
-          featured_until: featuredUntil,
-          bumped_at: bumpedAt,
-        })
-        .eq("id", metadata.listing_id)
-        .select()
-        .single();
-      updatedListing = mkt;
-    } else {
-      const { data: hsg } = await supabaseAdmin
-        .from("listings")
-        .update({
-          is_featured: true,
-          is_boosted: true,
-          boost_expires_at: featuredUntil,
-          featured_until: featuredUntil,
-          bumped_at: bumpedAt,
-        })
-        .eq("id", metadata.listing_id)
-        .select()
-        .single();
-      updatedListing = hsg;
-    }
+  // 4. FULFILLMENT: BOOST, for any kind of post. The database knows what was bought, and a second call changes nothing.
+  let boostStatus: string | null = null;
+  if (purpose === "listing_bump" || purpose === "listing_boost") {
+    const { data, error } = await supabaseAdmin.rpc("confirm_boost", { p_reference: reference, p_amount: amountKobo / 100 });
+    if (error) throw new Error(`Boost ${reference} is paid but not switched on: ${error.message}`);
+    boostStatus = data;
+    if (data !== "paid") console.error(`Boost ${reference}: ${data}, check for a refund`);
   }
 
-  return { createdTicket, updatedListing };
+  // 5. FULFILLMENT: POSTING FEE (an event or service). The database knows what the reference is for and what it costs,
+  // so nothing in the metadata is trusted, and a second call changes nothing.
+  let postStatus: string | null = null;
+  if (purpose === "posting_fee") {
+    const { data, error } = await supabaseAdmin.rpc("confirm_posting_fee", { p_reference: reference, p_amount: amountKobo / 100 });
+    if (error) throw new Error(`Posting fee ${reference} is paid but not recorded: ${error.message}`); // Paystack sends the webhook again
+    postStatus = data;
+    if (data === "extra" || data === "short" || data === "unknown") console.error(`Posting fee ${reference}: ${data}, check for a refund`);
+  }
+
+  return { createdTicket, boostStatus, postStatus };
 }
 
 serve(async (req: Request) => {
@@ -302,10 +237,10 @@ serve(async (req: Request) => {
       if (targetEventId) serverMeta.event_id = targetEventId;
       if (resolvedListingId) serverMeta.listing_id = resolvedListingId;
 
-      if (purpose === "event_ticket" || targetEventId) {
+      if (purpose === "event_ticket" || (targetEventId && !["posting_fee", "listing_bump", "listing_boost"].includes(purpose))) {
         const { data: eventData } = await supabaseAdmin
           .from("campus_events")
-          .select("regular_price, vip_price, is_free, status, event_date, capacity, attendees_count")
+          .select("campus_id, regular_price, vip_price, is_free, status, event_date, capacity, attendees_count")
           .eq("id", targetEventId)
           .maybeSingle();
 
@@ -321,25 +256,45 @@ serve(async (req: Request) => {
         if (nairaPrice <= 0) return fail("That ticket type is not on sale.");
         unitPriceKobo = Math.round(nairaPrice * 100);
         serverMeta.ticket_type = targetTicketType === "vip" ? "vip" : "regular";
+        serverMeta.campus_id = eventData.campus_id;
       }
 
-      // 2. Listing Boost / Bump: fixed server-side tiers (days -> NGN).
-      // The client used to send the amount, so any price was accepted.
-      const BOOST_TIERS: Record<number, number> = { 3: 500, 7: 1000, 14: 1800 };
+      const cleanPurpose = (purpose || "PAY").toUpperCase().replace(/[^A-Z0-9_]/g, "_");
+      const reference = `PLZ_${cleanPurpose}_${Date.now()}_${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
+
+      // 2. Boost: any live post of the person's own, at the price an admin set for that campus.
       if (purpose === "listing_bump" || purpose === "listing_boost") {
-        const days = parseInt(String(metadata?.bump_days ?? "7"), 10);
-        const price = BOOST_TIERS[days];
-        if (!price || !resolvedListingId) {
-          return new Response(JSON.stringify({ error: "Invalid boost option." }), {
-            status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
-          });
-        }
-        unitPriceKobo = price * 100;
-        serverMeta.bump_days = days;
+        const fail = (msg: string) => new Response(JSON.stringify({ error: msg }), {
+          status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+        if (!authenticatedUserId) return fail("Sign in to pay.");
+        // Older apps only boost items and lodges, and send listing_type
+        const section = metadata?.section || (metadata?.listing_type === "marketplace" ? "market" : "housing");
+        const days = parseInt(String(metadata?.bump_days ?? "7"), 10) || 0;
+        const { data: boost, error } = await supabaseAdmin.rpc("start_boost", {
+          p_user: authenticatedUserId, p_section: section, p_post: resolvedListingId, p_days: days, p_reference: reference,
+        }).single();
+        if (error || !boost) return fail(error?.code === "P0001" ? error.message : "We couldn't start this payment. Try again.");
+        unitPriceKobo = boost.amount * 100;
+        Object.assign(serverMeta, { section, bump_days: days, title: boost.title, campus_id: boost.campus_id });
       }
 
-      // 3. Fallback / General purpose: Use clientAmount
-      const SERVER_PRICED = ["event_ticket", "listing_bump", "listing_boost"];
+      // 3. Posting fee: the price an admin set for this section and campus. Only for the person's own, still unpaid post.
+      if (purpose === "posting_fee") {
+        const fail = (msg: string) => new Response(JSON.stringify({ error: msg }), {
+          status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+        if (!authenticatedUserId) return fail("Sign in to pay.");
+        const { data: fee, error } = await supabaseAdmin.rpc("start_posting_fee", {
+          p_user: authenticatedUserId, p_section: metadata?.section, p_post: metadata?.post_id, p_reference: reference,
+        }).single();
+        if (error || !fee) return fail(error?.code === "P0001" ? error.message : "We couldn't start this payment. Try again.");
+        unitPriceKobo = fee.amount * 100;
+        Object.assign(serverMeta, { section: metadata.section, post_id: metadata.post_id, title: fee.title, campus_id: fee.campus_id });
+      }
+
+      // 4. Fallback / General purpose: Use clientAmount
+      const SERVER_PRICED = ["event_ticket", "listing_bump", "listing_boost", "posting_fee"];
       if (unitPriceKobo <= 0 && !SERVER_PRICED.includes(purpose) && !targetEventId && clientAmount && Number(clientAmount) > 0) {
         unitPriceKobo = Math.round(Number(clientAmount) * 100);
       }
@@ -353,7 +308,7 @@ serve(async (req: Request) => {
 
       // Fulfillment issues exactly one ticket per payment reference (unique
       // constraint), so tickets are always bought one at a time.
-      const effectiveQuantity = (purpose === "event_ticket" || targetEventId) ? 1 : Math.max(1, Math.min(10, Number(quantity) || 1));
+      const effectiveQuantity = (SERVER_PRICED.includes(purpose) || targetEventId) ? 1 : Math.max(1, Math.min(10, Number(quantity) || 1));
       const amount = unitPriceKobo * effectiveQuantity;
 
       const userEmail = authenticatedUserEmail || email || "student@plaza.app";
@@ -365,13 +320,10 @@ serve(async (req: Request) => {
         );
       }
 
-      const cleanPurpose = (purpose || "PAY").toUpperCase().replace(/[^A-Z0-9_]/g, "_");
-      const randomSuffix = Math.random().toString(36).substring(2, 8).toUpperCase();
-      const reference = `PLZ_${cleanPurpose}_${Date.now()}_${randomSuffix}`;
-
       let txType = "listing_boost";
       if (purpose === "event_ticket") txType = "event_ticket";
       else if (purpose === "food_order") txType = "food_order";
+      else if (purpose === "posting_fee") txType = "posting_fee";
       else if (purpose === "escrow_hold") txType = "escrow_hold";
 
       // Insert pending record in public.transactions table (Admin Ledger)
@@ -394,7 +346,7 @@ serve(async (req: Request) => {
             ticket_tier_id: ticketTierId,
             quantity: effectiveQuantity,
           },
-          campus_id: metadata?.campus_id || "fulafia",
+          campus_id: serverMeta.campus_id || metadata?.campus_id || "fulafia",
         });
       } catch (txErr) {
         console.error("Transactions insert error:", txErr);
@@ -523,7 +475,7 @@ serve(async (req: Request) => {
       }
 
       // Fulfill successful payment
-      const { createdTicket, updatedListing } = await fulfillPayment(
+      const { createdTicket, boostStatus, postStatus } = await fulfillPayment(
         supabaseAdmin,
         reference,
         verifyData.data.amount,
@@ -538,7 +490,8 @@ serve(async (req: Request) => {
           status: "success",
           reference: reference,
           ticket: createdTicket,
-          listing: updatedListing,
+          boostStatus,
+          postStatus,
         }),
         { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );

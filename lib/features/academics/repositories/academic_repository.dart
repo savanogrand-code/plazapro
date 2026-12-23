@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/academic_material.dart';
+import '../utils/exam_text.dart';
 import '../../../core/services/plaza_cache_service.dart';
 
 final academicRepositoryProvider = Provider<AcademicRepository>((ref) {
@@ -168,6 +169,14 @@ class AcademicRepository {
     String campusId = 'fulafia',
     List<Uint8List> extraPages = const [],
     bool allowDuplicate = false,
+
+    /// Stamp the photos without typing them out, when the AI doesn't answer.
+    bool photoOnly = false,
+
+    /// The questions as a person corrected them. The paper is then made from these, without the AI.
+    String? paperText,
+    Map<String, String>? details,
+    List<PaperDrawing> drawings = const [],
   }) async {
     const maxPdfBytes = 25 * 1024 * 1024; // 25 MB limit to protect memory on mobile
     if (extraPages.fold(fileBytes.length, (n, p) => n + p.length) > maxPdfBytes) {
@@ -189,6 +198,9 @@ class AcademicRepository {
           'campusId': campusId,
           if (extraPages.isNotEmpty) 'extraPages': [for (final p in extraPages) base64Encode(p)],
           if (allowDuplicate) 'allowDuplicate': true,
+          if (photoOnly) 'photoOnly': true,
+          'typeOut': true, // this app lets people check the typed questions before publishing
+          if (paperText != null) ...{'paperText': paperText, 'details': details ?? const {}, 'drawings': [for (final d in drawings) d.toJson()]},
         },
       );
 

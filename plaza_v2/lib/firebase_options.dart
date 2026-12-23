@@ -2,6 +2,8 @@ import 'package:firebase_core/firebase_core.dart' show FirebaseOptions;
 import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, kIsWeb, TargetPlatform;
 
+import 'core/config/env.dart';
+
 /// Default [FirebaseOptions] for Plaza across Android, iOS, and Web.
 class DefaultFirebaseOptions {
   static FirebaseOptions get currentPlatform {
@@ -31,7 +33,7 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyDPROGtFYES5Vhv_3oADB2ciB2_HCDWcBI',
-    appId: '1:1071611715615:android:a433aeac8493a580b1f52a',
+    appId: Env.fcmAndroidAppId,
     messagingSenderId: '1071611715615',
     projectId: 'plazapro-5d0fc',
     storageBucket: 'plazapro-5d0fc.firebasestorage.app',

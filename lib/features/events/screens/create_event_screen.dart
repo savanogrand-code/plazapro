@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:plaza/features/sections/sections.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -119,15 +120,27 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen> {
     if (!mounted) return;
     setState(() => _isSubmitting = false);
 
-    if (result != null && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(_isFree
-              ? '🎉 Event published live to Plaza Campus!'
-              : '🛡️ Paid event submitted! It will appear on the feed once verified by Admin.'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+    if (result == null) {
+      final e = ref.read(createEventControllerProvider).error;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(postProblem(e ?? 'failed'))));
+      return;
+    }
+    var said = result.status == 'active' ? "It's live. People can see it now." : 'Sent. Our team checks events that sell tickets before they go live.';
+    if (result.status == 'awaiting_payment') {
+      final fee = ref.read(sectionsProvider).value?['events']?.fee ?? 0;
+      final paid = fee > 0 && await payToPost(context, section: 'events', postId: result.id, title: result.title, fee: fee);
+      if (!mounted) return;
+      if (paid) ref.invalidate(hostedEventsProvider);
+      if (!paid) {
+        said = 'Saved, but not live. Pay for it any time in My hosted events.';
+      } else if (_isFree) {
+        said = "Paid. We'll tell you as soon as it's live.";
+      } else {
+        said = 'Paid. Our team checks events that sell tickets before they go live.';
+      }
+    }
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(said), behavior: SnackBarBehavior.floating));
       context.pop();
     }
   }
@@ -175,6 +188,7 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen> {
         child: ListView(
           padding: const EdgeInsets.all(AppSpacing.lg),
           children: [
+            const PostingFeeNote('events'),
             // Flyer Banner Upload Card
             GestureDetector(
               onTap: _isUploadingImage ? null : _pickBannerImage,

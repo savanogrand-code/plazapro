@@ -56,6 +56,10 @@ dependencies:
   firebase_messaging: ^17.2.0
   share_plus: ^13.3.1
   audioplayers: ^6.8.1
+  mobile_scanner: ^7.5.1
+  pdfrx: ^3.8.2
+  file_selector: ^1.1.0
+  path_provider: ^2.1.7
 
 dev_dependencies:
   flutter_test:
@@ -83,6 +87,7 @@ flutter:
   assets:
     - assets/brand/
     - assets/welcome/
+    - google_fonts/ # inside the app, so text looks right without internet
   fonts:
     - family: Rowdies
       fonts:
@@ -116,3 +121,6 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+    - family: PlazaMaths # DejaVu Sans, only letters and maths signs
+      fonts:
+        - asset: assets/fonts/PlazaMaths.ttf

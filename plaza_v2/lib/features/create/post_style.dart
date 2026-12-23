@@ -7,7 +7,10 @@ enum PostKind {
   item(Color(0xFFFFC53D), Color(0xFF7A4A00)),
   place(Color(0xFF86D9A9), Color(0xFF17603C)),
   roommate(Color(0xFFFFA48F), Color(0xFF9C3420)),
-  event(Color(0xFFBDAEFF), Color(0xFF4B3A9E));
+  event(Color(0xFFBDAEFF), Color(0xFF4B3A9E)),
+  service(Color(0xFF93CFF5), Color(0xFF17507A)),
+  food(Color(0xFFFFA45C), Color(0xFF8C3A00)),
+  paper(Color(0xFFD6DF6B), Color(0xFF545A00));
 
   const PostKind(this.pop, this.deep);
 

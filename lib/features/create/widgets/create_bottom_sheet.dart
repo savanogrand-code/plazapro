@@ -24,7 +24,6 @@ class CreateBottomSheet extends ConsumerWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final profile = ref.watch(userProfileProvider).value;
 
-    final isLandlord = profile?.role == 'landlord' || profile?.role == 'both';
     final isGuest = profile?.role == 'guest' || profile == null;
 
     return Container(
@@ -114,9 +113,7 @@ class CreateBottomSheet extends ConsumerWidget {
                 _buildGridCard(
                   context,
                   title: 'List Housing',
-                  subtitle: isLandlord
-                      ? 'Find student tenants for your space'
-                      : 'Landlord & Host verified portal',
+                  subtitle: 'For verified hosts and landlords',
                   icon: Icons.home_outlined,
                   iconBg: const Color(0xFFFBF4E8),
                   iconColor: const Color(0xFFE89005),
@@ -124,10 +121,8 @@ class CreateBottomSheet extends ConsumerWidget {
                     context.pop();
                     if (isGuest) {
                       _showGuestPrompt(context);
-                    } else if (isLandlord) {
-                      context.push('/create-listing');
                     } else {
-                      _showLandlordOnlyPrompt(context);
+                      context.push('/create-listing');
                     }
                   },
                 ),
@@ -172,7 +167,7 @@ class CreateBottomSheet extends ConsumerWidget {
                 _buildGridCard(
                   context,
                   title: 'Find a Roommate',
-                  subtitle: 'Match with compatible verified students',
+                  subtitle: 'Find someone to share the rent',
                   icon: Icons.people_outline_rounded,
                   iconBg: const Color(0xFFF3E5F5),
                   iconColor: const Color(0xFF6A1B9A),
@@ -222,6 +217,24 @@ class CreateBottomSheet extends ConsumerWidget {
                   _showGuestPrompt(context);
                 } else {
                   context.push('/create-service');
+                }
+              },
+            ),
+            const SizedBox(height: 10),
+
+            _buildFullWidthCard(
+              context,
+              title: 'Sell Food',
+              subtitle: 'Register your kitchen and set your menu',
+              icon: Icons.restaurant_rounded,
+              iconBg: const Color(0xFFFFEBEE),
+              iconColor: const Color(0xFFC62828),
+              onTap: () {
+                context.pop();
+                if (isGuest) {
+                  _showGuestPrompt(context);
+                } else {
+                  context.push('/my-kitchen');
                 }
               },
             ),
@@ -419,31 +432,6 @@ class CreateBottomSheet extends ConsumerWidget {
             Icon(Icons.arrow_forward_ios_rounded, size: 14, color: plaza.textSecondary),
           ],
         ),
-      ),
-    );
-  }
-
-  void _showLandlordOnlyPrompt(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Host & Landlord Portal 🏠'),
-        content: const Text(
-          'Listing full student lodges is reserved for verified Landlords and Caretakers. As a student, you can post a Bedspace/Roommate request under "Find a Roommate", or apply for Host verification in Settings.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.pop(ctx);
-              context.push('/create-roommate');
-            },
-            child: const Text('Find Roommate'),
-          ),
-        ],
       ),
     );
   }

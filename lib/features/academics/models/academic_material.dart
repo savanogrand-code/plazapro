@@ -61,6 +61,9 @@ class AcademicMaterial {
   final String? contentText;
   final String? uploaderId;
 
+  /// What an admin needs to check a typed paper: {text, drawings, photos}.
+  final Map<String, dynamic>? paper;
+
   AcademicMaterial({
     required this.id,
     required this.courseCode,
@@ -85,6 +88,7 @@ class AcademicMaterial {
     this.semester = 'First Semester',
     this.contentText,
     this.uploaderId,
+    this.paper,
   });
 
   bool get isGeneralCourse =>
@@ -119,6 +123,7 @@ class AcademicMaterial {
       semester: json['semester'] as String? ?? 'First Semester',
       contentText: json['content_text'] as String?,
       uploaderId: json['uploader_id'] as String?,
+      paper: json['paper'] is Map ? Map<String, dynamic>.from(json['paper'] as Map) : null,
     );
   }
 
@@ -147,6 +152,7 @@ class AcademicMaterial {
       'semester': semester,
       if (contentText != null) 'content_text': contentText,
       if (uploaderId != null) 'uploader_id': uploaderId,
+      if (paper != null) 'paper': paper,
     };
   }
 
@@ -199,6 +205,7 @@ class AcademicMaterial {
       semester: semester ?? this.semester,
       contentText: contentText ?? this.contentText,
       uploaderId: uploaderId ?? this.uploaderId,
+      paper: paper,
     );
   }
 }
