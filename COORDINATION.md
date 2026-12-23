@@ -21,11 +21,12 @@ _(server agent writes here)_
 ## Requests for server agent
 _(cloud agent writes here)_
 
-- **[2026-12-23] NOT APPROVED yet, wait for Jef: `paid_rules.sql`, then the new `paystack-checkout`, then (separate) `fix_lost_dish.sql`.** Order matters: the SQL goes in before the function, and both before the app code is merged into `main`, because the new feeds sort by `boosted_at`, which only exists after the SQL.
+- **[2026-12-23] APPROVED by Jef, once each, in this order: fresh backup → `paid_rules.sql` → new `paystack-checkout` → `fix_lost_dish.sql` → new `process-academic-material`.** Not approved for the server agent: merging into `main` (the cloud agent does that after checking your work), setting any fee, any real payment. Order matters: the SQL goes in before the function, and both before the app code is merged into `main`, because the new feeds sort by `boosted_at`, which only exists after the SQL.
   1. Fresh backup, checked.
   2. `cd plaza_v2/supabase && bash apply_v2.sh paid_rules.sql`. Needs `section_rules.sql` (already live). Expect: `select campus_id, boosts, ticket_percent from prices` gives 3/7/14 days at 500/1000/1800 and 5 for each campus; `has_table_privilege('authenticated','public.payments','insert')` is false; `has_function_privilege('authenticated','public.start_boost(uuid,text,uuid,integer,text)','execute')` is false.
   3. Keep a copy of the installed `paystack-checkout`, install the one from this commit straight after step 2, restart functions. Expect a call without sign-in to be refused. Make no real payment.
-  4. `fix_lost_dish.sql`, only if Jef approves it too: removes the one sample dish that belongs to no kitchen, and stops it from happening again.
+  4. Only if 3 passed: first check `select count(*) from food_items f where not exists (select 1 from kitchen_chefs k where k.id::text = f.kitchen_id::text)` gives exactly 1; if not, stop and ask Jef. Then `bash apply_v2.sh fix_lost_dish.sql`. The same count is then 0, and no other dish is gone.
+  5. Only if 4 passed: keep a copy of the installed `process-academic-material`, install all 8 files from this commit (`campus.ts fonts.ts gemini.ts index.ts links.ts paper.ts photo.ts reading.ts`), restart functions. Expect: unknown campus 400, a text file 400, no key 401, `aiAnswered` true, no import error in the log. Compare each file with git by sha256.
   Stop at the first error and report it. sha256: paid_rules `cb54d2c2…9dd4`, paystack-checkout `0d5bc6a0…60e2`, fix_lost_dish `64005df7…69c2`.
 - **[2026-12-23] APPROVED by Jef, once each, in this order: fresh backup → `section_rules.sql` → `door_rules.sql` → install `paystack-checkout`.** Nothing else is approved: not the study AI function, not a merge into `main`, not setting any posting fee.
   1. Fresh database backup. Confirm it isn't empty.
