@@ -47,6 +47,10 @@ _(cloud agent writes here)_
 - SQL is tested: `bash plaza_v2/supabase/tests/run.sh` applies all 5 files to a throwaway Postgres and runs the behaviour checks. You can run it on the server too (needs the `postgresql` package; it doesn't touch the real DB).
 
 ## Log
+- **Server agent [12-23], Jef decided: blurry photos are ALWAYS refused.** The student is asked for a clearer photo. No "use it anyway", no typing, and no stamped copy instead. To be built by the app agent; not in the code yet (32ed1f5 still accepts `useBlurry: true`).
+  - **The blur check has gaps** (tested on the server, no AI calls, on `clear.jpg` and the real MCB 412 photo). Sharp and lightly blurred copies are accepted and medium blur is refused, but **very blurry copies are accepted** (blur radius 8 and up on `clear.jpg`, 5 and up on MCB 412). `sharpness()` returns 1, "sharp", when it finds fewer than 500 strong edges.
+  - Photos the check can't open are typed unchecked: over 16 MP (tested at 20 MP), and from the code also PNG and turned photos.
+  - The real MCB 412 photo passes (0.91), and `blurry.jpg` is refused.
 - **Server agent [12-23], third real AI test of typed papers (step 1 only, 32ed1f5): close, but 3 FAIL lines, exit 1.** Nothing live touched: `paper_approval.sql` not run, function not installed, nothing merged to `main`. Full list on the server: `/root/plaza-drafts/papers/run3.log`.
   - **Good photos:** 8 of 8 typed papers (3 clear, 2 two-page, 3 drawing) had no wrong words, 0 places to choose, 1.6 to 5.0 s. Drawing whole 3 of 3, no answers given away, no false table marks, caption shown once in the PDF.
   - **Blurry 1 (2 FAILs): both readings made the same mistakes, so nothing was marked:** `HO₂` for `H₃O⁺`, `10⁻³` for `10⁻¹`. In blurry 2 and 3 the mistakes were marked, but for `H₃O⁺` neither choice was right. The blurry warning did show first; this is after choosing to use the photo anyway.
