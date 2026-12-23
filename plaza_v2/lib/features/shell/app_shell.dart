@@ -1,12 +1,15 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/providers.dart';
+import '../../core/widgets/sign_in_prompt.dart';
 import '../../core/theme/theme.dart';
 import '../create/create_sheet.dart';
 import '../../core/config/env.dart';
 import '../../core/widgets/get_app_banner.dart';
 
 /// Bottom navigation on phones, a navigation rail on tablets/desktop web.
-class AppShell extends StatelessWidget {
+class AppShell extends ConsumerWidget {
   const AppShell({super.key, required this.shell});
   final StatefulNavigationShell shell;
 
@@ -21,11 +24,11 @@ class AppShell extends StatelessWidget {
   void _go(int i) => shell.goBranch(i, initialLocation: i == shell.currentIndex);
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final wide = MediaQuery.sizeOf(context).width >= 840;
     final fab = FloatingActionButton(
       tooltip: 'Create',
-      onPressed: () => showCreateSheet(context),
+      onPressed: () => ref.read(currentUserIdProvider) == null ? showSignInPrompt(context, 'Sign in to post') : showCreateSheet(context),
       elevation: 2,
       shape: const CircleBorder(),
       child: const Icon(Icons.add_rounded, size: 28),
@@ -40,7 +43,7 @@ class AppShell extends StatelessWidget {
             labelType: NavigationRailLabelType.all,
             backgroundColor: context.colors.surface,
             indicatorColor: context.plaza.accentSoft,
-            leading: Env.lite ? null : Padding(padding: const EdgeInsets.symmetric(vertical: 16), child: fab),
+            leading: Padding(padding: const EdgeInsets.symmetric(vertical: 16), child: fab),
             destinations: [
               for (final d in _dest) NavigationRailDestination(icon: Icon(d.$1), selectedIcon: Icon(d.$2), label: Text(d.$3)),
             ],
@@ -53,7 +56,7 @@ class AppShell extends StatelessWidget {
 
     return Scaffold(
       body: Column(children: [if (Env.lite) const GetAppBanner(), Expanded(child: shell)]),
-      floatingActionButton: Env.lite || shell.currentIndex == 3 ? null : fab,
+      floatingActionButton: shell.currentIndex == 3 ? null : fab,
       bottomNavigationBar: DecoratedBox(
         decoration: BoxDecoration(border: Border(top: BorderSide(color: context.plaza.line))),
         child: NavigationBar(

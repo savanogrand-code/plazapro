@@ -106,20 +106,18 @@ class MarketDetailScreen extends ConsumerWidget {
                   tags: [
                     Tag(conditions[m.condition] ?? titleCase(m.condition), tone: BadgeTone.accent),
                     Tag(titleCase(m.category)),
-                    if (m.isSold) const Tag('Sold', tone: BadgeTone.dark),
+                    if (statusLabel(m) case final s?) Tag(s, tone: BadgeTone.dark),
                   ],
                   facts: [
-                    if (m.place != null) (Icons.place_outlined, 'Meet-up', m.place!),
+                    if ((m.place ?? '').isNotEmpty) (Icons.place_outlined, 'Meet-up', m.place!),
                     (Icons.schedule_rounded, 'Listed', timeAgo(m.createdAt)),
                   ],
-                  primaryAction: m.isSold ? null : 'Message seller',
-                  ownerAction: m.isSold
-                      ? null
-                      : (label: 'Mark as sold', run: () async {
-                          await ref.read(repoProvider).markSold(m.id);
-                          ref.invalidate(marketByIdProvider(id));
-                          ref.invalidate(marketFeedProvider);
-                        }),
+                  primaryAction: m.status == 'active' ? 'Message seller' : null,
+                  onChanged: () {
+                    ref.invalidate(marketFeedProvider);
+                    ref.invalidate(marketByIdProvider(id));
+                    ref.invalidate(myListingsProvider);
+                  },
                 ),
         );
   }

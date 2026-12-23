@@ -17,7 +17,7 @@ class CloudinaryUploader {
         ..fields['upload_preset'] = Env.cloudinaryListingPreset
         ..fields['folder'] = folder
         ..files.add(http.MultipartFile.fromBytes('file', bytes, filename: fileName));
-      final res = await http.Response.fromStream(await req.send()).timeout(const Duration(seconds: 60));
+      final res = await req.send().then(http.Response.fromStream).timeout(const Duration(seconds: 60));
       if (res.statusCode != 200) return null;
       return (jsonDecode(res.body) as Map<String, dynamic>)['secure_url'] as String?;
     } catch (_) {

@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:image_picker/image_picker.dart';
-import '../../core/config/env.dart';
+import '../../core/photos/photo_field.dart';
+import '../../core/photos/photos.dart';
 import '../../core/data/models/models.dart';
 import '../../core/providers.dart';
 import '../../core/campus.dart';
@@ -118,7 +118,7 @@ class ProfileScreen extends ConsumerWidget {
                         child: EmptyState(
                           icon: Icons.add_home_outlined,
                           title: 'No listings yet',
-                          message: Env.lite ? 'List a lodge or sell an item from the Plaza app.' : 'Tap + to list a lodge or sell an item.',
+                          message: 'Tap + to list a lodge or sell an item.',
                         ),
                       ),
                     ]
@@ -133,19 +133,20 @@ class ProfileScreen extends ConsumerWidget {
 
 Future<void> changeAvatar(BuildContext context, WidgetRef ref) async {
   final messenger = ScaffoldMessenger.of(context);
-  final f = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 85, maxWidth: 800, maxHeight: 800);
-  if (f == null) return;
-  messenger.showSnackBar(const SnackBar(content: Text('Updating photo…')));
+  void say(String s) => messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(s)));
   try {
-    await ref.read(repoProvider).uploadAvatar(f.name, await f.readAsBytes());
-    ref.invalidate(myProfileProvider);
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(content: Text('Profile photo updated')));
+    final f = (await pickPhotos(context, room: 1)).firstOrNull;
+    if (f == null) return;
+    say('Updating photo…');
+    await ref.read(repoProvider).uploadAvatar(await preparePhoto(f, maxSide: 800));
+    if (context.mounted) ref.invalidate(myProfileProvider);
+    say('Profile photo updated');
+  } on PhotoProblem catch (e) {
+    say(e.message);
   } catch (_) {
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(content: Text("Couldn't update photo")));
+    say("Couldn't update your photo. Check your connection and try again.");
   }
 }
 

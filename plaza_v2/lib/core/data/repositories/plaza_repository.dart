@@ -4,6 +4,9 @@ import '../models/models.dart';
 import '../models/review.dart';
 import 'cloudinary_uploader.dart';
 
+/// Where post photos are kept, by kind of post.
+enum PhotoFolder { marketplace, listings, roommates, events }
+
 /// Single data gateway for Phase 1. Every query is scoped to the campus and
 /// relies on the RLS policies already live on the server.
 class PlazaRepository {
@@ -95,8 +98,10 @@ class PlazaRepository {
     return r['id'] as String;
   }
 
-  Future<void> markSold(String id) =>
-      _db.from('marketplace_listings').update({'status': 'sold'}).eq('id', id);
+  // ── Your own posts ──────────────────────────────────────
+  /// Saves changes to one of your posts. Fails when nothing was saved, e.g. it was deleted meanwhile.
+  Future<void> updateListing(ListingKind kind, String id, Map<String, dynamic> data) =>
+      _db.from(kind == ListingKind.housing ? 'listings' : 'marketplace_listings').update(data).eq('id', id).select('id').single();
 
   Future<List<Listing>> myListings() async {
     final h = await _db.from('listings').select().eq('owner_id', uid!).order('created_at', ascending: false);
@@ -230,51 +235,32 @@ class PlazaRepository {
   Future<String> chatFileLink(String path) => _db.storage.from('chat-media').createSignedUrl(path, 3600);
 
   // ── Storage ─────────────────────────────────────────────
-  /// Listing photos go to Cloudinary (plaza/marketplace or plaza/listings,
-  /// as in v1), falling back to the Supabase bucket if Cloudinary is unreachable.
-  Future<String> uploadPhoto(String fileName, Uint8List bytes, {ListingKind kind = ListingKind.marketplace}) async {
-    final cdn = await CloudinaryUploader.uploadImage(
-      bytes,
-      fileName: fileName,
-      folder: kind == ListingKind.housing ? 'plaza/listings' : 'plaza/marketplace',
-    );
+  /// Post photos, already made ready by preparePhoto. They go to Cloudinary, or to our own
+  /// storage when Cloudinary can't be reached.
+  Future<String> uploadPhoto(Uint8List jpeg, {required PhotoFolder folder}) async {
+    final name = '${DateTime.now().microsecondsSinceEpoch}.jpg';
+    final cdn = await CloudinaryUploader.uploadImage(jpeg, fileName: name, folder: 'plaza/${folder.name}');
     if (cdn != null) return cdn;
-    final safe = fileName.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
-    final key = '$uid/${DateTime.now().millisecondsSinceEpoch}_$safe';
-    final bucket = _db.storage.from('marketplace-photos');
-    await bucket.uploadBinary(key, bytes);
-    return bucket.getPublicUrl(key);
+    final bucket = _db.storage.from(folder == PhotoFolder.marketplace ? 'marketplace-photos' : 'listing-photos');
+    await bucket.uploadBinary('$uid/$name', jpeg, fileOptions: const FileOptions(contentType: 'image/jpeg'));
+    return bucket.getPublicUrl('$uid/$name');
   }
 
-  Future<String> uploadAvatar(String fileName, Uint8List bytes) async {
-    final ext = fileName.contains('.') ? fileName.substring(fileName.lastIndexOf('.')) : '.jpg';
-    final key = '$uid-${DateTime.now().millisecondsSinceEpoch}$ext';
+  Future<void> uploadAvatar(Uint8List jpeg) async {
+    final key = '$uid-${DateTime.now().millisecondsSinceEpoch}.jpg';
     final bucket = _db.storage.from('avatars');
-    await bucket.uploadBinary(key, bytes, fileOptions: const FileOptions(upsert: true));
-    final url = bucket.getPublicUrl(key);
-    await _db.from('profiles').update({'avatar_url': url}).eq('id', uid!);
-    return url;
+    await bucket.uploadBinary(key, jpeg, fileOptions: const FileOptions(contentType: 'image/jpeg'));
+    await _db.from('profiles').update({'avatar_url': bucket.getPublicUrl(key)}).eq('id', uid!);
   }
 
   // ── Verification (KYC) ──────────────────────────────────
   /// Uploads to the private `verification-docs` bucket and returns the
   /// object path. Admins view it through short-lived signed URLs.
-  Future<String> uploadKycDocument(String docType, String fileName, Uint8List bytes) async {
-    final ext = fileName.contains('.') ? fileName.substring(fileName.lastIndexOf('.')) : '.jpg';
-    final key = '$uid/$docType-${DateTime.now().millisecondsSinceEpoch}$ext';
-    await _db.storage
-        .from('verification-docs')
-        .uploadBinary(key, bytes, fileOptions: FileOptions(contentType: _imageType(ext)));
+  Future<String> uploadKycDocument(String docType, Uint8List jpeg) async {
+    final key = '$uid/$docType-${DateTime.now().millisecondsSinceEpoch}.jpg';
+    await _db.storage.from('verification-docs').uploadBinary(key, jpeg, fileOptions: const FileOptions(contentType: 'image/jpeg'));
     return key;
   }
-
-  static String _imageType(String ext) => switch (ext.toLowerCase()) {
-        '.png' => 'image/png',
-        '.webp' => 'image/webp',
-        '.heic' => 'image/heic',
-        '.heif' => 'image/heif',
-        _ => 'image/jpeg',
-      };
 
   Future<KycSubmission?> myKyc() async {
     if (uid == null) return null;

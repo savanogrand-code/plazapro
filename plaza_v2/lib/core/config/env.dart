@@ -15,8 +15,8 @@ class Env {
   static const shareUrl = String.fromEnvironment('SHARE_URL', defaultValue: 'https://go.plazapro.shop');
   /// Public (pk.) Mapbox token. For production builds use a URL-restricted token.
   static const mapboxToken = String.fromEnvironment('MAPBOX_TOKEN');
-  /// Lite web: browsing, search, listings, profiles, sign-in and chat only.
-  /// Posting, uploads, payments, events and push live in the Android app.
+  /// Lite web: browsing, posting with photos, profiles, ID checks and chat.
+  /// Payments, events, tickets and push live in the Android app.
   static const lite = bool.fromEnvironment('LITE', defaultValue: kIsWeb);
   /// Android app download.
   static const appUrl = String.fromEnvironment('APP_URL', defaultValue: 'https://plazapro.shop/download');
