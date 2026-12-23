@@ -11,6 +11,7 @@ import 'core/config/env.dart';
 import 'core/providers.dart';
 import 'core/router/router.dart';
 import 'core/theme/theme.dart';
+import 'core/services/fault_reporter.dart';
 import 'core/services/push_service.dart';
 import 'features/update/update_gate.dart';
 
@@ -27,6 +28,7 @@ Future<void> main() async {
   GoRouter.optionURLReflectsImperativeAPIs = true;
   if (Env.isConfigured) {
     await Supabase.initialize(url: Env.supabaseUrl, publishableKey: Env.supabaseAnonKey);
+    FaultReporter.install();
     await restoreReturn();
     await restoreCampus();
     runApp(const ProviderScope(child: PlazaApp()));
@@ -48,6 +50,7 @@ class PlazaApp extends ConsumerWidget {
       });
     }
     ref.listen(myProfileProvider, (_, me) => ref.read(campusProvider.notifier).followProfile(me.value?.campusId));
+    FaultReporter.screen = () => ref.read(routerProvider).routerDelegate.currentConfiguration.uri.path;
     final mode = switch (ref.watch(themeModeProvider)) {
       ThemeModeSetting.light => ThemeMode.light,
       ThemeModeSetting.dark => ThemeMode.dark,

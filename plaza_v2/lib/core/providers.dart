@@ -7,6 +7,7 @@ import 'data/repositories/social_repository.dart';
 import 'data/repositories/payment_repository.dart';
 import 'data/repositories/notification_repository.dart';
 import 'data/models/notification.dart';
+import 'data/models/post_check.dart';
 
 final supabaseProvider = Provider<SupabaseClient>((_) => Supabase.instance.client);
 final repoProvider = Provider((ref) => PlazaRepository(ref.watch(supabaseProvider), ref.watch(campusProvider.select((c) => c.id))));
@@ -64,6 +65,29 @@ class ThemeModeNotifier extends Notifier<ThemeModeSetting> {
   ThemeModeSetting build() => ThemeModeSetting.system;
   void set(ThemeModeSetting m) => state = m;
 }
+
+/// People I blocked. Their posts stay out of my lists; the server stops messages both ways.
+final blockedProvider = FutureProvider<Set<String>>((ref) async {
+  ref.watch(currentUserIdProvider);
+  try {
+    return await ref.watch(repoProvider).blockedIds();
+  } catch (_) {
+    return const {}; // offline: the server still stops messages
+  }
+});
+
+/// A list without the posts of people I blocked.
+Future<List<T>> withoutBlocked<T>(Ref ref, Future<List<T>> Function() load, String? Function(T) owner) async {
+  final gone = await ref.watch(blockedProvider.future);
+  final all = await load();
+  return gone.isEmpty ? all : all.where((x) => !gone.contains(owner(x))).toList();
+}
+
+/// My posts that Plaza wants to know about.
+final postChecksProvider = FutureProvider<List<PostCheck>>((ref) {
+  ref.watch(currentUserIdProvider);
+  return ref.watch(repoProvider).postChecks();
+});
 
 final myKycProvider = FutureProvider<KycSubmission?>((ref) {
   ref.watch(currentUserIdProvider);

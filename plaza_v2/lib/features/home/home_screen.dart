@@ -12,8 +12,14 @@ import '../notifications/notification_screens.dart';
 import '../../core/config/env.dart';
 import '../../core/widgets/plaza_logo.dart';
 
-final homeHousingProvider = FutureProvider((ref) => ref.watch(repoProvider).housing(limit: 10));
-final homeMarketProvider = FutureProvider((ref) => ref.watch(repoProvider).market(limit: 10));
+final homeHousingProvider = FutureProvider((ref) {
+  final repo = ref.watch(repoProvider);
+  return withoutBlocked(ref, () => repo.housing(limit: 10), (l) => l.ownerId);
+});
+final homeMarketProvider = FutureProvider((ref) {
+  final repo = ref.watch(repoProvider);
+  return withoutBlocked(ref, () => repo.market(limit: 10), (l) => l.ownerId);
+});
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});

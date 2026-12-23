@@ -24,7 +24,10 @@ import '../payments/checkout_sheet.dart';
 import 'event_money.dart';
 import '../../core/utils/share.dart';
 
-final eventFeedProvider = FutureProvider.family<List<CampusEvent>, String?>((ref, c) => ref.watch(socialRepoProvider).events(category: c));
+final eventFeedProvider = FutureProvider.family<List<CampusEvent>, String?>((ref, c) {
+  final repo = ref.watch(socialRepoProvider);
+  return withoutBlocked(ref, () => repo.events(category: c), (e) => e.organizerId);
+});
 final eventByIdProvider = FutureProvider.family<CampusEvent?, String>((ref, id) => ref.watch(socialRepoProvider).eventById(id));
 final myTicketsProvider = FutureProvider<List<EventTicket>>((ref) {
   ref.watch(currentUserIdProvider);

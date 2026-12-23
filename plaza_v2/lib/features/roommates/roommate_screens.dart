@@ -10,6 +10,7 @@ import '../../core/providers.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/format.dart';
+import '../../core/widgets/person_menu.dart';
 import '../../core/widgets/report.dart';
 import '../../core/widgets/ui.dart';
 import '../create/post_form.dart';
@@ -20,7 +21,10 @@ import '../payments/boost.dart';
 typedef RoommateQuery = ({bool? hasRoom, String? gender});
 
 final roommateFeedProvider = FutureProvider.family<List<RoommatePost>, RoommateQuery>(
-    (ref, q) => ref.watch(socialRepoProvider).roommates(hasRoom: q.hasRoom, gender: q.gender));
+    (ref, q) {
+  final repo = ref.watch(socialRepoProvider);
+  return withoutBlocked(ref, () => repo.roommates(hasRoom: q.hasRoom, gender: q.gender), (p) => p.userId);
+});
 final roommateByIdProvider = FutureProvider.family<RoommatePost?, String>((ref, id) => ref.watch(socialRepoProvider).roommateById(id));
 final myRoommatePostProvider = FutureProvider<RoommatePost?>((ref) {
   ref.watch(currentUserIdProvider);
@@ -392,6 +396,7 @@ Future<void> _handshakeSheet(BuildContext context, WidgetRef ref, RoommatePost p
     return;
   }
   final note = TextEditingController();
+  var refused = "Couldn't send. Check your connection and try again.";
   final sent = await showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
@@ -422,7 +427,8 @@ Future<void> _handshakeSheet(BuildContext context, WidgetRef ref, RoommatePost p
                       note: note.text.trim().isEmpty ? null : note.text.trim(),
                     );
                 if (c.mounted) Navigator.pop(c, true);
-              } catch (_) {
+              } catch (e) {
+                refused = contactProblem(e, refused);
                 if (c.mounted) Navigator.pop(c, false);
               }
             },
@@ -434,7 +440,7 @@ Future<void> _handshakeSheet(BuildContext context, WidgetRef ref, RoommatePost p
   );
   ref.invalidate(handshakesProvider);
   if (context.mounted && sent != null) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(sent ? 'Handshake sent' : "Couldn't send. Try again.")));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(sent ? 'Handshake sent' : refused)));
   }
 }
 

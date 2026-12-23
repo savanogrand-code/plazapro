@@ -15,6 +15,9 @@ import '../../core/widgets/ui.dart';
 import '../../core/services/push_service.dart';
 import 'package:firebase_messaging/firebase_messaging.dart' show AuthorizationStatus;
 import '../chat/chat_screens.dart';
+import '../notifications/notification_screens.dart' show turnOnAlerts;
+import 'account_screens.dart';
+export 'account_screens.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -37,6 +40,7 @@ class ProfileScreen extends ConsumerWidget {
           onRefresh: () async {
             ref.invalidate(myProfileProvider);
             ref.invalidate(myListingsProvider);
+            ref.invalidate(postChecksProvider);
           },
           child: CustomScrollView(slivers: [
             SliverToBoxAdapter(
@@ -80,6 +84,7 @@ class ProfileScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 14),
                 const _VerificationBanner(),
+                const PostCheckBanner(),
                 const SizedBox(height: 22),
                 Padding(
                   padding: PSpace.page,
@@ -328,9 +333,9 @@ class SettingsScreen extends ConsumerWidget {
               secondary: const Icon(Icons.phone_iphone_rounded),
               title: const Text('Push notifications'),
               subtitle: Text(switch (ref.watch(pushStatusProvider).value) {
-                AuthorizationStatus.denied => 'Blocked. Allow Plaza in your device or browser settings.',
                 AuthorizationStatus.authorized || AuthorizationStatus.provisional => 'On for this device',
-                _ => 'Get alerts when the app is closed',
+                AuthorizationStatus.notDetermined || null => 'Get alerts when the app is closed',
+                _ => 'Your phone is blocking them. Allow notifications for Plaza in your phone settings.',
               }),
               value: switch (ref.watch(pushStatusProvider).value) {
                 AuthorizationStatus.authorized || AuthorizationStatus.provisional => true,
@@ -338,11 +343,11 @@ class SettingsScreen extends ConsumerWidget {
               },
               onChanged: (v) async {
                 if (v) {
-                  await ref.read(pushServiceProvider).enable();
+                  await turnOnAlerts(context, ref);
                 } else {
                   await ref.read(pushServiceProvider).unregister();
                 }
-                ref.invalidate(pushStatusProvider);
+                if (context.mounted) ref.invalidate(pushStatusProvider);
               },
             ),
           SwitchListTile(
@@ -355,6 +360,10 @@ class SettingsScreen extends ConsumerWidget {
               ref.invalidate(myProfileProvider);
             },
           ),
+        ]),
+        group('PRIVACY', [
+          ListTile(leading: const Icon(Icons.block_rounded), title: const Text('Blocked people'), trailing: const Icon(Icons.chevron_right), onTap: () => context.push('/settings/blocked')),
+          ListTile(leading: const Icon(Icons.delete_outline_rounded), title: const Text('Delete account'), trailing: const Icon(Icons.chevron_right), onTap: () => context.push('/settings/delete')),
         ]),
         group('ABOUT', [
           const ListTile(leading: Icon(Icons.info_outline), title: Text('Plaza'), subtitle: Text('BT-LINKS CYBER VENTURES · BN 8626419')),

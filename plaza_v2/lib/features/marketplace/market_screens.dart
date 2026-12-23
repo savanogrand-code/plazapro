@@ -12,7 +12,10 @@ import '../../core/widgets/ui.dart';
 typedef MarketQuery = ({String? category, String query});
 
 final marketFeedProvider = FutureProvider.family<List<MarketItem>, MarketQuery>(
-  (ref, q) => ref.watch(repoProvider).market(category: q.category, query: q.query),
+  (ref, q) {
+    final repo = ref.watch(repoProvider);
+    return withoutBlocked(ref, () => repo.market(category: q.category, query: q.query), (l) => l.ownerId);
+  },
 );
 final marketByIdProvider = FutureProvider.family<MarketItem?, String>((ref, id) => ref.watch(repoProvider).marketById(id));
 

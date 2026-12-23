@@ -6,7 +6,7 @@ import '../../core/data/models/models.dart';
 import '../../core/providers.dart';
 import '../../core/theme/theme.dart';
 import '../../core/widgets/listing_card.dart';
-import '../../core/widgets/report.dart';
+import '../../core/widgets/person_menu.dart';
 import '../../core/widgets/ui.dart';
 import 'reviews_section.dart';
 
@@ -27,7 +27,7 @@ class PublicProfileScreen extends ConsumerWidget {
         icon: const Icon(Icons.arrow_back_rounded),
         onPressed: () => context.canPop() ? context.pop() : context.go('/'),
       ),
-      actions: [if (p != null) ReportButton(kind: 'user', id: id, ownerId: id, name: p.displayName)],
+      actions: [if (p != null) PersonMenu(id: id, name: p.displayName)],
     );
     if (p == null) {
       return Scaffold(

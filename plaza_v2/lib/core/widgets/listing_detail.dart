@@ -6,6 +6,7 @@ import '../providers.dart';
 import '../theme/theme.dart';
 import '../theme/tokens.dart';
 import 'listing_card.dart';
+import 'person_menu.dart';
 import 'report.dart';
 import 'ui.dart';
 import 'sign_in_prompt.dart';
@@ -57,8 +58,8 @@ class _ListingDetailState extends ConsumerState<ListingDetail> {
     try {
       final c = await ref.read(repoProvider).openConversation(listing: widget.listing);
       if (mounted) context.push('/chats/${c.id}');
-    } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Couldn't start the chat")));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(contactProblem(e, "Couldn't start the chat. Check your connection and try again."))));
     } finally {
       if (mounted) setState(() => _opening = false);
     }

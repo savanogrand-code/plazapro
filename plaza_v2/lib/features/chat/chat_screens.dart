@@ -9,10 +9,11 @@ import '../../core/theme/tokens.dart';
 import '../../core/utils/format.dart';
 import '../../core/utils/chat_content.dart';
 import '../../core/widgets/listing_card.dart';
-import '../../core/widgets/report.dart';
+import '../../core/widgets/person_menu.dart';
 import '../../core/widgets/ui.dart';
 import '../housing/housing_screens.dart' show housingByIdProvider;
 import '../marketplace/market_screens.dart' show marketByIdProvider;
+import '../profile/account_screens.dart' show offerAlerts;
 import 'chat_cards.dart';
 import 'voice_note_player.dart';
 
@@ -154,12 +155,46 @@ class _ChatThreadState extends ConsumerState<ChatThreadScreen> {
     _input.clear();
     try {
       await ref.read(repoProvider).send(widget.id, text);
-    } catch (_) {
+      if (mounted) offerAlerts(context, ref).ignore();
+    } catch (e) {
       _input.text = text;
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Message not sent — tap send to retry')));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          behavior: SnackBarBehavior.floating,
+          margin: const EdgeInsets.fromLTRB(16, 0, 16, 88), // above the message box, which has the words back in it
+          content: Text(contactProblem(e, 'Message not sent. Tap send to try again.')),
+        ));
+      }
     } finally {
       if (mounted) setState(() => _sending = false);
     }
+  }
+
+  /// In place of the message box, when writing isn't possible.
+  Widget? _closed(String other) {
+    final person = ref.watch(profileProvider(other));
+    final blocked = ref.watch(blockedProvider).value?.contains(other) ?? false;
+    final gone = person.hasValue && person.value == null;
+    if (!blocked && !gone) return null;
+    final name = person.value?.displayName;
+    return DecoratedBox(
+      decoration: BoxDecoration(color: context.colors.surface, border: Border(top: BorderSide(color: context.plaza.line))),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 12, 12),
+          child: Row(children: [
+            Expanded(child: Text(gone ? 'This person is no longer on Plaza.' : 'You blocked ${name ?? 'this person'}.', style: context.text.bodyLarge)),
+            if (!gone)
+              OutlinedButton(
+                style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
+                onPressed: () => setBlocked(context, ref, id: other, name: name, on: false, quiet: true),
+                child: const Text('Unblock'),
+              ),
+          ]),
+        ),
+      ),
+    );
   }
 
   @override
@@ -172,6 +207,8 @@ class _ChatThreadState extends ConsumerState<ChatThreadScreen> {
       if (last != null && last.senderId != me && !last.isRead) ref.read(repoProvider).markRead(widget.id).ignore();
     });
 
+    final closed = conv == null ? null : _closed(conv.otherUser(me));
+
     // Keeps a voice note playing while its bubble is scrolled away
     ref.listen(voiceProvider, (_, _) {});
 
@@ -179,7 +216,7 @@ class _ChatThreadState extends ConsumerState<ChatThreadScreen> {
       appBar: AppBar(
         titleSpacing: 0,
         title: conv == null ? null : _PersonHeader(conv.otherUser(me)),
-        actions: [if (conv != null) ReportButton(kind: 'user', id: conv.otherUser(me), ownerId: null)],
+        actions: [if (conv != null) PersonMenu(id: conv.otherUser(me), inChat: true, name: ref.watch(profileProvider(conv.otherUser(me))).value?.displayName)],
         bottom: PreferredSize(preferredSize: const Size.fromHeight(1), child: Divider(color: context.plaza.line)),
       ),
       body: Column(children: [
@@ -210,6 +247,9 @@ class _ChatThreadState extends ConsumerState<ChatThreadScreen> {
                       ),
               ),
         ),
+        if (closed != null)
+          closed
+        else
         DecoratedBox(
           decoration: BoxDecoration(color: context.colors.surface, border: Border(top: BorderSide(color: context.plaza.line))),
           child: SafeArea(

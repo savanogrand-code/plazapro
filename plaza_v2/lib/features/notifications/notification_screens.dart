@@ -14,11 +14,28 @@ import 'package:firebase_messaging/firebase_messaging.dart' show AuthorizationSt
       'chat' => (icon: Icons.chat_bubble_outline_rounded, accent: true),
       'roommate' => (icon: Icons.people_alt_outlined, accent: true),
       'ticket' => (icon: Icons.confirmation_number_outlined, accent: true),
+      'post_check' => (icon: Icons.schedule_rounded, accent: true),
       'report' => (icon: Icons.outlined_flag_rounded, accent: false),
       'verification' => (icon: Icons.verified_outlined, accent: false),
       'listing_bump' || 'payment' => (icon: Icons.bolt_rounded, accent: true),
       _ => (icon: Icons.notifications_none_rounded, accent: false),
     };
+
+/// Asks for permission. After two refusals Android won't ask again, so this opens Plaza's page in the phone settings instead.
+Future<void> turnOnAlerts(BuildContext context, WidgetRef ref) async {
+  final say = ScaffoldMessenger.of(context);
+  final push = ref.read(pushServiceProvider);
+  final on = await push.enable();
+  if (context.mounted) ref.invalidate(pushStatusProvider);
+  if (on) {
+    say.showSnackBar(const SnackBar(content: Text('Alerts are on')));
+    return;
+  }
+  say.showSnackBar(SnackBar(
+    content: const Text('Alerts are off for Plaza on this phone.'),
+    action: PushService.canOpenSettings ? SnackBarAction(label: 'Settings', onPressed: push.openSettings) : null,
+  ));
+}
 
 /// Bell with unread dot, for app bars.
 class NotificationBell extends ConsumerWidget {
@@ -191,10 +208,7 @@ class _PushBanner extends ConsumerWidget {
               style: context.text.bodyMedium?.copyWith(color: context.plaza.accentText)),
         ),
         TextButton(
-          onPressed: () async {
-            await ref.read(pushServiceProvider).enable();
-            ref.invalidate(pushStatusProvider);
-          },
+          onPressed: () => turnOnAlerts(context, ref),
           child: const Text('Turn on'),
         ),
       ]),

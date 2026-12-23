@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/models.dart';
+import '../models/post_check.dart';
 import '../models/review.dart';
 import 'cloudinary_uploader.dart';
 
@@ -131,6 +132,35 @@ class PlazaRepository {
     return rows.map(Review.fromJson).toList();
   }
 
+  // ── Blocking ────────────────────────────────────────────
+  /// The people I blocked. The server also stops messages both ways.
+  Future<Set<String>> blockedIds() async {
+    if (uid == null) return {};
+    final rows = await _db.from('blocked_users').select('blocked_id').eq('blocker_id', uid!);
+    return {for (final r in rows) r['blocked_id'] as String};
+  }
+
+  Future<void> setBlocked(String person, bool on) => _db.rpc('block_person', params: {'p_person': person, 'p_on': on});
+
+  // ── "Still available?" ──────────────────────────────────
+  Future<List<PostCheck>> postChecks() async {
+    if (uid == null) return [];
+    final rows = await _db.rpc('my_post_checks') as List;
+    return rows.map((r) => PostCheck.fromJson(Map<String, dynamic>.from(r as Map))).toList();
+  }
+
+  Future<void> answerPostCheck(PostCheck p, bool here) => _db.rpc('answer_post_check', params: {'p_section': p.section, 'p_id': p.id, 'p_here': here});
+
+  // ── Deleting the account ────────────────────────────────
+  /// Why it can't be deleted yet, or null.
+  Future<String?> deleteProblem() async {
+    final r = await _db.rpc('delete_problem');
+    final row = r is List ? r.firstOrNull : r;
+    return (row as Map?)?['message'] as String?;
+  }
+
+  Future<void> deleteAccount(String word) => _db.rpc('delete_my_account', params: {'p_word': word});
+
   // ── Favorites ───────────────────────────────────────────
   Future<Set<String>> favoriteKeys() async {
     if (uid == null) return {};
@@ -224,12 +254,11 @@ class PlazaRepository {
     }).eq('id', conversationId);
   }
 
-  Future<void> markRead(String conversationId) => _db
-      .from('messages')
-      .update({'is_read': true})
-      .eq('conversation_id', conversationId)
-      .neq('sender_id', uid!)
-      .eq('is_read', false);
+  Future<void> markRead(String conversationId) async {
+    await _db.from('messages').update({'is_read': true}).eq('conversation_id', conversationId).neq('sender_id', uid!).eq('is_read', false);
+    // The alert about it has done its job too
+    await _db.from('notifications').update({'is_read': true}).eq('user_id', uid!).eq('type', 'chat').eq('is_read', false).eq('data->>conversation_id', conversationId);
+  }
 
   /// Works only for people in the chat; the storage rules decide.
   Future<String> chatFileLink(String path) => _db.storage.from('chat-media').createSignedUrl(path, 3600);

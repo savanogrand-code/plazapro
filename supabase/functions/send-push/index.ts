@@ -107,7 +107,7 @@ async function deliver(n: Notif) {
           data,
           android: { priority: "high", notification: { channel_id: "plaza_default", sound: "default", tag: n.type === "chat" ? String(n.data?.conversation_id ?? n.id) : undefined } },
           apns: { payload: { aps: { sound: "default" } } },
-          webpush: { fcm_options: data.route ? { link: `https://plazapro.shop${data.route}` } : undefined },
+          webpush: { fcm_options: data.route ? { link: `https://app.plazapro.shop${data.route}` } : undefined },
         },
       }),
     });
@@ -125,6 +125,14 @@ async function deliver(n: Notif) {
   return { sent, removed: dead.length };
 }
 
+/** The database signs its calls with the key in platform_secrets, which can differ from this container's own. */
+async function fromServer(bearer: string) {
+  if (!bearer) return false;
+  if ([Deno.env.get("APP_SERVICE_ROLE_KEY"), Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")].some((k) => !!k && k === bearer)) return true;
+  const { data } = await admin.from("platform_secrets").select("value").eq("key", "service_role_key").maybeSingle();
+  return !!data?.value && data.value === bearer;
+}
+
 async function isStaff(userId: string) {
   const { data } = await admin.from("profiles").select("role, is_admin").eq("id", userId).maybeSingle();
   return !!data && (data.is_admin === true || ["admin", "super_admin", "moderator"].includes(data.role));
@@ -134,7 +142,7 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
     const bearer = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "").trim();
-    const isService = !!SERVICE_KEY && bearer === SERVICE_KEY;
+    const isService = await fromServer(bearer);
     let callerId: string | null = null;
     if (!isService && bearer) {
       const { data } = await admin.auth.getUser(bearer);

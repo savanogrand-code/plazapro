@@ -61,8 +61,11 @@ class Dish {
 
 final kitchensProvider = FutureProvider.autoDispose<List<Kitchen>>((ref) async {
   final campus = ref.watch(campusProvider.select((c) => c.id));
-  final rows = await ref.watch(supabaseProvider).from('kitchen_chefs').select().eq('campus_id', campus).eq('status', 'active').order('boosted_at', ascending: false).order('is_open_now', ascending: false).order('name').limit(100);
-  return rows.map(Kitchen.fromJson).toList();
+  final db = ref.watch(supabaseProvider);
+  return withoutBlocked(ref, () async {
+    final rows = await db.from('kitchen_chefs').select().eq('campus_id', campus).eq('status', 'active').order('boosted_at', ascending: false).order('is_open_now', ascending: false).order('name').limit(100);
+    return rows.map(Kitchen.fromJson).toList();
+  }, (k) => k.ownerId);
 });
 
 final kitchenProvider = FutureProvider.autoDispose.family<Kitchen?, String>((ref, id) async {

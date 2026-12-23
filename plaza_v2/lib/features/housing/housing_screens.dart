@@ -16,7 +16,10 @@ import '../../core/widgets/ui.dart';
 typedef HousingQuery = ({String? category, bool verifiedOnly, String query});
 
 final housingFeedProvider = FutureProvider.family<List<HousingListing>, HousingQuery>(
-  (ref, q) => ref.watch(repoProvider).housing(category: q.category, verifiedOnly: q.verifiedOnly, query: q.query),
+  (ref, q) {
+    final repo = ref.watch(repoProvider);
+    return withoutBlocked(ref, () => repo.housing(category: q.category, verifiedOnly: q.verifiedOnly, query: q.query), (l) => l.ownerId);
+  },
 );
 final housingByIdProvider = FutureProvider.family<HousingListing?, String>((ref, id) => ref.watch(repoProvider).housingById(id));
 

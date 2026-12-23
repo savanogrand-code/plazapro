@@ -77,7 +77,7 @@ final servicesProvider = FutureProvider.autoDispose.family<List<Service>, Servic
   if (q.category != null) find = find.eq('category', q.category!);
   final words = q.text.trim().replaceAll(RegExp(r'[%_,()\\]'), ' ');
   if (words.isNotEmpty) find = find.ilike('title', '%$words%');
-  return (await find.order('boosted_at', ascending: false).order('created_at', ascending: false).limit(60)).map(Service.fromJson).toList();
+  return withoutBlocked(ref, () async => (await find.order('boosted_at', ascending: false).order('created_at', ascending: false).limit(60)).map(Service.fromJson).toList(), (s) => s.ownerId);
 });
 
 final serviceByIdProvider = FutureProvider.autoDispose.family<Service?, String>((ref, id) async {
