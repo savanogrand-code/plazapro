@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/campus.dart';
+import '../../core/data/models/models.dart' show isBoosted;
 import '../../core/providers.dart';
 import '../../core/utils/contact.dart';
 import '../../core/utils/format.dart';
@@ -25,11 +26,12 @@ class Kitchen {
         whatsapp = j['whatsapp_number'] as String?,
         deliveryFee = (j['delivery_fee'] as num?)?.toInt() ?? 0,
         open = j['is_open_now'] as bool? ?? true,
+        boosted = isBoosted(j),
         status = j['status'] as String? ?? 'pending_approval';
   final String id, name, place, food, about, photo, status;
   final String? whatsapp;
   final int deliveryFee;
-  final bool open;
+  final bool open, boosted;
 
   String? get number => intlNumber(whatsapp);
 }
@@ -58,7 +60,7 @@ class Dish {
 
 final kitchensProvider = FutureProvider.autoDispose<List<Kitchen>>((ref) async {
   final campus = ref.watch(campusProvider.select((c) => c.id));
-  final rows = await ref.watch(supabaseProvider).from('kitchen_chefs').select().eq('campus_id', campus).eq('status', 'active').order('is_open_now', ascending: false).order('name').limit(100);
+  final rows = await ref.watch(supabaseProvider).from('kitchen_chefs').select().eq('campus_id', campus).eq('status', 'active').order('boosted_at', ascending: false).order('is_open_now', ascending: false).order('name').limit(100);
   return rows.map(Kitchen.fromJson).toList();
 });
 

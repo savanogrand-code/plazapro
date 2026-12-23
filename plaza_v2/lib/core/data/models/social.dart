@@ -1,6 +1,8 @@
 // Roommates and events, mirroring v1's roommate_requests, roommate_handshakes,
 // campus_events and event_tickets tables.
 
+import 'models.dart' show isBoosted;
+
 DateTime _d(dynamic v) => v == null ? DateTime.now() : DateTime.tryParse(v.toString()) ?? DateTime.now();
 
 class Habits {
@@ -100,12 +102,13 @@ class RoommatePost {
     this.photos = const [],
     this.isVerified = false,
     this.status = 'active',
+    this.boosted = false,
     required this.createdAt,
   });
 
   final String id, userId, status;
   final String? userName, userAvatar, gender, department, level, roomType, preferredLocation, moveInTimeline, bioNote;
-  final bool hasRoom, isVerified;
+  final bool hasRoom, isVerified, boosted;
   final int budgetMax;
   final Habits habits;
   final List<String> photos;
@@ -128,6 +131,7 @@ class RoommatePost {
         bioNote: j['bio_note'] as String?,
         photos: (j['photos'] as List?)?.map((e) => e.toString()).toList() ?? const [],
         isVerified: j['is_verified'] as bool? ?? false,
+        boosted: isBoosted(j),
         status: j['status'] as String? ?? 'active',
         createdAt: _d(j['created_at']),
       );
@@ -212,11 +216,12 @@ class CampusEvent {
     this.capacity = 0,
     this.attendees = 0,
     this.status = 'active',
+    this.boosted = false,
   });
 
   final String id, organizerId, title, category, venue, status;
   final String? organizerName, organizerAvatar, description, timeString, bannerUrl;
-  final bool organizerVerified, isFree;
+  final bool organizerVerified, isFree, boosted;
   final DateTime eventDate;
   final int regularPrice, vipPrice, capacity, attendees;
 
@@ -241,6 +246,7 @@ class CampusEvent {
         vipPrice: (j['vip_price'] as num?)?.toInt() ?? 0,
         capacity: (j['capacity'] as num?)?.toInt() ?? 0,
         attendees: (j['attendees_count'] as num?)?.toInt() ?? 0,
+        boosted: isBoosted(j),
         status: j['status'] as String? ?? 'active',
       );
 }

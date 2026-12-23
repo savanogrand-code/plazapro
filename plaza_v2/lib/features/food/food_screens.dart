@@ -94,6 +94,7 @@ class _KitchenCard extends StatelessWidget {
               child: Stack(fit: StackFit.expand, children: [
                 NetImage(k.photo, icon: Icons.ramen_dining_rounded),
                 if (!k.open) const ColoredBox(color: Colors.black45, child: Center(child: Tag('Closed now', tone: BadgeTone.dark))),
+                if (k.boosted) const Positioned(left: 12, top: 12, child: Tag('Featured', tone: BadgeTone.accent)),
               ]),
             ),
             Padding(

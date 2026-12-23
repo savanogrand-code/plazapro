@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../core/campus.dart';
 import '../../core/data/models/social.dart';
 import '../../core/data/repositories/plaza_repository.dart';
 import '../../core/photos/photo_field.dart';
@@ -17,7 +18,9 @@ import '../../core/widgets/ui.dart';
 import '../create/post_form.dart';
 import '../create/post_signs.dart';
 import '../create/post_style.dart';
+import '../payments/boost.dart';
 import '../payments/checkout_sheet.dart';
+import 'event_money.dart';
 import '../../core/utils/share.dart';
 
 final eventFeedProvider = FutureProvider.family<List<CampusEvent>, String?>((ref, c) => ref.watch(socialRepoProvider).events(category: c));
@@ -127,6 +130,7 @@ class _EventCard extends StatelessWidget {
             child: Stack(fit: StackFit.expand, children: [
               NetImage(e.bannerUrl, radius: PRadius.xl, icon: Icons.celebration_outlined),
               Positioned(left: 12, top: 12, child: _DateBlock(e.eventDate)),
+              if (e.boosted) const Positioned(left: 12, bottom: 12, child: Tag('Featured', tone: BadgeTone.accent, icon: Icons.bolt_rounded)),
               Positioned(
                 right: 12,
                 top: 12,
@@ -240,7 +244,18 @@ class _EventDetailState extends ConsumerState<EventDetailScreen> {
 
             Widget cta;
             if (mine && e.status == 'active') {
-              cta = FilledButton.icon(onPressed: () => context.push('/events/${e.id}/manage'), icon: const Icon(Icons.groups_2_outlined), label: const Text('Guests and tickets'));
+              final manage = FilledButton.icon(onPressed: () => context.push('/events/${e.id}/manage'), icon: const Icon(Icons.groups_2_outlined), label: Text(e.isFree ? 'Guests' : 'Manage'));
+              cta = e.eventDate.isBefore(DateTime.now()) || !BoostButton.available
+                  ? manage
+                  : Row(children: [
+                      Expanded(
+                        child: BoostButton(section: 'events', id: e.id, title: e.title, boosted: e.boosted, onBoosted: () => ref
+                          ..invalidate(eventByIdProvider(e.id))
+                          ..invalidate(eventFeedProvider)),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(child: manage),
+                    ]);
             } else if (ticket != null) {
               cta = FilledButton.icon(onPressed: () => context.push('/tickets/${ticket.id}'), icon: const Icon(Icons.qr_code_rounded), label: const Text('View my ticket'));
             } else if (e.status == 'awaiting_payment') {
@@ -677,6 +692,7 @@ class _CreateEventState extends ConsumerState<CreateEventScreen> {
                     TextFormField(controller: _vip, keyboardType: TextInputType.number, inputFormatters: [NairaFormatter()], decoration: const InputDecoration(labelText: 'VIP (optional)', prefixText: '₦ ')),
                     from: 300,
                   ),
+                if (!_free) _Share(_price, _vip),
                 TextFormField(controller: _capacity, keyboardType: TextInputType.number, inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)], decoration: const InputDecoration(labelText: 'How many people? (optional)', hintText: 'Leave empty for no limit')),
               ]),
               PostSection('Anything else?', children: [
@@ -686,6 +702,32 @@ class _CreateEventState extends ConsumerState<CreateEventScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// What the organizer keeps of each ticket, while they type the price.
+class _Share extends ConsumerWidget {
+  const _Share(this.price, this.vip);
+  final TextEditingController price, vip;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final String campus = ref.watch(myProfileProvider).value?.campusId ?? ref.watch(campusProvider.select((c) => c.id));
+    final percent = ref.watch(ticketShareProvider(campus)).value;
+    if (percent == null) return const SizedBox.shrink();
+    return ListenableBuilder(
+      listenable: Listenable.merge([price, vip]),
+      builder: (context, _) {
+        final p = nairaValue(price.text), v = nairaValue(vip.text);
+        return Text(
+          [
+            percent == 0 ? 'You keep all of the ticket money.' : 'Plaza keeps ${percentText(percent)} of each ticket.',
+            if (p > 0 && percent > 0) 'You get ${naira(organizerShare(p, percent))} for each regular ticket${v > 0 ? ' and ${naira(organizerShare(v, percent))} for each VIP' : ''}.',
+            'We send your money after the event.',
+          ].join(' '),
+          style: context.text.titleSmall,
+        );
+      },
     );
   }
 }

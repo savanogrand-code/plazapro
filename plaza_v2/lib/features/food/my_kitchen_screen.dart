@@ -15,6 +15,7 @@ import '../../core/widgets/ui.dart';
 import '../create/post_form.dart';
 import '../create/post_signs.dart';
 import '../create/post_style.dart';
+import '../payments/boost.dart';
 import 'food_data.dart';
 
 /// Register a kitchen, wait for an admin, and keep the menu up to date.
@@ -72,6 +73,11 @@ class _Kitchen extends ConsumerWidget {
             title: Text(k.open ? 'Taking orders' : 'Closed for now'),
             value: k.open,
             onChanged: (v) => _do(context, ref, () => db.from('kitchen_chefs').update({'is_open_now': v, 'is_open': v}).eq('id', k.id)),
+          ),
+        if (k.status == 'active' && BoostButton.available)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+            child: Align(alignment: Alignment.centerLeft, child: BoostButton(section: 'food', id: k.id, title: k.name, boosted: k.boosted, onBoosted: () => _refresh(ref))),
           ),
         Padding(padding: const EdgeInsets.fromLTRB(4, 20, 4, 8), child: Text('Menu', style: context.text.headlineSmall)),
         ...ref.watch(menuProvider(k.id)).when(

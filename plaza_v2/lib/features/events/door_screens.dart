@@ -12,6 +12,7 @@ import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/format.dart';
 import '../../core/widgets/ui.dart';
+import 'event_money.dart';
 import 'event_screens.dart' show eventByIdProvider;
 
 /// Whether this person may check tickets, and how many guests are in.
@@ -400,6 +401,7 @@ class _ManageState extends ConsumerState<ManageEventScreen> {
       body: RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(doorPinsProvider(widget.id));
+          ref.invalidate(eventMoneyProvider(widget.id));
           final _ = await ref.refresh(guestsProvider(widget.id).future);
         },
         child: CustomScrollView(slivers: [
@@ -407,6 +409,7 @@ class _ManageState extends ConsumerState<ManageEventScreen> {
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
             sliver: SliverList.list(children: [
               Row(children: [number('${all.length}', 'tickets'), number('$inside', 'inside'), if (!e.isFree) number(naira(paid), 'sold')]),
+              if (!e.isFree) ...[const SizedBox(height: 22), Text('Your money', style: context.text.headlineSmall), const SizedBox(height: 8), EventMoneyCard(e.id)],
               const SizedBox(height: 26),
               Text('Door helpers', style: context.text.headlineSmall),
               const SizedBox(height: 4),

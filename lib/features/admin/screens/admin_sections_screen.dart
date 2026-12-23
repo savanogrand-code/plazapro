@@ -11,7 +11,9 @@ import '../../../core/utils/currency_helper.dart';
 import '../../../shared/widgets/campus_card.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../providers/admin_campus_provider.dart';
+import '../providers/admin_prices_provider.dart';
 import '../providers/admin_sections_provider.dart';
+import '../widgets/prices_card.dart';
 
 String _problem(Object e) => e is PostgrestException && (e.code == 'P0001' || e.code == '22023') ? e.message : "That didn't save. Try again.";
 
@@ -104,6 +106,15 @@ class AdminSectionsScreen extends ConsumerWidget {
                         ),
                     ]),
                   ),
+                ),
+            ]),
+        heading('Prices', 'What people pay to go to the top, and what Plaza keeps of ticket sales.'),
+        ...load(ref.watch(pricesProvider), 'the prices', () => ref.invalidate(pricesProvider), (prices) => [
+              if (prices != null)
+                PricesCard(
+                  prices,
+                  where: where,
+                  onSave: canManage ? (boosts, percent) => _do(context, () => savePrices(campus, boosts, percent), 'Prices saved for $where.', () => ref.invalidate(pricesProvider)) : null,
                 ),
             ]),
         heading('Waiting for you', 'Kitchens, events that sell tickets, and anything you chose to check.'),

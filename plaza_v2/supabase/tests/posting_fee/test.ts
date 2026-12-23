@@ -1,9 +1,9 @@
 import { createHmac } from "node:crypto";
 const g = globalThis as any;
 g.Deno = { env: { get: (k: string) => ({ PAYSTACK_SECRET_KEY: "sk_test_x", SUPABASE_URL: "http://x", SUPABASE_ANON_KEY: "anon", SUPABASE_SERVICE_ROLE_KEY: "service" } as any)[k] } };
-let rpcs: any[] = [], rows: any[] = [], sent: any[] = [], startError: any = null, confirmError: any = null, answer = "active";
+let event: any = null, rpcs: any[] = [], rows: any[] = [], sent: any[] = [], startError: any = null, confirmError: any = null, answer = "active";
 const table = (t: string) => {
-  const q: any = new Proxy({}, { get: (_, k: string) => k === "then" ? (ok: any) => ok({ data: null, error: null }) : (...a: any[]) => { if (k === "insert" || k === "update") rows.push([t, k, a[0]]); return q; } });
+  const q: any = new Proxy({}, { get: (_, k: string) => k === "then" ? (ok: any) => ok({ data: t === "campus_events" ? event : null, error: null }) : (...a: any[]) => { if (k === "insert" || k === "update") rows.push([t, k, a[0]]); return q; } });
   return q;
 };
 g.createClient = () => ({
@@ -11,7 +11,10 @@ g.createClient = () => ({
   from: table,
   rpc: (name: string, args: any) => {
     rpcs.push([name, args]);
-    const r = name === "start_posting_fee" ? { data: startError ? null : { amount: 1500, title: "Quiz night", campus_id: "unilag" }, error: startError } : { data: confirmError ? null : answer, error: confirmError };
+    const r = name === "start_boost" ? { data: startError ? null : { amount: 1200, title: "Fan", campus_id: "unilag" }, error: startError }
+      : name === "confirm_boost" ? { data: confirmError ? null : "paid", error: confirmError }
+      : name === "issue_paid_ticket" ? { data: confirmError ? null : { id: "t1", ticket_code: "PLZ-1" }, error: confirmError }
+      : name === "start_posting_fee" ? { data: startError ? null : { amount: 1500, title: "Quiz night", campus_id: "unilag" }, error: startError } : { data: confirmError ? null : answer, error: confirmError };
     return { single: async () => r, then: (ok: any) => ok(r) };
   },
 });
@@ -47,4 +50,22 @@ const hook = (sig?: string) => { const b = JSON.stringify({ event: "charge.succe
 r = await hook(); ok("Paystack's own message works too", r.code === 200 && rpcs.at(-1)[1].p_reference === "R1", r);
 const m = rpcs.length; r = await hook("00"); ok("a forged one doesn't", r.code === 401 && rpcs.length === m, r);
 confirmError = { message: "down" }; ok("database down: Paystack is told to try again", (await hook()).code === 500);
+confirmError = null; rows = [];
+const boost = { action: "initialize", purpose: "listing_bump", amount: 1, quantity: 5, eventId: "e9", metadata: { section: "services", listing_id: "s1", bump_days: 7, purpose: "event_ticket", campus_id: "fulafia" } };
+r = await call(boost); let last = rpcs.at(-1);
+ok("a boost of any post, at the admin's price", r.code === 200 && last[0] === "start_boost" && last[1].p_section === "services" && last[1].p_post === "s1" && last[1].p_days === 7 && last[1].p_user === "ada-id" && sent.at(-1).amount === 120000 && sent.at(-1).metadata.purpose === "listing_bump", [last, sent.at(-1)]);
+ok("under the right campus", rows.some(([t, , v]) => t === "transactions" && v.type === "listing_boost" && v.campus_id === "unilag" && v.amount === 1200), rows);
+rows = []; r = await call({ action: "verify", reference: sent.at(-1).reference });
+ok("paid: the database switches it on", r.isSuccess && r.boostStatus === "paid" && rpcs.at(-1)[0] === "confirm_boost" && !rows.some(([t]) => /listings$/.test(t)), [r, rows]);
+await call({ ...boost, metadata: { listing_type: "marketplace", listing_id: "m1", bump_days: 3 } }); ok("older apps still work", rpcs.at(-1)[1].p_section === "market");
+await call({ ...boost, metadata: { listing_type: "housing", listing_id: "h1" } }); ok("also for lodges", rpcs.at(-1)[1].p_section === "housing");
+startError = { code: "P0001", message: "Only a post that is live can be boosted." }; ok("refused with the reason", (await call(boost)).error === startError.message); startError = null;
+event = { campus_id: "unilag", regular_price: 2000, vip_price: 0, is_free: false, status: "active", event_date: new Date(Date.now() + 9e7).toISOString(), capacity: 0, attendees_count: 0 };
+r = await call({ action: "initialize", purpose: "event_ticket", amount: 1, metadata: { event_id: "e1", ticket_type: "regular", user_name: "Ada" } });
+ok("a ticket costs what the event says", r.code === 200 && sent.at(-1).amount === 200000 && sent.at(-1).metadata.campus_id === "unilag", r);
+r = await call({ action: "verify", reference: sent.at(-1).reference }); last = rpcs.at(-1);
+ok("paid: the ticket comes back", r.ticket?.id === "t1" && last[0] === "issue_paid_ticket" && last[1].p_event === "e1" && last[1].p_user === "ada-id", [r, last]);
+const ev = (m: any) => { const b = JSON.stringify({ event: "charge.success", data: { reference: "R2", amount: 5, metadata: m } }); return call(b, { "x-paystack-signature": createHmac("sha512", "sk_test_x").update(b).digest("hex") }); };
+confirmError = { message: "down" };
+ok("a ticket or boost that fails is asked for again", (await ev({ purpose: "event_ticket", event_id: "e1" })).code === 500 && (await ev({ purpose: "listing_bump" })).code === 500);
 if (bad) process.exit(1); console.log("All good");

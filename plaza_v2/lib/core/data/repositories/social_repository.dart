@@ -15,7 +15,7 @@ class SocialRepository {
     var q = _db.from('roommate_requests').select().eq('campus_id', campusId).eq('status', 'active');
     if (hasRoom != null) q = q.eq('has_room', hasRoom);
     if (gender != null) q = q.eq('gender', gender);
-    final rows = await q.order('created_at', ascending: false).limit(60);
+    final rows = await q.order('boosted_at', ascending: false).order('created_at', ascending: false).limit(60);
     return rows.map(RoommatePost.fromJson).toList();
   }
 
@@ -110,7 +110,7 @@ class SocialRepository {
         .eq('status', 'active')
         .gte('event_date', DateTime.now().subtract(const Duration(hours: 12)).toUtc().toIso8601String());
     if (category != null) q = q.eq('category', category);
-    final rows = await q.order('event_date', ascending: true).limit(60);
+    final rows = await q.order('boosted_at', ascending: false).order('event_date', ascending: true).limit(60);
     return rows.map(CampusEvent.fromJson).toList();
   }
 

@@ -53,3 +53,6 @@ $PSQL -d plaza -v ON_ERROR_STOP=1 -At -f tests/section_rules.sql 2>&1 | grep -v 
 
 echo "=== door_rules.sql"
 $PSQL -d plaza -v ON_ERROR_STOP=1 -At -f tests/door_rules.sql 2>&1 | grep -v NOTICE
+
+echo "=== paid_rules.sql and fix_lost_dish.sql"
+$PSQL -d plaza -v ON_ERROR_STOP=1 -At -f tests/paid_rules.sql 2>&1 | grep -v NOTICE

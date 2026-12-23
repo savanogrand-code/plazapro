@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../core/campus.dart';
+import '../../core/data/models/models.dart' show isBoosted;
 import '../../core/data/repositories/plaza_repository.dart';
 import '../../core/photos/photo_field.dart';
 import '../../core/photos/photos.dart';
@@ -17,6 +18,7 @@ import '../../core/widgets/ui.dart';
 import '../create/post_form.dart';
 import '../create/post_signs.dart';
 import '../create/post_style.dart';
+import '../payments/boost.dart';
 import '../payments/checkout_sheet.dart';
 
 const serviceCategories = {
@@ -39,6 +41,7 @@ class Service {
         ownerName = j['provider_name'] as String? ?? 'Plaza member',
         ownerAvatar = j['provider_avatar'] as String?,
         verified = j['is_provider_verified'] == true,
+        boosted = isBoosted(j),
         title = j['title'] as String? ?? 'Service',
         about = j['description'] as String? ?? '',
         category = j['category'] as String? ?? '',
@@ -57,7 +60,7 @@ class Service {
 
   final String id, ownerId, ownerName, title, about, category, place, delivery, status;
   final String? ownerAvatar, phone, whatsapp;
-  final bool verified;
+  final bool verified, boosted;
   final int price;
   final List<String> photos;
   final List<ServicePackage> packages;
@@ -73,7 +76,7 @@ final servicesProvider = FutureProvider.autoDispose.family<List<Service>, Servic
   if (q.category != null) find = find.eq('category', q.category!);
   final words = q.text.trim().replaceAll(RegExp(r'[%_,()\\]'), ' ');
   if (words.isNotEmpty) find = find.ilike('title', '%$words%');
-  return (await find.order('created_at', ascending: false).limit(60)).map(Service.fromJson).toList();
+  return (await find.order('boosted_at', ascending: false).order('created_at', ascending: false).limit(60)).map(Service.fromJson).toList();
 });
 
 final serviceByIdProvider = FutureProvider.autoDispose.family<Service?, String>((ref, id) async {
@@ -225,6 +228,7 @@ class _ServiceRow extends StatelessWidget {
                   Text('From ${naira(s.price)}', style: context.text.titleSmall?.copyWith(color: context.plaza.accentText)),
                   const SizedBox(height: 4),
                   Row(children: [
+                    if (s.boosted) const Padding(padding: EdgeInsets.only(right: 6), child: Tag('Featured', tone: BadgeTone.accent)),
                     Flexible(child: Text(s.ownerName, style: context.text.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis)),
                     if (s.verified) Padding(padding: const EdgeInsets.only(left: 4), child: Icon(Icons.verified_rounded, size: 14, color: context.plaza.verified)),
                   ]),
@@ -279,7 +283,13 @@ class ServiceScreen extends ConsumerWidget {
                   },
             child: Text(fee == 0 ? 'Not live yet' : 'Pay ${naira(fee)} to post it'),
           ),
-        'active' => OutlinedButton(onPressed: () => _set(context, ref, 'paused', 'Paused. People can\'t see it for now.'), child: const Text('Pause it')),
+        'active' => Row(children: [
+            Expanded(child: OutlinedButton(onPressed: () => _set(context, ref, 'paused', 'Paused. People can\'t see it for now.'), child: const Text('Pause it'))),
+            if (BoostButton.available) ...[
+              const SizedBox(width: 12),
+              Expanded(child: BoostButton(section: 'services', id: s.id, title: s.title, boosted: s.boosted, filled: true, onBoosted: () => _refresh(ref))),
+            ],
+          ]),
         'paused' => FilledButton(onPressed: () => _set(context, ref, 'active', "It's live again."), child: const Text('Put it back up')),
         _ => OutlinedButton(onPressed: null, child: Text(_statusText(s.status))),
       };

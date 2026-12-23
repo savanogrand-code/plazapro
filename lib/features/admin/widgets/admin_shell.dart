@@ -40,6 +40,7 @@ class AdminShell extends ConsumerWidget {
       _NavItem('Users', Icons.group_outlined, Icons.group_rounded, '/users'),
       _NavItem('Listings', Icons.storefront_outlined, Icons.storefront_rounded, '/listings'),
       _NavItem('Transactions', Icons.receipt_long_outlined, Icons.receipt_long_rounded, '/transactions'),
+      _NavItem('Payouts', Icons.payments_outlined, Icons.payments_rounded, '/payouts'),
       _NavItem('Ambassadors', Icons.military_tech_outlined, Icons.military_tech_rounded, '/ambassadors'),
       if (isSuperAdmin)
         _NavItem('Admin Team', Icons.admin_panel_settings_outlined, Icons.admin_panel_settings_rounded, '/team'),

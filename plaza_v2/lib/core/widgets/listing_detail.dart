@@ -11,7 +11,7 @@ import 'sign_in_prompt.dart';
 import '../config/env.dart';
 import '../utils/format.dart';
 import '../utils/share.dart';
-import '../../features/payments/checkout_sheet.dart' deferred as checkout;
+import '../../features/payments/boost.dart' deferred as boost;
 
 typedef Fact = (IconData icon, String label, String value);
 
@@ -298,13 +298,14 @@ class _ListingDetailState extends ConsumerState<ListingDetail> {
                 Expanded(
                   child: FilledButton.icon(
                     onPressed: () async {
-                      await checkout.loadLibrary();
+                      await boost.loadLibrary();
                       if (!context.mounted) return;
-                      final ok = await checkout.showBoostSheet(context, listingId: l.id, listingType: l.kind.name, title: l.title);
+                      final ok = await boost.showBoostSheet(context, section: l.kind == ListingKind.housing ? 'housing' : 'market', id: l.id, title: l.title);
                       if (ok) {
                         ref.invalidate(myListingsProvider);
+                        widget.onChanged?.call();
                         if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Boost is live. Your listing is now featured.')));
+                          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Your boost is on. It's at the top now.")));
                         }
                       }
                     },

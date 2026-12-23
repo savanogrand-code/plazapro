@@ -2,6 +2,8 @@
 // Column names are taken from the v1 app; nothing here requires a migration.
 
 DateTime _date(dynamic v) => v == null ? DateTime.now() : DateTime.tryParse(v.toString()) ?? DateTime.now();
+/// A boost that is still running. The database puts these first.
+bool isBoosted(Map<String, dynamic> j) => j['featured_until'] != null && (DateTime.tryParse('${j['featured_until']}')?.isAfter(DateTime.now()) ?? false);
 List<String> _strings(dynamic v) => (v as List?)?.map((e) => e.toString()).toList() ?? const [];
 
 enum ListingKind { housing, marketplace }
@@ -156,7 +158,7 @@ class HousingListing extends Listing {
         videoUrl: j['video_url'] as String?,
         status: j['status'] as String? ?? 'active',
         isVerified: j['is_verified'] as bool? ?? false,
-        isFeatured: j['is_featured'] as bool? ?? false,
+        isFeatured: isBoosted(j),
         createdAt: _date(j['created_at']),
       );
 }
@@ -210,7 +212,7 @@ class MarketItem extends Listing {
         videoUrl: j['video_url'] as String?,
         place: j['location_text'] as String?,
         status: j['status'] as String? ?? 'active',
-        isFeatured: j['is_featured'] as bool? ?? false,
+        isFeatured: isBoosted(j),
         createdAt: _date(j['created_at']),
       );
 }
