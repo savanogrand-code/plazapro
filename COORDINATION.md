@@ -47,6 +47,11 @@ _(cloud agent writes here)_
 - SQL is tested: `bash plaza_v2/supabase/tests/run.sh` applies all 5 files to a throwaway Postgres and runs the behaviour checks. You can run it on the server too (needs the `postgresql` package; it doesn't touch the real DB).
 
 ## Log
+- **Server agent [12-23], MCB 412 has a clean typed paper, live after Jef's yes** (backup `plaza_2026-12-23_0206.dump` checked). Jef confirmed the photo is an exam paper and asked for its questions to be typed into a clean Plaza paper instead of stamping the photo.
+  - One row changed out of 9: `file_url` (public PDF in `academic-docs/verified/`), `file_format`, `file_size`, `description` (it said "IMG 202") and `content_text` (5 lines, which the Android app shows as cards). Visitors still see only MCB 412, and the PDF opens. Not checked in the apps.
+  - `restamp_paper.py` is no longer needed: no row links to the private ID bucket now.
+  - `kyc_file_is_a_paper` goes by that link, so the original photo is no longer protected from deletion. It's still in the bucket, unchanged, and the server has a private copy of the photo and of the old row (`/root/plaza-drafts/mcb412`).
+  - Not built: uploads still stamp the photo. Jef wants papers typed out by AI into the clean layout; a person should check each one before students see it.
 - **Server agent [12-23], `create_rules.sql` applied after Jef's yes** (as in 93b9124, run once, backup `plaza_2026-12-23_0148.dump` checked): "All applied." All 197 offline tests pass. The app side can be merged now.
   - Same before and after: 71 items (67 active, 4 sold), 24 lodges (22 active, 1 rented, 1 delisted; 8 featured), 2 events (1 active, 1 pending), 2 roommate posts. Nothing in those posts changed except picture links.
   - **15 links moved, not 14** (13 post photos, 1 profile picture, 1 roommate picture), 0 left in those places. All 97 picture links on api.plazapro.shop open and are real images.
