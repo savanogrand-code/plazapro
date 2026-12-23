@@ -8,9 +8,12 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.8";
 import { PDFDocument, rgb, StandardFonts, degrees } from "https://esm.sh/pdf-lib";
+import fontkit from "https://esm.sh/@pdf-lib/fontkit@1.1.1";
 import { bannerText, type Campus, fitSize, pdfText, shortName, watermarkText } from "./campus.ts";
 import { askGemini } from "./gemini.ts";
 import { publicFileUrl } from "./links.ts";
+import { SERIF, SERIF_BOLD } from "./fonts.ts";
+import { A4, layout, parsePaper, photoTurn, printable, tidy, TYPE_IT_OUT, unclearCount } from "./paper.ts";
 import { fileKind, fromFileName, withAi } from "./reading.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "https://api.plazapro.shop";
@@ -252,6 +255,22 @@ Keep the explanation focused, engaging, and structured with clean markdown bulle
     let parsedData = fromFileName(fileName);
     let extractedQuestions = "";
     let aiRead = false;
+    // The whole paper, typed out. Only for photos, and only for apps that let a person check the words first.
+    let paperText = "";
+    // A person has checked the words and details: use theirs, and don't ask the AI again.
+    const checked = typeof body.paperText === "string" && !isPdf;
+    const typeOut = !isPdf && body.typeOut === true;
+    if (checked) {
+      paperText = tidy(body.paperText);
+      if (!paperText) return reply(400, { error: "The paper has no text. Type or keep at least one question." });
+      const d = body.details ?? {};
+      parsedData = withAi(parsedData, {
+        course_code: d.courseCode, course_title: d.courseTitle, faculty: d.faculty, department: d.department, //
+        level: d.level, session_year: d.sessionYear, semester: d.semester, material_type: d.materialType,
+      });
+      extractedQuestions = paperText;
+      aiRead = true;
+    }
 
     const prompt = `Analyze this Nigerian university academic paper from ${campus.name}.
 The file may be several photos, one per page, in order.
@@ -266,11 +285,11 @@ Extract and return STRICT JSON with fields:
 - semester: string ("First Semester" or "Second Semester")
 - material_type: string ("pastQuestion", "handout", "summary", "textbook")
 - has_plaza_watermark: boolean (true if the document has any "Plaza" logo or watermark)
-- transcribed_questions: string (brief outline of questions found)
+${typeOut ? TYPE_IT_OUT : "- transcribed_questions: string (brief outline of questions found)"}
 Do not include markdown quotes, only raw JSON.`;
 
     // Google takes up to 50 MB; a cut-off file can't be read at all, so it is sent whole
-    const ai = await askGemini([
+    const ai = checked ? { problem: "checked" } as const : await askGemini([
       { text: prompt },
       ...[fileBase64, ...extra].map((data: string, i) => ({
         inline_data: { mime_type: { pdf: "application/pdf", png: "image/png", jpg: "image/jpeg" }[kinds[i]!], data: data.replace(/\s/g, "") },
@@ -288,7 +307,11 @@ Do not include markdown quotes, only raw JSON.`;
           });
         }
         parsedData = withAi(parsedData, found);
-        const questions = found.transcribed_questions;
+        if (typeOut && typeof found.paper_text === "string") {
+          const typed = tidy(found.paper_text);
+          if (typed.replace(/\[unclear\]/gi, "").replace(/\s/g, "").length >= 40) paperText = typed; // too little to be a paper: keep the photo
+        }
+        const questions = paperText || found.transcribed_questions;
         extractedQuestions = typeof questions === "string" ? questions : Array.isArray(questions) ? questions.join("\n") : "";
         aiRead = true;
       } catch (e) {
@@ -328,10 +351,37 @@ Do not include markdown quotes, only raw JSON.`;
     if (loadedPdfDoc) {
       finalPdfDoc = loadedPdfDoc;
     } else {
-      // Photos: one clean A4 page each
       finalPdfDoc = await PDFDocument.create();
+      if (paperText) {
+        // The typed paper first
+        finalPdfDoc.registerFontkit(fontkit);
+        const serif = await finalPdfDoc.embedFont(base64ToUint8Array(SERIF)), bold = await finalPdfDoc.embedFont(base64ToUint8Array(SERIF_BOLD));
+        const has = new Set(serif.getCharacterSet());
+        const say = (t: string) => printable(t, has);
+        const named = (word: string, name: string) => (!name ? "" : new RegExp(`^${word}|division|school|college`, "i").test(name) ? name : `${word} of ${name}`);
+        const drawn = layout(
+          {
+            school: say(campus.name.toUpperCase()),
+            faculty: say(named("Faculty", parsedData.faculty)),
+            department: say(named("Department", parsedData.department)),
+            exam: say([parsedData.semester, parsedData.sessionYear].filter(Boolean).join(", ")),
+            course: say([parsedData.courseCode, parsedData.courseTitle].filter(Boolean).join(": ")),
+          },
+          parsePaper(say(paperText)),
+          (t, size, b) => (b ? bold : serif).widthOfTextAtSize(t, size),
+        );
+        for (const items of drawn) {
+          const page = finalPdfDoc.addPage([A4.w, A4.h]);
+          for (const d of items) {
+            if (d.t === "text") page.drawText(d.s, { x: d.x, y: A4.h - d.y, size: d.size, font: d.bold ? bold : serif, color: rgb(0.08, 0.08, 0.08) });
+            else page.drawLine({ start: { x: d.x1, y: A4.h - d.y1 }, end: { x: d.x2, y: A4.h - d.y2 }, thickness: 0.7, color: rgb(0.35, 0.35, 0.35) });
+          }
+        }
+      }
+      // Then each photo on its own page, so anyone can compare
+      const caption = await finalPdfDoc.embedFont(StandardFonts.Helvetica);
       for (const [i, bytes] of files.entries()) {
-        const page = finalPdfDoc.addPage([595.28, 841.89]); // A4 in points
+        const page = finalPdfDoc.addPage([A4.w, A4.h]);
         let photo;
         try {
           photo = kinds[i] === "png" ? await finalPdfDoc.embedPng(bytes) : await finalPdfDoc.embedJpg(bytes);
@@ -339,13 +389,22 @@ Do not include markdown quotes, only raw JSON.`;
           console.warn("Could not embed photo:", imgErr);
           return reply(400, { error: `Photo ${i + 1} can't be opened. Try taking it again.` });
         }
-        const size = photo.scaleToFit(535, 700);
+        const turn = photoTurn(bytes), side = turn % 180 !== 0;
+        const k = Math.min(535 / (side ? photo.height : photo.width), 700 / (side ? photo.width : photo.height));
+        const w = photo.width * k, h = photo.height * k; // before turning
+        const left = (A4.w - (side ? h : w)) / 2, low = 60 + (700 - (side ? w : h)) / 2;
         page.drawImage(photo, {
-          x: (595.28 - size.width) / 2,
-          y: 60 + (700 - size.height) / 2,
-          width: size.width,
-          height: size.height,
+          width: w,
+          height: h,
+          rotate: degrees(-turn), // turns around the photo's own corner, so move it to match
+          x: turn === 180 ? left + w : turn === 270 ? left + h : left,
+          y: turn === 90 ? low + w : turn === 180 ? low + h : low,
         });
+        if (paperText) {
+          page.drawText(`Original photo${files.length > 1 ? ` ${i + 1} of ${files.length}` : ""}. The typed paper was made from this. If they differ, trust the photo.`, {
+            x: 36, y: A4.h - 34, size: 10, font: caption, color: rgb(0.3, 0.3, 0.3),
+          });
+        }
       }
     }
 
@@ -473,6 +532,8 @@ Do not include markdown quotes, only raw JSON.`;
         fileHash: fileHash,
         aiRead,
         missing,
+        paperText, // the typed paper, to check against the photo; empty when the photo itself was stamped
+        unclear: unclearCount(paperText),
         extractedMetadata: {
           courseCode: parsedData.courseCode,
           courseTitle: parsedData.courseTitle,

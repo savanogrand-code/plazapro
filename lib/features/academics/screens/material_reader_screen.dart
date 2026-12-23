@@ -11,6 +11,7 @@ import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_colors.dart';
 import 'package:plaza/core/services/document_cache_service.dart';
 import '../models/academic_material.dart';
+import '../utils/exam_text.dart';
 import '../providers/academic_provider.dart';
 import '../repositories/academic_repository.dart';
 
@@ -771,13 +772,18 @@ class _MaterialReaderScreenState extends ConsumerState<MaterialReaderScreen> {
   }
 
   List<Widget> _parseQuestionsIntoCards(String text, Color textColor, Color accent) {
-    final lines = text.split('\n').where((l) => l.trim().isNotEmpty).toList();
     final List<Widget> cards = [];
 
     int qIndex = 1;
-    for (final line in lines) {
-      final cleanLine = line.trim().replaceAll(RegExp(r'^[-*#\s]+'), '');
-      if (cleanLine.length < 5) continue;
+    for (final block in examBlocks(text)) {
+      final cleanLine = block.text;
+      if (block.isHeading) {
+        cards.add(Padding(
+          padding: const EdgeInsets.fromLTRB(4, 8, 4, 12),
+          child: Text(cleanLine, style: TextStyle(fontSize: 13, height: 1.45, fontWeight: FontWeight.w700, color: textColor)),
+        ));
+        continue;
+      }
 
       cards.add(
         Container(
@@ -804,14 +810,14 @@ class _MaterialReaderScreenState extends ConsumerState<MaterialReaderScreen> {
                     ),
                     alignment: Alignment.center,
                     child: Text(
-                      '$qIndex',
+                      block.number.isEmpty ? '$qIndex' : block.number,
                       style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: accent),
                     ),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Exam Question / Topic',
+                      block.number.isEmpty ? 'Exam Question / Topic' : 'Question ${block.number}',
                       style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: accent),
                     ),
                   ),

@@ -1,5 +1,5 @@
 // Run with run.sh.
-import {PDFDocument} from 'pdf-lib'; import {readSession,readCourseCode,fromFileName,withAi} from './reading.ts';
+import {PDFDocument} from 'pdf-lib'; import {readSession,readCourseCode,fromFileName,withAi} from './reading.ts'; import {tidy,parsePaper,wrap,photoTurn,layout,unclearCount,printable} from './paper.ts'; import {writeFileSync} from 'node:fs';
 const g=globalThis as any; let key='k',own:string|undefined,pub:string|undefined,urls:string[]=[],refuse:string[]=[],calls:any[]=[],ai:any=()=>new Response('{}',{status:404});g.Deno={env:{get:(k:string)=>k==='SUPABASE_URL'?'http://api-gw:8000':k==='SUPABASE_PUBLIC_URL'?pub:k.includes('SERVICE')?'svc':k==='GEMINI_MODEL'?own:k==='GEMINI_API_KEY'?key:undefined}};
 console.error=()=>{};console.warn=()=>{};
 const C=[{id:'unilag',name:'University of Lagos',short_name:'UNILAG'}];let mats:any[]=[],up:any;
@@ -52,7 +52,66 @@ for(const [n,bad] of [['busy (503)',()=>new Response('',{status:503})],['over it
  ai=first(bad);r=await call(paper);ok('next model used when the first is '+n,r.b.aiRead&&calls.length===2)}
 ai=()=>new Response('',{status:403});r=await call(paper);ok("a refused key isn't tried again",!r.b.aiRead&&calls.length===1);
 own='gemini-3.5-flash';ai=()=>new Response('',{status:503});r=await call(paper);ok('chosen model goes first, none twice',calls.length===2&&calls[0].u.includes('3.5-flash:'));own=undefined;
-const waits:number[]=[],real=AbortSignal.timeout;AbortSignal.timeout=(ms:number)=>(waits.push(ms),real.call(AbortSignal,ms));
-await call(paper);await call({action:'solve-question',question:'x'});ok('waits in all: paper '+(waits[0]+waits[1])/1000+' s, question '+(waits[2]+waits[3])/1000+' s',waits[0]+waits[1]<=50000&&waits[2]+waits[3]<=24000);
+const waits:number[]=[],real=AbortSignal.timeout,now=Date.now;let later=0;Date.now=()=>now()+later;AbortSignal.timeout=(ms:number)=>(waits.push(ms),later+=ms,real.call(AbortSignal,ms)); // each model uses all its time
+await call(paper);await call({action:'solve-question',question:'x'});ok('waits in all: paper '+(waits[0]+waits[1])/1000+' s, question '+(waits[2]+waits[3])/1000+' s',waits[0]+waits[1]<=50000&&waits[2]+waits[3]<=24000);Date.now=now;
 ai=says([{course_code:'CSC 201',session_year:'2021/2022'}]);r=await call(paper);ok('answer wrapped in a list is read',r.b.aiRead&&r.b.extractedMetadata.courseCode==='CSC 201');
 for(const x of [[],'"text"','null']){ai=says(x);r=await call(paper);ok('unusable answer flagged: '+JSON.stringify(x),r.b.success&&!r.b.aiRead)}
+
+// A photo becomes a clean typed paper
+ok('maths codes become signs: '+tidy('$x^{2}+\\frac{a}{b}$ \\leq \\sqrt{y_1} H_{2}O 10^{-3}'),tidy('$x^{2}+\\frac{a}{b}$ \\leq \\sqrt{y_1} H_{2}O 10^{-3}')==='x²+(a)/(b) ≤√(y₁) H₂O 10⁻³');
+ok('naira, blanks and file_1 names stay',tidy('It costs $5 and ₦200. Fill ____ in my_file')==='It costs $5 and ₦200. Fill ____ in my_file');
+const kinds=(t:string)=>parsePaper(t).map(b=>b.kind).join();
+ok('parts of a paper told apart',kinds('Time: 2 hours\nSECTION A\n1. What is it? [5 marks]\n(a) one\n(i) two\nA. red\nB. blue\n[Diagram: a cell]\nx | y\n1 | 2\nPart of the reason is this.')==='text,section,question,part,sub,option,option,diagram,table,text');
+ok('absolute value is no table',kinds('1. Solve |x − 2| = 5')==='question');
+ok('marks pulled out',(parsePaper('2) Explain osmosis (10mks)')[0] as any).marks==='[10 marks]');
+ok('long words broken',wrap('a '+'_'.repeat(300),50,s=>s.length).every(l=>l.length<=50));
+const exif=(o:number)=>new Uint8Array([255,216,255,225,0,34,69,120,105,102,0,0,77,77,0,42,0,0,0,8,0,1,1,18,0,3,0,0,0,1,0,o,0,0,0,0,0,0]);
+ok('sideways photos noticed',photoTurn(exif(6))===90&&photoTurn(exif(3))===180&&photoTurn(exif(8))===270&&photoTurn(exif(1))===0&&photoTurn(new Uint8Array([255,216,255,225,0,9,69,120,105,102]))===0);
+const TEXT=`Time allowed: 2 hours
+Instructions: Answer ALL questions in Section A and any TWO in Section B.
+SECTION A
+1. The derivative of x² + 3x is
+A. 2x + 3
+B. x + 3
+C. 2x
+D. 3
+2. Which of these is a Nigerian language?
+A. Yorùbá, spoken mostly in the south-west of the country and in Benin Republic
+B. Ọ̀yọ́
+3. The cost of the item was ₦[unclear].
+SECTION B
+4. (a) Define osmosis and explain, with two examples from everyday life in Nigeria, why it matters to farmers who add too much fertiliser to their soil. [5 marks]
+(b) Solve for x: ∫(2x + 1)dx = 12, where 0 ≤ x ≤ π. [10 marks]
+(i) State the method used.
+(ii) Give the answer to 2 decimal places. [3 marks]
+[Diagram: a plant cell with parts labelled A to E]
+5. Use the table to find the mean and the variance.
+Score | Frequency | Remark
+10–19 | 4 | Low
+20–29 | 11 | About average for this class
+30–39 | 7 | High
+`+Array.from({length:14},(_,i)=>`${i+6}. Discuss, with examples, the role of the state in the growth of small businesses since 1999, and say which policy worked best. [15 marks]`).join('\n');
+mats=[];ai=says({course_code:'BIO 101',course_title:'General Biology',faculty:'Science',department:'Biological Sciences',session_year:'2022/2023',semester:'First Semester',level:'100 Level',material_type:'pastQuestion',paper_text:TEXT});
+r=await call({fileBase64:f('p1.jpg'),extraPages:[f('p2.png')],fileName:'IMG_1.jpg',typeOut:true});let doc=await PDFDocument.load(up);const typed=doc.getPageCount()-2;
+ok('typed pages come first, then both photos: '+doc.getPageCount()+' pages',r.b.success&&typed>=2&&r.b.paperText.startsWith('Time allowed')&&r.b.unclear===1);
+ok('the whole text is kept for reading and the AI helper',r.b.extractedMetadata.transcribedQuestions===r.b.paperText);
+ok('the AI is told to copy, not solve',/word for word/.test(calls[0].b.contents[0].parts[0].text)&&/Never answer/.test(calls[0].b.contents[0].parts[0].text));
+if(process.env.OUT)writeFileSync(process.env.OUT,up);
+ai=()=>{throw new Error('must not be asked')};mats=[];
+r=await call({fileBase64:f('p1.jpg'),fileName:'IMG_1.jpg',paperText:'1. Corrected question?\n2. Another 😀 one',details:{courseCode:'bio 102',courseTitle:'Botany',sessionYear:'2020/2021',semester:'Second Semester',level:'100 Level',materialType:'pastQuestion'}});
+ok('corrected words used, no AI',r.b.success&&calls.length===0&&r.b.extractedMetadata.courseCode==='BIO 102'&&/Corrected/.test(r.b.paperText)&&(await PDFDocument.load(up)).getPageCount()===2);
+r=await call({fileBase64:f('p1.jpg'),fileName:'IMG_1.jpg',paperText:'  '});ok('empty text refused',r.s===400);
+mats=[];ai=says({course_code:'BIO 101',paper_text:'[unclear] [unclear] [unclear] [unclear] [unclear]'});r=await call({fileBase64:f('p1.jpg'),fileName:'a.jpg',typeOut:true});ok('unreadable photo: the photo itself is stamped',r.b.success&&r.b.paperText===''&&(await PDFDocument.load(up)).getPageCount()===1);
+ai=says({course_code:'BIO 101',paper_text:TEXT});r=await call({fileBase64:pdf,fileName:'a.pdf',typeOut:true});ok('PDFs stay as they are',r.b.paperText===''&&!/word for word/.test(calls[0].b.contents[0].parts[0].text)&&(await PDFDocument.load(up)).getPageCount()===1);
+
+const has=new Set([...TEXT.normalize('NFC')].filter(c=>c!=='\n').map(c=>c.codePointAt(0)!));
+ok('line breaks survive the font check',printable(TEXT,has).split('\n').length===TEXT.split('\n').length&&printable('a😀',has)==='a□');
+const laid=layout({school:'X',faculty:'',department:'',exam:'',course:''},parsePaper(TEXT),(s,z)=>s.length*z*.55);
+ok('every question is set out, inside the page',Array.from({length:19},(_,i)=>i+1).every(n=>laid.flat().some((d:any)=>d.s===`${n}.`))&&laid.flat().every((d:any)=>d.t==='line'?d.y2<=800&&d.x2<=546:d.y<=800&&d.x>=49&&d.x+d.s.length*d.size*.55<=547));
+
+const fix={fileBase64:f('p1.jpg'),fileName:'IMG_1.jpg',paperText:'1. A corrected question?',details:{courseCode:'BIO 102',sessionYear:'2020/2021'}};
+mats=[{...kept,course_code:'BIO 102',session_year:'2020/2021'}];r=await call(fix);ok('a corrected course code can reveal a duplicate',r.b.isDuplicate);
+r=await call({...fix,allowDuplicate:true});ok('and is stamped when asked',r.b.success);
+mats=[];ai=says({course_code:'BIO 101',paper_text:TEXT,transcribed_questions:'outline'});r=await call({fileBase64:f('p1.jpg'),fileName:'a.jpg'});
+ok('older apps, which cannot check the words, get what they always got',r.b.paperText===''&&r.b.extractedMetadata.transcribedQuestions==='outline'&&(await PDFDocument.load(up)).getPageCount()===1);
+ok('"4. (a)" is a question and its first part',kinds('4. (a) Define osmosis. [5 marks]\n(b) More')==='question,part,part'&&kinds('2(a) Define')==='question,part');

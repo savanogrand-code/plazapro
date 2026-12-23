@@ -12,14 +12,17 @@ export async function askGemini(parts: any[], json = false): Promise<AiResult> {
     return { problem: "no_key" };
   }
   const own = Deno.env.get("GEMINI_MODEL");
-  const limit = json ? 25000 : 12000; // per model; papers take longer than questions
+  // The server stops a call after about a minute, so all tries share 50 s (papers) or 24 s (questions).
+  // Typing out a long paper is slow: the first model may use most of it.
+  const end = Date.now() + (json ? 50000 : 24000);
+  let limit = json ? 35000 : 12000;
   for (const model of new Set(own ? [own, ...MODELS] : MODELS)) {
     try {
       const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": key },
         body: JSON.stringify({ contents: [{ parts }], ...(json ? { generationConfig: { responseMimeType: "application/json" } } : {}) }),
-        signal: AbortSignal.timeout(limit),
+        signal: AbortSignal.timeout(Math.max(1000, Math.min(limit, end - Date.now()))),
       });
       if (res.ok) {
         const data = await res.json();

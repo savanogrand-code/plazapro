@@ -168,6 +168,10 @@ class AcademicRepository {
     String campusId = 'fulafia',
     List<Uint8List> extraPages = const [],
     bool allowDuplicate = false,
+
+    /// The questions as a person corrected them. The paper is then made from these, without the AI.
+    String? paperText,
+    Map<String, String>? details,
   }) async {
     const maxPdfBytes = 25 * 1024 * 1024; // 25 MB limit to protect memory on mobile
     if (extraPages.fold(fileBytes.length, (n, p) => n + p.length) > maxPdfBytes) {
@@ -189,6 +193,8 @@ class AcademicRepository {
           'campusId': campusId,
           if (extraPages.isNotEmpty) 'extraPages': [for (final p in extraPages) base64Encode(p)],
           if (allowDuplicate) 'allowDuplicate': true,
+          'typeOut': true, // this app lets people check the typed questions before publishing
+          if (paperText != null) ...{'paperText': paperText, 'details': details ?? const {}},
         },
       );
 
