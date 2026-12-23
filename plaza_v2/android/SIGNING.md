@@ -21,7 +21,6 @@ GitHub → the repository → Settings → Secrets and variables → Actions:
 | `PLAZA_KEYSTORE_PASSWORD` | the password |
 | `SUPABASE_ANON_KEY` | the public (anon) key |
 | `MAPBOX_TOKEN` | the public `pk.` token |
-| `FCM_ANDROID_APP_ID` | Firebase → Project settings → the `shop.plazapro.plaza` app → App ID |
 
 Then Actions → "Build Plaza Android app" → Run workflow. The app is attached to the run. Nothing is published.
 

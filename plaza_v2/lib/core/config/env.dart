@@ -23,9 +23,5 @@ class Env {
   /// Web push only: Firebase console → Cloud Messaging → Web Push certificates.
   static const fcmVapidKey = String.fromEnvironment('FCM_VAPID_KEY');
 
-  /// Android push: Firebase → Project settings → the shop.plazapro.plaza app →
-  /// App ID. Not secret. Without it, the app hides its notification switches.
-  static const fcmAndroidAppId = String.fromEnvironment('FCM_ANDROID_APP_ID');
-
   static bool get isConfigured => supabaseAnonKey.isNotEmpty;
 }

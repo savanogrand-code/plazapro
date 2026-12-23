@@ -29,7 +29,7 @@ class PushService {
       !Env.lite &&
       (kIsWeb ||
           defaultTargetPlatform == TargetPlatform.iOS ||
-          (defaultTargetPlatform == TargetPlatform.android && Env.fcmAndroidAppId.isNotEmpty));
+          defaultTargetPlatform == TargetPlatform.android);
 
   Future<void> _init() async {
     if (_ready || !supported) return;
