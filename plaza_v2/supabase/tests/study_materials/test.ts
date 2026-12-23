@@ -51,9 +51,13 @@ mats=[];const good=says({course_code:'CSC 201'}),first=(bad:any)=>(u:string)=>u.
 for(const [n,bad] of [['busy (503)',()=>new Response('',{status:503})],['over its limit (429)',()=>new Response('',{status:429})],['too slow',()=>{throw new DOMException('timed out','TimeoutError')}],['empty',says('')]] as any){
  ai=first(bad);r=await call(paper);ok('next model used when the first is '+n,r.b.aiRead&&calls.length===2)}
 ai=()=>new Response('',{status:403});r=await call(paper);ok("a refused key isn't tried again",!r.b.aiRead&&calls.length===1);
-own='gemini-3.5-flash';ai=()=>new Response('',{status:503});r=await call(paper);ok('chosen model goes first, none twice',calls.length===2&&calls[0].u.includes('3.5-flash:'));own=undefined;
-const waits:number[]=[],real=AbortSignal.timeout,now=Date.now;let later=0;Date.now=()=>now()+later;AbortSignal.timeout=(ms:number)=>(waits.push(ms),later+=ms,real.call(AbortSignal,ms)); // each model uses all its time
-await call(paper);await call({action:'solve-question',question:'x'});ok('waits in all: paper '+(waits[0]+waits[1])/1000+' s, question '+(waits[2]+waits[3])/1000+' s',waits[0]+waits[1]<=50000&&waits[2]+waits[3]<=24000);Date.now=now;
+own='gemini-3.5-flash';ai=()=>new Response('',{status:503});r=await call(paper);ok('chosen model goes first, and once more at the end',calls.length===3&&calls[1].u.includes('3.1-flash-lite')&&calls[0].u.includes('3.5-flash:'));own=undefined;
+const now=Date.now,realTimer=globalThis.setTimeout;(globalThis as any).setTimeout=(f:any,ms:number)=>realTimer(f,ms/50); // 50 times faster
+const hang=()=>new Promise(()=>{});let t0=now();
+ai=first(hang);r=await call(paper);ok('a hanging call: a second one answers after '+((now()-t0)*50/1000).toFixed(0)+' s',r.b.aiRead&&calls.length===2&&(now()-t0)*50<16000);
+let tries=0;ai=()=>++tries<3?new Response('',{status:503}):good();r=await call(paper);ok('busy twice, then answers',r.b.aiRead&&calls.length===3);
+t0=now();ai=hang;r=await call({action:'solve-question',question:'x'});ok('study helper gives up in time: '+((now()-t0)*50/1000).toFixed(0)+' s',(now()-t0)*50<30000&&/can't answer/.test(r.b.explanation));
+(globalThis as any).setTimeout=realTimer;
 ai=says([{course_code:'CSC 201',session_year:'2021/2022'}]);r=await call(paper);ok('answer wrapped in a list is read',r.b.aiRead&&r.b.extractedMetadata.courseCode==='CSC 201');
 for(const x of [[],'"text"','null']){ai=says(x);r=await call(paper);ok('unusable answer flagged: '+JSON.stringify(x),r.b.success&&!r.b.aiRead)}
 
@@ -94,7 +98,7 @@ Score | Frequency | Remark
 mats=[];ai=says({course_code:'BIO 101',course_title:'General Biology',faculty:'Science',department:'Biological Sciences',session_year:'2022/2023',semester:'First Semester',level:'100 Level',material_type:'pastQuestion',paper_text:TEXT});
 r=await call({fileBase64:f('p1.jpg'),extraPages:[f('p2.png')],fileName:'IMG_1.jpg',typeOut:true});let doc=await PDFDocument.load(up);const typed=doc.getPageCount();
 ok('only typed pages: '+doc.getPageCount()+' pages',r.b.success&&typed>=2&&r.b.paperText.startsWith('Time allowed')&&r.b.unclear===1);
-const cards=r.b.extractedMetadata.transcribedQuestions.split('\n');ok('one card per question or part: '+cards.length,cards.length===20&&cards[0]==='1. The derivative of x² + 3x is A. 2x + 3 B. x + 3 C. 2x D. 3'&&cards[3].startsWith('4(a) Define osmosis')&&cards[4].startsWith('4(b) Solve')&&/\(ii\) Give.*\[Drawing: a plant cell/.test(cards[4])&&/\[Table: Score \| Frequency \| Remark; 10–19/.test(cards[5]));
+const cards=r.b.extractedMetadata.transcribedQuestions.split('\n');ok('one card per question or part: '+cards.length,cards.length===20&&cards[0]==='1. The derivative of x² + 3x is A. 2x + 3 B. x + 3 C. 2x D. 3'&&cards[3].startsWith('4(a) Define osmosis')&&cards[4].startsWith('4(b) Solve')&&/\(ii\) Give.*\[Drawing 1 is on the paper\]/.test(cards[4])&&/\[Table: Score \| Frequency \| Remark; 10–19/.test(cards[5]));
 ok('the photos are kept privately, not in the paper',r.b.paper.photos.length===2&&r.b.paper.photos.every((p:string)=>saved['paper-photos/'+p])&&!doc.context.enumerateIndirectObjects().some(([,o]:any)=>String(o?.dict??'').includes('/Subtype /Image')));
 ok('the AI is told to copy, not solve',/word for word/.test(calls[0].b.contents[0].parts[0].text)&&/Never answer/.test(calls[0].b.contents[0].parts[0].text));
 if(process.env.OUT)writeFileSync(process.env.OUT,up);
@@ -155,3 +159,14 @@ ai=(_:any,b:string)=>says({course_code:'BIO 101',paper_text:/proofreader/.test(b
 r=await call({fileBase64:b64('blurry'),fileName:'a.jpg',typeOut:true});ok('used anyway: difference marked, admins told',r.b.differences===1&&r.b.readTwice&&r.b.paper.blurry.join()==='1'&&/\[unclear\]/.test(r.b.extractedMetadata.transcribedQuestions));
 const sent=(k:number)=>JSON.stringify(calls[k].b.contents[0].parts.find((p:any)=>p.inline_data));ok('the second reading sees a sharpened copy',calls.length===2&&sent(0)!==sent(1));
 ai=(_:any,b:string)=>/proofreader/.test(b)?new Response('',{status:500}):says({course_code:'BIO 101',paper_text:TEXT})();r=await call({fileBase64:b64('clear'),fileName:'a.jpg',typeOut:true});ok('second reading failed: paper kept, and it says so',r.b.success&&r.b.readTwice===false&&r.b.paperText.length>99);
+
+// Nothing gives an answer away, tables compare cleanly, and a busy AI can be tried again
+ok('descriptions removed: '+tidy('1. Name A.\n[Drawing 1: nucleus A, vacuole B]\n[Diagram of a cell wall]\nSee [Figure 3: the heart] here [6 marks]').split('\n').join(' / '),tidy('1. Name A.\n[Drawing 1: nucleus A, vacuole B]\n[Diagram of a cell wall]\nSee [Figure 3: the heart] here [6 marks]')==='1. Name A.\n[Drawing 1]\n[Drawing 2]\nSee [Drawing 3] here [6 marks]');
+ok('outer | marks removed, heading line too',tidy('| Day | Height |\n|---|---|\n|1|2.0|\n| 2 |  |\n|x| + |y| = 3\n|x|')==='Day | Height\n1 | 2.0\n2 |\n|x| + |y| = 3\n|x|');
+ok('so two styles of table match',cmp(tidy('1. The table shows it all\n| Day | Height |\n| 1 | 2.0 |'),tidy('1. The table shows it all\nDay | Height\n1 | 2.0'))!.differences===0);
+ai=(_:any,b:string)=>says({course_code:'BIO 201',paper_text:'1. Name the parts labelled A, B and C in Fig. 1. [6 marks]\n[Drawing 1: nucleus A, vacuole B]\nFig. 1: A plant cell\n2. Describe the trend.',drawings:[{n:1,photo:1,box_2d:[240,206,452,695]}]})(_,b);
+r=await call({fileBase64:b64('drawing'),fileName:'a.jpg',typeOut:true});ok('no answer anywhere in what is saved or sent',!/nucleus|vacuole/i.test(JSON.stringify(r.b))&&r.b.drawings.length===1);
+ok('finding a drawing goes by the line before it',/after \\\\?.{0,3}1\. Name the parts/.test(JSON.stringify(calls.at(-1).b)));
+{const pics=new Map([[1,{width:400,height:200,share:.5} as any]]),W=(t:string,z:number)=>t.length*z*.5,on=(m:any)=>layout({school:'',faculty:'',department:'',exam:'',course:''},parsePaper('1. Name it\n[Drawing 1]\nFig. 1: A plant cell\n2. Next'),W,m).flat().some((d:any)=>d.t==='text'&&d.s.includes('Fig. 1'));ok('caption once: in the picture, or typed when there is none',!on(pics)&&on(new Map()))}
+ai=()=>new Response('',{status:503});r=await call({fileBase64:b64('clear'),fileName:'a.jpg',typeOut:true});ok('busy AI: nothing saved, can try again',r.b.retry===true&&!r.b.success);
+ai=says({course_code:'BIO 101'});r=await call({fileBase64:b64('clear'),fileName:'a.jpg',typeOut:true,photoOnly:true});ok('or use the stamped photo',r.b.success&&!r.b.paperText);

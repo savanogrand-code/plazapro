@@ -74,6 +74,10 @@ class StagedDocumentItem {
   /// The photos were found too blurry to read safely. An admin can still go on.
   bool blurry = false;
   bool useBlurry = false;
+
+  /// The AI didn't answer. The photos are kept, so it can be asked again, or they can be stamped as they are.
+  bool canRetry = false;
+  bool photoOnly = false;
   bool readTwice = true;
 
   /// The AI read the paper itself, not just the file name.
@@ -245,6 +249,7 @@ class _AdminAcademicsIngestionScreenState
 
       setState(() {
         item.status = StagingStatus.processing;
+        item.canRetry = false;
         item.statusMessage = 'AI vision scanning, watermarking & checking duplicates...';
         _currentProcessingIndex = i + 1;
       });
@@ -261,11 +266,18 @@ class _AdminAcademicsIngestionScreenState
               extraPages: item.extraPages,
               allowDuplicate: item.allowDuplicate,
               useBlurry: item.useBlurry,
+              photoOnly: item.photoOnly,
             );
 
         if (!mounted) return;
 
-        if (result['success'] != true && result['blurry'] is List) {
+        if (result['retry'] == true) {
+          setState(() {
+            item.canRetry = true;
+            item.status = StagingStatus.error;
+            item.statusMessage = result['message'] as String?;
+          });
+        } else if (result['success'] != true && result['blurry'] is List) {
           setState(() {
             item.blurry = true;
             item.status = StagingStatus.error;
@@ -342,6 +354,7 @@ class _AdminAcademicsIngestionScreenState
         setState(() {
           item.status = StagingStatus.error;
           final details = e is FunctionException ? e.details : null;
+          item.canRetry = e is! FunctionException || e.status >= 500;
           item.statusMessage = details is Map && details['error'] != null ? '${details['error']}' : 'Error: $e';
         });
       }
@@ -1240,7 +1253,26 @@ class _AdminAcademicsIngestionScreenState
                 overflow: TextOverflow.ellipsis,
               ),
             ),
-            if (item.blurry && !item.useBlurry)
+            if (item.canRetry) ...[
+              TextButton(
+                onPressed: () {
+                  setState(() => item.status = StagingStatus.queued);
+                  _processQueue();
+                },
+                child: const Text('Try again'),
+              ),
+              if (item.fileFormat != 'PDF')
+                TextButton(
+                  onPressed: () {
+                    setState(() {
+                      item.photoOnly = true;
+                      item.status = StagingStatus.queued;
+                    });
+                    _processQueue();
+                  },
+                  child: const Text('Use photo'),
+                ),
+            ] else if (item.blurry && !item.useBlurry)
               TextButton(
                 onPressed: () {
                   setState(() {

@@ -12,8 +12,8 @@ Rules for paper_text:
     Water is H_{2}O, never H2O. Also H_{2}O_{2}, H_{3}O^{+}, Ca^{2+}, SO_{4}^{2-}, x^{2}, 10^{-1}, 2.5 × 10^{-3}, log_{10}.
   * The multiplication sign is ×, never the letter x. Also use ÷ ± √( ) ∫ ∑ π θ Δ ° ≤ ≥ ≠ → where printed. Fractions as (a+b)/(c-d). No other LaTeX and no $ signs.
   * Numbers, powers, signs and formulas: read them digit by digit from the photo. Never write the value you would expect. If one digit, power or sign isn't sharp, write [unclear] in place of the whole number or formula.
-  * Write a table as one row per line, with | between the columns.
-  * Where there is a drawing, graph, map or chemical structure, write [Drawing 1: what it shows] on its own line, numbered in order. Never describe an answer.
+  * Write a table as one row per line, with | only between the columns, not at the start or end of the row.
+  * Where there is a drawing, graph, map or chemical structure, write only [Drawing 1] on its own line, then [Drawing 2] for the next, and so on. Never say what it shows or name its parts: that could give away an answer. Put its printed caption ("Fig. 1: ...") on the next line.
   * Write [unclear] for any word you can't read for sure. Never guess: a wrong word is far worse than [unclear].
   * Leave out handwriting and anything that isn't part of the printed paper.`;
 
@@ -24,7 +24,7 @@ ${TYPE_IT_OUT}`;
 
 /** Asked on its own, because boxes are more exact when the AI does nothing else. */
 export const FIND_DRAWINGS = (list: string[]) => `These photos show the pages of one exam paper, in order. It has ${list.length} drawing${list.length === 1 ? "" : "s"}:
-${list.map((d, i) => `${i + 1}. ${d}`).join("\n")}
+${list.map((d, i) => `${i + 1}. ${d ? `the one printed after "${d}"` : "the first one"}`).join("\n")}
 For each one, find the box around ALL of it: the picture, every letter or word that labels it, every line that leads to a label, and its caption ("Fig. 1: ..."). Labels often stand far out to the left or right. Leave out the questions above and below.
 Reply in STRICT JSON: a list of {"n": number from the list above, "photo": which photo, counting from 1, "box_2d": [ymin, xmin, ymax, xmax] from 0 to 1000}.`;
 
@@ -68,6 +68,21 @@ const WORDS: Record<string, string> = {
   tau: "τ", phi: "φ", chi: "χ", psi: "ψ", omega: "ω", Omega: "Ω", quad: " ", qquad: " ", left: "", right: "", ldots: "…", dots: "…",
 };
 
+/** A drawing's place, without a word about what it shows: a description could give students the answer. */
+function plainDrawings(text: string): string {
+  let last = 0;
+  const place = (_: string, n: string) => `[Drawing ${(last = Number(n) || last + 1)}]`;
+  return text.replace(/\[(?:drawing|diagram|figure|graph|map|chemical structure|structure|image|picture)\b\s*(\d*)(?:\]|(?=[^\]\n]*\]$)[^\]\n]*\]|:[^\]\n]*\])/gim, place);
+}
+
+/** Table rows look the same whoever wrote them: "a | b", with no | around the outside. */
+function plainRow(line: string): string | null {
+  const l = line.trim();
+  if (/^\|(?:\s*:?-{2,}:?\s*\|?)+$|^:?-{2,}:?(?:\s*\|\s*:?-{2,}:?)+$/.test(l)) return null; // the line under a heading row
+  const row = /^\|\s.*\s\|$/.test(l) || /^\|(?:[^|=<>+]*\|){2,}$/.test(l) ? l.slice(1, -1) : l;
+  return row !== l || / \| /.test(l) ? row.split("|").map((c) => c.trim()).join(" | ") : line;
+}
+
 /** Tidies text from the AI or a person: plain lines, and maths codes turned into real signs. */
 export function tidy(text: string): string {
   let s = text.slice(0, 60000).replace(/\r\n?/g, "\n").replace(/\t/g, " ").replace(/^```\w*$/gm, "").replace(/\*\*(.+?)\*\*/g, "$1").replace(/^#+\s+/gm, "");
@@ -79,7 +94,7 @@ export function tidy(text: string): string {
     s = s.replace(/\^\\circ/g, "°").replace(/\\([a-zA-Z]+) ?/g, (all, w) => WORDS[w] ?? (["sin", "cos", "tan", "log", "ln", "lim", "max", "min"].includes(w) ? `${w} ` : all));
     s = s.replace(/\^(?:\{([^{}]*)\}|([-−+]?\d+|n))/g, small(SUP, "^")).replace(/_(?:\{([^{}]*)\}|(\d+))(?!_)/g, small(SUB, "_"));
   }
-  return s.split("\n").map((l) => l.replace(/ {2,}/g, " ").trimEnd()).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  return plainDrawings(s).split("\n").map(plainRow).filter((l) => l !== null).map((l) => l.replace(/ {2,}/g, " ").trimEnd()).join("\n").replace(/\n{3,}/g, "\n\n").trim();
 }
 
 export const unclearCount = (text: string) => (text.match(/\[unclear\]/gi) ?? []).length;
@@ -210,6 +225,8 @@ export function layout(head: Head, blocks: Block[], width: Width, pictures = new
 
   for (let i = 0; i < blocks.length; i++) {
     const b = blocks[i], next = blocks[i + 1];
+    // The caption is already in the picture
+    if (b.kind === "text" && /^fig(?:ure|\.)?\s*\d/i.test(b.body) && [blocks[i - 1], next].some((d) => d?.kind === "diagram" && pictures.has(d.n))) continue;
     if (b.kind === "table") {
       const cols = Math.max(...b.rows.map((r) => r.length));
       const cw = (RIGHT - LEFT - 24) / cols, x0 = LEFT + 24;
@@ -239,7 +256,7 @@ export function layout(head: Head, blocks: Block[], width: Width, pictures = new
       centre(b.body, 11.5, true, 2);
     } else if (b.kind === "diagram") {
       const pic = pictures.get(b.n);
-      if (!pic) para(LEFT + 24, "", `[Drawing not shown: ${b.body}]`, "", 3);
+      if (!pic) para(LEFT + 24, "", `[Drawing ${b.n || ""} could not be shown]`.replace("  ", " "), "", 3);
       else {
         // About as wide as on the printed page, but never too small to read
         const max = RIGHT - LEFT - 24, k = Math.min(Math.max(pic.share * A4.w, 170), max) / pic.width;
@@ -335,7 +352,7 @@ export function cardLines(text: string): string {
       cards.push([`${q}(${b.label.replace(/[().]/g, "")})`, b.body, b.marks].filter(Boolean).join(" "));
       open = true;
     } else if (b.kind === "table") add(`[Table: ${b.rows.map((r) => r.join(" | ")).join("; ")}]`);
-    else if (b.kind === "diagram") add(`[Drawing: ${b.body}. It is on the paper.]`);
+    else if (b.kind === "diagram") add(`[Drawing ${b.n} is on the paper]`);
     else add([b.label, b.body, b.marks].filter(Boolean).join(" "));
   }
   flush();

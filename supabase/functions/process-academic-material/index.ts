@@ -285,7 +285,7 @@ Keep the explanation focused, engaging, and structured with clean markdown bulle
     let drawings: Drawing[] = [];
     // A person has checked the words and details: use theirs, and don't ask the AI again.
     const checked = typeof body.paperText === "string" && !isPdf;
-    const typeOut = !isPdf && body.typeOut === true;
+    const typeOut = !isPdf && body.typeOut === true && body.photoOnly !== true; // photoOnly: the AI failed, and the person chose the stamped photo
     if (checked) {
       paperText = tidy(body.paperText);
       if (!paperText) return reply(400, { error: "The paper has no text. Type or keep at least one question." });
@@ -348,7 +348,7 @@ Do not include markdown quotes, only raw JSON.`;
       all.map((data, i) => ({
         inline_data: { mime_type: (type && again[i] !== (i ? extra[i - 1] : fileBase64) ? type : null) ?? { pdf: "application/pdf", png: "image/png", jpg: "image/jpeg" }[kinds[i]!], data: data.replace(/\s/g, "") },
       }));
-    const readingTime = typeOut ? 38000 : 50000; // finding the drawings afterwards takes up to 12 s
+    const readingTime = typeOut ? 30000 : 45000; // finding the drawings afterwards takes up to 12 s
     const photosSent = [fileBase64, ...extra];
     const [ai, second] = checked ? [{ problem: "checked" } as const, null] : await Promise.all([
       askGemini([{ text: prompt }, ...asParts(photosSent)], true, readingTime),
@@ -376,15 +376,20 @@ Do not include markdown quotes, only raw JSON.`;
               differences = both.differences;
               readTwice = true;
             }
-            const listed = [...paperText.matchAll(/\[drawing (\d+):?\s*([^\]]*)\]/gi)];
+            // Each drawing and the line before it, to tell them apart
+            const lines = settled(paperText).split("\n").filter((l) => l.trim());
+            const listed = lines.flatMap((l, i) => {
+              const m = /^\s*\[Drawing (\d+)\]/.exec(l);
+              return m ? [{ n: Number(m[1]), after: lines.slice(0, i).reverse().find((x) => !/^\s*\[Drawing/.test(x))?.slice(0, 200) ?? "" }] : [];
+            });
             if (listed.length) {
-              const boxes = await askGemini([{ text: FIND_DRAWINGS(listed.map((m) => m[2])) }, ...asParts(photosSent)], true, 12000);
+              const boxes = await askGemini([{ text: FIND_DRAWINGS(listed.map((d) => d.after)) }, ...asParts(photosSent)], true, 12000, 5000);
               const answer = "text" in boxes ? tryJson(boxes.text, true) : null;
               drawings = readDrawings(answer, files.length)
                 .filter((d) => listed[d.n - 1])
                 .map((d) => {
                   const photo = open(d.photo - 1);
-                  return { ...d, n: Number(listed[d.n - 1][1]), box: photo ? wholeDrawing(photo, d.box) : d.box };
+                  return { ...d, n: listed[d.n - 1].n, box: photo ? wholeDrawing(photo, d.box) : d.box };
                 });
             }
           }
@@ -395,6 +400,10 @@ Do not include markdown quotes, only raw JSON.`;
       } catch (e) {
         console.error("Gemini: answer wasn't usable JSON:", e instanceof Error ? e.message : e);
       }
+    }
+    // The AI is busy or down. Nothing is saved yet: the person can try again, or choose the stamped photo.
+    if (typeOut && !checked && !aiRead) {
+      return reply(200, { retry: true, message: "The AI is busy and couldn't read the paper. Your photos are still here, so you can try again." });
     }
     // What a person still has to fill in
     const missing = (["courseCode", "courseTitle", "sessionYear", "semester"] as const).filter((k) => !parsedData[k]);

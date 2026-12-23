@@ -173,6 +173,9 @@ class AcademicRepository {
     /// Read the photos even though they are blurry.
     bool useBlurry = false,
 
+    /// Stamp the photos without typing them out, when the AI doesn't answer.
+    bool photoOnly = false,
+
     /// The questions as a person corrected them. The paper is then made from these, without the AI.
     String? paperText,
     Map<String, String>? details,
@@ -199,6 +202,7 @@ class AcademicRepository {
           if (extraPages.isNotEmpty) 'extraPages': [for (final p in extraPages) base64Encode(p)],
           if (allowDuplicate) 'allowDuplicate': true,
           if (useBlurry) 'useBlurry': true,
+          if (photoOnly) 'photoOnly': true,
           'typeOut': true, // this app lets people check the typed questions before publishing
           if (paperText != null) ...{'paperText': paperText, 'details': details ?? const {}, 'drawings': [for (final d in drawings) d.toJson()]},
         },

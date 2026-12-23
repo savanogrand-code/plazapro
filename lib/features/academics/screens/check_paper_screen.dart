@@ -83,8 +83,8 @@ class _CheckPaperScreenState extends State<CheckPaperScreen> {
     // On a line of its own, after the line being typed
     final t = _text.text, from = _text.selection.isValid ? _text.selection.end : t.length;
     final at = t.indexOf('\n', from) < 0 ? t.length : t.indexOf('\n', from);
-    final mark = '\n[Drawing $n: what it shows]';
-    _text.value = TextEditingValue(text: t.replaceRange(at, at, mark), selection: TextSelection(baseOffset: at + mark.length - 14, extentOffset: at + mark.length - 1));
+    final mark = '\n[Drawing $n]';
+    _text.value = TextEditingValue(text: t.replaceRange(at, at, mark), selection: TextSelection.collapsed(offset: at + mark.length));
   }
 
   void _removeDrawing(int n) {
@@ -193,6 +193,70 @@ class _CheckPaperScreenState extends State<CheckPaperScreen> {
           ),
         );
 
+  /// Both readings can be wrong, so the person can write what the photo really says.
+  Future<String?> _typeOwn(RegExpMatch m) async {
+    final own = TextEditingController(text: checkChoice(m[1] == 'nothing' || m[1] == '?' ? m[2]! : m[1]!).replaceAll('[unclear]', ''));
+    own.selection = TextSelection(baseOffset: 0, extentOffset: own.text.length);
+    final done = await showDialog<String>(
+      context: context,
+      barrierColor: Colors.black26, // the photo stays readable beside or above it
+      builder: (ctx) => AlertDialog(
+        alignment: MediaQuery.sizeOf(ctx).width >= 800 ? Alignment.bottomRight : Alignment.bottomCenter,
+        title: const Text('What does the photo say?'),
+        content: SizedBox(
+          width: 420,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: own,
+                autofocus: true,
+                maxLines: null,
+                style: const TextStyle(fontSize: 18, fontFamilyFallback: _maths),
+                decoration: const InputDecoration(labelText: 'Type it here', border: OutlineInputBorder()),
+              ),
+              const SizedBox(height: 8),
+              Flexible(
+                child: SingleChildScrollView(
+                  child: Wrap(
+                    children: [
+                      for (final sign in ['×', '÷', '±', '√', 'π', '°', ...'⁺⁻⁰¹²³⁴⁵⁶⁷⁸⁹₀₁₂₃₄₅₆₇₈₉'.split('')])
+                        TextButton(
+                          onPressed: () {
+                            final at = own.selection, end = own.text.length;
+                            final from = at.isValid ? at.start : end, to = at.isValid ? at.end : end;
+                            own.value = TextEditingValue(text: own.text.replaceRange(from, to, sign), selection: TextSelection.collapsed(offset: from + sign.length));
+                          },
+                          style: TextButton.styleFrom(minimumSize: const Size(40, 40), padding: EdgeInsets.zero),
+                          child: Text.rich(
+                            TextSpan(children: [
+                              // The x shows which signs are raised and which are lowered
+                              if (!'×÷±√π°'.contains(sign)) TextSpan(text: 'x', style: TextStyle(color: Theme.of(ctx).disabledColor)),
+                              TextSpan(text: sign),
+                            ]),
+                            style: const TextStyle(fontSize: 18, fontFamilyFallback: _maths),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          ValueListenableBuilder(
+            valueListenable: own,
+            builder: (_, v, _) => FilledButton(onPressed: v.text.trim().isEmpty ? null : () => Navigator.pop(ctx, v.text.trim()), child: const Text('Use this')),
+          ),
+        ],
+      ),
+    );
+    Future.delayed(const Duration(seconds: 1), own.dispose); // after the closing animation
+    return done;
+  }
+
   /// The two readings, to choose from.
   Widget _choices(RegExpMatch m) => Container(
         width: double.infinity,
@@ -201,8 +265,20 @@ class _CheckPaperScreenState extends State<CheckPaperScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('What does the photo say?', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 6),
+            Row(
+              children: [
+                const Expanded(child: Text('What does the photo say?', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700))),
+                TextButton.icon(
+                  onPressed: () async {
+                    final own = await _typeOwn(m);
+                    if (own != null && mounted) _pick(m, own);
+                  },
+                  icon: const Icon(Icons.edit_rounded, size: 16),
+                  label: const Text('Type my own'),
+                  style: TextButton.styleFrom(minimumSize: const Size(0, 36), tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+                ),
+              ],
+            ),
             ConstrainedBox(
               constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height < 700 ? 56 : 150),
               child: SingleChildScrollView(
@@ -217,15 +293,6 @@ class _CheckPaperScreenState extends State<CheckPaperScreen> {
                           child: Text(side == 'nothing' ? 'Nothing there' : checkChoice(side).trim(), style: const TextStyle(fontSize: 16, fontFamilyFallback: _maths)),
                         ),
                     OutlinedButton(onPressed: () => _pick(m, '[unclear]'), child: const Text("Can't tell")),
-                    OutlinedButton(
-                      onPressed: () {
-                        final first = checkChoice(m[1]!);
-                        _pick(m, first);
-                        final start = _text.text.indexOf(first, max(0, m.start - 1));
-                        if (start >= 0) _select(start, start + first.length); // typing replaces it
-                      },
-                      child: const Text('Type it'),
-                    ),
                   ],
                 ),
               ),
@@ -283,7 +350,7 @@ class _CheckPaperScreenState extends State<CheckPaperScreen> {
             children: [
               SizedBox(width: 520, height: min(MediaQuery.sizeOf(ctx).width < 500 ? 220 : 360, MediaQuery.sizeOf(ctx).height * 0.4), child: CustomPaint(painter: _CropPainter(photo, d.box))),
               const SizedBox(height: 12),
-              const Text('Only the bright part goes on the paper. Every line, letter and label must be inside, and no question text.'),
+              const Text('Only the bright part goes on the paper. Every line, letter, label and caption must be inside, and no question text.'),
             ],
           ),
         ),
@@ -307,7 +374,7 @@ class _CheckPaperScreenState extends State<CheckPaperScreen> {
     final text = _text.text, checks = checkCount(text), bare = drawingsWithoutPicture(text, _drawings);
     if (checks > 0) {
       return (
-        text: '$checks ${checks == 1 ? 'place is' : 'places are'} not certain: the AI read ${checks == 1 ? 'it' : 'them'} in two ways. Look at the photo and choose.',
+        text: _open != null ? '$checks to settle.' : '$checks ${checks == 1 ? 'place is' : 'places are'} not certain: the AI read ${checks == 1 ? 'it' : 'them'} in two ways. Look at the photo and choose.',
         label: 'Show next',
         go: () => _nextUnclear(checkMark.hasMatch(text) ? checkMark : RegExp(r'\[check\b|¦')),
       );
@@ -429,8 +496,8 @@ class _CheckPaperScreenState extends State<CheckPaperScreen> {
                   Expanded(
                     child: Text(
                       [
-                        if (widget.blurry) 'This photo is blurry.',
-                        if (!widget.readTwice) 'The AI read this paper only once.',
+                        if (widget.blurry && _open == null) 'This photo is blurry.',
+                        if (!widget.readTwice && _open == null) 'The AI read this paper only once.',
                         todo?.text ?? (n > 0 ? "The AI couldn't read $n ${n == 1 ? 'word' : 'words'}. Look at the photo and type ${n == 1 ? 'it' : 'them'} in." : 'Compare every highlighted number and formula with the photo.'),
                       ].join(' '),
                       style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),

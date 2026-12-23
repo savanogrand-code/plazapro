@@ -50,11 +50,20 @@ void main() {
       await t.pumpAndSettle();
       expect(got, isNull);
       expect(find.text('What does the photo say?'), findsOneWidget);
-      await t.tap(find.text('10⁻¹'));
+      // Both can be wrong
+      await t.tap(find.text('Type my own'));
+      await t.pumpAndSettle();
+      await t.enterText(find.byType(TextField).last, '10');
+      await t.ensureVisible(find.text('x⁺'));
+      await t.tap(find.text('x⁺'));
+      await t.ensureVisible(find.text('x⁷'));
+      await t.tap(find.text('x⁷'));
+      await t.pump();
+      await t.tap(find.text('Use this'));
       await t.pumpAndSettle();
       await t.tap(find.text('Nothing there'));
       await t.pumpAndSettle();
-      expect(t.widget<TextField>(find.byType(TextField)).controller!.text, '1. The [unclear] of a cell has 10⁻¹ mol');
+      expect(t.widget<TextField>(find.byType(TextField)).controller!.text, '1. The [unclear] of a cell has 10⁺⁷ mol');
       // Then the drawing has to be seen whole
       await t.tap(find.text("It's correct"));
       await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
@@ -77,7 +86,7 @@ void main() {
       await t.drag(find.bySemanticsLabel('Drawing 1, bottom right corner'), const Offset(90, 70));
       await t.tap(find.text('Add'));
       await t.pumpAndSettle();
-      expect(t.widget<TextField>(find.byType(TextField)).controller!.text, '1. The nucleus of a cell\n[Drawing 2: what it shows]');
+      expect(t.widget<TextField>(find.byType(TextField)).controller!.text, '1. The nucleus of a cell\n[Drawing 2]');
       await t.tap(find.byTooltip('Remove drawing 2'));
       await t.pumpAndSettle();
       await t.tap(find.text('Done')); // a moved box is asked about again

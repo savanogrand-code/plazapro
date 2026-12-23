@@ -7,9 +7,10 @@ Each part needs Jef's yes. Order matters: **SQL, then function, then merge.**
    (needs npm), pass `GEMINI_API_KEY` and `GEMINI_MODEL` from the server's `.env` without printing them:
    `OUT=/root/plaza-drafts/papers bash plaza_v2/supabase/tests/study_materials/real_ai.sh`
    It reads four made-up photos (clear, blurry, two pages, drawing and table) 3 times each, in about 2 minutes and 40 calls.
-   It fails when a number or formula is wrong and **not marked**, when a drawing is cut off, when the blurry photo gets no warning, or when a paper takes over 35 s.
+   It fails when an answer is given away in a drawing's description, when a number or formula is wrong and **not marked**, when a drawing is cut off, when the blurry photo gets no warning, or when a paper takes over 35 s.
    Report the whole printed list; it doesn't contain the key. "NOT typed" may only mean too many calls a minute: run it once more.
-   **If anything fails, stop and show Jef.** The first run (6db1192) failed; what changed since: the AI reads each paper twice (the second
+   **If anything fails, stop and show Jef.** The first two runs (6db1192, 5789943) failed; what changed since: drawings are never described, a slow call gets a second one
+   beside it after 9 s, a busy AI can be tried again with the same photos, table marks are evened out, the AI reads each paper twice (the second
    time from a sharpened copy, without seeing the first), differences are marked for a person to settle, blurry photos are
    stopped with a warning, and drawings are found in a separate call and must be confirmed whole.
 2. Fresh backup, then run `plaza_v2/supabase/paper_approval.sql` once, in one transaction. Check: MCB 412 still shows to visitors, the 8

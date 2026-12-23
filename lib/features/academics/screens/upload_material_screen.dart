@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show FunctionException;
 
 import 'package:plaza/core/theme/app_theme.dart';
 import 'package:plaza/core/theme/app_spacing.dart';
@@ -196,6 +197,24 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
     }
   }
 
+  /// The AI didn't answer: ask it again with the same photos, or go on with the photos as they are.
+  Future<void> _askAgain(String message, {required String fileName, required Uint8List bytes, required String fileType, required String fileFormat, required List<Uint8List> photos, required bool useBlurry}) async {
+    final again = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        title: const Text("The AI didn't answer"),
+        content: Text(message),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Send the photo instead')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Try again')),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    return _processDocumentWithPlazaAI(fileName: fileName, bytes: bytes, fileType: fileType, fileFormat: fileFormat, photos: photos, useBlurry: useBlurry, photoOnly: again != true);
+  }
+
   // ── 3. Hybrid Two-Stage AI Processing & Watermarking Engine ──
   Future<void> _processDocumentWithPlazaAI({
     required String fileName,
@@ -204,6 +223,7 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
     required String fileFormat,
     List<Uint8List> photos = const [],
     bool useBlurry = false,
+    bool photoOnly = false,
   }) async {
     final user = ref.read(authUserProvider).value;
     final uploaderName = user?.userMetadata?['full_name'] as String? ?? 'Campus Student';
@@ -248,9 +268,14 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
         campusId: ref.read(activeCampusProvider).id,
         extraPages: photos.skip(1).toList(),
         useBlurry: useBlurry,
+        photoOnly: photoOnly,
       );
 
       if (!mounted) return;
+
+      if (result['retry'] == true) {
+        return await _askAgain('${result['message']}', fileName: fileName, bytes: bytes, fileType: fileType, fileFormat: fileFormat, photos: photos, useBlurry: useBlurry);
+      }
 
       // Blurry photos make the AI read numbers wrongly, so ask for better ones first
       if (result['success'] != true && result['blurry'] is List) {
@@ -424,6 +449,9 @@ class _UploadMaterialScreenState extends ConsumerState<UploadMaterialScreen> {
       }
     } catch (e) {
       debugPrint('Cloud AI processing error, maintaining local preview: $e');
+      if (mounted && photos.isNotEmpty && !photoOnly && (e is! FunctionException || e.status >= 500)) {
+        return _askAgain("The paper couldn't be read. Check your connection. Your photos are still here, so you can try again.", fileName: fileName, bytes: bytes, fileType: fileType, fileFormat: fileFormat, photos: photos, useBlurry: useBlurry);
+      }
       if (mounted) {
         setState(() {
           _isScanning = false;

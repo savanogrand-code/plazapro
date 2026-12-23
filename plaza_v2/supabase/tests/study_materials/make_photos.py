@@ -99,5 +99,5 @@ p.table([("Day", "Height (cm)"), ("1", "2.0"), ("2", "3.5"), ("3", "4.1")])
 p.lines("(a) Draw a graph of the results. [6 marks]\n(b) Describe the trend. [4 marks]")
 p.photo("drawing.jpg", tilt=1.2)
 want["drawing"] = {"photos": ["drawing.jpg"], "drawings": 1,
-                   "text": "1. Name the parts labelled A, B and C in Fig. 1. [6 marks]\n2. The table shows the height of a seedling.\nDay | Height (cm)\n1 | 2.0\n2 | 3.5\n3 | 4.1\n(a) Draw a graph of the results. [6 marks]\n(b) Describe the trend. [4 marks]"}
+                   "text": "1. Name the parts labelled A, B and C in Fig. 1. [6 marks]\nFig. 1: A plant cell\n2. The table shows the height of a seedling.\nDay | Height (cm)\n1 | 2.0\n2 | 3.5\n3 | 4.1\n(a) Draw a graph of the results. [6 marks]\n(b) Describe the trend. [4 marks]"}
 json.dump(want, open(os.path.join(OUT, "expected.json"), "w"), ensure_ascii=False, indent=1)

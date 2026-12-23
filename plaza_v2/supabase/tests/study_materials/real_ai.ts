@@ -16,7 +16,7 @@ const wrong = (t: string) => t.replace("10⁻¹", "10⁻³").replace("H₃O⁺",
 if (!env.GEMINI_API_KEY) {
   g.fetch = async (_: string, o: any) => {
     const asked = String(o.body), find = asked.includes("find the box"), bad = env.MISREAD === "1";
-    const text = want[now].text.replace("in Fig. 1. [6 marks]", "in Fig. 1. [6 marks]\n[Drawing 1: a plant cell with parts labelled A, B and C]");
+    const text = want[now].text.replace("in Fig. 1. [6 marks]", "in Fig. 1. [6 marks]\n[Drawing 1: a plant cell with nucleus A, vacuole B and cell wall C]");
     return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(find ? [{ n: 1, photo: 1, box_2d: bad ? [300, 400, 400, 500] : [240, 206, 452, 695] }] : {
       course_code: { pages: "BIO 102", drawing: "BIO 201" }[now] ?? "BIO 101", course_title: { pages: "Botany", drawing: "Cell Biology" }[now] ?? "General Biology", faculty: "Science", department: "Biological Sciences",
       session_year: "2022/2023", semester: "First Semester", level: "100 Level", material_type: "pastQuestion", paper_text: bad ? wrong(text) : text }) }] } }] }));
@@ -31,6 +31,7 @@ const fail = (t: string) => { failed++; console.log(`   FAIL ${t}`); };
 const plain = (t: string) => t.replace(/\[drawing[^\]]*\]\n?/gi, "").replace(/\s*\|\s*/g, " | ").trim();
 
 /** Wrong words that nobody would be warned about. Numbers and formulas are the serious ones. */
+const caption = /^(?:fig|figure)?\.? ?1:? ?a plant cell$/i;
 function silent(got: string, expected: string) {
   const all = compareReadings(plain(settled(got)), plain(expected));
   if (!all) return { exact: ["the whole text is different"], other: [] as string[] };
@@ -38,7 +39,8 @@ function silent(got: string, expected: string) {
   for (const [, x, y] of all.text.matchAll(CHECK)) {
     const has = x.split(" ").filter((w) => w !== "?" && w !== "↵" && w !== "nothing"), should = y.split(" ").filter((w) => w !== "↵" && w !== "nothing");
     const extra = has.filter((w) => !should.includes(w)), gone = x.split(" ").includes("?") ? [] : should.filter((w) => !has.includes(w));
-    if (extra.length || gone.length) ([...extra, ...gone].some(isExact) ? exact : other).push(`"${x}" should be "${y}"`);
+    if (!extra.length && caption.test(gone.join(" "))) other.push("the caption is left out; it is still in the picture");
+    else if (extra.length || gone.length) ([...extra, ...gone].some(isExact) ? exact : other).push(`"${x}" should be "${y}"`);
   }
   return { exact, other };
 }
@@ -67,6 +69,10 @@ for (const [name, w] of Object.entries<any>(want)) {
     const { exact, other } = silent(b.paperText, w.text);
     exact.forEach((x) => fail(`number or formula wrong and not marked: ${x}`));
     other.forEach((x) => console.log(`   word wrong and not marked: ${x}`));
+    // The drawing question asks for these names, so they may be nowhere in what the app gets or saves
+    const leak = w.drawings ? JSON.stringify(b).match(/nucle\w*|vacuole|cell wall|cytoplasm|membrane|mitochond\w*/i) : null;
+    if (leak) fail(`an answer is given away: "${leak[0]}"`);
+    if (b.paperText.split("\n").some((l: string) => /^\s*\|.*\|\s*$/.test(l))) fail("a table row still has outer | marks");
     if ((b.drawings?.length ?? 0) !== w.drawings) fail(`${b.drawings?.length ?? 0} drawings, should be ${w.drawings}`);
     for (const d of w.drawings ? b.drawings ?? [] : []) {
       const off = CELL.map((v, i) => (i < 2 ? d.box[i] - v : v - d.box[i])); // above 0: cut into the drawing
