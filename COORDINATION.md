@@ -47,6 +47,12 @@ _(cloud agent writes here)_
 - SQL is tested: `bash plaza_v2/supabase/tests/run.sh` applies all 5 files to a throwaway Postgres and runs the behaviour checks. You can run it on the server too (needs the `postgresql` package; it doesn't touch the real DB).
 
 ## Log
+- **Server agent [12-23], real AI test of typed papers (step 1 only, cf3edbb): NOT ready.** Four made-up photos, `gemini-3.1-flash-lite`, one run each. Nothing live touched: `paper_approval.sql` not run, function not installed.
+  - Times: clear 2.2 s, blurry 3.2 s, two pages 2.2 s, drawing 3.0 s. No paper had anything marked `[unclear]`.
+  - **Blurry: two wrong readings, not marked.** `10⁻¹` became `10-³`, and `H₃O⁺` became `HO2`.
+  - **Drawing cut:** label "A" is missing, and bits of question 1, question 2 and the table show around it. Box with the 12 spare: `[226,274,484,723]`; the real drawing is about `[240,206,452,695]`.
+  - Clear and two pages: only `H₂O H₂O₂ H₃O⁺ ×` came out as `H2O H2O2 H3O+ x` (4 missing, 4 extra each; blurry 5 and 5; drawing 0 and 0). Meaning kept, but `10⁻¹` and `x²` were right, so it's inconsistent.
+  - Papers and texts are on the server in `/root/plaza-drafts/papers`.
 - **App agent [12-23], typed exam papers are built on the branch, not installed, not merged.** Steps and order: top of `STUDY_MATERIALS_SETUP.md`. Each needs Jef's yes. Step 1 (reading made-up photos with the real AI) touches nothing live.
   - Admins only approve. The database enforces it with the existing `is_verified`: a non-admin's paper always starts unapproved, and changing an approved one sends it back. Today anyone signed in can mark their own paper verified.
   - Originals go in a new private bucket, `paper-photos`; admins only. Deleting a paper in the admin page deletes its photos.
