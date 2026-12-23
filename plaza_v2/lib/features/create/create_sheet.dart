@@ -13,6 +13,9 @@ void showCreateSheet(BuildContext context) {
     (PostKind.place, 'List a place', 'For verified hosts and landlords', ToLetBoard(photo: pic('room_furnished'), title: 'Self-contain', place: 'Near campus'), '/create/housing'),
     (PostKind.roommate, 'Find roommates', 'Share the rent with a good match', const RoomNote(hasRoom: false, about: 'Neat, quiet, can cook'), '/roommates/new'),
     if (!Env.lite) (PostKind.event, 'Post an event', 'Parties, talks, meet-ups', const TicketSign(title: 'Freshers night', when: 'Friday', venue: 'Main hall', price: 'FREE'), '/events/new'),
+    if (!Env.lite) (PostKind.service, 'Offer a service', 'Hair, repairs, cakes, lessons', const ServiceCard(title: 'Clean cuts', price: '1,500', where: 'I come to you'), '/services/new'),
+    if (!Env.lite) (PostKind.food, 'Sell food', 'Register your kitchen', const MenuBoard(name: "Mama's pot", food: 'Rice, soups, swallow', place: 'Near the gate'), '/food/mine'),
+    if (!Env.lite) (PostKind.paper, 'Add a past question', 'Snap it and help others pass', const PaperSheet(code: 'GST 111', title: 'Use of English', year: '2024/2025'), '/study/new'),
   ];
   showModalBottomSheet(
     context: context,
@@ -36,7 +39,10 @@ void showCreateSheet(BuildContext context) {
                 }),
             ];
             return wide
-                ? Row(children: [for (final (i, t) in tiles.indexed) Expanded(child: Padding(padding: EdgeInsets.only(left: i == 0 ? 0 : 12), child: t))])
+                ? Wrap(spacing: 12, runSpacing: 12, children: [
+                    // One row of up to four, or two rows
+                    for (final t in tiles) SizedBox(width: ((c.maxWidth + 12) / (tiles.length > 4 ? 4 : tiles.length)).floorToDouble() - 12, child: t),
+                  ])
                 : Column(children: [for (final t in tiles) Padding(padding: const EdgeInsets.only(bottom: 10), child: t)]);
           }),
           const SizedBox(height: 10),

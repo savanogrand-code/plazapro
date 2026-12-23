@@ -5,7 +5,7 @@ import '../models/review.dart';
 import 'cloudinary_uploader.dart';
 
 /// Where post photos are kept, by kind of post.
-enum PhotoFolder { marketplace, listings, roommates, events }
+enum PhotoFolder { marketplace, listings, roommates, events, services, food }
 
 /// Single data gateway for Phase 1. Every query is scoped to the campus and
 /// relies on the RLS policies already live on the server.

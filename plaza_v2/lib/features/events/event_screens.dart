@@ -66,6 +66,7 @@ class _EventsState extends ConsumerState<EventsScreen> {
         title: Text('Events', style: context.text.headlineMedium),
         actions: [
           TextButton.icon(onPressed: () => context.push('/tickets'), icon: const Icon(Icons.confirmation_number_outlined), label: const Text('My tickets')),
+          IconButton(tooltip: 'My events', onPressed: () => context.push('/events/mine'), icon: const Icon(Icons.edit_calendar_outlined)),
           const SizedBox(width: 8),
         ],
       ),
@@ -235,8 +236,12 @@ class _EventDetailState extends ConsumerState<EventDetailScreen> {
             final ticket = ref.watch(myTicketsProvider).value?.where((t) => t.eventId == e.id).firstOrNull;
             final fill = e.capacity > 0 ? (e.attendees / e.capacity).clamp(0.0, 1.0) : null;
 
+            final mine = e.organizerId == ref.watch(currentUserIdProvider);
+
             Widget cta;
-            if (ticket != null) {
+            if (mine && e.status == 'active') {
+              cta = FilledButton.icon(onPressed: () => context.push('/events/${e.id}/manage'), icon: const Icon(Icons.groups_2_outlined), label: const Text('Guests and tickets'));
+            } else if (ticket != null) {
               cta = FilledButton.icon(onPressed: () => context.push('/tickets/${ticket.id}'), icon: const Icon(Icons.qr_code_rounded), label: const Text('View my ticket'));
             } else if (e.status == 'awaiting_payment') {
               final fee = ref.watch(sectionsProvider).value?['events']?.fee ?? 0;
@@ -335,6 +340,13 @@ class _EventDetailState extends ConsumerState<EventDetailScreen> {
                         ]),
                       ),
                     ),
+                    if (!mine && e.status == 'active' && !e.isPast) ...[
+                      const SizedBox(height: 12),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton.icon(onPressed: () => context.push('/events/${e.id}/door'), icon: const Icon(Icons.door_front_door_outlined), label: const Text('Work at the door')),
+                      ),
+                    ],
                   ]),
                 ),
               ]),

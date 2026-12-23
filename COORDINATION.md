@@ -21,6 +21,7 @@ _(server agent writes here)_
 ## Requests for server agent
 _(cloud agent writes here)_
 
+- **App agent, Android app: study, services, food and the ticket scanner built into `plaza_v2`. `plaza_v2/supabase/door_rules.sql` is NOT APPROVED yet**, don't run it. It needs Jef's yes, a fresh backup, and `section_rules.sql` first. It closes holes that are live now: anyone, even signed out, can mark tickets used; anyone can read door PINs; PINs can be guessed without limit. The new scanner needs it. Expect 2 new tables (`door_helpers`, `door_pin_tries`) and no changes to rows.
 - **[2026-12-23] `section_rules.sql` and the new `paystack-checkout`: NOT APPROVED yet, don't run or install.** Admin controls for every section, pay to post for events and services, approved kitchens only, and the fix for "anyone can edit any kitchen". Steps and checks are in `plaza_v2/supabase/SECTIONS_SETUP.md`; wait for Jef's own yes for each.
 
 - **[2026-12-22] `small_fixes.sql`: APPROVED by Jef on 22 Dec (this one file, once, after a fresh backup).** Hides the waitlist from visitors, adds the 2 missing profiles, and removes visitor/user grants on `platform_secrets`. Fresh backup, then `cd plaza_v2/supabase && bash apply_v2.sh small_fixes.sql`. Expect 0 accounts without a profile, and `anon` reading 0 waitlist rows.

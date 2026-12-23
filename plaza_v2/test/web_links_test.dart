@@ -10,12 +10,16 @@ void main() {
     expect(legacyRoute('/listing/abc'), '/housing/abc');
     expect(legacyRoute('/chat/abc'), '/chats/abc');
     expect(legacyRoute('/signin'), '/sign-in');
+    expect(legacyRoute('/material/abc'), '/study/abc');
+    expect(legacyRoute('/kitchen/abc'), '/food/abc');
+    expect(legacyRoute('/academics/downloads'), '/study/saved');
+    expect(legacyRoute('/study/new'), isNull);
     expect(legacyRoute('/market/abc'), isNull);
     expect(legacyRoute('/housing'), isNull);
   });
 
   test('app-only pages', () {
-    for (final p in ['/events', '/events/1', '/events/new', '/tickets']) {
+    for (final p in ['/events', '/events/1', '/events/new', '/tickets', '/services', '/food/mine', '/study/1']) {
       expect(isAppOnly(p), isTrue, reason: p);
     }
     for (final p in ['/', '/market', '/roommates', '/roommates/new', '/create/item', '/create/housing', '/market/1/edit', '/chats/1', '/verification']) {

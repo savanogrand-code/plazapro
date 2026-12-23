@@ -95,7 +95,12 @@ class _QuickActions extends ConsumerWidget {
       (Icons.apartment_outlined, 'Lodges', '/housing'),
       (Icons.storefront_outlined, 'Market', '/market'),
       (Icons.people_outline_rounded, 'Roommates', '/roommates'),
-      if (!Env.lite) (Icons.event_outlined, 'Events', '/events'),
+      if (!Env.lite) ...const [
+        (Icons.menu_book_outlined, 'Study', '/study'),
+        (Icons.ramen_dining_outlined, 'Food', '/food'),
+        (Icons.handyman_outlined, 'Services', '/services'),
+        (Icons.event_outlined, 'Events', '/events'),
+      ],
     ]..removeWhere((i) => hidden(i.$3));
     final p = context.plaza;
     return SizedBox(

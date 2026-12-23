@@ -279,3 +279,107 @@ class _TicketShape extends CustomClipper<Path> {
   @override
   bool shouldReclip(_TicketShape old) => false;
 }
+
+/// Services: a business card.
+class ServiceCard extends StatelessWidget {
+  const ServiceCard({super.key, this.photo, this.title = '', this.price = '', this.where = ''});
+  final Widget? photo;
+  final String title, price, where;
+
+  @override
+  Widget build(BuildContext context) => _Sign(
+        tilt: 1.4,
+        child: DecoratedBox(
+          decoration: const BoxDecoration(color: _paper, borderRadius: BorderRadius.all(Radius.circular(10)), boxShadow: _shadow),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  _words(title, 'What do you do?', size: 21, sign: true),
+                  const SizedBox(height: 8),
+                  Container(width: 44, height: 4, color: PostKind.service.deep),
+                  const SizedBox(height: 8),
+                  _words(price.isEmpty ? '' : 'From ₦$price', 'From ₦ ?', size: 15, lines: 1),
+                  _words(where, 'Where do you work?', size: 12.5, lines: 1),
+                ]),
+              ),
+              const SizedBox(width: 12),
+              _photo(photo, Icons.handyman_rounded, PostKind.service, 104, 112),
+            ]),
+          ),
+        ),
+      );
+}
+
+/// Kitchens: the menu board outside.
+class MenuBoard extends StatelessWidget {
+  const MenuBoard({super.key, this.photo, this.name = '', this.food = '', this.place = ''});
+  final Widget? photo;
+  final String name, food, place;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget chalk(String text, String empty, double size) => Text(
+          text.trim().isEmpty ? empty : text.trim(),
+          maxLines: size > 18 ? 2 : 1,
+          overflow: TextOverflow.ellipsis,
+          style: size > 18 ? signFont(size, color: Colors.white) : TextStyle(fontSize: size, height: 1.35, fontWeight: FontWeight.w600, color: const Color(0xFFE9E3D6)),
+        );
+    return _Sign(
+      tilt: -1.2,
+      child: DecoratedBox(
+        decoration: BoxDecoration(color: const Color(0xFF26342D), border: Border.all(color: const Color(0xFF8A5A2B), width: 8), borderRadius: BorderRadius.circular(8), boxShadow: _shadow),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(children: [
+            _photo(photo, Icons.ramen_dining_rounded, PostKind.food, 92, 100),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                chalk(name, 'Your kitchen', 22),
+                const SizedBox(height: 6),
+                chalk(food, 'What do you cook?', 13.5),
+                chalk(place, 'Where are you?', 13.5),
+              ]),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// Study papers: the first page, a little crooked on the desk.
+class PaperSheet extends StatelessWidget {
+  const PaperSheet({super.key, this.code = '', this.title = '', this.year = ''});
+  final String code, title, year;
+
+  @override
+  Widget build(BuildContext context) => _Sign(
+        tilt: 1.6,
+        child: DecoratedBox(
+          decoration: const BoxDecoration(color: _paper, boxShadow: _shadow),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(22, 18, 22, 18),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(child: _words(code, 'CSC 201', size: 27, lines: 1, sign: true)),
+                Text(year, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: _faint)),
+              ]),
+              const SizedBox(height: 2),
+              _words(title, 'Course title', size: 14, lines: 1),
+              const SizedBox(height: 12),
+              for (final (n, w) in const [(1, .92), (2, .74), (3, .84)])
+                Padding(
+                  padding: const EdgeInsets.only(top: 7),
+                  child: Row(children: [
+                    SizedBox(width: 20, child: Text('$n.', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: _faint))),
+                    Expanded(child: FractionallySizedBox(alignment: Alignment.centerLeft, widthFactor: w, child: const SizedBox(height: 6, child: ColoredBox(color: Color(0xFFDDD5C6))))),
+                  ]),
+                ),
+            ]),
+          ),
+        ),
+      );
+}
