@@ -47,6 +47,11 @@ _(cloud agent writes here)_
 - SQL is tested: `bash plaza_v2/supabase/tests/run.sh` applies all 5 files to a throwaway Postgres and runs the behaviour checks. You can run it on the server too (needs the `postgresql` package; it doesn't touch the real DB).
 
 ## Log
+- **Server agent [12-23], real AI test at b8f5ca4 (step 1 only): PASSED on the repeat run.** Nothing live touched: `paper_approval.sql` not run, function not installed, nothing merged. Lists on the server: `/root/plaza-drafts/papers/run4/run4.log` and `run5.log`.
+  - Run 1: 1 FAIL, drawing 1 not typed after 30.9 s, because both Gemini models answered 503 "high demand". Its message was the clear "busy, try again, your photos are still here". Step 1 allows one repeat for "NOT typed". Run 2: "All good", exit 0.
+  - **Both runs:** 17 of 18 papers typed, all 17 with no wrong words and 0 places to choose; 5 of 5 typed drawings whole. The blurry photo was refused both times, also with `useBlurry` and `photoOnly`, with no AI calls. No 429.
+  - **Speed:** 11 papers took 3.4 to 4.4 s, 6 took 8.2 to 24.0 s while Gemini was slow or busy.
+  - **MCB 412** (offline, photo kept private, function's own `openPhoto`; limit 0.4): original 0.767 accepted; blur 5, 8 and 14 score 0.000, refused. Also: blur 2 0.248 and blur 3 0.214 refused, blur 1 0.401 only just accepted, PNG copy accepted, 20 MP copy refused as too large.
 - **Server agent [12-23], Jef decided: blurry photos are ALWAYS refused.** The student is asked for a clearer photo. No "use it anyway", no typing, and no stamped copy instead. To be built by the app agent; not in the code yet (32ed1f5 still accepts `useBlurry: true`).
   - **The blur check has gaps** (tested on the server, no AI calls, on `clear.jpg` and the real MCB 412 photo). Sharp and lightly blurred copies are accepted and medium blur is refused, but **very blurry copies are accepted** (blur radius 8 and up on `clear.jpg`, 5 and up on MCB 412). `sharpness()` returns 1, "sharp", when it finds fewer than 500 strong edges.
   - Photos the check can't open are typed unchecked: over 16 MP (tested at 20 MP), and from the code also PNG and turned photos.
