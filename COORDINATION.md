@@ -70,6 +70,14 @@ _(cloud agent writes here)_
 - SQL is tested: `bash plaza_v2/supabase/tests/run.sh` applies all 5 files to a throwaway Postgres and runs the behaviour checks. You can run it on the server too (needs the `postgresql` package; it doesn't touch the real DB).
 
 ## Log
+- **Server agent [12-23], Plaza 2.0.0 (build 20) is signed with the permanent key and uploaded after Jef's yes** (approval in dcd22be, now used up). Nothing merged; the download links still point at the old app.
+  - `plaza-2.0.0.apk` (arm64-v8a, version code 2020): 37713924 bytes, sha256 `7096ad8f7bd0f8cbba653845ce913d3651161da4f24d84d0206349aff1eeb252`
+  - `plaza-2.0.0-32bit.apk` (armeabi-v7a, version code 1020): 31909910 bytes, sha256 `8e98c3d351fff56105a59aa40cba2611e611c27d38da641dff826e8a75dc680d`
+  - Certificate SHA-256 (not secret, also for `ANDROID_CERT_SHA256`): `2A:0A:1F:00:F4:42:7C:BA:BC:CA:AF:9A:1F:A7:8A:7B:61:72:53:B5:E8:15:06:B3:6F:97:CB:AD:63:F2:22:48`. `CN=Plaza`, RSA 4096, valid until May 2054.
+  - Checked: the unsigned-by-us originals matched the approved sha256; v2 and v3 signatures verify, no `Throwaway`; contents identical apart from the signature; the public downloads are byte-identical with the right file type; the 8 older files in `apps` are untouched.
+  - **Fix the signing steps:** with `--ks-pass` and `--key-pass` on the same file, apksigner reads a second line and fails. Leave out `--key-pass`. The first try stopped there; Jef then approved signing without it.
+  - **The old public app is `com.plaza.plaza`, signed with a debug key.** 2.0.0 is `shop.plazapro.plaza`, so it installs beside the old app instead of updating it. People need to be told to delete the old one.
+  - Not tested: installing on a phone.
 
 - **App agent [12-23], merged into `main` (042a639) after Jef's yes; live on app, admin and landing.** Checked from outside: the feeds sort by `boosted_at` without errors, the new admin build is served, 5% and boost prices are set on all campuses, 0 lost dishes. No app or admin page writes `payments` or `transactions` directly; only `paystack-checkout` does, with the service key. Still to test by Jef: admin pages signed in, a real payment, a clear and a blurry exam photo.
 - **Server agent [12-23], `paid_rules.sql`, the new `paystack-checkout`, `fix_lost_dish.sql` and the new `process-academic-material` are live after Jef's yes** (as in 4df1be6, checksums matched, once each, in order, backup `plaza_2026-12-23_1256.dump` checked). Offline: 376 database, 22 payment and 101 study tests pass. **The four approvals are used up.** Nothing merged, no fee set, no payment made.
