@@ -1,3 +1,5 @@
+import 'package:plaza/features/food/screens/my_kitchen_screen.dart';
+import 'package:plaza/features/sections/sections.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -182,16 +184,9 @@ final routerProvider = Provider<GoRouter>((ref) {
             : '/role-selection';
       }
 
-      // Selective Verification Guard:
-      // Allow unverified students to browse /home, /explore, /food, /academics, etc.
-      // Strictly enforce verification when attempting to create listings or services.
-      final isCreatingContent = state.matchedLocation == '/create' ||
-          state.matchedLocation == '/create-listing' ||
-          state.matchedLocation == '/create-marketplace-listing' ||
-          state.matchedLocation == '/create-roommate' ||
-          state.matchedLocation == '/create-event' ||
-          state.matchedLocation == '/create-service' ||
-          state.matchedLocation == '/upload-material' ||
+      // Who can post an item, a lodge or an event is decided by the admins, for each campus (see SectionGate).
+      // Study materials still need a verified account.
+      final isCreatingContent = state.matchedLocation == '/upload-material' ||
           state.matchedLocation == '/upload-academic-material';
 
       if (isCreatingContent &&
@@ -251,16 +246,16 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/housing',
         builder: (context, state) {
           final category = state.uri.queryParameters['category'];
-          return HousingScreen(initialCategory: category);
+          return SectionGate('housing', child: HousingScreen(initialCategory: category));
         },
       ),
       GoRoute(
         path: '/roommates',
-        builder: (context, state) => const RoommatesScreen(),
+        builder: (context, state) => const SectionGate('roommates', child: RoommatesScreen()),
       ),
       GoRoute(
         path: '/create-roommate',
-        builder: (context, state) => const CreateRoommateScreen(),
+        builder: (context, state) => const SectionGate('roommates', posting: true, child: CreateRoommateScreen()),
       ),
       GoRoute(
         path: '/roommate/:id',
@@ -299,11 +294,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/events',
-        builder: (context, state) => const EventsScreen(),
+        builder: (context, state) => const SectionGate('events', child: EventsScreen()),
       ),
       GoRoute(
         path: '/create-event',
-        builder: (context, state) => const CreateEventScreen(),
+        builder: (context, state) => const SectionGate('events', posting: true, child: CreateEventScreen()),
       ),
       GoRoute(
         path: '/my-tickets',
@@ -483,7 +478,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/create-listing',
-        builder: (context, state) => const CreateListingScreen(),
+        builder: (context, state) => const SectionGate('housing', posting: true, child: CreateListingScreen()),
       ),
       GoRoute(
         path: '/listing/:id',
@@ -528,12 +523,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/create-marketplace-listing',
         name: 'create-marketplace-listing',
-        builder: (context, state) => const CreateMarketplaceListingScreen(),
+        builder: (context, state) => const SectionGate('market', posting: true, child: CreateMarketplaceListingScreen()),
       ),
 
       GoRoute(
         path: '/marketplace',
-        builder: (context, state) => const MarketplaceScreen(),
+        builder: (context, state) => const SectionGate('market', child: MarketplaceScreen()),
       ),
       GoRoute(
         path: '/marketplace/:id',
@@ -652,13 +647,13 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/services',
         name: 'services',
         parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => const ServicesScreen(),
+        builder: (context, state) => const SectionGate('services', child: ServicesScreen()),
       ),
       GoRoute(
         path: '/create-service',
         name: 'create-service',
         parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => const CreateServiceScreen(),
+        builder: (context, state) => const SectionGate('services', posting: true, child: CreateServiceScreen()),
       ),
       GoRoute(
         path: '/service/:id',
@@ -699,7 +694,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/food',
         parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => const FoodScreen(),
+        builder: (context, state) => const SectionGate('food', child: FoodScreen()),
+      ),
+      GoRoute(
+        path: '/my-kitchen',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const MyKitchenScreen(),
       ),
       GoRoute(
         path: '/food-cart',

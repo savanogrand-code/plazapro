@@ -171,7 +171,17 @@ async function fulfillPayment(
     }
   }
 
-  return { createdTicket, updatedListing };
+  // 5. FULFILLMENT: POSTING FEE (an event or service). The database knows what the reference is for and what it costs,
+  // so nothing in the metadata is trusted, and a second call changes nothing.
+  let postStatus: string | null = null;
+  if (purpose === "posting_fee") {
+    const { data, error } = await supabaseAdmin.rpc("confirm_posting_fee", { p_reference: reference, p_amount: amountKobo / 100 });
+    if (error) throw new Error(`Posting fee ${reference} is paid but not recorded: ${error.message}`); // Paystack sends the webhook again
+    postStatus = data;
+    if (data === "extra" || data === "short" || data === "unknown") console.error(`Posting fee ${reference}: ${data}, check for a refund`);
+  }
+
+  return { createdTicket, updatedListing, postStatus };
 }
 
 serve(async (req: Request) => {
@@ -302,7 +312,7 @@ serve(async (req: Request) => {
       if (targetEventId) serverMeta.event_id = targetEventId;
       if (resolvedListingId) serverMeta.listing_id = resolvedListingId;
 
-      if (purpose === "event_ticket" || targetEventId) {
+      if (purpose === "event_ticket" || (targetEventId && purpose !== "posting_fee")) {
         const { data: eventData } = await supabaseAdmin
           .from("campus_events")
           .select("regular_price, vip_price, is_free, status, event_date, capacity, attendees_count")
@@ -338,8 +348,25 @@ serve(async (req: Request) => {
         serverMeta.bump_days = days;
       }
 
-      // 3. Fallback / General purpose: Use clientAmount
-      const SERVER_PRICED = ["event_ticket", "listing_bump", "listing_boost"];
+      const cleanPurpose = (purpose || "PAY").toUpperCase().replace(/[^A-Z0-9_]/g, "_");
+      const reference = `PLZ_${cleanPurpose}_${Date.now()}_${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
+
+      // 3. Posting fee: the price an admin set for this section and campus. Only for the person's own, still unpaid post.
+      if (purpose === "posting_fee") {
+        const fail = (msg: string) => new Response(JSON.stringify({ error: msg }), {
+          status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+        if (!authenticatedUserId) return fail("Sign in to pay.");
+        const { data: fee, error } = await supabaseAdmin.rpc("start_posting_fee", {
+          p_user: authenticatedUserId, p_section: metadata?.section, p_post: metadata?.post_id, p_reference: reference,
+        }).single();
+        if (error || !fee) return fail(error?.code === "P0001" ? error.message : "We couldn't start this payment. Try again.");
+        unitPriceKobo = fee.amount * 100;
+        Object.assign(serverMeta, { section: metadata.section, post_id: metadata.post_id, title: fee.title, campus_id: fee.campus_id });
+      }
+
+      // 4. Fallback / General purpose: Use clientAmount
+      const SERVER_PRICED = ["event_ticket", "listing_bump", "listing_boost", "posting_fee"];
       if (unitPriceKobo <= 0 && !SERVER_PRICED.includes(purpose) && !targetEventId && clientAmount && Number(clientAmount) > 0) {
         unitPriceKobo = Math.round(Number(clientAmount) * 100);
       }
@@ -353,7 +380,7 @@ serve(async (req: Request) => {
 
       // Fulfillment issues exactly one ticket per payment reference (unique
       // constraint), so tickets are always bought one at a time.
-      const effectiveQuantity = (purpose === "event_ticket" || targetEventId) ? 1 : Math.max(1, Math.min(10, Number(quantity) || 1));
+      const effectiveQuantity = (purpose === "event_ticket" || purpose === "posting_fee" || targetEventId) ? 1 : Math.max(1, Math.min(10, Number(quantity) || 1));
       const amount = unitPriceKobo * effectiveQuantity;
 
       const userEmail = authenticatedUserEmail || email || "student@plaza.app";
@@ -365,13 +392,10 @@ serve(async (req: Request) => {
         );
       }
 
-      const cleanPurpose = (purpose || "PAY").toUpperCase().replace(/[^A-Z0-9_]/g, "_");
-      const randomSuffix = Math.random().toString(36).substring(2, 8).toUpperCase();
-      const reference = `PLZ_${cleanPurpose}_${Date.now()}_${randomSuffix}`;
-
       let txType = "listing_boost";
       if (purpose === "event_ticket") txType = "event_ticket";
       else if (purpose === "food_order") txType = "food_order";
+      else if (purpose === "posting_fee") txType = "posting_fee";
       else if (purpose === "escrow_hold") txType = "escrow_hold";
 
       // Insert pending record in public.transactions table (Admin Ledger)
@@ -394,7 +418,7 @@ serve(async (req: Request) => {
             ticket_tier_id: ticketTierId,
             quantity: effectiveQuantity,
           },
-          campus_id: metadata?.campus_id || "fulafia",
+          campus_id: serverMeta.campus_id || metadata?.campus_id || "fulafia",
         });
       } catch (txErr) {
         console.error("Transactions insert error:", txErr);
@@ -523,7 +547,7 @@ serve(async (req: Request) => {
       }
 
       // Fulfill successful payment
-      const { createdTicket, updatedListing } = await fulfillPayment(
+      const { createdTicket, updatedListing, postStatus } = await fulfillPayment(
         supabaseAdmin,
         reference,
         verifyData.data.amount,
@@ -539,6 +563,7 @@ serve(async (req: Request) => {
           reference: reference,
           ticket: createdTicket,
           listing: updatedListing,
+          postStatus,
         }),
         { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );

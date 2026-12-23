@@ -258,7 +258,12 @@ class _AdminFoodScreenState extends ConsumerState<AdminFoodScreen> {
                           borderRadius: BorderRadius.circular(CampusRadius.sm),
                         ),
                         child: Text(
-                          chef.isOpenNow ? 'OPEN' : 'CLOSED',
+                          switch (chef.status) {
+                            'active' => chef.isOpenNow ? 'OPEN' : 'CLOSED',
+                            'pending_approval' => 'WAITING',
+                            'rejected' => 'REJECTED',
+                            _ => 'TAKEN DOWN',
+                          },
                           style: TextStyle(
                             color: chef.isOpenNow ? CampusColors.success : CampusColors.error,
                             fontSize: 10,

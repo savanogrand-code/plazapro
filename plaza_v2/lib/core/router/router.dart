@@ -7,6 +7,7 @@ import '../../features/auth/auth_screens.dart';
 import '../../features/auth/welcome_screen.dart';
 import '../../features/chat/chat_screens.dart' deferred as chat;
 import '../../features/create/create_listing_screen.dart' deferred as create;
+import '../widgets/section_gate.dart';
 import '../../features/home/home_screen.dart';
 import '../../features/housing/housing_screens.dart';
 import '../../features/marketplace/market_screens.dart';
@@ -108,8 +109,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, _, shell) => AppShell(shell: shell),
         branches: [
           StatefulShellBranch(routes: [GoRoute(path: '/', builder: (_, _) => const HomeScreen())]),
-          StatefulShellBranch(routes: [GoRoute(path: '/housing', builder: (_, _) => const HousingScreen())]),
-          StatefulShellBranch(routes: [GoRoute(path: '/market', builder: (_, _) => const MarketScreen())]),
+          StatefulShellBranch(routes: [GoRoute(path: '/housing', builder: (_, _) => const SectionGate('housing', child: HousingScreen()))]),
+          StatefulShellBranch(routes: [GoRoute(path: '/market', builder: (_, _) => const SectionGate('market', child: MarketScreen()))]),
           StatefulShellBranch(routes: [GoRoute(path: '/chats', builder: (_, _) => Deferred(chat.loadLibrary, (_) => chat.ChatsScreen()))]),
           StatefulShellBranch(routes: [GoRoute(path: '/profile', builder: (_, _) => Deferred(profile.loadLibrary, (_) => profile.ProfileScreen()))]),
         ],
@@ -123,20 +124,20 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/people/:id', builder: (_, s) => Deferred(person.loadLibrary, (_) => person.PublicProfileScreen(id: s.pathParameters['id']!))),
       GoRoute(path: '/notifications', builder: (_, _) => const NotificationsScreen()),
       GoRoute(path: '/saved', builder: (_, _) => const SavedScreen()),
-      GoRoute(path: '/roommates', builder: (_, _) => Deferred(roommates.loadLibrary, (_) => roommates.RoommatesScreen())),
-      GoRoute(path: '/roommates/new', builder: (_, _) => Deferred(roommates.loadLibrary, (_) => roommates.CreateRoommateScreen())),
+      GoRoute(path: '/roommates', builder: (_, _) => Deferred(roommates.loadLibrary, (_) => SectionGate('roommates', child: roommates.RoommatesScreen()))),
+      GoRoute(path: '/roommates/new', builder: (_, _) => Deferred(roommates.loadLibrary, (_) => SectionGate('roommates', posting: true, child: roommates.CreateRoommateScreen()))),
       GoRoute(path: '/roommates/requests', builder: (_, _) => Deferred(roommates.loadLibrary, (_) => roommates.HandshakesScreen())),
       GoRoute(path: '/roommates/:id', builder: (_, s) => Deferred(roommates.loadLibrary, (_) => roommates.RoommateDetailScreen(id: s.pathParameters['id']!))),
-      GoRoute(path: '/events', builder: (_, _) => Deferred(events.loadLibrary, (_) => events.EventsScreen())),
-      GoRoute(path: '/events/new', builder: (_, _) => Deferred(events.loadLibrary, (_) => events.CreateEventScreen())),
+      GoRoute(path: '/events', builder: (_, _) => Deferred(events.loadLibrary, (_) => SectionGate('events', child: events.EventsScreen()))),
+      GoRoute(path: '/events/new', builder: (_, _) => Deferred(events.loadLibrary, (_) => SectionGate('events', posting: true, child: events.CreateEventScreen()))),
       GoRoute(path: '/events/:id', builder: (_, s) => Deferred(events.loadLibrary, (_) => events.EventDetailScreen(id: s.pathParameters['id']!))),
       GoRoute(path: '/tickets', builder: (_, _) => Deferred(events.loadLibrary, (_) => events.TicketsScreen())),
       GoRoute(path: '/tickets/:id', builder: (_, s) => Deferred(events.loadLibrary, (_) => events.TicketPassScreen(id: s.pathParameters['id']!))),
       GoRoute(path: '/verification', builder: (_, _) => Deferred(verification.loadLibrary, (_) => verification.VerificationScreen())),
       GoRoute(path: '/settings', builder: (_, _) => Deferred(profile.loadLibrary, (_) => profile.SettingsScreen())),
       GoRoute(path: '/profile/edit', builder: (_, _) => Deferred(profile.loadLibrary, (_) => profile.EditProfileScreen())),
-      GoRoute(path: '/create/housing', builder: (_, _) => Deferred(create.loadLibrary, (_) => create.CreateListingScreen(kind: ListingKind.housing))),
-      GoRoute(path: '/create/item', builder: (_, _) => Deferred(create.loadLibrary, (_) => create.CreateListingScreen(kind: ListingKind.marketplace))),
+      GoRoute(path: '/create/housing', builder: (_, _) => Deferred(create.loadLibrary, (_) => SectionGate('housing', posting: true, child: create.CreateListingScreen(kind: ListingKind.housing)))),
+      GoRoute(path: '/create/item', builder: (_, _) => Deferred(create.loadLibrary, (_) => SectionGate('market', posting: true, child: create.CreateListingScreen(kind: ListingKind.marketplace)))),
     ],
   );
 });

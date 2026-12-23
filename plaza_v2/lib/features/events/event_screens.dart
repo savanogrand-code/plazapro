@@ -27,6 +27,10 @@ final myTicketsProvider = FutureProvider<List<EventTicket>>((ref) {
   return ref.watch(socialRepoProvider).myTickets();
 });
 
+/// Pays the posting fee for an event that is saved but not live.
+Future<bool> payForEvent(BuildContext context, String id, String title, int fee) async =>
+    (await showCheckout(context, title: 'Post your event', subtitle: title, amount: fee, purpose: 'posting_fee', metadata: {'section': 'events', 'post_id': id}))?.ok ?? false;
+
 String _priceLabel(CampusEvent e) => e.isFree ? 'Free' : 'From ${naira(e.regularPrice)}';
 
 class _DateBlock extends StatelessWidget {
@@ -234,6 +238,16 @@ class _EventDetailState extends ConsumerState<EventDetailScreen> {
             Widget cta;
             if (ticket != null) {
               cta = FilledButton.icon(onPressed: () => context.push('/tickets/${ticket.id}'), icon: const Icon(Icons.qr_code_rounded), label: const Text('View my ticket'));
+            } else if (e.status == 'awaiting_payment') {
+              final fee = ref.watch(sectionsProvider).value?['events']?.fee ?? 0;
+              cta = FilledButton(
+                onPressed: fee == 0
+                    ? null
+                    : () async {
+                        if (await payForEvent(context, e.id, e.title, fee)) ref.invalidate(eventByIdProvider(e.id));
+                      },
+                child: Text(fee == 0 ? 'Not live yet' : 'Pay ${naira(fee)} to post it'),
+              );
             } else if (e.status != 'active') {
               cta = OutlinedButton(onPressed: null, child: Text(e.status == 'pending_approval' ? 'Waiting for our team to check it' : 'This event is closed'));
             } else if (e.isPast) {
@@ -530,6 +544,7 @@ class _CreateEventState extends ConsumerState<CreateEventScreen> {
     try {
       final me = await ref.read(myProfileProvider.future);
       if (me == null) throw StateError('no profile');
+      final fee = (await ref.read(sectionsProvider.future))['events']?.fee ?? 0;
       final repo = ref.read(repoProvider);
       final banner = await _banner.upload((b) => repo.uploadPhoto(b, folder: PhotoFolder.events));
       final made = await ref.read(socialRepoProvider).createEvent(me, {
@@ -545,11 +560,20 @@ class _CreateEventState extends ConsumerState<CreateEventScreen> {
         'vip_price': _free ? 0 : nairaValue(_vip.text),
         'capacity': int.tryParse(_capacity.text.trim()) ?? 0,
         'attendees_count': 0,
-      });
+      }, mustPay: fee > 0);
       ref.invalidate(eventFeedProvider);
       if (mounted) {
+        final unpaid = made.status == 'awaiting_payment';
+        final paid = unpaid && await payForEvent(context, made.id, _title.text.trim(), fee);
+        if (!mounted) return;
         context.pushReplacement('/events/${made.id}');
-        _say(made.waiting ? 'Sent. Our team checks paid events before they go live.' : "It's live. People can see it now.");
+        _say(unpaid && !paid
+            ? "Saved, but not live. Pay for it on the event's page."
+            : made.status == 'pending_approval' || !_free
+                ? 'Sent. Our team checks events that sell tickets before they go live.'
+                : unpaid
+                    ? "Paid. We'll tell you as soon as it's live."
+                    : "It's live. People can see it now.");
       }
     } catch (e) {
       if (mounted) _say(postProblem(e));
@@ -585,6 +609,11 @@ class _CreateEventState extends ConsumerState<CreateEventScreen> {
           child: AbsorbPointer(
             absorbing: _busy,
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                if ((ref.watch(sectionsProvider).value?['events']?.fee ?? 0) case final fee when fee > 0)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: Text('Posting costs ${naira(fee)}, also for free events. You pay at the end, then it goes up.', style: context.text.titleSmall),
+                  ),
               PostSection('Photo (optional)', sub: 'A wide one works best.', children: [PhotoField(photos: _banner, enabled: !_busy)]),
               PostSection('The event', children: [
                 TextFormField(

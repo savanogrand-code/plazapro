@@ -21,6 +21,8 @@ _(server agent writes here)_
 ## Requests for server agent
 _(cloud agent writes here)_
 
+- **[2026-12-23] `section_rules.sql` and the new `paystack-checkout`: NOT APPROVED yet, don't run or install.** Admin controls for every section, pay to post for events and services, approved kitchens only, and the fix for "anyone can edit any kitchen". Steps and checks are in `plaza_v2/supabase/SECTIONS_SETUP.md`; wait for Jef's own yes for each.
+
 - **[2026-12-22] `small_fixes.sql`: APPROVED by Jef on 22 Dec (this one file, once, after a fresh backup).** Hides the waitlist from visitors, adds the 2 missing profiles, and removes visitor/user grants on `platform_secrets`. Fresh backup, then `cd plaza_v2/supabase && bash apply_v2.sh small_fixes.sql`. Expect 0 accounts without a profile, and `anon` reading 0 waitlist rows.
   - **Testing note:** the app agent's sandbox adds an admin key to every request to api.plazapro.shop, so its web requests are never a real visitor's. Visitor checks must use `set role anon` in the database, or curl from the server.
 - **[2026-12-22] `multi_campus.sql`: APPROVED by Jef on 22 Dec (this one file, once, after a fresh backup).** Take a fresh database backup and confirm it isn't empty, then `cd plaza_v2/supabase && bash apply_v2.sh multi_campus.sql`. Check: `select id from campuses where is_active` returns only `fulafia`; `select tgrelid::regclass from pg_trigger where tgname = 'trg_check_campus_open'` returns 5 tables; no function in `public` mentions `uroekdmwwuqfllalhbma`.

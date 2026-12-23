@@ -10,7 +10,7 @@ void showCreateSheet(BuildContext context) {
   Widget pic(String name) => Image.asset('assets/welcome/$name.jpg', fit: BoxFit.cover, cacheWidth: 300);
   final items = [
     (PostKind.item, 'Sell an item', 'Gadgets, books, furniture', PriceTag(photo: pic('laptop'), title: 'Still very clean', bigNote: 'FOR SALE'), '/create/item'),
-    (PostKind.place, 'List a place', 'Lodge, room or apartment', ToLetBoard(photo: pic('room_furnished'), title: 'Self-contain', place: 'Near campus'), '/create/housing'),
+    (PostKind.place, 'List a place', 'For verified hosts and landlords', ToLetBoard(photo: pic('room_furnished'), title: 'Self-contain', place: 'Near campus'), '/create/housing'),
     (PostKind.roommate, 'Find roommates', 'Share the rent with a good match', const RoomNote(hasRoom: false, about: 'Neat, quiet, can cook'), '/roommates/new'),
     if (!Env.lite) (PostKind.event, 'Post an event', 'Parties, talks, meet-ups', const TicketSign(title: 'Freshers night', when: 'Friday', venue: 'Main hall', price: 'FREE'), '/events/new'),
   ];

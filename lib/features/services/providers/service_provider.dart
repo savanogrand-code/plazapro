@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../sections/sections.dart';
 import '../models/service_model.dart';
 import '../repositories/service_repository.dart';
 
@@ -77,6 +78,7 @@ class CreateServiceController extends StateNotifier<AsyncValue<void>> {
       final user = _ref.read(authUserProvider).value;
       final profile = _ref.read(userProfileProvider).value;
 
+      final mustPay = (await _ref.read(sectionsProvider.future))['services']?.mustPay ?? false;
       final data = <String, dynamic>{
         'provider_id': user?.id ?? 'usr-student',
         'provider_name': profile?.fullName ?? 'Student Specialist',
@@ -96,7 +98,7 @@ class CreateServiceController extends StateNotifier<AsyncValue<void>> {
         'whatsapp': whatsapp,
         'rating': 5.0,
         'review_count': 0,
-        'status': 'active',
+        'status': mustPay ? 'awaiting_payment' : 'active',
       };
 
       final created = await _repo.createService(data);

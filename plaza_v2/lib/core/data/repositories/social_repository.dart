@@ -120,7 +120,8 @@ class SocialRepository {
   }
 
   /// Paid events wait for an admin first; the database makes sure of it.
-  Future<({String id, bool waiting})> createEvent(Profile me, Map<String, dynamic> data) async {
+  /// [mustPay]: an admin set a posting fee, so it is saved but only goes up once it's paid for.
+  Future<({String id, String status})> createEvent(Profile me, Map<String, dynamic> data, {bool mustPay = false}) async {
     final r = await _db
         .from('campus_events')
         .insert({
@@ -129,11 +130,11 @@ class SocialRepository {
           'organizer_name': me.displayName,
           'organizer_avatar': me.avatarUrl,
           'campus_id': me.campusId ?? campusId,
-          'status': data['is_free'] == true ? 'active' : 'pending_approval',
+          'status': mustPay ? 'awaiting_payment' : data['is_free'] == true ? 'active' : 'pending_approval',
         })
         .select('id,status')
         .single();
-    return (id: r['id'] as String, waiting: r['status'] == 'pending_approval');
+    return (id: r['id'] as String, status: r['status'] as String);
   }
 
   Future<List<EventTicket>> myTickets() async {

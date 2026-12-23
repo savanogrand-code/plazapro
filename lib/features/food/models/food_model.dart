@@ -76,6 +76,9 @@ class KitchenChef {
   final String specialty;
   final String bio;
 
+  /// active once an admin approved it
+  final String status;
+
   KitchenChef({
     required this.id,
     required this.name,
@@ -90,6 +93,7 @@ class KitchenChef {
     this.isOpenNow = true,
     required this.specialty,
     required this.bio,
+    this.status = 'active',
   });
 
   factory KitchenChef.fromJson(Map<String, dynamic> json) {
@@ -108,6 +112,7 @@ class KitchenChef {
       isOpenNow: json['is_open_now'] as bool? ?? true,
       specialty: json['specialty'] as String? ?? 'Jollof & Grills',
       bio: json['bio'] as String? ?? '',
+      status: json['status'] as String? ?? 'active',
     );
   }
 

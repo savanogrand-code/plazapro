@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/campus_colors.dart';
@@ -8,21 +7,15 @@ import '../../../core/theme/campus_typography.dart';
 import '../../../core/theme/campus_spacing.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/campus_card.dart';
-import '../../auth/providers/auth_provider.dart';
 
-class CreateMenuScreen extends ConsumerWidget {
+class CreateMenuScreen extends StatelessWidget {
   const CreateMenuScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final plaza = context.plaza;
     final isDark = theme.brightness == Brightness.dark;
-    final profile = ref.watch(userProfileProvider).value;
-
-    final role = profile?.role ?? 'student';
-    final isLandlord = role == 'landlord' || role == 'both';
-    final isStudent = role == 'student' || role == 'both';
 
     return Scaffold(
       backgroundColor: plaza.bg,
@@ -57,11 +50,11 @@ class CreateMenuScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 16),
 
-          if (isLandlord) ...[
+          ...[
             _buildCreationTile(
               context,
               title: 'Hostel / Housing Listing',
-              subtitle: 'List a room, self-contain, or flat for student rent.',
+              subtitle: 'For verified hosts: a room, self-contain or flat.',
               icon: Icons.home_work_rounded,
               color: Colors.green,
               isDark: isDark,
@@ -81,7 +74,7 @@ class CreateMenuScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 12),
 
-          if (isStudent) ...[
+          ...[
             _buildCreationTile(
               context,
               title: 'Find a Roommate',
@@ -101,6 +94,28 @@ class CreateMenuScreen extends ConsumerWidget {
               color: Colors.purple,
               isDark: isDark,
               onTap: () => context.push('/create-event'),
+            ),
+            const SizedBox(height: 12),
+
+            _buildCreationTile(
+              context,
+              title: 'Offer a Service',
+              subtitle: 'Hair, repairs, tailoring, tutoring and more.',
+              icon: Icons.handyman_outlined,
+              color: Colors.blueGrey,
+              isDark: isDark,
+              onTap: () => context.push('/create-service'),
+            ),
+            const SizedBox(height: 12),
+
+            _buildCreationTile(
+              context,
+              title: 'Sell Food',
+              subtitle: 'Register your kitchen and set your menu.',
+              icon: Icons.restaurant_rounded,
+              color: Colors.red,
+              isDark: isDark,
+              onTap: () => context.push('/my-kitchen'),
             ),
             const SizedBox(height: 12),
 

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:plaza/features/sections/sections.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -171,6 +172,7 @@ class MyHostedEventsScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 20),
 
+              UnpaidPosts('events', onPaid: () => ref.invalidate(hostedEventsProvider)),
               Text(
                 'Hosted Events (${events.length})',
                 style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
@@ -209,9 +211,13 @@ class MyHostedEventsScreen extends ConsumerWidget {
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Text(
-                                isPending
-                                    ? '⏳ Pending Review'
-                                    : (isActive ? '🟢 Active Feed' : '🏁 Ended'),
+                                switch (event.status) {
+                                  'pending_approval' => '⏳ Pending Review',
+                                  'active' => '🟢 Active Feed',
+                                  'awaiting_payment' => 'Not paid yet',
+                                  'rejected' => 'Not approved',
+                                  _ => '🏁 Ended',
+                                },
                                 style: TextStyle(
                                   color: isPending
                                       ? Colors.orange

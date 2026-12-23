@@ -47,3 +47,6 @@ $PSQL -d plaza -v ON_ERROR_STOP=1 -At -f tests/create_rules.sql 2>&1 | grep -v N
 
 echo "=== paper_approval.sql"
 $PSQL -d plaza -v ON_ERROR_STOP=1 -At -f tests/paper_approval.sql 2>&1 | grep -v NOTICE
+
+echo "=== section_rules.sql"
+$PSQL -d plaza -v ON_ERROR_STOP=1 -At -f tests/section_rules.sql 2>&1 | grep -v NOTICE

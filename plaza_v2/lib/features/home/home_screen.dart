@@ -86,15 +86,17 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
-class _QuickActions extends StatelessWidget {
+class _QuickActions extends ConsumerWidget {
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final sections = ref.watch(sectionsProvider).value ?? const <String, SectionInfo>{};
+    bool hidden(String route) => sections[route.substring(1)]?.status == 'off' && !sections[route.substring(1)]!.canSee;
     final items = <(IconData, String, String)>[
       (Icons.apartment_outlined, 'Lodges', '/housing'),
       (Icons.storefront_outlined, 'Market', '/market'),
       (Icons.people_outline_rounded, 'Roommates', '/roommates'),
       if (!Env.lite) (Icons.event_outlined, 'Events', '/events'),
-    ];
+    ]..removeWhere((i) => hidden(i.$3));
     final p = context.plaza;
     return SizedBox(
       height: 52,
