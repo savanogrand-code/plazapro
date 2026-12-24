@@ -162,6 +162,22 @@ class Tag extends StatelessWidget {
   }
 }
 
+/// On the photo of a boosted post. Its owner paid to be seen, so it has to be seen.
+class FeaturedSticker extends StatelessWidget {
+  const FeaturedSticker({super.key, this.big = false});
+  final bool big;
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: EdgeInsets.symmetric(horizontal: big ? 10 : 7, vertical: big ? 6 : 4),
+        decoration: BoxDecoration(color: const Color(0xFFFFC53D), borderRadius: PRadius.all(big ? 10 : 8)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(Icons.bolt_rounded, size: big ? 16 : 13, color: PColors.ink),
+          const SizedBox(width: 2),
+          Text('Featured', style: TextStyle(fontSize: big ? 12.5 : 11, fontWeight: FontWeight.w800, color: PColors.ink)),
+        ]),
+      );
+}
+
 class SectionHeader extends StatelessWidget {
   const SectionHeader(this.title, {super.key, this.action, this.onAction});
   final String title;

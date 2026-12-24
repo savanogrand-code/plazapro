@@ -1,4 +1,3 @@
-import 'dart:math' show min;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,14 +6,24 @@ import '../../core/feed.dart';
 import '../../core/providers.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/utils/format.dart';
 import '../../core/widgets/listing_card.dart';
+import '../../core/widgets/sign_in_prompt.dart';
 import '../../core/widgets/ui.dart';
 import '../campus/campus_picker.dart';
 import '../housing/housing_screens.dart' show housingFeedProvider, allHousing;
 import '../marketplace/market_screens.dart' show marketFeedProvider, allMarket;
+import '../create/create_sheet.dart';
+import '../create/post_style.dart';
+import '../events/event_feed.dart';
+import '../food/food_data.dart' show kitchensProvider;
 import '../notifications/notification_screens.dart';
+import '../roommates/roommate_feed.dart';
+import '../services/service_data.dart';
 import '../../core/config/env.dart';
 import '../../core/widgets/plaza_logo.dart';
+import 'home_cards.dart';
+import 'home_posts.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -28,10 +37,50 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final me = ref.watch(myFaceProvider);
     final firstName = me?.displayName.split(' ').first;
+    final signedIn = ref.watch(currentUserIdProvider) != null;
+    final sections = ref.watch(sectionsProvider).value ?? const <String, SectionInfo>{};
+    SectionInfo at(String s) => sections[s] ?? const SectionInfo();
+    // Before it's known whether a section is open, its row stays away
+    bool open(String s) => sections[s]?.status == 'on' && sections[s]!.canSee;
+
+    final lodgeFeed = ref.watch(housingFeedProvider(allHousing)), itemFeed = ref.watch(marketFeedProvider(allMarket));
+    final lodges = _live(at('housing').canSee ? lodgeFeed : null), items = _live(at('market').canSee ? itemFeed : null);
+    final events = [if (open('events')) ...?ref.watch(eventFeedProvider(null)).value?.items].map(HomePost.event).toList();
+    final services = [if (open('services')) ...?ref.watch(servicesProvider((category: null, text: ''))).value?.items].map(HomePost.service).toList();
+    final kitchens = [if (open('food')) ...?ref.watch(kitchensProvider).value].map(HomePost.kitchen).toList();
+    // Looking at roommates needs an account
+    final mates = [if (open('roommates') && signedIn) ...?ref.watch(roommateFeedProvider((hasRoom: null, gender: null))).value?.items].map(HomePost.roommate).toList();
+
+    final waiting = lodgeFeed.isLoading && !lodgeFeed.hasValue || itemFeed.isLoading && !itemFeed.hasValue;
+    final up = stage([events, [for (final l in items) HomePost.listing(l)], [for (final l in lodges) HomePost.listing(l)], services, kitchens, mates], DateTime.now());
+    // What stands on the stage isn't repeated right below it, unless little is left
+    List<T> rest<T>(List<T> all, String Function(T) id, int least) {
+      final others = [for (final x in all) if (!up.any((u) => u.id == id(x))) x];
+      return others.length >= least ? others : all;
+    }
+
+    final others = rest(items, (l) => l.id, 6);
+    final cheap = others.where((l) => l.price > 0 && l.price <= _cheap).take(10).toList();
+    final fresh = cheap.length < 4 ? others : [for (final l in others) if (!cheap.contains(l)) l];
+    void create() => signedIn ? showCreateSheet(context) : showSignInPrompt(context, 'Sign in to post');
+    final wide = MediaQuery.sizeOf(context).width;
+    final cols = wide > 1100 ? 4 : wide > 720 ? 3 : 2;
+
+    List<Widget> rail(String title, List<HomePost> posts, String route) => posts.isEmpty
+        ? const []
+        : [
+            SliverToBoxAdapter(child: SectionHeader(title, action: 'See all', onAction: () => route == '/housing' ? context.go(route) : context.push(route))),
+            SliverToBoxAdapter(child: HomeRail(posts.take(10).toList())),
+          ];
 
     return Scaffold(
       body: RefreshIndicator(
         onRefresh: () async {
+          ref.invalidate(sectionsProvider);
+          if (open('events')) ref.invalidate(eventFeedProvider(null));
+          if (open('services')) ref.invalidate(servicesProvider);
+          if (open('food')) ref.invalidate(kitchensProvider);
+          if (open('roommates') && signedIn) ref.invalidate(roommateFeedProvider);
           await (ref.refresh(housingFeedProvider(allHousing).future), ref.refresh(marketFeedProvider(allMarket).future)).wait;
         },
         child: CustomScrollView(slivers: [
@@ -42,128 +91,100 @@ class HomeScreen extends ConsumerWidget {
                 padding: const EdgeInsets.fromLTRB(16, 10, 4, 0),
                 child: Row(children: [
                   const PlazaMark(size: 30),
-                  const SizedBox(width: 8),
-                  Text('Plaza', style: context.text.displaySmall?.copyWith(color: context.plaza.accentText)),
-                  const Spacer(),
-                  IconButton(
-                    tooltip: 'Saved',
-                    onPressed: () => context.push('/saved'),
-                    icon: const Icon(Icons.favorite_border_rounded),
-                  ),
-                  if (ref.watch(currentUserIdProvider) != null) const NotificationBell(),
+                  const SizedBox(width: 6),
+                  const Expanded(child: Align(alignment: Alignment.centerLeft, child: CampusChip())),
+                  IconButton(tooltip: 'Saved', onPressed: () => context.push('/saved'), icon: const Icon(Icons.favorite_border_rounded)),
+                  if (signedIn) const NotificationBell(),
                 ]),
               ),
             ),
           ),
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 10, 8),
-              child: Row(children: [
-                Expanded(
-                  child: Text('${_greeting()}${firstName != null ? ', $firstName' : ''}',
-                      maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text.bodyMedium?.copyWith(color: context.plaza.muted)),
-                ),
-                const CampusChip(),
+              padding: const EdgeInsets.fromLTRB(16, 6, 16, 14),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('${_greeting()}${firstName != null ? ', $firstName' : ''}',
+                    maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text.bodyMedium?.copyWith(color: context.plaza.muted)),
+                Semantics(header: true, child: FittedBox(fit: BoxFit.scaleDown, child: Text('Wetin you dey find?', style: signFont(29, color: context.colors.onSurface)))),
               ]),
             ),
           ),
           SliverToBoxAdapter(child: SearchField(hint: 'Search lodges, gadgets, books…', readOnly: true, onTap: () => context.go('/market'))),
-          SliverToBoxAdapter(child: _QuickActions()),
+          const SliverToBoxAdapter(child: SizedBox(height: 18)),
+          SliverToBoxAdapter(child: waiting ? const _StageWait() : HomeStage(up, onPost: create)),
+          SliverToBoxAdapter(child: _tiles(sections)),
+          if (lodgeFeed.hasError && !lodgeFeed.hasValue && itemFeed.hasError && !itemFeed.hasValue)
+            SliverToBoxAdapter(
+              child: ErrorState(onRetry: () {
+                ref.invalidate(housingFeedProvider(allHousing));
+                ref.invalidate(marketFeedProvider(allMarket));
+              }),
+            ),
+          ...rail('Happening soon', events, '/events'),
+          if (open('events') && events.isEmpty && !Env.lite && ref.watch(eventFeedProvider(null)).hasValue)
+            SliverToBoxAdapter(
+              child: PostStrip(kind: PostKind.event, title: 'Hosting something?', sub: 'Put it on Plaza and sell tickets.', action: 'Post it', onTap: () => context.push('/events/new')),
+            ),
+          ...rail('Lodges near campus', [for (final l in rest(lodges, (l) => l.id, 3)) HomePost.listing(l)], '/housing'),
+          if (cheap.length >= 4) ...[
+            SliverToBoxAdapter(child: SectionHeader('Under ${naira(_cheap)}')),
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height: 164 + 72 * MediaQuery.textScalerOf(context).scale(14) / 14,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: PSpace.page,
+                  itemCount: cheap.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 12),
+                  itemBuilder: (_, i) => ListingCard(cheap[i], width: 156),
+                ),
+              ),
+            ),
+          ],
+          ...rail('Roommates looking now', mates, '/roommates'),
+          ...rail('People who can help', services, '/services'),
+          ...rail('Hungry?', kitchens, '/food'),
           SliverToBoxAdapter(
-            child: SectionHeader('Lodges near campus', action: 'See all', onAction: () => context.go('/housing')),
+            child: PostStrip(kind: PostKind.item, title: 'Not using it? Sell it.', sub: 'Snap it, name your price, done.', action: 'Sell', onTap: create),
           ),
-          SliverToBoxAdapter(child: _Rail(ref.watch(housingFeedProvider(allHousing)), empty: 'No lodges listed yet')),
-          SliverToBoxAdapter(
-            child: SectionHeader('New in the market', action: 'See all', onAction: () => context.go('/market')),
-          ),
-          SliverToBoxAdapter(child: _Rail(ref.watch(marketFeedProvider(allMarket)), empty: 'Nothing for sale yet')),
+          if (fresh.isNotEmpty || waiting) ...[
+            SliverToBoxAdapter(child: SectionHeader('Fresh in the market', action: 'See all', onAction: () => context.go('/market'))),
+            ListingGrid(items: fresh.take(cols * (cols == 2 ? 5 : 3)).toList(), loading: fresh.isEmpty, bottom: 0),
+          ],
           SliverToBoxAdapter(child: _TrustNote()),
           const SliverToBoxAdapter(child: SizedBox(height: 100)),
         ]),
       ),
     );
   }
+
+  List<Listing> _live(AsyncValue<Feed<Listing>>? feed) => [for (final l in feed?.value?.items ?? const <Listing>[]) if (l.status == 'active') l];
+
+  Widget _tiles(Map<String, SectionInfo> sections) => KindTiles([
+        for (final (kind, icon, label, route, section) in [
+          (PostKind.place, null, 'Lodges', '/housing', 'housing'),
+          (PostKind.item, null, 'Market', '/market', 'market'),
+          (PostKind.roommate, null, 'Roommates', '/roommates', 'roommates'),
+          if (!Env.lite) ...[
+            (PostKind.event, null, 'Events', '/events', 'events'),
+            (PostKind.paper, null, 'Study', '/study', 'study'),
+            (PostKind.food, null, 'Food', '/food', 'food'),
+            (PostKind.service, null, 'Services', '/services', 'services'),
+          ],
+          (Env.lite ? PostKind.service : PostKind.place, Icons.map_rounded, 'Map', '/housing/map', 'housing'),
+        ])
+          if (sections[section]?.status != 'off' || sections[section]!.canSee)
+            (kind: kind, icon: icon, label: label, route: route, soon: sections[section]?.status == 'soon'),
+      ]);
 }
 
-class _QuickActions extends ConsumerWidget {
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final sections = ref.watch(sectionsProvider).value ?? const <String, SectionInfo>{};
-    bool hidden(String route) => sections[route.substring(1)]?.status == 'off' && !sections[route.substring(1)]!.canSee;
-    final items = <(IconData, String, String)>[
-      (Icons.apartment_outlined, 'Lodges', '/housing'),
-      (Icons.storefront_outlined, 'Market', '/market'),
-      (Icons.people_outline_rounded, 'Roommates', '/roommates'),
-      if (!Env.lite) ...const [
-        (Icons.menu_book_outlined, 'Study', '/study'),
-        (Icons.ramen_dining_outlined, 'Food', '/food'),
-        (Icons.handyman_outlined, 'Services', '/services'),
-        (Icons.event_outlined, 'Events', '/events'),
-      ],
-    ]..removeWhere((i) => hidden(i.$3));
-    final p = context.plaza;
-    return SizedBox(
-      height: 52,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-        itemCount: items.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 8),
-        itemBuilder: (_, i) {
-          final (icon, label, route) = items[i];
-          return Material(
-            color: context.colors.surface,
-            shape: RoundedRectangleBorder(borderRadius: PRadius.all(PRadius.sm), side: BorderSide(color: p.line)),
-            child: InkWell(
-              borderRadius: PRadius.all(PRadius.sm),
-              onTap: () => route == '/housing' || route == '/market' ? context.go(route) : context.push(route),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(icon, size: 18, color: p.accentText),
-                  const SizedBox(width: 6),
-                  Text(label, style: context.text.titleSmall),
-                ]),
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-}
+/// What counts as cheap in the market.
+const _cheap = 20000;
 
-class _Rail extends StatelessWidget {
-  const _Rail(this.value, {required this.empty});
-  final AsyncValue<Feed<Listing>> value;
-  final String empty;
-
+class _StageWait extends StatelessWidget {
+  const _StageWait();
   @override
-  Widget build(BuildContext context) {
-    const w = 156.0;
-    return SizedBox(
-      height: 236,
-      child: value.when(
-        loading: () => ListView.separated(
-          scrollDirection: Axis.horizontal,
-          padding: PSpace.page,
-          itemCount: 3,
-          separatorBuilder: (_, _) => const SizedBox(width: 12),
-          itemBuilder: (_, _) => const ListingCardSkeleton(width: w),
-        ),
-        error: (_, _) => Center(child: Text("Couldn't load", style: context.text.bodySmall)),
-        data: (feed) => feed.items.isEmpty
-            ? Center(child: Text(empty, style: context.text.bodyMedium?.copyWith(color: context.plaza.muted)))
-            : ListView.separated(
-                scrollDirection: Axis.horizontal,
-                padding: PSpace.page,
-                itemCount: min(10, feed.items.length),
-                separatorBuilder: (_, _) => const SizedBox(width: 12),
-                itemBuilder: (_, i) => ListingCard(feed.items[i], width: w),
-              ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => const Padding(padding: EdgeInsets.fromLTRB(16, 0, 16, 18), child: Skeleton(height: 348, radius: 22));
 }
 
 class _TrustNote extends StatelessWidget {

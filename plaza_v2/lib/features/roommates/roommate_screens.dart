@@ -19,16 +19,8 @@ import '../create/post_form.dart';
 import '../create/post_signs.dart';
 import '../create/post_style.dart';
 import '../payments/boost.dart';
+import 'roommate_feed.dart';
 
-typedef RoommateQuery = ({bool? hasRoom, String? gender});
-
-final roommateFeedProvider = AsyncNotifierProvider.family<FeedNotifier<RoommatePost>, Feed<RoommatePost>, RoommateQuery>((q) => FeedNotifier((ref) {
-      final repo = ref.watch(socialRepoProvider);
-      return (
-        name: q.hasRoom == null && q.gender == null ? 'roommates.${repo.campusId}.all' : null,
-        rows: (from) => repo.roommates(hasRoom: q.hasRoom, gender: q.gender, from: from),
-      );
-    }, read: RoommatePost.fromJson, id: (p) => p.id, owner: (p) => p.userId));
 final roommateByIdProvider = FutureProvider.family<RoommatePost?, String>((ref, id) => ref.watch(socialRepoProvider).roommateById(id));
 final myRoommatePostProvider = FutureProvider<RoommatePost?>((ref) {
   ref.watch(currentUserIdProvider);

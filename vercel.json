@@ -192,7 +192,7 @@
   ],
   "rewrites": [
     {
-      "source": "/feed/:table(listings|marketplace_listings|profiles)",
+      "source": "/feed/:table(listings|marketplace_listings|profiles|campus_events)",
       "destination": "https://api.plazapro.shop/rest/v1/:table"
     },
     {

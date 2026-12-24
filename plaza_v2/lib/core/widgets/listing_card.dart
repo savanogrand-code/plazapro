@@ -90,6 +90,7 @@ class ListingCard extends StatelessWidget {
                     child: Text(status, textAlign: TextAlign.center, style: context.text.titleMedium?.copyWith(color: Colors.white)),
                   ),
                 ),
+              if (l.isFeatured) const Positioned(left: 6, top: 9, child: FeaturedSticker()),
               Positioned(right: 6, top: 6, child: SaveButton(l)),
             ]),
           ),
@@ -107,7 +108,7 @@ class ListingCard extends StatelessWidget {
           ]),
           const SizedBox(height: 1),
           Text(
-            [if (l.isFeatured) 'Featured', if (l.place != null) l.place!].join(' · '),
+            l.place ?? '',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: context.text.bodySmall?.copyWith(color: muted),

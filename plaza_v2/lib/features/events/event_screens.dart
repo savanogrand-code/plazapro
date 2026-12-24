@@ -23,13 +23,10 @@ import '../create/post_signs.dart';
 import '../create/post_style.dart';
 import '../payments/boost.dart';
 import '../payments/checkout_sheet.dart';
+import 'event_feed.dart';
 import 'event_money.dart';
 import '../../core/utils/share.dart';
 
-final eventFeedProvider = AsyncNotifierProvider.family<FeedNotifier<CampusEvent>, Feed<CampusEvent>, String?>((c) => FeedNotifier((ref) {
-      final repo = ref.watch(socialRepoProvider);
-      return (name: 'events.${repo.campusId}.${c ?? 'all'}', rows: (from) => repo.events(category: c, from: from));
-    }, read: CampusEvent.fromJson, id: (e) => e.id, owner: (e) => e.organizerId));
 final eventByIdProvider = FutureProvider.family<CampusEvent?, String>((ref, id) => ref.watch(socialRepoProvider).eventById(id));
 final myTicketsProvider = FutureProvider<List<EventTicket>>((ref) {
   ref.watch(currentUserIdProvider);

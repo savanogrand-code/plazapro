@@ -32,6 +32,19 @@ module.exports = {
     await t.tap(page(t, '.f-grid a')); await t.tap(page(t, '[data-ask=message]')); await t.sees('says the app is coming', /Opening…/); await t.shot('opening');
     await open(); t.ok('the app takes over', await left(t)); await t.sees('and carries on with the message', /Sign in to message the seller/); t.ok('on the same post', t.page.url().endsWith('/market/' + FRIDGE), t.page.url()); await t.shot('app');
   },
+  // Paid posts of every kind have to be seen on Home, on the first page and in the app
+  async home(t) {
+    const until = ago(-1440), soon = ago(-6 * 1440); t.db.listings[0].featured_until = until;
+    t.db.campus_events.push({ id: uid(701), organizer_id: YOU, title: 'Freshers Night', category: 'party', venue: 'Main Bowl', event_date: soon, time_string: '7 PM', is_free: false, regular_price: 2000, status: 'active', featured_until: until }, { id: uid(702), organizer_id: YOU, title: 'Tech Meetup', category: 'tech', venue: 'ICT Hall', event_date: soon, is_free: true, status: 'active' });
+    t.db.campus_services.push({ id: uid(703), provider_id: YOU, title: 'Knotless braids', category: 'braiding', starting_price: 8000, location: 'Gandu', status: 'active', featured_until: until });
+    t.db.my_sections = ['market', 'housing', 'roommates', 'events', 'services', 'food'].map(section => ({ section, status: section === 'food' ? 'soon' : 'on', can_see: true, can_post: true }));
+    await t.page.addInitScript(me => { localStorage.setItem('plaza.visit', Date.now()); localStorage.setItem(`plaza.my.${me}.blocked`, '[]'); }, ME);
+    const open = await first(t, '/'); await t.wait(700); const big = await t.page.locator('#front .f-big').allInnerTexts();
+    t.ok('two boosted posts lead the first page', big.slice(0, 2).every(x => /Featured/.test(x)) && /Freshers Night/.test(big.slice(0, 2).join()) && /Clean self-con/.test(big.slice(0, 2).join()), big.join(' | '));
+    t.ok('only paid posts say Featured', !big.slice(2).some(x => /Featured/.test(x))); await t.sees('coming events are there', /Happening soon[\s\S]*From ₦2,000[\s\S]*Tech Meetup/); t.ok('nothing sticks out', await t.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await t.shot('page'); await open(); t.ok('the app takes over', await left(t)); await t.sees('with paid posts of every kind on the stage', /Featured[\s\S]*Freshers Night/); await t.shot('app');
+    await scroll(t, 1); await t.sees('and services further down', /Knotless braids/); await scroll(t, -1); await t.shot('low');
+  },
   async firstquiet(t) {
     await guest(t); const open = await first(t, '/market/' + FRIDGE); await t.sees('a shared link shows its post', /Double door fridge[\s\S]*Message seller/); await open();
     t.ok('the app takes over by itself', await left(t)); await t.sees('with the same post', /Double door fridge[\s\S]*Message seller/); const n = await t.page.evaluate(() => history.length); t.ok('and no extra step back', n <= 2, String(n));

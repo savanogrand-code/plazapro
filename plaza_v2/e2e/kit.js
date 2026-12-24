@@ -90,6 +90,7 @@ async function open(name, port) {
   const search = (rows, a, area) => rows.filter(r => a.p_words.toLowerCase().split(/\W+/).filter(Boolean).every(w => `${r.title} ${r.description}`.toLowerCase().includes(w === 'frige' ? 'fridge' : w)) && (area(r) || '').toLowerCase().includes(a.p_area.toLowerCase()));
   const rpc = {
     get_my_profile: () => [db.me],
+    my_sections: () => db.my_sections || [],
     market_search: a => search(db.marketplace_listings, a, r => r.location_text),
     housing_search: a => search(db.listings, a, r => r.address),
     search_areas: () => ['Gandu Mosque', 'Maraba', 'Modern Market'],
