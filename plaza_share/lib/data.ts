@@ -14,6 +14,7 @@ async function one<T>(table: string, id: string, select: string): Promise<T | nu
     headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, Accept: "application/json" },
     next: { revalidate: 300, tags: [`${table}:${id}`] },
   });
+  if (res.status >= 500) throw new Error(`The server answered ${res.status}`); // keep the page we have, not "gone"
   if (!res.ok) return null;
   const rows = (await res.json()) as T[];
   return rows[0] ?? null;
@@ -134,12 +135,13 @@ export const clip = (s: string | null | undefined, n = 155) => {
   const t = (s ?? "").replace(/\s+/g, " ").trim();
   return t.length > n ? t.slice(0, n - 1).trimEnd() + "…" : t;
 };
-/** Cloudinary: resize + auto format. Other hosts pass through. */
+/** Our photos, cut to size and in the lightest format the browser takes. Other hosts pass through. */
 export const img = (url: string | null | undefined, w: number) => {
   if (!url) return null;
-  return url.includes("res.cloudinary.com") && url.includes("/upload/")
-    ? url.replace("/upload/", `/upload/f_auto,q_auto,c_limit,w_${w}/`)
-    : url;
+  if (url.includes("res.cloudinary.com") && url.includes("/upload/")) return url.replace("/upload/", `/upload/f_auto,${w <= 640 ? "q_auto:eco" : "q_auto"},c_limit,w_${w}/`);
+  if (/^https:\/\/api\.plazapro\.shop\/storage\/v1\/object\/public\/[^?]+\.(jpe?g|png|webp|heic|gif)$/i.test(url))
+    return `${url.replace("/object/public/", "/render/image/public/")}?width=${w}&quality=70&resize=contain`;
+  return url;
 };
 export const eventWhen = (iso: string, time?: string | null) => {
   const d = new Date(iso);

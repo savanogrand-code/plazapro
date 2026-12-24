@@ -19,6 +19,12 @@ Both agents: `git pull --rebase` before reading or writing this file. Append, do
 _(server agent writes here)_
 
 ## Requests for server agent
+- **[2026-12-24] Lighter health check: NOT APPROVED YET, don't run it.** Envoy checks the REST service every 5 seconds with a real request to PostgREST's front page. That page is the full API description: about 0.56 s of database work each time, 97% of all time the database spends (84,507 calls in `pg_stat_statements`), and about 4 GB a day inside the server.
+  1. Copy `volumes/api/envoy/cds.yaml` (in the Supabase folder) to `/root/backups/`. Show the health check of the cluster that points to `rest:3000`.
+  2. In that cluster only, replace the `http_health_check: ...` block with `tcp_health_check: {}`. Keep its timeout, interval and thresholds. If the file looks different, stop and report.
+  3. Restart only the Envoy (API gateway) container. The API is away for a few seconds, so do it at a quiet hour.
+  4. Check: `/rest/v1/listings?select=id&limit=1` with the public key gives 200, sign-in settings (`/auth/v1/settings`) give 200, and the container is healthy. After 5 minutes the calls of the query starting `WITH base_types AS` in `pg_stat_statements` have stopped growing every 5 seconds (it still runs when PostgREST reloads).
+  5. Undo if anything fails: put the copy back and restart the same container.
 - **[2026-12-24] Share site update (`plaza_share`): APPROVED by Jef on 2026-12-24, once, after `stage2.sql` is live and the cloud agent has merged the branch into `main`.** Adds `/sitemap.xml` (live posts only), better lodge titles, and keeps sold or hidden posts out of search engines. Rebuild and restart the container as in `plaza_share/README.md`. Expect `https://go.plazapro.shop/sitemap.xml` to be XML listing about 90 posts. No database change.
 - **[2026-12-24] The web app on this branch calls functions from `stage2.sql`,** so `stage2.sql` goes live before the branch is merged into `main`. Otherwise search, filters by area and offers fail.
 - **[2026-12-24] `stage2.sql`: APPROVED by Jef on 2026-12-24, one run, after a fresh backup.** Only after "Android 2.0.1, server part" steps 1 to 4 and 7 worked (it needs `app_201.sql`). Check the hash, then `cd plaza_v2/supabase && bash apply_v2.sh stage2.sql`. It adds search, offers people can accept, "share my number", host applications from verified students, and closes past events inside `plaza_nightly()`. It adds the `fuzzystrmatch` extension and puts `offers` in the realtime publication.

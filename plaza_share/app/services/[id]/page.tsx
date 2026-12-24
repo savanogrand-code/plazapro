@@ -5,6 +5,8 @@ import { Gallery, Gone, OpenInApp, Who } from "@/app/ui";
 
 type P = { params: Promise<{ id: string }> };
 export const revalidate = 300;
+// None ahead of time: each page is kept from its first visit on
+export const generateStaticParams = () => [];
 
 export async function generateMetadata({ params }: P): Promise<Metadata> {
   const s = await getService((await params).id);

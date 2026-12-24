@@ -5,6 +5,8 @@ import { Gallery, Gone, OpenInApp, Who } from "@/app/ui";
 
 type P = { params: Promise<{ id: string }> };
 export const revalidate = 300;
+// None ahead of time: each page is kept from its first visit on
+export const generateStaticParams = () => [];
 
 const cond = (c: string | null) => (c ? c.replace(/_/g, " ").replace(/^\w/, (s) => s.toUpperCase()) : null);
 

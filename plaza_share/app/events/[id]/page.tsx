@@ -6,6 +6,8 @@ import { Gone, OpenInApp } from "@/app/ui";
 
 type P = { params: Promise<{ id: string }> };
 export const revalidate = 300;
+// None ahead of time: each page is kept from its first visit on
+export const generateStaticParams = () => [];
 
 export async function generateMetadata({ params }: P): Promise<Metadata> {
   const e = await getEvent((await params).id);
@@ -23,7 +25,7 @@ export default async function Page({ params }: P) {
   const left = e.capacity ? Math.max(0, e.capacity - (e.attendees_count ?? 0)) : null;
   return (
     <main>
-      <div className="hero">{e.banner_url && <Image unoptimized src={img(e.banner_url, 1200)!} alt={e.title} fill priority sizes="(max-width: 720px) 100vw, 720px" />}</div>
+      <div className="hero">{e.banner_url && <Image unoptimized src={img(e.banner_url, 800)!} alt={e.title} fill priority sizes="(max-width: 720px) 100vw, 720px" />}</div>
       <h1>{e.title}</h1>
       <p className="meta" style={{ fontSize: 17 }}>
         <span>🗓 {eventWhen(e.event_date, e.time_string)}</span>
