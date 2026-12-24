@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../front.dart';
 import '../data/models/models.dart';
 import '../providers.dart';
 import '../tapped.dart';
@@ -19,6 +20,18 @@ class SaveButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final saved = ref.watch(favoritesProvider).value?.contains('${listing.kind.name}:${listing.id}') ?? false;
+    Future<void> toggle() async {
+      if (ref.read(currentUserIdProvider) == null) return showSignInPrompt(context, 'Sign in to save listings');
+      try {
+        await ref.read(favoritesProvider.notifier).toggle(listing);
+      } catch (_) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Couldn't update saved items")));
+        }
+      }
+    }
+
+    onFrontAsk(context, ref, 'save:${listing.id}', toggle);
     return Semantics(
       label: saved ? 'Remove from saved' : 'Save',
       button: true,
@@ -27,16 +40,7 @@ class SaveButton extends ConsumerWidget {
         shape: const CircleBorder(),
         child: InkWell(
           customBorder: const CircleBorder(),
-          onTap: () async {
-            if (ref.read(currentUserIdProvider) == null) return showSignInPrompt(context, 'Sign in to save listings');
-            try {
-              await ref.read(favoritesProvider.notifier).toggle(listing);
-            } catch (_) {
-              if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Couldn't update saved items")));
-              }
-            }
-          },
+          onTap: toggle,
           child: Padding(
             padding: const EdgeInsets.all(7),
             child: Icon(

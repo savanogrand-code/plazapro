@@ -9,7 +9,52 @@ const offer = (t, status, buyer = YOU) => {
 // The app asks for a photo with a hidden file box
 const choose = async t => { const [f] = await Promise.all([t.page.waitForEvent('filechooser'), t.tap(t.button(/^Photo Only/))]); await f.setFiles({ name: 'a.png', mimeType: 'image/png', buffer: PIC }); };
 
+// The page web/index.html shows before the app is there. `open()` lets the app come.
+const guest = t => t.page.addInitScript(() => { localStorage.setItem('signed-out', '1'); localStorage.removeItem('sb-api-auth-token'); });
+const first = async (t, url) => {
+  let open; const held = new Promise(ok => { open = ok; });
+  await t.page.route('**/flutter_bootstrap.js', async r => { await held; await r.continue(); });
+  await t.page.addInitScript(() => addEventListener('flutter-first-frame', () => { window.appHere = true; }));
+  await t.page.goto(new URL(url, t.home).href, { waitUntil: 'domcontentloaded' }); await t.wait(500);
+  return async () => { open(); await t.page.waitForFunction('window.appHere', null, { timeout: 30000 }); await t.page.evaluate(() => document.querySelector('flt-semantics-placeholder')?.click()); };
+};
+const page = (t, s) => t.page.locator('#front ' + s).first();
+const left = t => t.until(async () => !await t.page.locator('#front').count(), 8000);
+
 module.exports = {
+  async first(t) {
+    await guest(t); const open = await first(t, '/'); await t.sees('posts before the app is there', /Lodges near campus[\s\S]*Clean self-con[\s\S]*Double door fridge/); await t.shot('home');
+    await t.tap(page(t, 'nav a[href="/market"]')); await t.sees('the market', /24\+ items/); t.ok('with its own address', /\/market$/.test(t.page.url())); await t.shot('market');
+    await page(t, '.f-view').evaluate(e => e.scrollTo(0, 1e6)); await t.sees('more posts further down', /48\+ items[\s\S]*Item number 47\b/); const far = await page(t, '.f-view').evaluate(e => (e.scrollTop = 2000, e.scrollTop));
+    await page(t, 'a[href="/market/' + uid(220) + '"]').evaluate(e => e.click()); await t.sees('a post', /Item number 20[\s\S]*Test Host[\s\S]*Message seller/); await t.shot('post');
+    await t.page.goBack({ waitUntil: 'commit' }); await t.wait(300); t.ok('back to the same spot', Math.abs(await page(t, '.f-view').evaluate(e => e.scrollTop) - far) < 5);
+    await page(t, '.f-view').evaluate(e => e.scrollTo(0, 0)); await page(t, '[data-cat=appliances]').scrollIntoViewIfNeeded(); await t.tap(page(t, '[data-cat=appliances]')); await t.sees('one kind only', /1 item\b[\s\S]*Double door fridge/);
+    await t.tap(page(t, '.f-grid a')); await t.tap(page(t, '[data-ask=message]')); await t.sees('says the app is coming', /Opening…/); await t.shot('opening');
+    await open(); t.ok('the app takes over', await left(t)); await t.sees('and carries on with the message', /Sign in to message the seller/); t.ok('on the same post', t.page.url().endsWith('/market/' + FRIDGE), t.page.url()); await t.shot('app');
+  },
+  async firstquiet(t) {
+    await guest(t); const open = await first(t, '/market/' + FRIDGE); await t.sees('a shared link shows its post', /Double door fridge[\s\S]*Message seller/); await open();
+    t.ok('the app takes over by itself', await left(t)); await t.sees('with the same post', /Double door fridge[\s\S]*Message seller/); const n = await t.page.evaluate(() => history.length); t.ok('and no extra step back', n <= 2, String(n));
+  },
+  async firstlate(t) {
+    await guest(t); const open = await first(t, '/market'); await t.sees('the market', /24\+ items/); await t.page.mouse.move(150, 500); await scroll(t, 1); await open(); await t.wait(1200);
+    t.ok('the page never changes under a reader', await page(t, '.f-grid').count() === 1); await t.shot('reading'); const a = page(t, 'a[href="/market/' + uid(208) + '"]'); await a.scrollIntoViewIfNeeded(); await t.tap(a);
+    t.ok('the next tap opens the app', await left(t)); await t.sees('on what was tapped', /Item number 8\b[\s\S]*Message seller/); await t.page.goBack({ waitUntil: 'commit' }); await t.sees('and back is the market', /24\+ items/);
+    await t.tap(t.button(/Double door fridge/)); await t.sees('the app works as always', /Message seller/);
+  },
+  async firstask(t) {
+    await guest(t); const open = await first(t, '/market'); await t.tap(page(t, '[data-ask=create]')); await t.tap(page(t, '[data-ask=filters]')); await open(); t.ok('the app takes over', await left(t));
+    await t.sees('with the last thing tapped', /Show results/); await t.gone('and not the first', /Sign in to post/);
+  },
+  async firstme(t) {
+    const keep = rows => t.page.addInitScript(([me, rows]) => { localStorage.setItem('plaza.visit', Date.now()); rows && localStorage.setItem(`plaza.my.${me}.blocked`, JSON.stringify(rows)); }, [ME, rows]);
+    await keep(null); let open = await first(t, '/market'); t.ok('nothing is shown while it is unknown who I blocked', !await t.page.locator('#front').count()); await open();
+    await keep([{ blocked_id: YOU }]); await t.page.unroute('**/flutter_bootstrap.js'); open = await first(t, '/market'); await t.wait(700); t.ok('the page is there', await t.page.locator('#front').count() === 1); t.ok('without posts of someone I blocked', !/fridge|Item number/.test(await page(t, '.f-view').innerText())); await open();
+  },
+  async firstfail(t) {
+    await guest(t); let down = true, asked = 0; await t.page.route('**/rest/v1/**', r => (asked++, down ? r.abort() : r.fallback())); await first(t, '/market'); await t.sees('says so', /Couldn’t load this/); await t.wait(1500); t.ok('and does not keep asking the server', asked === 1, String(asked)); await t.shot('failed');
+    down = false; await t.tap(page(t, '[data-retry]')); await t.sees('trying again works', /24\+ items/);
+  },
   async scroll(t) {
     await t.go('/market'); await t.sees('starts with one page', /24\+ items/); await t.shot('top');
     await scroll(t, 14); await t.sees('reaches the very last item', /Item number 59\b/); await t.shot('end');

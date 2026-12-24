@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../front.dart';
 import '../data/models/models.dart';
 import '../providers.dart';
 import '../theme/theme.dart';
@@ -112,6 +113,9 @@ class _ListingDetailState extends ConsumerState<ListingDetail> {
   Widget build(BuildContext context) {
     final l = widget.listing;
     final isOwner = ref.watch(currentUserIdProvider) == l.ownerId;
+    void report() => showReportSheet(context, ref, kind: l.kind == ListingKind.housing ? 'housing' : 'market', id: l.id);
+    onFrontAsk(context, ref, 'message', _message);
+    onFrontAsk(context, ref, 'report', report);
     final ownerAsync = ref.watch(profileProvider(l.ownerId));
     final owner = ownerAsync.value;
     final photos = l.photos.isEmpty ? <String?>[null] : l.photos;
@@ -241,7 +245,7 @@ class _ListingDetailState extends ConsumerState<ListingDetail> {
             padding: const EdgeInsets.only(top: 8),
             child: TextButton.icon(
               style: TextButton.styleFrom(foregroundColor: context.plaza.muted),
-              onPressed: () => showReportSheet(context, ref, kind: l.kind == ListingKind.housing ? 'housing' : 'market', id: l.id),
+              onPressed: report,
               icon: const Icon(Icons.outlined_flag_rounded, size: 20),
               label: const Text('Report this post'),
             ),

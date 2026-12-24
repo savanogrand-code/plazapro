@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import '../config/env.dart';
 
 /// The widths photos come in. Few, so phones of nearly the same size share one copy, and it is often waiting close
@@ -18,8 +19,10 @@ String optimizedImageUrl(String url, {int? width}) {
     final rest = u.substring(i);
     // Leave URLs that already carry a transformation alone.
     if (RegExp(r'^[a-z]{1,3}_[^/]*,').hasMatch(rest) || rest.startsWith('f_') || rest.startsWith('q_')) return u;
+    // Browsers ask for photos in two ways, and only the first page's way says it takes WebP. So the web says it here,
+    // and web/index.html and the app share one copy.
     // On a card nobody sees the difference, and it's a quarter less to download
-    final t = ['f_auto', w != null && w <= 640 ? 'q_auto:eco' : 'q_auto', if (w != null) ...['c_limit', 'w_$w']].join(',');
+    final t = [kIsWeb ? 'f_webp' : 'f_auto', w != null && w <= 640 ? 'q_auto:eco' : 'q_auto', if (w != null) ...['c_limit', 'w_$w']].join(',');
     return '${u.substring(0, i)}$t/$rest';
   }
 

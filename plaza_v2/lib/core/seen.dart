@@ -7,6 +7,13 @@ import 'seen_web.dart' if (dart.library.io) 'seen_io.dart' as store;
 /// Rows as the server sends them.
 typedef Rows = List<Map<String, dynamic>>;
 
+/// Starts asking now, to wait for later. Supabase sends a request again each time its own future is waited for;
+/// this one is sent once.
+Future<T> askNow<T>(Future<T> Function() ask) {
+  Future<T> once() async => await ask();
+  return once()..ignore();
+}
+
 /// What this device saw last time, so a page opens with it at once and catches up behind the scenes.
 ///
 /// Names that start with "my." belong to whoever is signed in, and [forgetMine] wipes them.

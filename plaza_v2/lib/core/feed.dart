@@ -54,7 +54,7 @@ class FeedNotifier<T> extends AsyncNotifier<Feed<T>> {
     // Not before we know who is blocked
     if (last.isNotEmpty && known != null && !ref.isRefresh) state = AsyncData(Feed(_keep(const [], last), more: true, early: true));
     try {
-      final asked = rows(0)..ignore(); // together with the blocked list, not after it
+      final asked = askNow(() => rows(0)); // together with the blocked list, not after it
       _gone = await gone;
       final now = await asked;
       if (name != null) keepSeen(name, now);

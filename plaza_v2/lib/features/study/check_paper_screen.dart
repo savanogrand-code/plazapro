@@ -6,10 +6,8 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme/fonts.dart';
 import 'exam_text.dart';
-
-/// Small raised and lowered signs such as ⁻ and ₂, which many fonts lack.
-const _maths = ['PlazaMaths'];
 
 typedef CheckedPaper = ({String text, List<PaperDrawing> drawings});
 
@@ -183,7 +181,7 @@ class _CheckPaperScreenState extends State<CheckPaperScreen> {
                 TextButton(
                   onPressed: () => _insert(s),
                   style: TextButton.styleFrom(minimumSize: const Size(44, 44), padding: const EdgeInsets.symmetric(horizontal: 10)),
-                  child: Text(s, style: TextStyle(fontSize: s.length > 2 ? 13 : 17, fontFamilyFallback: _maths)),
+                  child: Text(s, style: TextStyle(fontSize: s.length > 2 ? 13 : 17, fontFamilyFallback: mathsFonts)),
                 ),
             ],
           ),
@@ -208,7 +206,7 @@ class _CheckPaperScreenState extends State<CheckPaperScreen> {
                 controller: own,
                 autofocus: true,
                 maxLines: null,
-                style: const TextStyle(fontSize: 18, fontFamilyFallback: _maths),
+                style: TextStyle(fontSize: 18, fontFamilyFallback: mathsFonts),
                 decoration: const InputDecoration(labelText: 'Type it here', border: OutlineInputBorder()),
               ),
               const SizedBox(height: 8),
@@ -230,7 +228,7 @@ class _CheckPaperScreenState extends State<CheckPaperScreen> {
                               if (!'×÷±√π°'.contains(sign)) TextSpan(text: 'x', style: TextStyle(color: Theme.of(ctx).disabledColor)),
                               TextSpan(text: sign),
                             ]),
-                            style: const TextStyle(fontSize: 18, fontFamilyFallback: _maths),
+                            style: TextStyle(fontSize: 18, fontFamilyFallback: mathsFonts),
                           ),
                         ),
                     ],
@@ -286,7 +284,7 @@ class _CheckPaperScreenState extends State<CheckPaperScreen> {
                       if (side != '?')
                         FilledButton.tonal(
                           onPressed: () => _pick(m, checkChoice(side)),
-                          child: Text(side == 'nothing' ? 'Nothing there' : checkChoice(side).trim(), style: const TextStyle(fontSize: 16, fontFamilyFallback: _maths)),
+                          child: Text(side == 'nothing' ? 'Nothing there' : checkChoice(side).trim(), style: TextStyle(fontSize: 16, fontFamilyFallback: mathsFonts)),
                         ),
                     OutlinedButton(onPressed: () => _pick(m, '[unclear]'), child: const Text("Can't tell")),
                   ],
@@ -521,7 +519,7 @@ class _CheckPaperScreenState extends State<CheckPaperScreen> {
             maxLength: 60000,
             keyboardType: TextInputType.multiline,
             textAlignVertical: TextAlignVertical.top,
-            style: const TextStyle(fontSize: 15, height: 1.5, fontFamilyFallback: _maths),
+            style: TextStyle(fontSize: 15, height: 1.5, fontFamilyFallback: mathsFonts),
             decoration: const InputDecoration(
               border: InputBorder.none,
               enabledBorder: InputBorder.none,

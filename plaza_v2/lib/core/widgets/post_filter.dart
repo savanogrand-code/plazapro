@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import '../front.dart';
 import '../providers.dart';
 import '../theme/theme.dart';
 import '../utils/format.dart';
@@ -19,7 +20,7 @@ extension PostFilterInfo on PostFilter {
 final searchAreasProvider = FutureProvider.family<List<String>, String>((ref, section) => ref.watch(repoProvider).searchAreas(section), retry: (_, _) => null);
 
 /// Shows how many filters are on, and opens them.
-class FilterPill extends StatelessWidget {
+class FilterPill extends ConsumerWidget {
   const FilterPill({super.key, required this.filter, required this.section, required this.onChanged, this.conditions = const {}});
   final PostFilter filter;
   final String section;
@@ -27,22 +28,27 @@ class FilterPill extends StatelessWidget {
   final ValueChanged<PostFilter> onChanged;
 
   @override
-  Widget build(BuildContext context) => Pill(
-        label: filter.count == 0 ? 'Filters' : 'Filters · ${filter.count}',
-        icon: Icons.tune_rounded,
-        selected: filter.count > 0,
-        onTap: () async {
-          final f = await showModalBottomSheet<PostFilter>(
-            context: context,
-            useRootNavigator: true, // above the bottom bar and the + button
-            isScrollControlled: true,
-            showDragHandle: true,
-            useSafeArea: true,
-            builder: (_) => _FilterSheet(filter, section, conditions),
-          );
-          if (f != null) onChanged(f);
-        },
+  Widget build(BuildContext context, WidgetRef ref) {
+    Future<void> open() async {
+      final f = await showModalBottomSheet<PostFilter>(
+        context: context,
+        useRootNavigator: true, // above the bottom bar and the + button
+        isScrollControlled: true,
+        showDragHandle: true,
+        useSafeArea: true,
+        builder: (_) => _FilterSheet(filter, section, conditions),
       );
+      if (f != null) onChanged(f);
+    }
+
+    onFrontAsk(context, ref, 'filters', open);
+    return Pill(
+      label: filter.count == 0 ? 'Filters' : 'Filters · ${filter.count}',
+      icon: Icons.tune_rounded,
+      selected: filter.count > 0,
+      onTap: open,
+    );
+  }
 }
 
 class _FilterSheet extends ConsumerStatefulWidget {

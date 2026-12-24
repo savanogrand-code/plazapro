@@ -192,6 +192,10 @@
   ],
   "rewrites": [
     {
+      "source": "/feed/:table(listings|marketplace_listings|profiles)",
+      "destination": "https://api.plazapro.shop/rest/v1/:table"
+    },
+    {
       "has": [
         {
           "type": "host",
@@ -374,7 +378,7 @@
       "headers": [
         {
           "key": "Cache-Control",
-          "value": "no-cache, no-store, must-revalidate"
+          "value": "no-cache"
         }
       ]
     },
@@ -393,6 +397,24 @@
         {
           "key": "Cache-Control",
           "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/b/z/:path*",
+      "headers": [
+        {
+          "key": "Content-Encoding",
+          "value": "br"
+        }
+      ]
+    },
+    {
+      "source": "/feed/:path*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
         }
       ]
     },

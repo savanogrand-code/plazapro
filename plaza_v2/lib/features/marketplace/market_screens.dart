@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/front.dart';
 import '../../core/data/models/models.dart';
 import '../../core/feed.dart';
 import '../../core/providers.dart';
@@ -60,6 +61,9 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
   Widget build(BuildContext context) {
     final q = (category: _category, query: _query, filter: _filter);
     final feed = ref.watch(marketFeedProvider(q));
+    for (final c in marketCategories.keys) {
+      onFrontAsk(context, ref, 'category:${c ?? ''}', () => setState(() => _category = c));
+    }
     return Scaffold(
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(marketFeedProvider(q).future),

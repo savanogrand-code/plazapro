@@ -106,7 +106,7 @@ final blockedProvider = AsyncNotifierProvider<SeenNotifier<Set<String>>, Set<Str
 
 /// A list without the posts of people I blocked.
 Future<List<T>> withoutBlocked<T>(Ref ref, Future<List<T>> Function() load, String? Function(T) owner) async {
-  final asked = load()..ignore(); // together, not one after the other
+  final asked = askNow(load); // together, not one after the other
   final gone = await ref.watch(blockedProvider.future);
   final all = await asked;
   return gone.isEmpty ? all : all.where((x) => !gone.contains(owner(x))).toList();

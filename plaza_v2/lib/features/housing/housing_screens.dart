@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/front.dart';
 import '../../core/router/deferred.dart';
 import '../map/listing_mini_map.dart' deferred as mini_map;
 import '../../core/data/models/models.dart';
@@ -67,6 +68,10 @@ class _HousingScreenState extends ConsumerState<HousingScreen> {
   Widget build(BuildContext context) {
     final q = (category: _category, verifiedOnly: _verified, query: _query, filter: _filter);
     final feed = ref.watch(housingFeedProvider(q));
+    for (final c in housingCategories.keys) {
+      onFrontAsk(context, ref, 'category:${c ?? ''}', () => setState(() => _category = c));
+    }
+    onFrontAsk(context, ref, 'verified', () => setState(() => _verified = true));
     return Scaffold(
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(housingFeedProvider(q).future),

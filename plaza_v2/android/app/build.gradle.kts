@@ -50,6 +50,14 @@ android {
         }
     }
 
+    // People download this file themselves, and again at every update. Packed code makes it about half the size;
+    // the phone unpacks it once while installing. (Google Play packs it by itself.)
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+
     buildTypes {
         release {
             if (hasKey) {

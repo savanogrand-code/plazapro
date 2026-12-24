@@ -164,10 +164,10 @@ async function open(name, port) {
 
   // ── what a person does
   const wait = ms => page.waitForTimeout(ms);
-  const text = () => page.evaluate(() => { let o = ''; const f = r => r.querySelectorAll('*').forEach(e => { o += ` ${e.getAttribute('aria-label') || ''} ${e.children.length ? '' : e.textContent}`; if (e.shadowRoot) f(e.shadowRoot); }); f(document); return o; });
+  const text = () => page.evaluate(() => { let o = ''; const f = r => r.querySelectorAll('*').forEach(e => { if (/^(script|style|symbol)$/i.test(e.tagName)) return; o += ` ${e.getAttribute('aria-label') || ''} ${[...e.childNodes].map(n => n.nodeType === 3 ? n.data : '').join(' ')}`; if (e.shadowRoot) f(e.shadowRoot); }); f(document); return o; });
   const until = async (test, ms = 6000) => { const end = Date.now() + ms; for (;;) { if (await test()) return true; if (Date.now() > end) return false; await wait(120); } };
   const t = {
-    db, page, say, push, wait, text, until,
+    db, page, say, push, home: `http://127.0.0.1:${port}`, wait, text, until,
     go: async u => { await page.goto(`http://127.0.0.1:${port}${u}`); await page.waitForSelector('flt-semantics-placeholder', { state: 'attached', timeout: 30000 }); await page.evaluate(() => document.querySelector('flt-semantics-placeholder').click()); await wait(1800); },
     button: n => page.getByRole('button', { name: n }).first(),
     // Flutter leaves empty stand-ins for boxes on the page behind, so only count those with a size
