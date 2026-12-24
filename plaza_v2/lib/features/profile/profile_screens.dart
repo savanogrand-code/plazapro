@@ -24,7 +24,8 @@ class ProfileScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final me = ref.watch(myProfileProvider);
+    final face = ref.watch(myFaceProvider);
+    final me = face == null ? ref.watch(myProfileProvider) : AsyncData<Profile?>(face);
     final mine = ref.watch(myListingsProvider);
     final savedCount = ref.watch(favoritesProvider).value?.length;
     final chatCount = ref.watch(conversationsProvider).value?.length;

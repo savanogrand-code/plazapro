@@ -12,6 +12,7 @@ import '../../core/photos/photo_field.dart';
 import '../../core/photos/photos.dart';
 import '../../core/feed.dart';
 import '../../core/providers.dart';
+import '../../core/tapped.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/format.dart';
@@ -27,8 +28,8 @@ import '../../core/utils/share.dart';
 
 final eventFeedProvider = AsyncNotifierProvider.family<FeedNotifier<CampusEvent>, Feed<CampusEvent>, String?>((c) => FeedNotifier((ref) {
       final repo = ref.watch(socialRepoProvider);
-      return (from) => repo.events(category: c, from: from);
-    }, id: (e) => e.id, owner: (e) => e.organizerId));
+      return (name: 'events.${repo.campusId}.${c ?? 'all'}', rows: (from) => repo.events(category: c, from: from));
+    }, read: CampusEvent.fromJson, id: (e) => e.id, owner: (e) => e.organizerId));
 final eventByIdProvider = FutureProvider.family<CampusEvent?, String>((ref, id) => ref.watch(socialRepoProvider).eventById(id));
 final myTicketsProvider = FutureProvider<List<EventTicket>>((ref) {
   ref.watch(currentUserIdProvider);
@@ -129,7 +130,7 @@ class _EventCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => InkWell(
         borderRadius: PRadius.all(PRadius.xl),
-        onTap: () => context.push('/events/${e.id}'),
+        onTap: () => openPost(context, '/events/${e.id}', e.id, e),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           AspectRatio(
             aspectRatio: 16 / 9,
@@ -238,7 +239,7 @@ class _EventDetailState extends ConsumerState<EventDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return ref.watch(eventByIdProvider(widget.id)).when(
+    return ref.watch(eventByIdProvider(widget.id)).orTapped(widget.id).when(
           loading: () => Scaffold(appBar: AppBar(), body: const Center(child: CircularProgressIndicator())),
           error: (_, _) => Scaffold(appBar: AppBar(), body: ErrorState(onRetry: () => ref.invalidate(eventByIdProvider(widget.id)))),
           data: (e) {

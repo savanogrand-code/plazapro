@@ -60,7 +60,7 @@ List<List<ShowcaseSlide>> buildShowcase(List<MarketItem> items) => [
     ];
 
 final _showcaseProvider = FutureProvider.autoDispose(
-  (ref) async => buildShowcase(await ref.watch(repoProvider).market(limit: 80)),
+  (ref) async => buildShowcase([for (final r in await ref.watch(repoProvider).market(limit: 80)) MarketItem.fromJson(r)]),
 );
 
 /// Four photo tiles. One moves on every few seconds; tap or swipe any of them

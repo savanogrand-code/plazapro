@@ -19,7 +19,7 @@ import '../create/post_form.dart' show postProblem;
 final _blockedPeopleProvider = FutureProvider.autoDispose<List<Profile>>((ref) async {
   final repo = ref.watch(repoProvider);
   // Its own request, so being offline shows as a problem and not as an empty list
-  final ids = await repo.blockedIds();
+  final ids = [for (final r in await repo.blocked()) r['blocked_id'] as String];
   ref.listen(blockedProvider, (_, _) => ref.invalidateSelf());
   return (await repo.profiles(ids)).values.toList()..sort((a, b) => a.displayName.compareTo(b.displayName));
 });

@@ -10,8 +10,10 @@ import 'core/campus.dart';
 import 'core/config/env.dart';
 import 'core/providers.dart';
 import 'core/router/router.dart';
+import 'core/seen.dart';
 import 'core/theme/theme.dart';
 import 'core/services/fault_reporter.dart';
+import 'core/services/net_web.dart' if (dart.library.io) 'core/services/net_io.dart';
 import 'core/services/push_service.dart';
 import 'features/update/update_gate.dart';
 
@@ -27,10 +29,14 @@ Future<void> main() async {
   // Show opened listings and chats in the address bar, so refresh and copy-link work.
   GoRouter.optionURLReflectsImperativeAPIs = true;
   if (Env.isConfigured) {
-    await Supabase.initialize(url: Env.supabaseUrl, publishableKey: Env.supabaseAnonKey);
+    await [
+      Supabase.initialize(url: Env.supabaseUrl, publishableKey: Env.supabaseAnonKey, httpClient: openConnections()),
+      restoreReturn(),
+      restoreCampus(),
+      openSeen(),
+    ].wait;
     FaultReporter.install();
-    await restoreReturn();
-    await restoreCampus();
+    if (Supabase.instance.client.auth.currentUser == null) forgetMine();
     runApp(const ProviderScope(child: PlazaApp()));
   } else {
     runApp(const _MissingConfig());
@@ -49,6 +55,9 @@ class PlazaApp extends ConsumerWidget {
         if (next != null && next != prev) ref.read(pushServiceProvider).syncIfGranted();
       });
     }
+    ref.listen(currentUserIdProvider, (before, now) {
+      if (before != null && now != before) forgetMine();
+    });
     ref.listen(myProfileProvider, (_, me) => ref.read(campusProvider.notifier).followProfile(me.value?.campusId));
     FaultReporter.screen = () => ref.read(routerProvider).routerDelegate.currentConfiguration.uri.path;
     final mode = switch (ref.watch(themeModeProvider)) {

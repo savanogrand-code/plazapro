@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'campus.dart';
@@ -8,6 +9,7 @@ import 'data/repositories/payment_repository.dart';
 import 'data/repositories/notification_repository.dart';
 import 'data/models/notification.dart';
 import 'data/models/post_check.dart';
+import 'seen.dart';
 
 final supabaseProvider = Provider<SupabaseClient>((_) => Supabase.instance.client);
 final repoProvider = Provider((ref) => PlazaRepository(ref.watch(supabaseProvider), ref.watch(campusProvider.select((c) => c.id))));
@@ -25,17 +27,31 @@ final currentUserIdProvider = Provider<String?>((ref) {
 
 final myProfileProvider = FutureProvider<Profile?>((ref) async {
   final id = ref.watch(currentUserIdProvider);
-  return id == null ? null : ref.watch(repoProvider).profile(id);
+  if (id == null) return null;
+  final me = await ref.watch(repoProvider).profile(id);
+  if (me != null && ref.mounted) keepSeen('my.$id.face', me.face);
+  return me;
+});
+
+/// My name and photo, also before the server has answered. For showing only: it has no phone number or other
+/// private parts, so forms must use [myProfileProvider].
+final myFaceProvider = Provider<Profile?>((ref) {
+  final id = ref.watch(currentUserIdProvider);
+  final now = ref.watch(myProfileProvider).value;
+  if (id == null || now != null) return now;
+  return seenRows('my.$id.face', Profile.fromJson)?.firstOrNull;
 });
 
 final profileProvider = FutureProvider.family<Profile?, String>((ref, id) => ref.watch(repoProvider).profile(id));
 
+Set<String> _favoriteKeys(Object? rows) => {for (final r in rows as List) Favorite.fromJson(r as Map<String, dynamic>).key};
+
 /// Saved-listing keys (`housing:<id>`), toggled optimistically.
-class FavoritesNotifier extends AsyncNotifier<Set<String>> {
+class FavoritesNotifier extends AsyncNotifier<Set<String>> with SeenFirst {
   @override
-  Future<Set<String>> build() {
-    ref.watch(currentUserIdProvider);
-    return ref.watch(repoProvider).favoriteKeys();
+  FutureOr<Set<String>> build() {
+    final me = ref.watch(currentUserIdProvider);
+    return me == null ? const {} : seenFirst('my.$me.saved', ref.watch(repoProvider).favorites, _favoriteKeys);
   }
 
   Future<void> toggle(Listing l) async {
@@ -54,8 +70,22 @@ class FavoritesNotifier extends AsyncNotifier<Set<String>> {
 }
 
 final favoritesProvider = AsyncNotifierProvider<FavoritesNotifier, Set<String>>(FavoritesNotifier.new);
-final savedListingsProvider = FutureProvider((ref) => ref.watch(repoProvider).favoriteListings());
-final myListingsProvider = FutureProvider((ref) => ref.watch(repoProvider).myListings());
+/// Lodges and items together, newest first.
+List<Listing> _bothKinds(Object? json) {
+  Iterable<Map<String, dynamic>> rows(String kind) => ((json as Map)[kind] as List).cast<Map<String, dynamic>>();
+  return <Listing>[...rows('housing').map(HousingListing.fromJson), ...rows('market').map(MarketItem.fromJson)]
+    ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+}
+
+AsyncNotifierProvider<SeenNotifier<List<Listing>>, List<Listing>> _myPosts(String name, Future<Object?> Function(PlazaRepository) ask) =>
+    AsyncNotifierProvider(() => SeenNotifier((ref, first) {
+          final me = ref.watch(currentUserIdProvider);
+          final repo = ref.watch(repoProvider);
+          return me == null ? const [] : first('my.$me.$name', () => ask(repo), _bothKinds);
+        }));
+
+final savedListingsProvider = _myPosts('savedposts', (repo) => repo.favoriteListings());
+final myListingsProvider = _myPosts('posts', (repo) => repo.myListings());
 
 final themeModeProvider = NotifierProvider<ThemeModeNotifier, ThemeModeSetting>(ThemeModeNotifier.new);
 enum ThemeModeSetting { system, light, dark }
@@ -67,19 +97,18 @@ class ThemeModeNotifier extends Notifier<ThemeModeSetting> {
 }
 
 /// People I blocked. Their posts stay out of my lists; the server stops messages both ways.
-final blockedProvider = FutureProvider<Set<String>>((ref) async {
-  ref.watch(currentUserIdProvider);
-  try {
-    return await ref.watch(repoProvider).blockedIds();
-  } catch (_) {
-    return const {}; // offline: the server still stops messages
-  }
-});
+final blockedProvider = AsyncNotifierProvider<SeenNotifier<Set<String>>, Set<String>>(() => SeenNotifier((ref, first) {
+      final me = ref.watch(currentUserIdProvider);
+      if (me == null) return const {};
+      return first('my.$me.blocked', ref.watch(repoProvider).blocked, (rows) => {for (final r in rows as List) (r as Map)['blocked_id'] as String})
+          .onError((_, _) => const {}); // offline: the server still stops messages
+    }));
 
 /// A list without the posts of people I blocked.
 Future<List<T>> withoutBlocked<T>(Ref ref, Future<List<T>> Function() load, String? Function(T) owner) async {
+  final asked = load()..ignore(); // together, not one after the other
   final gone = await ref.watch(blockedProvider.future);
-  final all = await load();
+  final all = await asked;
   return gone.isEmpty ? all : all.where((x) => !gone.contains(owner(x))).toList();
 }
 
@@ -141,13 +170,13 @@ class SectionInfo {
 }
 
 /// market, housing, roommates, events, services, food. One that isn't in the map is open.
-final sectionsProvider = FutureProvider<Map<String, SectionInfo>>((ref) async {
-  ref.watch(currentUserIdProvider);
-  final campus = ref.watch(campusProvider.select((c) => c.id));
-  try {
-    final rows = await ref.watch(supabaseProvider).rpc('my_sections', params: {'p_campus': campus}) as List;
-    return {for (final r in rows.cast<Map<String, dynamic>>()) r['section'] as String: SectionInfo.fromJson(r)};
-  } catch (_) {
-    return const {}; // offline, or a server without sections yet: the database still decides
-  }
-});
+final sectionsProvider = AsyncNotifierProvider<SeenNotifier<Map<String, SectionInfo>>, Map<String, SectionInfo>>(() => SeenNotifier((ref, first) {
+      final me = ref.watch(currentUserIdProvider);
+      final campus = ref.watch(campusProvider.select((c) => c.id));
+      final db = ref.watch(supabaseProvider);
+      return first(
+        '${me == null ? '' : 'my.$me.'}sections.$campus',
+        () => db.rpc('my_sections', params: {'p_campus': campus}),
+        (rows) => {for (final r in (rows as List).cast<Map<String, dynamic>>()) r['section'] as String: SectionInfo.fromJson(r)},
+      ).onError((_, _) => const {}); // offline, or a server without sections yet: the database still decides
+    }));

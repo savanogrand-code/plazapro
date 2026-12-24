@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../core/providers.dart';
+import '../../core/tapped.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/contact.dart';
@@ -87,7 +88,7 @@ class _KitchenCard extends StatelessWidget {
   Widget build(BuildContext context) => Card(
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: () => context.push('/food/${k.id}'),
+          onTap: () => openPost(context, '/food/${k.id}', k.id, k),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             SizedBox(
               height: 160,
@@ -142,7 +143,7 @@ class KitchenScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => ref.watch(kitchenProvider(id)).when(
+  Widget build(BuildContext context, WidgetRef ref) => ref.watch(kitchenProvider(id)).orTapped(id).when(
         loading: () => Scaffold(appBar: AppBar(), body: const Center(child: CircularProgressIndicator())),
         error: (_, _) => Scaffold(appBar: AppBar(), body: ErrorState(onRetry: () => ref.invalidate(kitchenProvider(id)))),
         data: (k) {

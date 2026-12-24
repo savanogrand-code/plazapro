@@ -1,25 +1,20 @@
+import 'dart:math' show min;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/data/models/models.dart';
+import '../../core/feed.dart';
 import '../../core/providers.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/listing_card.dart';
 import '../../core/widgets/ui.dart';
 import '../campus/campus_picker.dart';
+import '../housing/housing_screens.dart' show housingFeedProvider, allHousing;
+import '../marketplace/market_screens.dart' show marketFeedProvider, allMarket;
 import '../notifications/notification_screens.dart';
 import '../../core/config/env.dart';
 import '../../core/widgets/plaza_logo.dart';
-
-final homeHousingProvider = FutureProvider((ref) {
-  final repo = ref.watch(repoProvider);
-  return withoutBlocked(ref, () => repo.housing(limit: 10), (l) => l.ownerId);
-});
-final homeMarketProvider = FutureProvider((ref) {
-  final repo = ref.watch(repoProvider);
-  return withoutBlocked(ref, () => repo.market(limit: 10), (l) => l.ownerId);
-});
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -31,15 +26,13 @@ class HomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final me = ref.watch(myProfileProvider).value;
+    final me = ref.watch(myFaceProvider);
     final firstName = me?.displayName.split(' ').first;
 
     return Scaffold(
       body: RefreshIndicator(
         onRefresh: () async {
-          ref.invalidate(homeHousingProvider);
-          ref.invalidate(homeMarketProvider);
-          await ref.read(homeHousingProvider.future);
+          await (ref.refresh(housingFeedProvider(allHousing).future), ref.refresh(marketFeedProvider(allMarket).future)).wait;
         },
         child: CustomScrollView(slivers: [
           SliverSafeArea(
@@ -79,11 +72,11 @@ class HomeScreen extends ConsumerWidget {
           SliverToBoxAdapter(
             child: SectionHeader('Lodges near campus', action: 'See all', onAction: () => context.go('/housing')),
           ),
-          SliverToBoxAdapter(child: _Rail(ref.watch(homeHousingProvider), empty: 'No lodges listed yet')),
+          SliverToBoxAdapter(child: _Rail(ref.watch(housingFeedProvider(allHousing)), empty: 'No lodges listed yet')),
           SliverToBoxAdapter(
             child: SectionHeader('New in the market', action: 'See all', onAction: () => context.go('/market')),
           ),
-          SliverToBoxAdapter(child: _Rail(ref.watch(homeMarketProvider), empty: 'Nothing for sale yet')),
+          SliverToBoxAdapter(child: _Rail(ref.watch(marketFeedProvider(allMarket)), empty: 'Nothing for sale yet')),
           SliverToBoxAdapter(child: _TrustNote()),
           const SliverToBoxAdapter(child: SizedBox(height: 100)),
         ]),
@@ -142,7 +135,7 @@ class _QuickActions extends ConsumerWidget {
 
 class _Rail extends StatelessWidget {
   const _Rail(this.value, {required this.empty});
-  final AsyncValue<List<Listing>> value;
+  final AsyncValue<Feed<Listing>> value;
   final String empty;
 
   @override
@@ -159,14 +152,14 @@ class _Rail extends StatelessWidget {
           itemBuilder: (_, _) => const ListingCardSkeleton(width: w),
         ),
         error: (_, _) => Center(child: Text("Couldn't load", style: context.text.bodySmall)),
-        data: (items) => items.isEmpty
+        data: (feed) => feed.items.isEmpty
             ? Center(child: Text(empty, style: context.text.bodyMedium?.copyWith(color: context.plaza.muted)))
             : ListView.separated(
                 scrollDirection: Axis.horizontal,
                 padding: PSpace.page,
-                itemCount: items.length,
+                itemCount: min(10, feed.items.length),
                 separatorBuilder: (_, _) => const SizedBox(width: 12),
-                itemBuilder: (_, i) => ListingCard(items[i], width: w),
+                itemBuilder: (_, i) => ListingCard(feed.items[i], width: w),
               ),
       ),
     );

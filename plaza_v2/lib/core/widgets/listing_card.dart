@@ -1,16 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import '../data/models/models.dart';
 import '../providers.dart';
+import '../tapped.dart';
 import '../theme/theme.dart';
 import '../theme/tokens.dart';
 import '../utils/format.dart';
 import 'ui.dart';
 import 'sign_in_prompt.dart';
 
-void openListing(BuildContext context, Listing l) =>
-    context.push(l.kind == ListingKind.housing ? '/housing/${l.id}' : '/market/${l.id}');
+void openListing(BuildContext context, Listing l) => openPost(context, '/${l.kind == ListingKind.housing ? 'housing' : 'market'}/${l.id}', l.id, l);
 
 class SaveButton extends ConsumerWidget {
   const SaveButton(this.listing, {super.key, this.onImage = true});

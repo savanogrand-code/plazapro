@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -5,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../core/data/models/models.dart';
 import '../../core/data/models/offer.dart';
 import '../../core/providers.dart';
+import '../../core/seen.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/format.dart';
@@ -19,17 +21,35 @@ import 'chat_cards.dart';
 import 'chat_tools.dart';
 import 'voice_note_player.dart';
 
-final conversationsProvider = StreamProvider<List<Conversation>>((ref) {
-  ref.watch(currentUserIdProvider);
-  return ref.watch(repoProvider).conversations();
+/// The app opens with who I was talking to last time. Not on the web, which can be someone else's computer.
+final conversationsProvider = StreamProvider<List<Conversation>>((ref) async* {
+  final me = ref.watch(currentUserIdProvider);
+  final live = ref.watch(repoProvider).conversations();
+  if (kIsWeb) {
+    yield* live;
+    return;
+  }
+  final name = 'my.$me.chats';
+  if (!ref.isRefresh) {
+    if (seenRows(name, Conversation.fromJson) case final before?) yield before;
+  }
+  await for (final now in live) {
+    if (ref.mounted) keepSeen(name, [for (final c in now.take(60)) c.kept]);
+    yield now;
+  }
 });
 
-/// Batch-fetches all counterpart profiles in one query (no N+1).
-final chatPeopleProvider = FutureProvider<Map<String, Profile>>((ref) async {
-  final me = ref.watch(currentUserIdProvider);
-  final convs = await ref.watch(conversationsProvider.future);
-  return ref.watch(repoProvider).profiles(convs.map((c) => c.otherUser(me!)));
-});
+/// Everyone I have a chat with, in one request. Asked again when there is someone new, not at every message.
+final chatPeopleProvider = AsyncNotifierProvider<SeenNotifier<Map<String, Profile>>, Map<String, Profile>>(() => SeenNotifier((ref, first) {
+      final me = ref.watch(currentUserIdProvider), repo = ref.watch(repoProvider);
+      if (me == null) return const {};
+      final who = ref.watch(conversationsProvider.selectAsync((all) => ({for (final c in all) c.otherUser(me)}.toList()..sort()).join(' ')));
+      return first(
+        kIsWeb ? null : 'my.$me.people',
+        () async => repo.people((await who).split(' ').where((id) => id.isNotEmpty)),
+        (rows) => {for (final r in rows as List) (r as Map)['id'] as String: Profile.fromJson(r as Map<String, dynamic>)},
+      );
+    }));
 
 final messagesProvider = StreamProvider.family<List<Message>, String>((ref, id) => ref.watch(repoProvider).messages(id));
 // Not kept: a chat moves to the newest listing when it's reopened from one
@@ -59,6 +79,7 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
         const SizedBox(height: 8),
         Expanded(
           child: ref.watch(conversationsProvider).when(
+                skipError: true, // no connection: the list stays
                 loading: () => ListView(children: List.generate(6, (_) => const _RowSkeleton())),
                 error: (_, _) => ErrorState(onRetry: () => ref.invalidate(conversationsProvider)),
                 data: (all) {
@@ -202,7 +223,8 @@ class _ChatThreadState extends ConsumerState<ChatThreadScreen> {
   @override
   Widget build(BuildContext context) {
     final me = ref.watch(currentUserIdProvider)!;
-    final conv = ref.watch(conversationProvider(widget.id)).value;
+    // The list already knows this chat, so its header doesn't wait
+    final conv = ref.watch(conversationProvider(widget.id)).value ?? ref.watch(conversationsProvider).value?.where((c) => c.id == widget.id).firstOrNull;
 
     ref.listen(messagesProvider(widget.id), (before, next) {
       final last = next.value?.lastOrNull;
@@ -307,7 +329,7 @@ class _PersonHeader extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final person = ref.watch(profileProvider(id));
-    final p = person.value;
+    final p = person.value ?? ref.watch(chatPeopleProvider).value?[id];
     if (p == null && person.isLoading) {
       return const Row(children: [Skeleton(width: 40, height: 40, radius: 20), SizedBox(width: 12), Skeleton(width: 130)]);
     }

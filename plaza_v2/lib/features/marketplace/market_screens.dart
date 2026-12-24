@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/data/models/models.dart';
 import '../../core/feed.dart';
 import '../../core/providers.dart';
+import '../../core/tapped.dart';
 import '../../core/theme/theme.dart';
 import '../../core/utils/format.dart';
 import '../../core/widgets/listing_card.dart';
@@ -15,8 +16,14 @@ typedef MarketQuery = ({String? category, String query, PostFilter filter});
 
 final marketFeedProvider = AsyncNotifierProvider.family<FeedNotifier<MarketItem>, Feed<MarketItem>, MarketQuery>((q) => FeedNotifier((ref) {
       final repo = ref.watch(repoProvider);
-      return (from) => repo.market(category: q.category, query: q.query, filter: q.filter, from: from);
-    }, id: (l) => l.id, owner: (l) => l.ownerId));
+      return (
+        name: q.query.trim().isEmpty && q.filter == noFilter ? 'market.${repo.campusId}.${q.category ?? 'all'}' : null,
+        rows: (from) => repo.market(category: q.category, query: q.query, filter: q.filter, from: from),
+      );
+    }, read: MarketItem.fromJson, id: (l) => l.id, owner: (l) => l.ownerId));
+
+/// The whole market, newest first. Home shows the start of it, so opening the market from there is instant.
+const MarketQuery allMarket = (category: null, query: '', filter: noFilter);
 final marketByIdProvider = FutureProvider.family<MarketItem?, String>((ref, id) => ref.watch(repoProvider).marketById(id));
 
 const marketCategories = {
@@ -79,7 +86,7 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(20, 10, 16, 0),
               child: Row(children: [
-                Expanded(child: Text(feed.value == null ? ' ' : '${feed.value!.count} ${feed.value!.items.length == 1 ? 'item' : 'items'}', style: context.text.bodySmall)),
+                Expanded(child: Text(feed.value?.count('item', 'items') ?? ' ', style: context.text.bodySmall)),
                 FilterPill(filter: _filter, section: 'market', conditions: conditions, onChanged: (f) => setState(() => _filter = f)),
               ]),
             ),
@@ -116,7 +123,7 @@ class MarketDetailScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return ref.watch(marketByIdProvider(id)).when(
+    return ref.watch(marketByIdProvider(id)).orTapped(id).when(
           loading: () => const DetailLoading(),
           error: (_, _) => Scaffold(appBar: AppBar(), body: ErrorState(onRetry: () => ref.invalidate(marketByIdProvider(id)))),
           data: (m) => m == null

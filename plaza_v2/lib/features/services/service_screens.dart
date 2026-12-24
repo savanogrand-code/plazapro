@@ -11,6 +11,7 @@ import '../../core/photos/photos.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestList;
 import '../../core/feed.dart';
 import '../../core/providers.dart';
+import '../../core/tapped.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/contact.dart';
@@ -76,16 +77,15 @@ typedef ServiceQuery = ({String? category, String text});
 final servicesProvider = AsyncNotifierProvider.autoDispose.family<FeedNotifier<Service>, Feed<Service>, ServiceQuery>((q) => FeedNotifier((ref) {
       final campus = ref.watch(campusProvider.select((c) => c.id));
       final db = ref.watch(supabaseProvider);
-      return (from) async {
-        final search = q.text.trim().isNotEmpty;
+      final search = q.text.trim().isNotEmpty;
+      return (name: search ? null : 'services.$campus.${q.category ?? 'all'}', rows: (from) {
         var find = search
             ? db.rpc<PostgrestList>('service_search', params: {'p_campus': campus, 'p_words': q.text}, get: true)
             : db.from('campus_services').select().eq('campus_id', campus).eq('status', 'active');
         if (q.category != null) find = find.eq('category', q.category!);
-        final rows = await (search ? find.range(from, from + feedPage - 1) : find.order('boosted_at', ascending: false).order('created_at', ascending: false).order('id').range(from, from + feedPage - 1));
-        return rows.map(Service.fromJson).toList();
-      };
-    }, id: (s) => s.id, owner: (s) => s.ownerId));
+        return search ? find.range(from, from + feedPage - 1) : find.order('boosted_at', ascending: false).order('created_at', ascending: false).order('id').range(from, from + feedPage - 1);
+      });
+    }, read: Service.fromJson, id: (s) => s.id, owner: (s) => s.ownerId));
 
 final serviceByIdProvider = FutureProvider.autoDispose.family<Service?, String>((ref, id) async {
   final r = await ref.watch(supabaseProvider).from('campus_services').select().eq('id', id).maybeSingle();
@@ -174,7 +174,7 @@ class _ServicesState extends ConsumerState<ServicesScreen> {
                   Card(
                     margin: const EdgeInsets.only(bottom: 8),
                     child: ListTile(
-                      onTap: () => context.push('/services/${s.id}'),
+                      onTap: () => openPost(context, '/services/${s.id}', s.id, s),
                       title: Text(s.title, maxLines: 1, overflow: TextOverflow.ellipsis),
                       subtitle: Text(_statusText(s.status)),
                       trailing: const Icon(Icons.chevron_right_rounded),
@@ -224,7 +224,7 @@ class _ServiceRow extends StatelessWidget {
   Widget build(BuildContext context) => Card(
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: () => context.push('/services/${s.id}'),
+          onTap: () => openPost(context, '/services/${s.id}', s.id, s),
           child: Row(children: [
             SizedBox(width: 104, height: 116, child: NetImage(s.photos.firstOrNull, icon: _icons[s.category] ?? Icons.handyman_rounded)),
             const SizedBox(width: 14),
@@ -267,7 +267,7 @@ class ServiceScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => ref.watch(serviceByIdProvider(id)).when(
+  Widget build(BuildContext context, WidgetRef ref) => ref.watch(serviceByIdProvider(id)).orTapped(id).when(
         loading: () => Scaffold(appBar: AppBar(), body: const Center(child: CircularProgressIndicator())),
         error: (_, _) => Scaffold(appBar: AppBar(), body: ErrorState(onRetry: () => ref.invalidate(serviceByIdProvider(id)))),
         data: (s) => s == null

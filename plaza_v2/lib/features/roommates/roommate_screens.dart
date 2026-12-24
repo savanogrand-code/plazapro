@@ -8,6 +8,7 @@ import '../../core/photos/photo_field.dart';
 import '../../core/photos/photos.dart';
 import '../../core/feed.dart';
 import '../../core/providers.dart';
+import '../../core/tapped.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/format.dart';
@@ -23,8 +24,11 @@ typedef RoommateQuery = ({bool? hasRoom, String? gender});
 
 final roommateFeedProvider = AsyncNotifierProvider.family<FeedNotifier<RoommatePost>, Feed<RoommatePost>, RoommateQuery>((q) => FeedNotifier((ref) {
       final repo = ref.watch(socialRepoProvider);
-      return (from) => repo.roommates(hasRoom: q.hasRoom, gender: q.gender, from: from);
-    }, id: (p) => p.id, owner: (p) => p.userId));
+      return (
+        name: q.hasRoom == null && q.gender == null ? 'roommates.${repo.campusId}.all' : null,
+        rows: (from) => repo.roommates(hasRoom: q.hasRoom, gender: q.gender, from: from),
+      );
+    }, read: RoommatePost.fromJson, id: (p) => p.id, owner: (p) => p.userId));
 final roommateByIdProvider = FutureProvider.family<RoommatePost?, String>((ref, id) => ref.watch(socialRepoProvider).roommateById(id));
 final myRoommatePostProvider = FutureProvider<RoommatePost?>((ref) {
   ref.watch(currentUserIdProvider);
@@ -203,7 +207,7 @@ class _RoommateCard extends StatelessWidget {
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => context.push('/roommates/${p.id}'),
+        onTap: () => openPost(context, '/roommates/${p.id}', p.id, p),
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -251,7 +255,7 @@ class RoommateDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final me = ref.watch(currentUserIdProvider);
-    return ref.watch(roommateByIdProvider(id)).when(
+    return ref.watch(roommateByIdProvider(id)).orTapped(id).when(
           loading: () => Scaffold(appBar: AppBar(), body: const Center(child: CircularProgressIndicator())),
           error: (_, _) => Scaffold(appBar: AppBar(), body: ErrorState(onRetry: () => ref.invalidate(roommateByIdProvider(id)))),
           data: (p) {

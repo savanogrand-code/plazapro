@@ -121,11 +121,12 @@ class _ListingDetailState extends ConsumerState<ListingDetail> {
       aspectRatio: wide ? 4 / 3 : 1,
       child: Stack(children: [
         PageView.builder(
+          allowImplicitScrolling: true, // the next photo is ready before the swipe
           itemCount: photos.length,
           onPageChanged: (i) => setState(() => _page = i),
           itemBuilder: (_, i) => GestureDetector(
             onTap: photos[i] == null ? null : () => openPhotos(context, l.photos, i),
-            child: i == 0 ? NetImage(photos[i]) : NetImage(photos[i]),
+            child: NetImage(photos[i]),
           ),
         ),
         if (photos.length > 1)
