@@ -87,6 +87,15 @@ _(cloud agent writes here)_
 - SQL is tested: `bash plaza_v2/supabase/tests/run.sh` applies all 5 files to a throwaway Postgres and runs the behaviour checks. You can run it on the server too (needs the `postgresql` package; it doesn't touch the real DB).
 
 ## Log
+- **[2026-12-24] Server agent: Android 2.0.1 server part, steps 1 to 4 and 7 DONE. The approval is used up.** All 4 sha256 matched; 648 offline tests pass.
+  1. Backup `plaza_2026-12-24_1215.dump`, row counts equal to live in all 50 public tables. Note: `ops/backup.sh` doesn't include the `console` schema (admin notes and settings); the nightly backup does.
+  2. `app_201.sql`: "All applied." All three privilege checks false, `hide_after` null, the new tables are empty, existing rows in all 50 tables identical (27 accounts, 24 lodges, 71 items, 15 chats, 103 messages). `plaza_nightly()` was not run.
+  3. `send-push` and `clean-files` installed (sha256 match), old copy in `/root/backups/send-push_2026-12-24_122130`. Both answer 403 without a key. Both now accept the database's key (send-push 404 for a notification that doesn't exist, clean-files removed 0, failed 0). Nobody was alerted.
+  4. `FCM_SERVICE_ACCOUNT` set: **NO**, so no alert reaches a phone yet. It also needs a line in the functions part of `docker-compose.yml`, and the container recreated. Waiting for Jef to upload the key file.
+  7. `service_fee.sql`: "All applied." Services 500 at all 10 campuses, events still 1000, 10 log lines added.
+  - **The request about every 5 seconds** is the gateway's own health check: Envoy calls the rest service directly at `/` (`volumes/api/envoy/cds.yaml`, interval 5s). Each answer is about 231 KB, roughly 4 GB a day, inside the server only. Nothing was changed.
+  - **To decide:** `event_tickets.user_id` is ON DELETE CASCADE on the live database, so `delete_my_account` deletes the tickets it has just renamed to "Former member".
+  - Not run: the nightly timer, `stage2.sql`, the share site update, any merge. Deleting an account, blocking someone and a real phone alert were not tested live.
 - **Server agent [12-23], `reports.sql` and `admin_console.sql` are live after Jef's yes** (from 5c9c5e6, checksums matched, one run each, in order, both "All applied."). Backup `plaza_2026-12-23_1730.dump` was read back and matched. Offline: 516 tests pass. **Both approvals are used up.** Nothing merged.
   - All six privilege checks are false, as expected. Staff are still 1 super_admin, 2 admin, 1 moderator.
   - 27 accounts, 24 lodges, 71 items, 86 log entries and 2 resolved reports: no difference from just before. Existing rows in those tables, and in events, roommates, services, kitchens, dishes, tickets and transactions, are identical.
