@@ -6,6 +6,7 @@ import '../../core/data/models/social.dart';
 import '../../core/data/repositories/plaza_repository.dart';
 import '../../core/photos/photo_field.dart';
 import '../../core/photos/photos.dart';
+import '../../core/feed.dart';
 import '../../core/providers.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
@@ -20,11 +21,10 @@ import '../payments/boost.dart';
 
 typedef RoommateQuery = ({bool? hasRoom, String? gender});
 
-final roommateFeedProvider = FutureProvider.family<List<RoommatePost>, RoommateQuery>(
-    (ref, q) {
-  final repo = ref.watch(socialRepoProvider);
-  return withoutBlocked(ref, () => repo.roommates(hasRoom: q.hasRoom, gender: q.gender), (p) => p.userId);
-});
+final roommateFeedProvider = AsyncNotifierProvider.family<FeedNotifier<RoommatePost>, Feed<RoommatePost>, RoommateQuery>((q) => FeedNotifier((ref) {
+      final repo = ref.watch(socialRepoProvider);
+      return (from) => repo.roommates(hasRoom: q.hasRoom, gender: q.gender, from: from);
+    }, id: (p) => p.id, owner: (p) => p.userId));
 final roommateByIdProvider = FutureProvider.family<RoommatePost?, String>((ref, id) => ref.watch(socialRepoProvider).roommateById(id));
 final myRoommatePostProvider = FutureProvider<RoommatePost?>((ref) {
   ref.watch(currentUserIdProvider);
@@ -78,7 +78,7 @@ class _RoommatesState extends ConsumerState<RoommatesScreen> {
           ref.invalidate(roommateFeedProvider(q));
           await ref.read(roommateFeedProvider(q).future);
         },
-        child: CustomScrollView(slivers: [
+        child: MoreOnScroll(onMore: () => ref.read(roommateFeedProvider(q).notifier).more(), child: CustomScrollView(slivers: [
           SliverToBoxAdapter(
             child: mine.when(
               loading: () => const SizedBox(height: 8),
@@ -136,13 +136,18 @@ class _RoommatesState extends ConsumerState<RoommatesScreen> {
               ),
             ],
             error: (_, _) => [SliverFillRemaining(child: ErrorState(onRetry: () => ref.invalidate(roommateFeedProvider(q))))],
-            data: (all) {
+            data: (f) {
+              final all = f.items;
               final me = ref.watch(currentUserIdProvider);
-              final list = all.where((p) => p.userId != me).toList()
-                ..sort((a, b) => a.boosted || b.boosted
-                    ? (a.boosted && b.boosted ? all.indexOf(a) - all.indexOf(b) : a.boosted ? -1 : 1) // boosted ones stay in the order the database gave
-                    : (_match(ref, b)?.score ?? 0).compareTo(_match(ref, a)?.score ?? 0));
-              if (list.isEmpty) {
+              // Best match first, page by page, so nothing already on screen jumps when more arrives
+              final list = [
+                for (var i = 0; i < all.length; i += feedPage)
+                  ...(all.skip(i).take(feedPage).where((p) => p.userId != me).toList()
+                    ..sort((a, b) => a.boosted || b.boosted
+                        ? (a.boosted && b.boosted ? all.indexOf(a) - all.indexOf(b) : a.boosted ? -1 : 1) // boosted ones stay in the order the database gave
+                        : (_match(ref, b)?.score ?? 0).compareTo(_match(ref, a)?.score ?? 0))),
+              ];
+              if (list.isEmpty && !f.more) {
                 return [
                   const SliverFillRemaining(
                     hasScrollBody: false,
@@ -152,17 +157,18 @@ class _RoommatesState extends ConsumerState<RoommatesScreen> {
               }
               return [
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 100),
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
                   sliver: SliverList.separated(
                     itemCount: list.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 12),
                     itemBuilder: (_, i) => _RoommateCard(list[i], match: _match(ref, list[i])),
                   ),
                 ),
+                FeedEnd(f, onRetry: () => ref.read(roommateFeedProvider(q).notifier).more(again: true)),
               ];
             },
           ),
-        ]),
+        ])),
       ),
     );
   }

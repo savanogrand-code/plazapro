@@ -288,13 +288,23 @@ class Favorite {
 }
 
 class KycSubmission {
-  KycSubmission({required this.status, this.submittedAt, this.rejectionReason});
+  KycSubmission({required this.status, this.kind, this.verifiedAs, this.hostRefused = false, this.submittedAt, this.rejectionReason});
   final String status; // pending | approved | verified | rejected
+  final String? kind; // student | resident | host
+
+  /// What they are already verified as, while an application to be a host is being checked.
+  final String? verifiedAs;
+  final bool hostRefused;
   final DateTime? submittedAt;
   final String? rejectionReason;
 
+  bool get isHost => kind == 'host' && {'approved', 'verified'}.contains(status);
+
   factory KycSubmission.fromJson(Map<String, dynamic> j) => KycSubmission(
         status: j['status'] as String? ?? 'pending',
+        kind: j['kind'] as String?,
+        verifiedAs: j['verified_as'] as String?,
+        hostRefused: j['host_refused_at'] != null,
         submittedAt: j['submitted_at'] == null ? null : DateTime.tryParse(j['submitted_at'].toString()),
         rejectionReason: j['rejection_reason'] as String?,
       );

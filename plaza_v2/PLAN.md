@@ -15,6 +15,8 @@ Nothing here is an approval. Database changes, function installs, merges, releas
 | 29 | Move the browser tests into the project, run on every change | A broken screen turns the check red |
 
 ## Stage 2. Android 2.0.1: find it, ask about it, agree on it
+Built on the branch on 24 Dec 2026, with 29 from stage 1. Still to do: put `stage2.sql` live, merge, update the share site, test on real phones, sign and release.
+
 | # | Work | Done when |
 |---|---|---|
 | 3 | Load more posts while scrolling, in every section | All live posts can be reached from "All" |

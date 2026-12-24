@@ -1,0 +1,105 @@
+const { uid, ago, ME, YOU, CHAT, LODGE, FRIDGE, PIC } = require('./kit');
+const box = t => t.page.getByRole('textbox').last();
+const plus = t => t.tap(t.button('Photo, offer and more'));
+const scroll = async (t, n) => { for (let i = 0; i < n; i++) { await t.page.mouse.wheel(0, 1500); await t.wait(150); } };
+const offer = (t, status, buyer = YOU) => {
+  const m = t.say(buyer, '[OFFER:80000]'), o = { id: uid(600), conversation_id: CHAT, listing_id: FRIDGE, buyer_id: buyer, seller_id: buyer === YOU ? ME : YOU, amount: 80000, status, message_id: m.id, created_at: ago(0) };
+  t.db.offers.push(o); t.push('offers', 'INSERT', o); return o;
+};
+// The app asks for a photo with a hidden file box
+const choose = async t => { const [f] = await Promise.all([t.page.waitForEvent('filechooser'), t.tap(t.button(/^Photo Only/))]); await f.setFiles({ name: 'a.png', mimeType: 'image/png', buffer: PIC }); };
+
+module.exports = {
+  async scroll(t) {
+    await t.go('/market'); await t.sees('starts with one page', /24\+ items/); await t.shot('top');
+    await scroll(t, 14); await t.sees('reaches the very last item', /Item number 59\b/); await t.shot('end');
+    for (let i = 0; i < 20; i++) await t.page.mouse.wheel(0, -2500); await t.sees('and knows the real number', /\b60 items/);
+  },
+  async scrollfail(t) {
+    t.db.failPages = 99; await t.go('/market'); await scroll(t, 6); await t.until(() => t.button('Try again').count(), 20000); await t.sees('says the rest did not load', /The rest didn’t load/); await t.shot('failed');
+    t.db.failPages = 0; await t.tap(t.button('Try again')); await scroll(t, 12); await t.sees('trying again works', /Item number 59\b/);
+  },
+  async search(t) {
+    await t.go('/market'); await t.type(t.box(), 'frige'); await t.sees('a misspelt word finds the fridge', /1 item\b[\s\S]*Double door fridge/); await t.shot('frige');
+    await t.tap(t.button(/Double door fridge/)); await t.sees('opens it', /Message seller/); await t.page.goBack(); await t.wait(900);
+    await t.sees('the search is still there after coming back', /1 item\b/); await t.gone('and nothing else came in', /Item number 1\b/);
+  },
+  async filter(t) {
+    await t.go('/market'); await t.tap(t.button('Filters')); await t.shot('sheet');
+    await t.type(t.box(0), '20000'); await t.type(t.box(1), '5000'); await t.tap(t.button('Maraba')); await t.tap(t.button(/^Used$/)); await t.shot('filled'); await t.tap(t.button('Show results'));
+    await t.sees('price works even typed the wrong way round', /16 items/); await t.sees('the button says how many are on', /Filters · 3/); await t.shot('results');
+    await t.tap(t.button(/Item number 5\b/)); await t.sees('opens one', /Message seller/); await t.page.goBack(); await t.wait(900); await t.sees('filters stay after coming back', /Filters · 3/);
+    await t.tap(t.button('Filters · 3')); await t.tap(t.button('Clear all')); await t.sees('clearing brings all back', /24\+ items/);
+  },
+  async housing(t) {
+    await t.go('/housing'); await t.sees('a lodge', /1 place\b/); await t.shot('list'); await t.tap(t.button('Filters')); await t.type(t.box(1), '100000'); await t.tap(t.button('Show results'));
+    await t.sees('too cheap finds none, and offers a way back', /No places match[\s\S]*Clear filters/); await t.shot('none'); await t.tap(t.button('Clear filters')); await t.sees('back', /1 place\b/);
+  },
+  async photo(t) {
+    await t.go(`/chats/${CHAT}`); await plus(t); await t.shot('tools'); await choose(t); await t.wait(900); await t.shot('preview'); t.ok('asks before sending', !Object.keys(t.db.files).length);
+    await t.tap(t.button('Send to Test Host')); await t.until(() => Object.keys(t.db.files).length);
+    t.ok('goes to the private folder of this chat', Object.keys(t.db.files).every(f => f.startsWith(`chat-media/${CHAT}/`)) && Object.keys(t.db.files).length === 1, t.db.files);
+    await t.sees('shows in the chat', /Picture\. Tap to enlarge/); await t.gone('no longer "sending"', /Sending…/); await t.shot('sent'); t.ok('one message', t.calls('messages').length === 1, t.db.calls);
+  },
+  async photofail(t) {
+    t.db.failUploads = 99; await t.go(`/chats/${CHAT}`); await plus(t); await choose(t); await t.wait(900); await t.tap(t.button('Send to Test Host'));
+    await t.sees('says it was not sent', /Not sent[\s\S]*Try again|Try again[\s\S]*Not sent/); await t.shot('failed'); t.ok('no empty message', !t.calls('messages').length);
+    t.db.failUploads = 0; await t.tap(t.button('Try again')); await t.sees('the second try arrives', /Picture\. Tap to enlarge/); await t.gone('and the failed one is gone', /Not sent/); t.ok('once', t.calls('messages').length === 1);
+  },
+  async offer(t) {
+    await t.go(`/chats/${CHAT}`); await plus(t); await t.tap(t.button(/^Send an offer/)); await t.wait(400); await t.shot('sheet'); await t.tap(t.button('Send offer')); await t.sees('an empty offer is refused', /Enter how much/);
+    await t.type(t.box(0), '80000'); await t.tap(t.button('Send offer')); await t.sees('sent and waiting', /Waiting for an answer/); await t.sees('with the price', /You offered[\s\S]*₦80,000|₦80,000[\s\S]*You offered/); t.ok('the amount is right', t.calls('make_offer')[0]?.[1].p_amount === 80000, t.db.calls); await t.shot('waiting');
+    const o = t.db.offers[0]; o.status = 'accepted'; t.push('offers', 'UPDATE', o); t.say(YOU, 'I accept your offer of ₦80,000.'); await t.sees('the buyer sees it was accepted', /Price agreed: ₦80,000/); await t.shot('agreed');
+    await plus(t); await t.gone('no second offer after that', /Asking price/);
+  },
+  async takeback(t) {
+    offer(t, 'pending', ME); await t.go(`/chats/${CHAT}`); await t.tap(t.button('Take back')); await t.sees('taken back', /No longer open/); t.ok('told the server', t.calls('withdraw_offer').length === 1);
+  },
+  async answer(t) {
+    t.db.marketplace_listings[0].seller_id = ME; offer(t, 'pending'); await t.go(`/chats/${CHAT}`); await t.sees('the seller can answer', /Offer[\s\S]*₦80,000[\s\S]*Accept[\s\S]*Say no/); await t.shot('asked');
+    await plus(t); await t.gone('the seller cannot send an offer', /Asking price/); await t.page.keyboard.press('Escape'); await t.wait(500);
+    await t.tap(t.button('Accept')); await t.shot('sure'); t.ok('asks first', !t.calls('answer_offer').length); await t.tap(t.button('Accept')); await t.sees('the seller sees it too', /Price agreed: ₦80,000/); t.ok('yes was sent', t.calls('answer_offer')[0]?.[1].p_yes === true, t.db.calls); await t.shot('agreed');
+  },
+  async refuse(t) {
+    t.db.marketplace_listings[0].seller_id = ME; offer(t, 'pending'); await t.go(`/chats/${CHAT}`); await t.tap(t.button('Say no')); await t.sees('refused', /Not accepted/); await t.gone('nothing agreed', /Price agreed/);
+  },
+  async meet(t) {
+    await t.go(`/chats/${CHAT}`); await plus(t); await t.tap(t.button(/^Suggest a place/)); await t.wait(500); await t.shot('sheet'); await t.tap(t.button('Main Library Gate')); await t.tap(t.button('Suggest it'));
+    await t.sees('shows in the chat', /You suggested meeting at[\s\S]*Main Library Gate/); await t.shot('sent'); t.ok('as a place', t.calls('messages')[0]?.[2].content === '[MEETUP:Main Library Gate]', t.db.calls);
+  },
+  async number(t) {
+    await t.go(`/chats/${CHAT}`); t.ok('no phone button until they share', !await t.button('Call or WhatsApp').count()); await plus(t); await t.tap(t.button(/^Share my number/)); await t.shot('ask'); t.ok('asks first', !t.calls('share_number').length);
+    await t.tap(t.button('Share it')); await t.sees('says so in the chat', /I shared my phone number/); await plus(t); await t.sees('can be stopped', /Stop sharing my number/); await t.tap(t.button(/^Stop sharing/)); await t.wait(500); t.ok('stopped', t.calls('share_number')[1]?.[1].p_on === false, t.db.calls);
+    t.db.shared.theirs = '+2348090000001'; t.say(YOU, 'I shared my phone number with you.'); await t.until(() => t.button('Call or WhatsApp').count()); await t.tap(t.button('Call or WhatsApp')); await t.sees('theirs shows once they share it', /\+2348090000001[\s\S]*Call[\s\S]*WhatsApp/); await t.shot('theirs');
+  },
+  async host(t) {
+    Object.assign(t.db.me, { is_verified: true, verification_status: 'verified' }); t.db.user_kyc = [{ user_id: ME, status: 'verified', kind: 'student' }];
+    await t.go('/verification'); await t.sees('a verified student can go further', /You're verified[\s\S]*Become a host/); await t.shot('student'); await t.tap(t.button('Become a host')); await t.sees('asks for the host papers', /Proof of property/); await t.gone('and nothing about being a student', /Matric number|Student ID/); await t.shot('form');
+    t.db.user_kyc = [{ user_id: ME, status: 'pending', kind: 'host', verified_as: 'student', submitted_at: ago(5) }]; await t.go('/verification'); await t.sees('waiting, badge kept', /Checking your host documents[\s\S]*keep your verified badge/);
+    t.db.user_kyc = [{ user_id: ME, status: 'verified', kind: 'student', host_refused_at: ago(1), rejection_reason: 'The deed is too blurry.' }]; await t.go('/verification'); await t.sees('refused: why, and another try', /too blurry[\s\S]*Apply as a host again/); await t.shot('refused');
+    t.db.user_kyc = [{ user_id: ME, status: 'verified', kind: 'host' }]; await t.go('/verification'); await t.sees('a host is told so', /You're a verified host/); t.ok('with nothing left to apply for', !await t.button(/host/i).count());
+  },
+  async block(t) {
+    await t.go(`/chats/${CHAT}`); await t.tap(t.button('More')); await t.sees('menu has report and block', /Report[\s\S]*Block/); const block = () => t.tap(t.page.getByRole('menuitem', { name: 'Block' }).first());
+    await block(); await t.sees('asks first', /We don’t tell them/); await t.shot('ask'); await t.tap(t.button('Cancel')); t.ok('cancel does nothing', !t.calls('block_person').length);
+    await t.tap(t.button('More')); await block(); await t.tap(t.button('Block')); await t.sees('message box replaced', /You blocked Test Host/); t.ok('no box', await t.until(async () => !await t.button('Send').count())); t.ok('on the server', t.calls('block_person')[0]?.[1].p_person === YOU); await t.shot('blocked');
+    await t.tap(t.button('Unblock')); await t.gone('unblocked, box is back', /You blocked/);
+  },
+  async refused(t) {
+    t.db.refuseMessages = true; await t.go(`/chats/${CHAT}`); await t.type(box(t), 'Hello there'); await t.tap(t.button('Send')); await t.sees('says why', /You can't contact this person/);
+  },
+  async blockedposts(t) {
+    t.db.blocked_users = [{ blocker_id: ME, blocked_id: YOU }]; await t.go('/market'); await t.gone('a blocked seller leaves the market', /Double door fridge|Item number/); await t.go('/settings/blocked'); await t.sees('is on the list', /Test Host/); await t.tap(t.button('Unblock')); await t.sees('list empties', /haven’t blocked anyone/);
+  },
+  async still(t) {
+    const c = (n, title, x) => ({ section: 'market', id: uid(n), title, photo: null, price: 12000, hides_at: null, hidden_at: null, ...x });
+    t.db.checks = [c(91, 'Standing fan', { hides_at: new Date(Date.now() + 5.2 * 864e5).toISOString() }), c(92, 'Two bedroom flat behind the staff quarters with borehole water', { section: 'housing', hidden_at: ago(1) }), c(93, 'Reading table')];
+    await t.go('/profile'); await t.sees('banner on the profile', /3 older posts/); await t.go('/still-available'); await t.sees('three posts', /Hides in 5 days[\s\S]*Hidden from everyone/); await t.shot('list');
+    await t.tap(t.button('Still here')); await t.tap(t.button('Put it back')); await t.tap(t.button('Still here')); await t.sees('answers shown, a changed post explains itself', /Staying up[\s\S]*Back up[\s\S]*This post has changed/); t.ok('all sent', t.calls('answer_post_check').length === 3);
+  },
+  async del(t) {
+    t.db.deleteProblem = 'Plaza still owes you ticket money for “Freshers Night”. Get paid first.'; await t.go('/settings/delete'); await t.sees('says why not yet', /still owes you/); t.db.deleteProblem = null; t.db.failDelete = true;
+    await t.go('/settings/delete'); const b = t.button('Delete my account'); t.ok('locked until typed', await b.isDisabled()); await t.type(t.box(), 'delete'); await t.tap(b); await t.sees('a failure is not called deleted', /wasn’t deleted/); await t.shot('failed');
+    await t.page.evaluate(() => localStorage.setItem('signed-out', '1')); await t.tap(b); t.ok('deleted and signed out', await t.until(async () => /welcome/.test(t.page.url()) && !await t.page.evaluate(() => localStorage.getItem('sb-api-auth-token'))), t.page.url());
+  },
+};

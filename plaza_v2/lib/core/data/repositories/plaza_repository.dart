@@ -1,6 +1,10 @@
 import 'dart:typed_data';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../config/env.dart';
+import '../../feed.dart' show feedPage;
+import '../../widgets/post_filter.dart' show PostFilter, noFilter;
 import '../models/models.dart';
+import '../models/offer.dart';
 import '../models/post_check.dart';
 import '../models/review.dart';
 import 'cloudinary_uploader.dart';
@@ -47,17 +51,26 @@ class PlazaRepository {
   }
 
   // ── Housing ─────────────────────────────────────────────
-  Future<List<HousingListing>> housing({String? category, bool verifiedOnly = false, String? query, int limit = 40}) async {
-    var q = _db.from('listings').select().eq('campus_id', campusId).eq('status', 'active');
-    if (category != null) q = q.eq('category', category);
+  /// One page of open lodges. Searching goes through the server, which forgives small spelling mistakes (stage2.sql).
+  Future<List<HousingListing>> housing({String? category, bool verifiedOnly = false, String query = '', PostFilter filter = noFilter, int from = 0, int limit = feedPage}) async {
+    final search = query.trim().isNotEmpty || filter.area.isNotEmpty;
+    var q = search
+        ? _db.rpc<PostgrestList>('housing_search', params: {'p_campus': campusId, 'p_words': query, 'p_area': filter.area}, get: true)
+        : _db.from('listings').select().eq('campus_id', campusId).eq('status', 'active');
+    if (category != null) q = category == 'apartment' ? q.inFilter('category', ['apartment', 'flat']) : q.eq('category', category);
     if (verifiedOnly) q = q.eq('is_verified', true);
-    if (query != null && query.trim().isNotEmpty) q = q.ilike('title', '%${_escape(query)}%');
-    final rows = await q
-        .order('boosted_at', ascending: false) // running boosts, newest first (paid_rules.sql)
-        .order('created_at', ascending: false)
-        .limit(limit);
-    return rows.map(HousingListing.fromJson).toList();
+    if (filter.min != null) q = q.gte('rent_amount', filter.min!);
+    if (filter.max != null) q = q.lte('rent_amount', filter.max!);
+    return (await _page(q, search, from, limit)).map(HousingListing.fromJson).toList();
   }
+
+  /// The server already sorts search results: best match first. Everything else: running boosts (paid_rules.sql), then newest.
+  Future<PostgrestList> _page(PostgrestFilterBuilder<PostgrestList> q, bool sorted, int from, int limit) => sorted
+      ? q.range(from, from + limit - 1)
+      : q.order('boosted_at', ascending: false).order('created_at', ascending: false).order('id').range(from, from + limit - 1);
+
+  Future<List<String>> searchAreas(String section) async =>
+      (await _db.rpc('search_areas', params: {'p_campus': campusId, 'p_section': section}, get: true) as List).cast<String>();
 
   Future<HousingListing?> housingById(String id) async {
     final r = await _db.from('listings').select().eq('id', id).maybeSingle();
@@ -74,16 +87,20 @@ class PlazaRepository {
   }
 
   // ── Marketplace ─────────────────────────────────────────
-  Future<List<MarketItem>> market({String? category, String? query, int limit = 40}) async {
-    var q = _db.from('marketplace_listings').select().eq('campus_id', campusId).inFilter('status', ['active', 'sold']);
-    if (category != null) q = q.eq('category', category);
-    if (query != null && query.trim().isNotEmpty) q = q.ilike('title', '%${_escape(query)}%');
-    final rows = await q
-        .order('boosted_at', ascending: false) // running boosts, newest first (paid_rules.sql)
-        .order('created_at', ascending: false)
-        .limit(limit);
-    return rows.map(MarketItem.fromJson).toList();
+  Future<List<MarketItem>> market({String? category, String query = '', PostFilter filter = noFilter, int from = 0, int limit = feedPage}) async {
+    final search = query.trim().isNotEmpty || filter.area.isNotEmpty;
+    var q = search
+        ? _db.rpc<PostgrestList>('market_search', params: {'p_campus': campusId, 'p_words': query, 'p_area': filter.area}, get: true)
+        : _db.from('marketplace_listings').select().eq('campus_id', campusId).inFilter('status', ['active', 'sold']);
+    if (category != null) q = q.inFilter('category', {category, ...?_alsoCalled[category]}.toList());
+    if (filter.condition != null) q = q.eq('condition', filter.condition!);
+    if (filter.min != null) q = q.gte('price', filter.min!);
+    if (filter.max != null) q = q.lte('price', filter.max!);
+    return (await _page(q, search, from, limit)).map(MarketItem.fromJson).toList();
   }
+
+  /// Names the first app gave to the same kinds of item.
+  static const _alsoCalled = {'electronics': ['laptops', 'phones'], 'appliances': ['home_appliances']};
 
   Future<MarketItem?> marketById(String id) async {
     final r = await _db.from('marketplace_listings').select().eq('id', id).maybeSingle();
@@ -254,6 +271,51 @@ class PlazaRepository {
     }).eq('id', conversationId);
   }
 
+  /// A message made by one of the app's own tools. The same [id] can be sent again after a lost connection without appearing twice.
+  Future<void> sendOnce(String conversationId, String id, String content) async {
+    try {
+      await _db.from('messages').insert({'id': id, 'conversation_id': conversationId, 'sender_id': uid, 'content': content});
+    } on PostgrestException catch (e) {
+      if (e.code != '23505') rethrow; // it did arrive the first time
+    }
+  }
+
+  /// Puts a picture in the private `chat-media` folder of this chat, and returns the message for it. Only the two people can open it.
+  Future<String> uploadChatPhoto(String conversationId, String id, Uint8List jpeg) async {
+    final path = '$conversationId/$id.jpg';
+    try {
+      await _db.storage.from('chat-media').uploadBinary(path, jpeg, fileOptions: const FileOptions(contentType: 'image/jpeg'));
+    } on StorageException catch (e) {
+      if (e.statusCode != '409' && !e.message.contains('already exists')) rethrow; // it did arrive the first time
+    }
+    return '[MEDIA:${Env.supabaseUrl}/storage/v1/object/chat-media/$path]';
+  }
+
+  // ── Offers and phone numbers (stage2.sql). The server checks who may do what.
+  Stream<List<Offer>> offers(String conversationId) => _db
+      .from('offers')
+      .stream(primaryKey: ['id'])
+      .eq('conversation_id', conversationId)
+      .order('created_at', ascending: true)
+      .map((rows) => rows.map(Offer.fromJson).toList());
+
+  Future<void> makeOffer(String conversationId, int amount) => _db.rpc('make_offer', params: {'p_conversation': conversationId, 'p_amount': amount});
+  Future<void> answerOffer(String offer, bool yes) => _db.rpc('answer_offer', params: {'p_offer': offer, 'p_yes': yes});
+  Future<void> withdrawOffer(String offer) => _db.rpc('withdraw_offer', params: {'p_offer': offer});
+
+  Future<ChatNumbers> chatNumbers(String conversationId) async {
+    final r = await _db.rpc('chat_numbers', params: {'p_conversation': conversationId}) as Map?;
+    return (mine: r?['mine'] == true, theirs: r?['theirs'] as String?);
+  }
+
+  Future<void> shareNumber(String conversationId, bool on) => _db.rpc('share_number', params: {'p_conversation': conversationId, 'p_on': on});
+
+  /// Busy places on campus that are good for meeting.
+  Future<List<String>> meetupSpots() async {
+    final r = await _db.from('campuses').select('meetup_spots').eq('id', campusId).maybeSingle();
+    return [for (final s in r?['meetup_spots'] as List? ?? const []) if (s is String && s.trim().isNotEmpty) s.trim()];
+  }
+
   Future<void> markRead(String conversationId) async {
     await _db.from('messages').update({'is_read': true}).eq('conversation_id', conversationId).neq('sender_id', uid!).eq('is_read', false);
     // The alert about it has done its job too
@@ -308,10 +370,6 @@ class PlazaRepository {
       'submitted_at': DateTime.now().toUtc().toIso8601String(),
       ...fields,
     });
-    // The database does this too (kyc_rules.sql)
-    try {
-      await _db.from('profiles').update({'verification_status': 'pending'}).eq('id', uid!);
-    } catch (_) {}
     // Photos from earlier tries aren't needed any more. The database keeps the ones in review.
     try {
       final bucket = _db.storage.from('verification-docs');
@@ -319,7 +377,4 @@ class PlazaRepository {
       if (old.isNotEmpty) await bucket.remove(old);
     } catch (_) {}
   }
-
-  static String _escape(String s) => s.replaceAll(RegExp(r'[%_,()]'), ' ').trim();
 }
-

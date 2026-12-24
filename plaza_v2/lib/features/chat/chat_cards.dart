@@ -5,11 +5,15 @@ import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/chat_content.dart';
 import '../../core/widgets/ui.dart';
+import '../../core/data/models/offer.dart';
+import '../../core/utils/format.dart';
+import 'chat_tools.dart';
 import 'voice_note_player.dart';
 
 /// The inside of a chat bubble.
 class ChatBody extends StatelessWidget {
-  const ChatBody(this.content, {super.key, required this.id, required this.mine, required this.color});
+  const ChatBody(this.content, {super.key, required this.id, required this.mine, required this.color, this.offer});
+  final Offer? offer;
   final ChatContent content;
   final String id;
   final bool mine;
@@ -22,6 +26,10 @@ class ChatBody extends StatelessWidget {
       ChatVoice(:final note) => VoiceNotePlayer(id: id, note: note, color: color),
       ChatPicture p => _Picture(p, color: soft),
       ChatEnquiry e => _Enquiry(e, mine: mine, color: color),
+      ChatOffer() when offer != null => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          _Labelled(Icons.sell_outlined, mine ? 'You offered' : 'Offer', naira(offer!.amount), color: color, big: true),
+          OfferState(offer!, color: color),
+        ]),
       ChatOffer(:final amount) => _Labelled(Icons.sell_outlined, mine ? 'You offered' : 'Offer', amount, color: color, big: true),
       ChatMeetUp(:final place) => _Labelled(Icons.place_outlined, mine ? 'You suggested meeting at' : 'Suggested meeting at', place, color: color),
       ChatText(:final text, :final careful) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

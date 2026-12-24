@@ -1,3 +1,4 @@
+import '../../core/feed.dart';
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -57,7 +58,7 @@ class _StudyState extends ConsumerState<StudyScreen> {
           ref.invalidate(myWaitingPapersProvider);
           final _ = await ref.refresh(papersProvider(q).future);
         },
-        child: CustomScrollView(slivers: [
+        child: MoreOnScroll(onMore: () => ref.read(papersProvider(q).notifier).more(), child: CustomScrollView(slivers: [
           SliverToBoxAdapter(
             child: SearchField(
               hint: 'Course code or title',
@@ -95,7 +96,7 @@ class _StudyState extends ConsumerState<StudyScreen> {
               ),
             ],
             error: (_, _) => [SliverFillRemaining(hasScrollBody: false, child: ErrorState(onRetry: () => ref.invalidate(papersProvider(q))))],
-            data: (list) => list.isEmpty
+            data: (f) => f.items.isEmpty && !f.more
                 ? [
                     SliverFillRemaining(
                       hasScrollBody: false,
@@ -108,12 +109,13 @@ class _StudyState extends ConsumerState<StudyScreen> {
                   ]
                 : [
                     SliverPadding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 100),
-                      sliver: SliverList.separated(itemCount: list.length, separatorBuilder: (_, _) => const SizedBox(height: 10), itemBuilder: (_, i) => PaperRow(list[i])),
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+                      sliver: SliverList.separated(itemCount: f.items.length, separatorBuilder: (_, _) => const SizedBox(height: 10), itemBuilder: (_, i) => PaperRow(f.items[i])),
                     ),
+                    FeedEnd(f, onRetry: () => ref.read(papersProvider(q).notifier).more(again: true)),
                   ],
           ),
-        ]),
+        ])),
       ),
     );
   }

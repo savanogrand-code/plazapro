@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
-import { ogImage, clip, eventWhen, getEvent, img, naira } from "@/lib/data";
+import { ogImage, clip, eventWhen, getEvent, img, naira, listed } from "@/lib/data";
 import { Gone, OpenInApp } from "@/app/ui";
 
 type P = { params: Promise<{ id: string }> };
@@ -12,7 +12,7 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
   if (!e) return { title: "Event not found" };
   const title = e.title;
   const description = clip(`${eventWhen(e.event_date, e.time_string)}${e.venue ? " · " + e.venue : ""}. ${e.is_free ? "Free RSVP." : "Tickets from " + naira(e.regular_price) + "."} ${e.description ?? ""}`);
-  return { title, description, alternates: { canonical: `/events/${e.id}` }, openGraph: { title, description, url: `/events/${e.id}`, images: ogImage(e.banner_url, `/og?t=${encodeURIComponent(title)}`) } };
+  return { title, description, robots: listed(!e.status || e.status === "active"), alternates: { canonical: `/events/${e.id}` }, openGraph: { title, description, url: `/events/${e.id}`, images: ogImage(e.banner_url, `/og?t=${encodeURIComponent(title)}`) } };
 }
 
 export default async function Page({ params }: P) {

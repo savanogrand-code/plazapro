@@ -8,6 +8,8 @@ import '../../core/data/models/models.dart' show isBoosted;
 import '../../core/data/repositories/plaza_repository.dart';
 import '../../core/photos/photo_field.dart';
 import '../../core/photos/photos.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestList;
+import '../../core/feed.dart';
 import '../../core/providers.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
@@ -71,14 +73,19 @@ class Service {
 
 typedef ServiceQuery = ({String? category, String text});
 
-final servicesProvider = FutureProvider.autoDispose.family<List<Service>, ServiceQuery>((ref, q) async {
-  final campus = ref.watch(campusProvider.select((c) => c.id));
-  var find = ref.watch(supabaseProvider).from('campus_services').select().eq('campus_id', campus).eq('status', 'active');
-  if (q.category != null) find = find.eq('category', q.category!);
-  final words = q.text.trim().replaceAll(RegExp(r'[%_,()\\]'), ' ');
-  if (words.isNotEmpty) find = find.ilike('title', '%$words%');
-  return withoutBlocked(ref, () async => (await find.order('boosted_at', ascending: false).order('created_at', ascending: false).limit(60)).map(Service.fromJson).toList(), (s) => s.ownerId);
-});
+final servicesProvider = AsyncNotifierProvider.autoDispose.family<FeedNotifier<Service>, Feed<Service>, ServiceQuery>((q) => FeedNotifier((ref) {
+      final campus = ref.watch(campusProvider.select((c) => c.id));
+      final db = ref.watch(supabaseProvider);
+      return (from) async {
+        final search = q.text.trim().isNotEmpty;
+        var find = search
+            ? db.rpc<PostgrestList>('service_search', params: {'p_campus': campus, 'p_words': q.text}, get: true)
+            : db.from('campus_services').select().eq('campus_id', campus).eq('status', 'active');
+        if (q.category != null) find = find.eq('category', q.category!);
+        final rows = await (search ? find.range(from, from + feedPage - 1) : find.order('boosted_at', ascending: false).order('created_at', ascending: false).order('id').range(from, from + feedPage - 1));
+        return rows.map(Service.fromJson).toList();
+      };
+    }, id: (s) => s.id, owner: (s) => s.ownerId));
 
 final serviceByIdProvider = FutureProvider.autoDispose.family<Service?, String>((ref, id) async {
   final r = await ref.watch(supabaseProvider).from('campus_services').select().eq('id', id).maybeSingle();
@@ -146,7 +153,7 @@ class _ServicesState extends ConsumerState<ServicesScreen> {
           ref.invalidate(myServicesProvider);
           final _ = await ref.refresh(servicesProvider(q).future);
         },
-        child: CustomScrollView(slivers: [
+        child: MoreOnScroll(onMore: () => ref.read(servicesProvider(q).notifier).more(), child: CustomScrollView(slivers: [
           SliverToBoxAdapter(
             child: SearchField(
               hint: 'Search barbers, repairs, cakes…',
@@ -185,7 +192,7 @@ class _ServicesState extends ConsumerState<ServicesScreen> {
               ),
             ],
             error: (_, _) => [SliverFillRemaining(hasScrollBody: false, child: ErrorState(onRetry: () => ref.invalidate(servicesProvider(q))))],
-            data: (list) => list.isEmpty
+            data: (f) => f.items.isEmpty && !f.more
                 ? [
                     SliverFillRemaining(
                       hasScrollBody: false,
@@ -198,12 +205,13 @@ class _ServicesState extends ConsumerState<ServicesScreen> {
                   ]
                 : [
                     SliverPadding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 100),
-                      sliver: SliverList.separated(itemCount: list.length, separatorBuilder: (_, _) => const SizedBox(height: 12), itemBuilder: (_, i) => _ServiceRow(list[i])),
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+                      sliver: SliverList.separated(itemCount: f.items.length, separatorBuilder: (_, _) => const SizedBox(height: 12), itemBuilder: (_, i) => _ServiceRow(f.items[i])),
                     ),
+                    FeedEnd(f, onRetry: () => ref.read(servicesProvider(q).notifier).more(again: true)),
                   ],
           ),
-        ]),
+        ])),
       ),
     );
   }

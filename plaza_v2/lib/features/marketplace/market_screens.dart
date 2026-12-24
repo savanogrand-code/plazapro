@@ -2,21 +2,21 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/data/models/models.dart';
+import '../../core/feed.dart';
 import '../../core/providers.dart';
 import '../../core/theme/theme.dart';
 import '../../core/utils/format.dart';
 import '../../core/widgets/listing_card.dart';
 import '../../core/widgets/listing_detail.dart';
+import '../../core/widgets/post_filter.dart';
 import '../../core/widgets/ui.dart';
 
-typedef MarketQuery = ({String? category, String query});
+typedef MarketQuery = ({String? category, String query, PostFilter filter});
 
-final marketFeedProvider = FutureProvider.family<List<MarketItem>, MarketQuery>(
-  (ref, q) {
-    final repo = ref.watch(repoProvider);
-    return withoutBlocked(ref, () => repo.market(category: q.category, query: q.query), (l) => l.ownerId);
-  },
-);
+final marketFeedProvider = AsyncNotifierProvider.family<FeedNotifier<MarketItem>, Feed<MarketItem>, MarketQuery>((q) => FeedNotifier((ref) {
+      final repo = ref.watch(repoProvider);
+      return (from) => repo.market(category: q.category, query: q.query, filter: q.filter, from: from);
+    }, id: (l) => l.id, owner: (l) => l.ownerId));
 final marketByIdProvider = FutureProvider.family<MarketItem?, String>((ref, id) => ref.watch(repoProvider).marketById(id));
 
 const marketCategories = {
@@ -40,6 +40,7 @@ class MarketScreen extends ConsumerStatefulWidget {
 class _MarketScreenState extends ConsumerState<MarketScreen> {
   String? _category;
   String _query = '';
+  PostFilter _filter = noFilter;
   Timer? _debounce;
 
   @override
@@ -50,12 +51,12 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final q = (category: _category, query: _query);
+    final q = (category: _category, query: _query, filter: _filter);
     final feed = ref.watch(marketFeedProvider(q));
     return Scaffold(
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(marketFeedProvider(q).future),
-        child: CustomScrollView(slivers: [
+        child: MoreOnScroll(onMore: () => ref.read(marketFeedProvider(q).notifier).more(), child: CustomScrollView(slivers: [
           SliverAppBar(
             pinned: true,
             titleSpacing: 16,
@@ -74,19 +75,36 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
           SliverToBoxAdapter(
             child: PillRow(options: marketCategories, selected: _category, onSelect: (v) => setState(() => _category = v)),
           ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 10, 16, 0),
+              child: Row(children: [
+                Expanded(child: Text(feed.value == null ? ' ' : '${feed.value!.count} ${feed.value!.items.length == 1 ? 'item' : 'items'}', style: context.text.bodySmall)),
+                FilterPill(filter: _filter, section: 'market', conditions: conditions, onChanged: (f) => setState(() => _filter = f)),
+              ]),
+            ),
+          ),
           ...feed.when(
             loading: () => [const ListingGrid(items: [], loading: true)],
             error: (e, _) => [SliverFillRemaining(child: ErrorState(onRetry: () => ref.invalidate(marketFeedProvider(q))))],
-            data: (items) => items.isEmpty
+            data: (f) => f.items.isEmpty && !f.more
                 ? [
-                    const SliverFillRemaining(
+                    SliverFillRemaining(
                       hasScrollBody: false,
-                      child: EmptyState(icon: Icons.storefront_outlined, title: 'Nothing here yet', message: 'Be the first to list something in this category.'),
+                      child: _query.trim().isEmpty && _filter.count == 0
+                          ? const EmptyState(icon: Icons.storefront_outlined, title: 'Nothing here yet', message: 'Be the first to list something in this category.')
+                          : EmptyState(
+                              icon: Icons.search_off_rounded,
+                              title: 'Nothing matches',
+                              message: 'Try fewer words, or widen the price and area.',
+                              action: _filter.count > 0 ? 'Clear filters' : null,
+                              onAction: () => setState(() => _filter = noFilter),
+                            ),
                     ),
                   ]
-                : [ListingGrid(items: items)],
+                : [ListingGrid(items: f.items, bottom: 0), FeedEnd(f, onRetry: () => ref.read(marketFeedProvider(q).notifier).more(again: true))],
           ),
-        ]),
+        ])),
       ),
     );
   }

@@ -1,7 +1,7 @@
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/photos/photos.dart';
+export '../../core/utils/naira_input.dart';
 
 /// What to tell someone when their post didn't go through. The database explains its own refusals.
 String postProblem(Object e) {
@@ -12,25 +12,6 @@ String postProblem(Object e) {
     return "Plaza couldn't save this. Your text and photos are still here, so try again in a moment.";
   }
   return "Couldn't publish. Check your connection and try again. Your text and photos are still here.";
-}
-
-/// 150000 → "150,000". Kobo from a pasted "150,000.00" is dropped, not read as extra zeros.
-String groupThousands(String digits) => digits.replaceAllMapped(RegExp(r'\B(?=(\d{3})+$)'), (_) => ',');
-int nairaValue(String text) => int.tryParse(text.split('.').first.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
-
-class NairaFormatter extends TextInputFormatter {
-  @override
-  TextEditingValue formatEditUpdate(TextEditingValue old, TextEditingValue now) {
-    var d = now.text.split('.').first.replaceAll(RegExp(r'[^0-9]'), '').replaceFirst(RegExp(r'^0+(?=\d)'), '');
-    if (d.length > 9) return old;
-    final after = RegExp(r'\d').allMatches(now.text.split('.').first.substring(now.selection.end.clamp(0, now.text.split('.').first.length))).length;
-    final text = groupThousands(d);
-    var at = text.length, left = after;
-    while (left > 0 && at > 0) {
-      if (text[--at] != ',') left--;
-    }
-    return TextEditingValue(text: text, selection: TextSelection.collapsed(offset: at));
-  }
 }
 
 /// Checks the form and moves to the first field that needs attention.

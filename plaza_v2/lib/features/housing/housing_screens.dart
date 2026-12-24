@@ -5,22 +5,28 @@ import 'package:go_router/go_router.dart';
 import '../../core/router/deferred.dart';
 import '../map/listing_mini_map.dart' deferred as mini_map;
 import '../../core/data/models/models.dart';
+import '../../core/feed.dart';
 import '../../core/providers.dart';
 import '../../core/campus.dart';
 import '../../core/theme/theme.dart';
 import '../../core/utils/format.dart';
 import '../../core/widgets/listing_card.dart';
 import '../../core/widgets/listing_detail.dart';
+import '../../core/widgets/post_filter.dart';
 import '../../core/widgets/ui.dart';
 
-typedef HousingQuery = ({String? category, bool verifiedOnly, String query});
+typedef HousingQuery = ({String? category, bool verifiedOnly, String query, PostFilter filter});
 
-final housingFeedProvider = FutureProvider.family<List<HousingListing>, HousingQuery>(
-  (ref, q) {
-    final repo = ref.watch(repoProvider);
-    return withoutBlocked(ref, () => repo.housing(category: q.category, verifiedOnly: q.verifiedOnly, query: q.query), (l) => l.ownerId);
-  },
-);
+final housingFeedProvider = AsyncNotifierProvider.family<FeedNotifier<HousingListing>, Feed<HousingListing>, HousingQuery>((q) => FeedNotifier((ref) {
+      final repo = ref.watch(repoProvider);
+      return (from) => repo.housing(category: q.category, verifiedOnly: q.verifiedOnly, query: q.query, filter: q.filter, from: from);
+    }, id: (l) => l.id, owner: (l) => l.ownerId));
+
+/// The map shows them all at once.
+final housingMapProvider = FutureProvider.family<List<HousingListing>, String?>((ref, category) {
+  final repo = ref.watch(repoProvider);
+  return withoutBlocked(ref, () => repo.housing(category: category, limit: 300), (l) => l.ownerId);
+});
 final housingByIdProvider = FutureProvider.family<HousingListing?, String>((ref, id) => ref.watch(repoProvider).housingById(id));
 
 const housingCategories = {
@@ -41,6 +47,7 @@ class _HousingScreenState extends ConsumerState<HousingScreen> {
   String? _category;
   bool _verified = false;
   String _query = '';
+  PostFilter _filter = noFilter;
   Timer? _debounce;
 
   @override
@@ -51,12 +58,12 @@ class _HousingScreenState extends ConsumerState<HousingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final q = (category: _category, verifiedOnly: _verified, query: _query);
+    final q = (category: _category, verifiedOnly: _verified, query: _query, filter: _filter);
     final feed = ref.watch(housingFeedProvider(q));
     return Scaffold(
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(housingFeedProvider(q).future),
-        child: CustomScrollView(slivers: [
+        child: MoreOnScroll(onMore: () => ref.read(housingFeedProvider(q).notifier).more(), child: CustomScrollView(slivers: [
           SliverAppBar(
             pinned: true,
             titleSpacing: 16,
@@ -87,40 +94,44 @@ class _HousingScreenState extends ConsumerState<HousingScreen> {
           ),
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+              padding: const EdgeInsets.fromLTRB(20, 10, 16, 0),
               child: Row(children: [
                 Expanded(
                   child: Text(
-                    feed.whenOrNull(data: (d) => '${d.length} ${d.length == 1 ? 'place' : 'places'}') ?? ' ',
+                    feed.value == null ? ' ' : '${feed.value!.count} ${feed.value!.items.length == 1 ? 'place' : 'places'}',
                     style: context.text.bodySmall,
                   ),
                 ),
                 Pill(
-                  label: 'Verified only',
+                  label: 'Verified',
                   icon: Icons.verified_outlined,
                   selected: _verified,
                   onTap: () => setState(() => _verified = !_verified),
                 ),
+                const SizedBox(width: 8),
+                FilterPill(filter: _filter, section: 'housing', onChanged: (f) => setState(() => _filter = f)),
               ]),
             ),
           ),
           ...feed.when(
             loading: () => [const ListingGrid(items: [], loading: true)],
             error: (e, _) => [SliverFillRemaining(child: ErrorState(onRetry: () => ref.invalidate(housingFeedProvider(q))))],
-            data: (items) => items.isEmpty
+            data: (f) => f.items.isEmpty && !f.more
                 ? [
-                    const SliverFillRemaining(
+                    SliverFillRemaining(
                       hasScrollBody: false,
                       child: EmptyState(
                         icon: Icons.apartment_outlined,
                         title: 'No places match',
                         message: 'Try a different category or clear your search.',
+                        action: _filter.count > 0 ? 'Clear filters' : null,
+                        onAction: () => setState(() => _filter = noFilter),
                       ),
                     ),
                   ]
-                : [ListingGrid(items: items)],
+                : [ListingGrid(items: f.items, bottom: 0), FeedEnd(f, onRetry: () => ref.read(housingFeedProvider(q).notifier).more(again: true))],
           ),
-        ]),
+        ])),
       ),
     );
   }
@@ -169,6 +180,7 @@ class HousingDetailScreen extends ConsumerWidget {
                   primaryAction: l.status == 'active' ? 'Message host' : null,
                   onChanged: () {
                     ref.invalidate(housingFeedProvider);
+                    ref.invalidate(housingMapProvider);
                     ref.invalidate(housingByIdProvider(id));
                     ref.invalidate(myListingsProvider);
                   },

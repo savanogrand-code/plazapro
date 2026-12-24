@@ -68,7 +68,9 @@ class ListingCard extends StatelessWidget {
     final muted = context.plaza.muted;
     return SizedBox(
       width: width,
-      child: InkWell(
+      child: Semantics(
+        button: true,
+        child: InkWell(
         borderRadius: PRadius.all(PRadius.md),
         onTap: () => openListing(context, l),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -109,6 +111,7 @@ class ListingCard extends StatelessWidget {
           ),
         ]),
       ),
+      ),
     );
   }
 }
@@ -131,7 +134,8 @@ class ListingCardSkeleton extends StatelessWidget {
 
 /// Responsive 2–4 column grid of listings as a sliver.
 class ListingGrid extends StatelessWidget {
-  const ListingGrid({super.key, required this.items, this.loading = false});
+  const ListingGrid({super.key, required this.items, this.loading = false, this.bottom = 100});
+  final double bottom;
   final List<Listing> items;
   final bool loading;
 
@@ -140,7 +144,7 @@ class ListingGrid extends StatelessWidget {
     final w = MediaQuery.sizeOf(context).width;
     final cols = w > 1100 ? 4 : w > 720 ? 3 : 2;
     return SliverPadding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+      padding: EdgeInsets.fromLTRB(16, 8, 16, bottom),
       sliver: SliverGrid(
         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: cols,

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ogImage, clip, getHousing, naira, period } from "@/lib/data";
+import { ogImage, clip, campusName, getHousing, naira, period, listed } from "@/lib/data";
 import { Gallery, Gone, OpenInApp, Who } from "@/app/ui";
 
 type P = { params: Promise<{ id: string }> };
@@ -9,9 +9,12 @@ export const revalidate = 300;
 export async function generateMetadata({ params }: P): Promise<Metadata> {
   const l = await getHousing((await params).id);
   if (!l) return { title: "Lodge not found" };
-  const title = `${l.title} · ${naira(l.rent_amount)} ${period(l.rent_period)}`.trim();
+  // "Clean self-con in Gandu, near FULAFIA · ₦150,000 / year": what people type when they look for a room
+  const area = clip((l.location || l.address || "").split(",")[0], 30), near = await campusName(l.campus_id), says = (w: string) => l.title.toLowerCase().includes(w.toLowerCase());
+  const place = [area && !says(area) && `in ${area}`, near && !says(near) && !area.toLowerCase().includes(near.toLowerCase()) && `near ${near}`].filter(Boolean).join(", ");
+  const title = `${[l.title.trim(), place].filter(Boolean).join(" ")} · ${naira(l.rent_amount)} ${period(l.rent_period)}`.trim();
   const description = clip(`${l.location || l.address || "Near campus"}. ${l.description ?? ""}`);
-  return { title, description, alternates: { canonical: `/housing/${l.id}` }, openGraph: { title, description, url: `/housing/${l.id}`, images: ogImage(l.photos?.[0], `/og?t=${encodeURIComponent(title)}`) } };
+  return { title, description, robots: listed(l.status === "active"), alternates: { canonical: `/housing/${l.id}` }, openGraph: { title, description, url: `/housing/${l.id}`, images: ogImage(l.photos?.[0], `/og?t=${encodeURIComponent(title)}`) } };
 }
 
 export default async function Page({ params }: P) {

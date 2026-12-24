@@ -198,6 +198,30 @@
           "value": "(?:www\\.)?plazapro\\.shop"
         }
       ],
+      "source": "/robots.txt",
+      "destination": "/landing/robots.txt"
+    },
+    {
+      "has": [
+        {
+          "type": "host",
+          "value": "(?:www\\.)?plazapro\\.shop"
+        }
+      ],
+      "source": "/sitemap.xml",
+      "destination": "/landing/sitemap.xml"
+    },
+    {
+      "source": "/robots.txt",
+      "destination": "/landing/robots-open.txt"
+    },
+    {
+      "has": [
+        {
+          "type": "host",
+          "value": "(?:www\\.)?plazapro\\.shop"
+        }
+      ],
       "source": "/",
       "destination": "/landing/index.html"
     },
@@ -378,6 +402,21 @@
         {
           "key": "Cache-Control",
           "value": "no-cache"
+        }
+      ]
+    },
+    {
+      "has": [
+        {
+          "type": "host",
+          "value": "(?:www\\.)?(?:admin|app)\\.plazapro\\.shop"
+        }
+      ],
+      "source": "/:path*",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
         }
       ]
     }

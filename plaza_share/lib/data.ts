@@ -29,11 +29,11 @@ export type Housing = {
   id: string; title: string; description: string | null; category: string | null; rent_amount: number | null;
   rent_period: string | null; address: string | null; location: string | null; amenities: string[] | null;
   photos: string[] | null; status: string; is_verified: boolean | null; room_type: string | null; lodge_name: string | null;
-  owner: Person | null;
+  campus_id: string | null; owner: Person | null;
 };
 export const getHousing = async (id: string): Promise<Housing | null> => {
   const l = await one<Omit<Housing, "owner"> & { owner_id: string | null }>("listings", id,
-    `id,title,description,category,rent_amount,rent_period,address,location,amenities,photos,status,is_verified,room_type,lodge_name,owner_id`);
+    `id,title,description,category,rent_amount,rent_period,address,location,amenities,photos,status,is_verified,room_type,lodge_name,campus_id,owner_id`);
   return l && { ...l, owner: await person(l.owner_id) };
 };
 
@@ -82,6 +82,48 @@ export type Paper = {
 };
 export const getPaper = (id: string) =>
   one<Paper>("academic_materials", id, "id,course_code,course_title,department,level,session_year,semester,content_text,is_verified");
+
+/** "FULAFIA", or nothing. */
+export async function campusName(id: string | null): Promise<string | null> {
+  if (!id || !/^[\w-]{1,60}$/.test(id)) return null;
+  const rows = await list<{ short_name: string | null }>(`campuses?id=eq.${id}&select=short_name`, 86400);
+  return rows?.[0]?.short_name ?? null;
+}
+
+/** Rows from PostgREST, or null when it can't be reached. */
+async function list<T>(path: string, seconds: number): Promise<T[] | null> {
+  try {
+    const res = await fetch(`${URL_}/rest/v1/${path}`, { headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, Accept: "application/json" }, next: { revalidate: seconds } });
+    return res.ok ? ((await res.json()) as T[]) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Every post that is live now, for search engines: where it is and when it last changed. The database only shows what visitors may see. */
+export async function livePosts(): Promise<{ path: string; changed: string | null }[]> {
+  const soon = new Date(Date.now() - 12 * 36e5).toISOString().slice(0, 13) + ":00:00Z";
+  const from = [
+    ["housing", "listings?status=eq.active"], ["market", "marketplace_listings?status=eq.active"], ["events", `campus_events?status=eq.active&event_date=gte.${soon}`],
+    ["services", "campus_services?status=eq.active"], ["food", "kitchen_chefs?status=eq.active"], ["study", "academic_materials?is_verified=is.true"],
+  ];
+  const all = await Promise.all(from.map(async ([section, q]) => {
+    const posts: { path: string; changed: string | null }[] = [];
+    // The server gives at most 1,000 rows at a time
+    for (let at = 0; at < 8000; at += 1000) {
+      const rows = await list<{ id: string; created_at: string | null }>(`${q}&select=id,created_at&order=created_at.desc,id&limit=1000&offset=${at}`, 3600);
+      // Better the old sitemap than one that says the posts are gone
+      if (!rows) throw new Error(`Couldn't list ${section}`);
+      posts.push(...rows.map((r) => ({ path: `/${section}/${r.id}`, changed: r.created_at })));
+      if (rows.length < 1000) break;
+    }
+    return posts;
+  }));
+  return all.flat();
+}
+
+/** Sold, hidden and finished posts stay out of search engines. */
+export const listed = (live: boolean) => (live ? undefined : { index: false });
 
 // ── formatting ──
 export const naira = (n: number | null | undefined) =>

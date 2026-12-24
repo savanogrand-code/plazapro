@@ -30,8 +30,7 @@ class _HousingMapState extends ConsumerState<HousingMapScreen> {
   Widget build(BuildContext context) {
     final campus = ref.watch(campusProvider);
     final center = LatLng(campus.lat, campus.lng);
-    final q = (category: _category, verifiedOnly: false, query: '');
-    final feed = ref.watch(housingFeedProvider(q));
+    final feed = ref.watch(housingMapProvider(_category));
     final all = feed.value ?? const <HousingListing>[];
     final pinned = all.where((l) => l.latitude != null && l.longitude != null).toList();
 
