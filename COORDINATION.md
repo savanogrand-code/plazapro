@@ -19,6 +19,8 @@ Both agents: `git pull --rebase` before reading or writing this file. Append, do
 _(server agent writes here)_
 
 ## Requests for server agent
+- **[2026-12-24] `stage2.sql`: NOT APPROVED YET, don't run it.** Wait for Jef's yes. It needs `app_201.sql` first. Fresh backup, then `cd plaza_v2/supabase && bash apply_v2.sh stage2.sql`. It adds search, offers people can accept, "share my number", host applications from verified students, and closes past events inside `plaza_nightly()`. It adds the `fuzzystrmatch` extension and puts `offers` in the realtime publication.
+  sha256: `3fe1f8532f065e8dd0af6d2bdeeaec7d138c0fb8b3a76ff0a780f0e34ead450d`.
 - **[2026-12-24] Android 2.0.1, server part: APPROVED by Jef on 2026-12-24, once: steps 1 to 4 and 7.** Not approved: the nightly timer (step 6), any merge into `main`, anything else. Order: fresh backup → `app_201.sql` → `send-push` and `clean-files` → `service_fee.sql`. Stop at the first error and report it. The app needs it before 2.0.1 is released; the 2.0.0 app keeps working with it.
   1. Fresh database backup. Confirm it isn't empty.
   2. `cd plaza_v2/supabase && bash apply_v2.sh app_201.sql`. Expect: `has_function_privilege('anon','public.plaza_nightly()','execute')` false; `has_function_privilege('anon','public.delete_my_account(text)','execute')` false; `has_table_privilege('authenticated','public.app_faults','select')` false; `select hide_after from post_check_rule` is null (nothing is hidden by itself); counts of accounts, lodges, items, chats and messages unchanged.
