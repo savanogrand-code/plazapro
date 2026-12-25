@@ -15,6 +15,7 @@ import '../../core/widgets/ui.dart';
 import '../../core/services/push_service.dart';
 import 'package:firebase_messaging/firebase_messaging.dart' show AuthorizationStatus;
 import '../chat/chat_screens.dart';
+import '../shop/whatsapp.dart';
 import '../notifications/notification_screens.dart' show turnOnAlerts;
 import 'account_screens.dart';
 export 'account_screens.dart';
@@ -110,6 +111,15 @@ class ProfileScreen extends ConsumerWidget {
                       icon: const Icon(Icons.edit_outlined, size: 18),
                       label: const Text('Edit profile'),
                     ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                  child: StatusTile(
+                    icon: Icons.storefront_rounded,
+                    title: 'Plaza + your WhatsApp',
+                    sub: 'Your shop link, WhatsApp button and Status pictures',
+                    onTap: () => context.push('/my-shop'),
                   ),
                 ),
               ]),

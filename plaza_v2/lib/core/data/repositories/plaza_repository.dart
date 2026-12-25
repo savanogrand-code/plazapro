@@ -13,6 +13,9 @@ import 'cloudinary_uploader.dart';
 /// Where post photos are kept, by kind of post.
 enum PhotoFolder { marketplace, listings, roommates, events, services, food }
 
+typedef Shop = ({String id, String? link, bool whatsapp});
+typedef MyShop = ({String? link, String? whatsapp, bool on, int opened});
+
 /// Single data gateway for Phase 1. Every query is scoped to the campus and
 /// relies on the RLS policies already live on the server.
 class PlazaRepository {
@@ -138,6 +141,24 @@ class PlazaRepository {
     ).wait;
     return <Listing>[...h.map(HousingListing.fromJson), ...m.map(MarketItem.fromJson)]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
   }
+
+  /// Whose shop [linkOrId] is, and whether they take WhatsApp messages. Never their number.
+  Future<Shop?> shop(String linkOrId) async {
+    final r = await _db.rpc('shop', params: {'p': linkOrId});
+    return r is Map ? (id: '${r['id']}', link: r['link'] as String?, whatsapp: r['whatsapp'] == true) : null;
+  }
+
+  Future<MyShop> myShop() async {
+    final r = await _db.rpc('my_shop');
+    final m = r is Map ? r : const {};
+    return (link: m['link'] as String?, whatsapp: m['whatsapp'] as String?, on: m['on'] == true, opened: (m['opened'] as num?)?.toInt() ?? 0);
+  }
+
+  Future<String> setShopLink(String link) async => await _db.rpc('set_shop_link', params: {'p_link': link}) as String;
+  Future<void> setShopWhatsapp(String? number, bool on) => _db.rpc('set_shop_whatsapp', params: {'p_number': number, 'p_on': on});
+
+  /// The number of someone who takes WhatsApp messages. The server counts these, so only ask when a person wants to write.
+  Future<String> openWhatsapp(String user, {String? post}) async => await _db.rpc('open_whatsapp', params: {'p_user': user, 'p_post': post}) as String;
 
   /// Reviews of someone from completed deals. A few older ones have no deal behind them, so they don't count.
   Future<List<Review>> dealReviewsOf(String id) async {

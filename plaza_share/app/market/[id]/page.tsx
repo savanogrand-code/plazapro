@@ -33,7 +33,7 @@ export default async function Page({ params }: P) {
       </p>
       <div className="tags">{cond(i.condition) && <span className="tag hot">{cond(i.condition)}</span>}</div>
       {i.description && <div className="card"><h2>Details</h2><p className="desc">{i.description}</p></div>}
-      <Who label="Seller" p={i.seller} />
+      <Who label="Seller" p={i.seller} shop={i.seller_id} />
       <OpenInApp path={`/market/${i.id}`} label="Message seller in Plaza" />
     </main>
   );

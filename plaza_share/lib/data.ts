@@ -30,20 +30,20 @@ export type Housing = {
   id: string; title: string; description: string | null; category: string | null; rent_amount: number | null;
   rent_period: string | null; address: string | null; location: string | null; amenities: string[] | null;
   photos: string[] | null; status: string; is_verified: boolean | null; room_type: string | null; lodge_name: string | null;
-  campus_id: string | null; owner: Person | null;
+  campus_id: string | null; owner_id: string | null; owner: Person | null;
 };
 export const getHousing = async (id: string): Promise<Housing | null> => {
-  const l = await one<Omit<Housing, "owner"> & { owner_id: string | null }>("listings", id,
+  const l = await one<Omit<Housing, "owner">>("listings", id,
     `id,title,description,category,rent_amount,rent_period,address,location,amenities,photos,status,is_verified,room_type,lodge_name,campus_id,owner_id`);
   return l && { ...l, owner: await person(l.owner_id) };
 };
 
 export type Item = {
   id: string; title: string; description: string | null; price: number | null; condition: string | null;
-  category: string | null; photos: string[] | null; location_text: string | null; status: string; seller: Person | null;
+  category: string | null; photos: string[] | null; location_text: string | null; status: string; seller_id: string | null; seller: Person | null;
 };
 export const getItem = async (id: string): Promise<Item | null> => {
-  const i = await one<Omit<Item, "seller"> & { seller_id: string | null }>("marketplace_listings", id,
+  const i = await one<Omit<Item, "seller">>("marketplace_listings", id,
     `id,title,description,price,condition,category,photos,location_text,status,seller_id`);
   return i && { ...i, seller: await person(i.seller_id) };
 };
@@ -89,6 +89,34 @@ export async function campusName(id: string | null): Promise<string | null> {
   if (!id || !/^[\w-]{1,60}$/.test(id)) return null;
   const rows = await list<{ short_name: string | null }>(`campuses?id=eq.${id}&select=short_name`, 86400);
   return rows?.[0]?.short_name ?? null;
+}
+
+export type ShopPost = { path: string; title: string; price: string; photo: string | null; place: string | null; at: string };
+export type Shop = Person & { id: string; link: string | null; whatsapp: boolean; bio: string | null; stars: string | null; reviews: number; posts: ShopPost[] };
+/** Someone's shop, by the name they chose or their id. Whether they take WhatsApp messages, never the number: that's in the app, for people who signed in. */
+export async function getShop(link: string): Promise<Shop | null> {
+  const byId = UUID.test(link);
+  if (!byId && !/^[a-z0-9-]{3,30}$/i.test(link)) return null;
+  const res = await fetch(`${URL_}/rest/v1/rpc/shop?p=${encodeURIComponent(link.toLowerCase())}`, { headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, Accept: "application/json" }, next: { revalidate: 300 } });
+  if (res.status >= 500) throw new Error(`The server answered ${res.status}`);
+  const s = res.ok ? ((await res.json()) as { id: string; link: string | null; whatsapp: boolean } | null) : byId ? { id: link, link: null, whatsapp: false } : null;
+  if (!s) return null;
+  const [who, homes, items, stars] = await Promise.all([
+    one<Person & { bio: string | null }>("profiles", s.id, `${PERSON},bio`),
+    list<{ id: string; title: string; rent_amount: number | null; rent_period: string | null; address: string | null; photos: string[] | null; created_at: string }>(
+      `listings?owner_id=eq.${s.id}&status=eq.active&select=id,title,rent_amount,rent_period,address,photos,created_at&order=created_at.desc&limit=60`, 300),
+    list<{ id: string; title: string; price: number | null; location_text: string | null; photos: string[] | null; created_at: string }>(
+      `marketplace_listings?seller_id=eq.${s.id}&status=eq.active&select=id,title,price,location_text,photos,created_at&order=created_at.desc&limit=60`, 300),
+    list<{ rating: number }>(`reviews?reviewee_id=eq.${s.id}&deal_id=not.is.null&select=rating&limit=1000`, 300),
+  ]);
+  if (!who) return null;
+  if (!homes || !items) throw new Error("Couldn't list the shop"); // keep the page we have, not an empty shop
+  const posts: ShopPost[] = [
+    ...homes.map((h) => ({ path: `/housing/${h.id}`, title: h.title, price: `${naira(h.rent_amount)} ${period(h.rent_period)}`.trim(), photo: h.photos?.[0] ?? null, place: h.address, at: h.created_at })),
+    ...items.map((i) => ({ path: `/market/${i.id}`, title: i.title, price: naira(i.price), photo: i.photos?.[0] ?? null, place: i.location_text, at: i.created_at })),
+  ].sort((a, b) => b.at.localeCompare(a.at));
+  const n = stars?.length ?? 0;
+  return { ...who, ...s, posts, reviews: n, stars: n ? (stars!.reduce((t, r) => t + r.rating, 0) / n).toFixed(1) : null };
 }
 
 /** Rows from PostgREST, or null when it can't be reached. */

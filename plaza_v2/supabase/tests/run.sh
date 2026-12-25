@@ -68,3 +68,6 @@ $PSQL -d plaza -v ON_ERROR_STOP=1 -At -f tests/app_201.sql 2>&1 | grep -v NOTICE
 
 echo "=== stage2.sql"
 $PSQL -d plaza -v ON_ERROR_STOP=1 -At -f tests/stage2.sql 2>&1 | grep -v NOTICE
+
+echo "=== shop.sql"
+$PSQL -d plaza -v ON_ERROR_STOP=1 -At -f tests/shop.sql 2>&1 | grep -v NOTICE

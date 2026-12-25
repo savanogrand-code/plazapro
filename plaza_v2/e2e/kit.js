@@ -35,6 +35,7 @@ function world() {
     messages: [msg(1, ME, 'Good evening, is it still available?'), msg(2, YOU, 'Yes it is')],
     offers: [], user_kyc: [], blocked_users: [], favorites: [], notifications: [], campus_events: [], roommate_requests: [], campus_services: [], reviews: [],
     checks: [], shared: { mine: false, theirs: null }, calls: [], files: {},
+    shop: { link: null, whatsapp: null, on: false, opened: 0 }, theirShop: { link: null, on: false },
     // switches a test can flip
     refuseMessages: false, failUploads: 0, failPages: 0, deleteProblem: null, failDelete: false,
   };
@@ -105,6 +106,11 @@ async function open(name, port) {
     answer_offer: a => { const o = db.offers.find(o => o.id === a.p_offer); if (o.status !== 'pending') return no('This offer has already been answered or changed.', 'offer_done'); o.status = a.p_yes ? 'accepted' : 'declined'; push('offers', 'UPDATE', o); say(ME, a.p_yes ? 'I accept your offer.' : 'Sorry, I can’t accept that.'); },
     withdraw_offer: a => { const o = db.offers.find(o => o.id === a.p_offer); o.status = 'cancelled'; push('offers', 'UPDATE', o); },
     block_person: a => { db.blocked_users = db.blocked_users.filter(b => b.blocked_id !== a.p_person); if (a.p_on) db.blocked_users.push({ blocker_id: ME, blocked_id: a.p_person }); },
+    shop: a => { const id = a.p === db.shop.link ? ME : a.p, s = id === ME ? db.shop : db.theirShop; return /^[0-9a-f-]{36}$/.test(id) ? { id, link: s.link, whatsapp: s.on } : null; },
+    my_shop: () => db.shop,
+    set_shop_link: a => { if (a.p_link === 'taken') return no('That name is taken. Try another.', 'link_taken'); db.shop.link = a.p_link; return a.p_link; },
+    set_shop_whatsapp: a => { db.shop.whatsapp = a.p_number; db.shop.on = a.p_on; },
+    open_whatsapp: () => db.theirShop.on ? '2348090000001' : no("They don't take WhatsApp messages any more. Write to them here on Plaza.", 'whatsapp_off'),
     my_post_checks: () => db.checks,
     answer_post_check: a => { if (a.p_id === uid(93)) return no('This post has changed. Refresh and try again.', 'post_gone'); db.checks = db.checks.filter(c => c.id !== a.p_id); },
     delete_problem: () => [{ hint: db.deleteProblem ? 'delete_owed' : null, message: db.deleteProblem }],
@@ -142,7 +148,7 @@ async function open(name, port) {
     if (u.pathname.includes('/rpc/')) {
       const a = method === 'GET' ? Object.fromEntries(u.searchParams) : JSON.parse(q.postData() || '{}');
       if (!rpc[last]) return send([]);
-      if (method !== 'GET' && !/^(get_|my_|chat_numbers|delete_problem)/.test(last)) db.calls.push([last, a]);
+      if (method !== 'GET' && !/^(get_|my_|shop$|chat_numbers|delete_problem)/.test(last)) db.calls.push([last, a]);
       const x = rpc[last](a);
       if (x?.status) return send(x.body, x.status);
       return send(last.endsWith('_search') ? read(x, u.searchParams) : x);

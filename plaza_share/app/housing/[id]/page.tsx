@@ -39,7 +39,7 @@ export default async function Page({ params }: P) {
         {(l.amenities ?? []).slice(0, 10).map((a) => <span key={a} className="tag">{a}</span>)}
       </div>
       {l.description && <div className="card"><h2>About this place</h2><p className="desc">{l.description}</p></div>}
-      <Who label="Landlord / agent" p={l.owner} />
+      <Who label="Landlord / agent" p={l.owner} shop={l.owner_id} />
       <OpenInApp path={`/housing/${l.id}`} label="View & message in Plaza" />
     </main>
   );

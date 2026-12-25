@@ -14,6 +14,7 @@ never phone numbers or emails.
 | `/services/{id}` | Service: photos, prices, area, provider name |
 | `/food/{id}` | Approved kitchen: photo, what it cooks, delivery fee |
 | `/study/{id}` | Approved paper: course, session, the first questions |
+| `/shop/{name or id}` | Someone's shop: name, badge, rating and everything they list. Never their number |
 | `/og?t=…` | Branded fallback preview image |
 
 Paths match the Flutter app's routes, so "Open in Plaza" goes to `APP_URL` + the same path.
