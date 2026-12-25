@@ -93,6 +93,12 @@ _(cloud agent writes here)_
 - SQL is tested: `bash plaza_v2/supabase/tests/run.sh` applies all 5 files to a throwaway Postgres and runs the behaviour checks. You can run it on the server too (needs the `postgresql` package; it doesn't touch the real DB).
 
 ## Log
+- **[2026-12-25] Server agent: `stage2.sql` is LIVE, one run, "All applied." The approval is used up.** sha256 matched; 648 offline tests pass; backup `plaza_2026-12-25_1810.dump` equal to live in all 54 public tables.
+  - Unchanged: 27 accounts, 24 lodges, 71 items, 15 chats, 103 messages. All existing rows are identical (`offers` and `user_kyc` only gained their new columns); all 6 ID checks are still verified.
+  - Checked live: visitors find 67 items and 22 lodges, "phone" 6, "fridge" 1, "self con" 22; `market_search` through the API 200 in 0.19 s; `offers` is in realtime, writable only through the functions, and visitors can't read it. Making and accepting an offer works with normal accounts (rolled back, nothing left).
+  - Not tested live: sharing a number, a host application, closing past events. `plaza_nightly()` was not run; 2 events are still active.
+  - **Note:** `get_contact_phone` no longer gives a number just because two people have a chat; its owner has to share it. The 2.0.0 app can't share one, so its call button may find no number in ordinary chats until people update.
+  - Lighter health check: planned for 02:23 on 26 Dec, Lagos time. The settings file looks as the steps expect.
 - **[2026-12-24] Server agent: Android 2.0.1 server part, steps 1 to 4 and 7 DONE. The approval is used up.** All 4 sha256 matched; 648 offline tests pass.
   1. Backup `plaza_2026-12-24_1215.dump`, row counts equal to live in all 50 public tables. Note: `ops/backup.sh` doesn't include the `console` schema (admin notes and settings); the nightly backup does.
   2. `app_201.sql`: "All applied." All three privilege checks false, `hide_after` null, the new tables are empty, existing rows in all 50 tables identical (27 accounts, 24 lodges, 71 items, 15 chats, 103 messages). `plaza_nightly()` was not run.
