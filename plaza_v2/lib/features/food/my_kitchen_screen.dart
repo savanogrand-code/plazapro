@@ -24,8 +24,8 @@ class MyKitchenScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => ref.watch(myKitchenProvider).when(
         skipLoadingOnReload: true,
-        loading: () => Scaffold(appBar: AppBar(), body: const Center(child: CircularProgressIndicator())),
-        error: (_, _) => Scaffold(appBar: AppBar(), body: ErrorState(onRetry: () => ref.invalidate(myKitchenProvider))),
+        loading: () => Scaffold(appBar: PlazaBar(), body: const Center(child: CircularProgressIndicator())),
+        error: (_, _) => Scaffold(appBar: PlazaBar(), body: ErrorState(onRetry: () => ref.invalidate(myKitchenProvider))),
         data: (k) => k == null ? const SectionGate('food', posting: true, child: KitchenForm()) : _Kitchen(k),
       );
 }
@@ -62,7 +62,7 @@ class _Kitchen extends ConsumerWidget {
     void dish([Dish? d]) => Navigator.of(context).push(MaterialPageRoute<void>(fullscreenDialog: true, builder: (_) => DishForm(kitchen: k, dish: d)));
 
     return Scaffold(
-      appBar: AppBar(title: Text(k.name), actions: [
+      appBar: PlazaBar(title: Text(k.name), actions: [
         IconButton(tooltip: 'Edit details', icon: const Icon(Icons.edit_outlined), onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(fullscreenDialog: true, builder: (_) => KitchenForm(kitchen: k)))),
       ]),
       floatingActionButton: FloatingActionButton.extended(shape: const StadiumBorder(), onPressed: dish, icon: const Icon(Icons.add_rounded), label: const Text('Add a dish')),

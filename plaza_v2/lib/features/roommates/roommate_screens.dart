@@ -56,7 +56,7 @@ class _RoommatesState extends ConsumerState<RoommatesScreen> {
     final pending = ref.watch(handshakesProvider).value?.where((h) => h.status == 'pending' && h.receiverId == ref.watch(currentUserIdProvider)).length ?? 0;
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: PlazaBar(
         title: Text('Roommates', style: context.text.headlineMedium),
         actions: [
           IconButton(
@@ -248,16 +248,16 @@ class RoommateDetailScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final me = ref.watch(currentUserIdProvider);
     return ref.watch(roommateByIdProvider(id)).orTapped(id).when(
-          loading: () => Scaffold(appBar: AppBar(), body: const Center(child: CircularProgressIndicator())),
-          error: (_, _) => Scaffold(appBar: AppBar(), body: ErrorState(onRetry: () => ref.invalidate(roommateByIdProvider(id)))),
+          loading: () => Scaffold(appBar: PlazaBar(), body: const Center(child: CircularProgressIndicator())),
+          error: (_, _) => Scaffold(appBar: PlazaBar(), body: ErrorState(onRetry: () => ref.invalidate(roommateByIdProvider(id)))),
           data: (p) {
-            if (p == null) return Scaffold(appBar: AppBar(), body: const EmptyState(icon: Icons.search_off_rounded, title: 'Post not found'));
+            if (p == null) return Scaffold(appBar: PlazaBar(), body: const EmptyState(icon: Icons.search_off_rounded, title: 'Post not found'));
             final match = _match(ref, p);
             final mineToo = p.userId == me;
             final already = ref.watch(handshakesProvider).value?.any((h) => h.requestId == p.id && h.senderId == me) ?? false;
             final h = p.habits.toJson();
             return Scaffold(
-              appBar: AppBar(actions: [ReportButton(kind: 'roommates', id: p.id, ownerId: p.userId)]),
+              appBar: PlazaBar(actions: [ReportButton(kind: 'roommates', id: p.id, ownerId: p.userId)]),
               body: ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 120), children: [
                 Row(children: [
                   Avatar(url: p.userAvatar, initials: (p.userName ?? '·')[0].toUpperCase(), size: 72),
@@ -348,7 +348,7 @@ class RoommateDetailScreen extends ConsumerWidget {
                             await ref.read(socialRepoProvider).closeRoommatePost(p.id);
                             ref.invalidate(myRoommatePostProvider);
                             ref.invalidate(roommateFeedProvider);
-                            if (context.mounted) context.pop();
+                            if (context.mounted) leavePage(context, '/roommates');
                           },
                           child: const Text('Close my post'),
                           )),
@@ -455,7 +455,7 @@ class HandshakesScreen extends ConsumerWidget {
     return DefaultTabController(
       length: 2,
       child: Scaffold(
-        appBar: AppBar(
+        appBar: PlazaBar(
           title: const Text('Handshakes'),
           bottom: TabBar(
             indicatorColor: context.colors.primary,

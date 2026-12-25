@@ -30,11 +30,11 @@ export type Housing = {
   id: string; title: string; description: string | null; category: string | null; rent_amount: number | null;
   rent_period: string | null; address: string | null; location: string | null; amenities: string[] | null;
   photos: string[] | null; status: string; is_verified: boolean | null; room_type: string | null; lodge_name: string | null;
-  campus_id: string | null; owner_id: string | null; owner: Person | null;
+  campus_id: string | null; owner_id: string | null; video_url: string | null; owner: Person | null;
 };
 export const getHousing = async (id: string): Promise<Housing | null> => {
   const l = await one<Omit<Housing, "owner">>("listings", id,
-    `id,title,description,category,rent_amount,rent_period,address,location,amenities,photos,status,is_verified,room_type,lodge_name,campus_id,owner_id`);
+    `id,title,description,category,rent_amount,rent_period,address,location,amenities,photos,status,is_verified,room_type,lodge_name,campus_id,owner_id,video_url`);
   return l && { ...l, owner: await person(l.owner_id) };
 };
 
@@ -170,6 +170,16 @@ export const img = (url: string | null | undefined, w: number) => {
   if (/^https:\/\/api\.plazapro\.shop\/storage\/v1\/object\/public\/[^?]+\.(jpe?g|png|webp|heic|gif)$/i.test(url))
     return `${url.replace("/object/public/", "/render/image/public/")}?width=${w}&quality=70&resize=contain`;
   return url;
+};
+/** A walkthrough in a size for phones, with a picture from it. Only from the places Plaza keeps videos. */
+export const tour = (url: string | null | undefined) => {
+  const cdn = "https://res.cloudinary.com/drjomxmbv/video/upload/";
+  if (!url || /[?#\s]|\.\./.test(url)) return null;
+  if (url.startsWith(cdn)) {
+    const name = url.slice(cdn.length).replace(/\.\w+$/, "");
+    return { src: `${cdn}f_mp4,vc_h264,q_auto,c_limit,w_720,h_1280/${name}.mp4`, poster: `${cdn}so_1,f_jpg,q_auto,c_limit,w_640/${name}.jpg` };
+  }
+  return url.startsWith("https://api.plazapro.shop/storage/v1/object/public/listing-") ? { src: url, poster: undefined } : null;
 };
 export const eventWhen = (iso: string, time?: string | null) => {
   const d = new Date(iso);

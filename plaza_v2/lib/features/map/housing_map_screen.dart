@@ -211,7 +211,7 @@ class _LocationPickerState extends State<LocationPickerScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Pin the location')),
+        appBar: PlazaBar(title: const Text('Pin the location')),
         body: Stack(alignment: Alignment.center, children: [
           PlazaMap(
             controller: _map,

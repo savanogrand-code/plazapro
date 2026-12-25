@@ -115,7 +115,7 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
                             const SizedBox(width: 5),
                             Expanded(
                               child: Text(
-                                '${mine ? 'You: ' : ''}${messagePreview(c.lastMessageText ?? 'Say hello 👋')}',
+                                '${mine ? 'You: ' : ''}${messagePreview(c.lastMessageText ?? 'Say hello')}',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: context.text.bodyMedium?.copyWith(color: context.plaza.muted),
@@ -239,6 +239,11 @@ class _ChatThreadState extends ConsumerState<ChatThreadScreen> {
       if (last != null && last.senderId != me && !last.isRead) ref.read(repoProvider).markRead(widget.id).ignore();
     });
 
+    final found = ref.watch(conversationProvider(widget.id));
+    if (conv == null && !found.isLoading && !found.hasError) {
+      return const Scaffold(appBar: PlazaBar(), body: EmptyState(icon: Icons.forum_outlined, title: 'Chat not found', message: "It may have been deleted, or it's on another account."));
+    }
+
     final closed = conv == null ? null : _closed(conv.otherUser(me));
     final name = conv == null ? '' : ref.watch(profileProvider(conv.otherUser(me))).value?.displayName ?? 'them';
     final offers = {for (final o in ref.watch(offersProvider(widget.id)).value ?? const <Offer>[]) ?o.messageId: o};
@@ -248,7 +253,7 @@ class _ChatThreadState extends ConsumerState<ChatThreadScreen> {
     ref.listen(voiceProvider, (_, _) {});
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: PlazaBar(
         titleSpacing: 0,
         title: conv == null ? null : _PersonHeader(conv.otherUser(me)),
         actions: [if (conv != null) CallButton(chat: conv.id, name: name), if (conv != null) PersonMenu(id: conv.otherUser(me), inChat: true, name: ref.watch(profileProvider(conv.otherUser(me))).value?.displayName)],

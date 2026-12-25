@@ -37,11 +37,16 @@ Future<void> main() async {
     ].wait;
     FaultReporter.install();
     if (Supabase.instance.client.auth.currentUser == null) forgetMine();
-    runApp(const ProviderScope(child: PlazaApp()));
+    runApp(const ProviderScope(retry: tryAgain, child: PlazaApp()));
   } else {
     runApp(const _MissingConfig());
   }
 }
+
+/// Three more tries within about three seconds, then the page says what's wrong. Riverpod's own way keeps people looking
+/// at a spinner for more than half a minute. When the server says no, asking again doesn't help.
+Duration? tryAgain(int count, Object error) =>
+    count >= 3 || error is PostgrestException || error is AuthException || error is Error ? null : Duration(milliseconds: 400 << count);
 
 class PlazaApp extends ConsumerWidget {
   const PlazaApp({super.key});

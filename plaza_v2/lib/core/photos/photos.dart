@@ -22,6 +22,9 @@ Future<Uint8List> preparePhoto(XFile file, {int maxSide = 1800}) async {
   return jpg;
 }
 
+/// A video filmed just before Android closed Plaza. The form takes it from here.
+final lostVideo = ValueNotifier<XFile?>(null);
+
 class PhotoProblem implements Exception {
   const PhotoProblem(this.message);
   final String message;

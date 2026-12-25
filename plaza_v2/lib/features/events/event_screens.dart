@@ -68,7 +68,7 @@ class _EventsState extends ConsumerState<EventsScreen> {
   Widget build(BuildContext context) {
     final feed = ref.watch(eventFeedProvider(_cat));
     return Scaffold(
-      appBar: AppBar(
+      appBar: PlazaBar(
         title: Text('Events', style: context.text.headlineMedium),
         actions: [
           TextButton.icon(onPressed: () => context.push('/tickets'), icon: const Icon(Icons.confirmation_number_outlined), label: const Text('My tickets')),
@@ -148,11 +148,11 @@ class _EventCard extends StatelessWidget {
           Row(children: [
             Icon(Icons.schedule_rounded, size: 14, color: context.plaza.muted),
             const SizedBox(width: 4),
-            Text('${DateFormat('EEE d MMM').format(e.eventDate.toLocal())}${e.timeString != null ? ' · ${e.timeString}' : ''}', style: context.text.bodySmall),
+            Flexible(child: Text('${DateFormat('EEE d MMM').format(e.eventDate.toLocal())}${e.timeString != null ? ' · ${e.timeString}' : ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text.bodySmall)),
             const SizedBox(width: 12),
             Icon(Icons.place_outlined, size: 14, color: context.plaza.muted),
             const SizedBox(width: 4),
-            Expanded(child: Text(e.venue, style: context.text.bodySmall, overflow: TextOverflow.ellipsis)),
+            Flexible(child: Text(e.venue, style: context.text.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis)),
           ]),
         ]),
       );
@@ -237,10 +237,10 @@ class _EventDetailState extends ConsumerState<EventDetailScreen> {
   @override
   Widget build(BuildContext context) {
     return ref.watch(eventByIdProvider(widget.id)).orTapped(widget.id).when(
-          loading: () => Scaffold(appBar: AppBar(), body: const Center(child: CircularProgressIndicator())),
-          error: (_, _) => Scaffold(appBar: AppBar(), body: ErrorState(onRetry: () => ref.invalidate(eventByIdProvider(widget.id)))),
+          loading: () => Scaffold(appBar: PlazaBar(), body: const Center(child: CircularProgressIndicator())),
+          error: (_, _) => Scaffold(appBar: PlazaBar(), body: ErrorState(onRetry: () => ref.invalidate(eventByIdProvider(widget.id)))),
           data: (e) {
-            if (e == null) return Scaffold(appBar: AppBar(), body: const EmptyState(icon: Icons.event_busy_outlined, title: 'Event not found'));
+            if (e == null) return Scaffold(appBar: PlazaBar(), body: const EmptyState(icon: Icons.event_busy_outlined, title: 'Event not found'));
             final ticket = ref.watch(myTicketsProvider).value?.where((t) => t.eventId == e.id).firstOrNull;
             final fill = e.capacity > 0 ? (e.attendees / e.capacity).clamp(0.0, 1.0) : null;
 
@@ -287,6 +287,7 @@ class _EventDetailState extends ConsumerState<EventDetailScreen> {
             return Scaffold(
               body: CustomScrollView(slivers: [
                 SliverAppBar(
+                  leading: PlazaBar.wayOut(context),
                   expandedHeight: 260,
                   pinned: true,
                   actions: [
@@ -334,7 +335,7 @@ class _EventDetailState extends ConsumerState<EventDetailScreen> {
                       Row(children: [
                         Text('${e.attendees} going', style: context.text.titleSmall),
                         const Spacer(),
-                        Text('${e.capacity - e.attendees} spots left', style: context.text.bodySmall),
+                        Text(e.capacity - e.attendees == 1 ? '1 spot left' : '${e.capacity > e.attendees ? e.capacity - e.attendees : 'No'} spots left', style: context.text.bodySmall),
                       ]),
                       const SizedBox(height: 6),
                       ClipRRect(
@@ -383,7 +384,7 @@ class TicketsScreen extends ConsumerWidget {
   const TicketsScreen({super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
-        appBar: AppBar(title: const Text('My tickets')),
+        appBar: PlazaBar(title: const Text('My tickets')),
         body: ref.watch(myTicketsProvider).when(
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (_, _) => ErrorState(onRetry: () => ref.invalidate(myTicketsProvider)),
@@ -448,10 +449,19 @@ class TicketPassScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final t = ref.watch(myTicketsProvider).value?.where((t) => t.id == id).firstOrNull;
+    final all = ref.watch(myTicketsProvider);
+    final t = all.value?.where((t) => t.id == id).firstOrNull;
+    if (t == null && !all.isLoading) {
+      return Scaffold(
+        appBar: PlazaBar(title: const Text('Ticket')),
+        body: all.hasError && !all.hasValue
+            ? ErrorState(onRetry: () => ref.invalidate(myTicketsProvider))
+            : EmptyState(icon: Icons.confirmation_number_outlined, title: 'Ticket not found', message: "It isn't on this account.", action: 'My tickets', onAction: () => context.go('/tickets')),
+      );
+    }
     return Scaffold(
       backgroundColor: PColors.ink,
-      appBar: AppBar(backgroundColor: PColors.ink, foregroundColor: Colors.white, title: const Text('Ticket')),
+      appBar: PlazaBar(backgroundColor: PColors.ink, foregroundColor: Colors.white, title: const Text('Ticket')),
       body: t == null
           ? const Center(child: CircularProgressIndicator())
           : Center(

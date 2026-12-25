@@ -21,7 +21,7 @@ class SectionGate extends ConsumerWidget {
     final verify = info.needsVerification, soon = info.status == 'soon' || info.status == 'testers';
     final name = section == 'market' ? 'The market' : '${section[0].toUpperCase()}${section.substring(1)}';
     return Scaffold(
-      appBar: AppBar(),
+      appBar: PlazaBar(),
       body: SingleChildScrollView(
         child: EmptyState(
           icon: verify ? Icons.verified_user_outlined : soon ? Icons.hourglass_top_rounded : Icons.lock_outline_rounded,

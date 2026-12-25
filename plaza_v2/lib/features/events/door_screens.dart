@@ -60,10 +60,10 @@ class DoorScreen extends ConsumerWidget {
         skipLoadingOnReload: true,
         skipLoadingOnRefresh: true,
         skipError: true, // losing the connection keeps the scanner open
-        loading: () => Scaffold(appBar: AppBar(), body: const Center(child: CircularProgressIndicator())),
-        error: (_, _) => Scaffold(appBar: AppBar(), body: ErrorState(onRetry: () => ref.invalidate(doorStatusProvider(id)))),
+        loading: () => Scaffold(appBar: PlazaBar(), body: const Center(child: CircularProgressIndicator())),
+        error: (_, _) => Scaffold(appBar: PlazaBar(), body: ErrorState(onRetry: () => ref.invalidate(doorStatusProvider(id)))),
         data: (d) => d == null
-            ? Scaffold(appBar: AppBar(), body: const EmptyState(icon: Icons.event_busy_outlined, title: 'Event not found'))
+            ? Scaffold(appBar: PlazaBar(), body: const EmptyState(icon: Icons.event_busy_outlined, title: 'Event not found'))
             : d.gate == null
                 ? _PinPage(id, d)
                 : _ScanPage(id, d),
@@ -108,7 +108,7 @@ class _PinState extends ConsumerState<_PinPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Door')),
+        appBar: PlazaBar(title: const Text('Door')),
         body: ListView(padding: const EdgeInsets.fromLTRB(24, 32, 24, 24), children: [
           Icon(Icons.door_front_door_outlined, size: 48, color: context.plaza.accentText),
           const SizedBox(height: 14),
@@ -210,7 +210,7 @@ class _ScanState extends ConsumerState<_ScanPage> {
     };
     return Scaffold(
       backgroundColor: Colors.black,
-      appBar: AppBar(
+      appBar: PlazaBar(
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
         title: Text(widget.d.title, style: const TextStyle(color: Colors.white)),
@@ -294,7 +294,7 @@ class MyEventsScreen extends ConsumerWidget {
   const MyEventsScreen({super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
-        appBar: AppBar(title: const Text('My events')),
+        appBar: PlazaBar(title: const Text('My events')),
         body: ref.watch(myEventsProvider).when(
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (_, _) => ErrorState(onRetry: () => ref.invalidate(myEventsProvider)),
@@ -373,10 +373,10 @@ class _ManageState extends ConsumerState<ManageEventScreen> {
     final event = ref.watch(eventByIdProvider(widget.id));
     final e = event.value;
     if (e == null) {
-      return Scaffold(appBar: AppBar(), body: event.isLoading ? const Center(child: CircularProgressIndicator()) : ErrorState(onRetry: () => ref.invalidate(eventByIdProvider(widget.id))));
+      return Scaffold(appBar: PlazaBar(), body: event.isLoading ? const Center(child: CircularProgressIndicator()) : ErrorState(onRetry: () => ref.invalidate(eventByIdProvider(widget.id))));
     }
     if (e.organizerId != ref.watch(currentUserIdProvider)) {
-      return Scaffold(appBar: AppBar(), body: const EmptyState(icon: Icons.lock_outline_rounded, title: 'Only the organizer sees this'));
+      return Scaffold(appBar: PlazaBar(), body: const EmptyState(icon: Icons.lock_outline_rounded, title: 'Only the organizer sees this'));
     }
     final guests = ref.watch(guestsProvider(widget.id));
     final all = [for (final g in guests.value ?? const <Map<String, dynamic>>[]) if (g['status'] != 'cancelled') g];
@@ -385,7 +385,7 @@ class _ManageState extends ConsumerState<ManageEventScreen> {
     final shown = [for (final g in all) if ('${g['user_name']}'.toLowerCase().contains(_find.toLowerCase())) g];
     Widget number(String n, String what) => Expanded(child: Column(children: [Text(n, style: context.text.headlineMedium), Text(what, style: context.text.bodySmall)]));
     return Scaffold(
-      appBar: AppBar(title: Text(e.title)),
+      appBar: PlazaBar(title: Text(e.title)),
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
