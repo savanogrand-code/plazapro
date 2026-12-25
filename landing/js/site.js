@@ -7,16 +7,16 @@
   const naira = n => '₦' + Number(n).toLocaleString('en-NG');
 
   let near = true;
-  async function ask(path) {
+  async function ask(path, direct) {
     if (!/^[\w.-]{20,}$/.test(key)) throw 0;
     // Our own address passes this on to the server, without a second connection. If it can't, ask the server itself.
-    for (const at of near ? ['/feed/', API] : [API]) {
+    for (const at of near && !direct ? ['/feed/', API] : [API]) {
       try {
         const r = await fetch(at + path, { headers: { apikey: key, Prefer: 'count=exact' }, signal: AbortSignal.timeout?.(10000) });
         const total = +((r.headers.get('content-range') || '').split('/')[1] ?? NaN);
         if (r.ok && total >= 0) return { rows: await r.json(), total };
       } catch {}
-      near = false;
+      if (!direct) near = false;
     }
     throw 0;
   }
@@ -24,7 +24,8 @@
     market: { table: 'marketplace_listings?select=id,title,price,category,photos,place:location_text', at: '/market/', price: p => naira(p.price) },
     housing: { table: 'listings?select=id,title,price:rent_amount,rent_period,category,photos,place:address', at: '/housing/', price: p => naira(p.price) + (p.rent_period === 'yearly' ? ' a year' : '') },
   };
-  const load = (kind, more) => ask(kinds[kind].table + '&status=eq.active' + more).then(({ rows, total }) => ({ total, rows: rows.map(p => ({ ...p, kind, pic: small(p.photos?.[0]) })) }));
+  const load = (kind, more) => dress(kind, ask(kinds[kind].table + '&status=eq.active' + more));
+  const dress = (kind, got) => got.then(({ rows, total }) => ({ total, rows: rows.map(p => ({ ...p, kind, pic: small(p.photos?.[0]) })) }));
   // Only our own pictures, in the size the app uses for its cards, so a copy is usually waiting close by.
   const small = u => typeof u !== 'string' || u.includes('?') ? null
     : u.startsWith('https://res.cloudinary.com/drjomxmbv/image/upload/') ? u.replace('/upload/', '/upload/f_auto,q_auto:eco,c_limit,w_480/')
@@ -71,11 +72,20 @@
     async function search() {
       const words = input.value.replace(/[^\p{L}\p{N} ]/gu, ' ').trim().split(/\s+/).filter(Boolean).slice(0, 5);
       if (words.join('').length < 2) return close();
+      let done = false;
       const mine = ++turn, like = words.map(w => '&title=ilike.' + encodeURIComponent('*' + w + '*')).join('');
+      setTimeout(() => { if (mine === turn && !done) show(el('p', '', 'Looking…')); }, 400);
       try {
-        const [h, m] = await Promise.all([load('housing', like + '&limit=4'), load('market', like + '&limit=8')]);
+        // The app's own search knows misspellings and other names (fridge, refrigerator), one campus at a time.
+        // When it finds nothing or doesn't answer, look for the words in the titles of every campus.
+        const smart = (kind, limit) => dress(kind, ask(`rpc/${kind}_search?p_campus=fulafia&p_words=${encodeURIComponent(words.join(' '))}&${kinds[kind].table.split('?')[1]}&status=eq.active&limit=${limit}`, true));
+        let found = await Promise.all([smart('housing', 4), smart('market', 8)]).catch(() => null);
         if (mine !== turn) return;
-        const rows = [...h.rows, ...m.rows], n = h.total + m.total;
+        if (!found?.some(f => f.total)) found = await Promise.all([load('housing', like + '&limit=4'), load('market', like + '&limit=8')]);
+        if (mine !== turn) return;
+        done = true;
+        const named = p => words.every(w => p.title.toLowerCase().includes(w.toLowerCase().replace(/s$/, '')));
+        const all = found.flatMap(f => f.rows), rows = [...all.filter(named), ...all.filter(p => !named(p))], n = found[0].total + found[1].total;
         say.textContent = n ? n + (n === 1 ? ' result' : ' results') : 'Nothing found';
         if (!n) return show(el('p', '', 'Nobody has posted that yet. Try a shorter word, or look through everything in the app.'));
         show(...rows.map(p => {
@@ -84,7 +94,7 @@
           a.append(i, el('span', '', p.title), el('b', '', kinds[p.kind].price(p)));
           return a;
         }));
-      } catch { if (mine === turn) show(el('p', '', "Search isn't answering right now. Open Plaza and look there.")); }
+      } catch { done = true; if (mine === turn) show(el('p', '', "Search isn't answering right now. Open Plaza and look there.")); }
     }
     input.oninput = () => { clearTimeout(wait); wait = setTimeout(search, 250); };
     $('.find form').onsubmit = e => { e.preventDefault(); clearTimeout(wait); input.value.trim() ? search() : location.assign(APP + '/market'); };
