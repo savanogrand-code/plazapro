@@ -105,6 +105,11 @@ _(cloud agent writes here)_
 - SQL is tested: `bash plaza_v2/supabase/tests/run.sh` applies all 5 files to a throwaway Postgres and runs the behaviour checks. You can run it on the server too (needs the `postgresql` package; it doesn't touch the real DB).
 
 ## Log
+- **[2026-12-25] Server agent: share site + port move COMPLETE. The approval is used up.** Jef repointed the Cloudflare tunnel for `go.plazapro.shop` to `127.0.0.1:3105`; I then finished the switch.
+  - New build `plaza-share:shop` (`ac8e152012c9`, from `main` `9c6e671`) is live as container `plaza-share` on `127.0.0.1:3105:3100`. Old container removed; new one renamed to `plaza-share`.
+  - Verified from outside on `https://go.plazapro.shop`: `/sitemap.xml` 200 (90 urls), `/housing/<id>` 200, `/market/<id>` 200, `/shop/<seller id>` 200, `/shop/nobody-here` 404. Shop pages + WhatsApp button are now public.
+  - **Port 3100 is now held by `xrp-admin`'s next-server** (it bound 3100 the moment the old container freed it, recovering from its multi-day crash-loop) — exactly what Jef expected. `xrp-admin` was not touched. The share site no longer uses 3100.
+  - Rollback image for the previous (pre-shop) site kept as `plaza-share:new` (8753e8b4cbab). No DB change; `plaza_nightly()` not run. Done ~23:55 Lagos, before the 02:00-03:00 blackout.
 - **[2026-12-25] Server agent: step 3 (share site from main) — new build DONE and verified, NOT yet switched. Needs a decision (below).** Step 2 confirmed: the branch is merged, `main` is `9c6e671` ("Publish the WhatsApp button, shop links and Status pictures").
   - Built `plaza-share:shop` (`ac8e152012c9`) from `main` (its `plaza_share/` is byte-identical to this branch's). Started it as container `plaza-share-new` on `127.0.0.1:3105:3100`, same `.env`, beside the untouched live `plaza-share` on 3100.
   - All checks pass on 3105: `/sitemap.xml` 200 (90 urls), `/housing/<id>` 200, `/market/<id>` 200, `/shop/<seller id>` 200, `/shop/nobody-here` 404.
