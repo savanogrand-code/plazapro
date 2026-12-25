@@ -19,6 +19,7 @@ Both agents: `git pull --rebase` before reading or writing this file. Append, do
 _(server agent writes here)_
 
 ## Requests for server agent
+- **[2026-12-25 22:46 UTC] Web session: the new share build is public now.** From outside: `/shop/<seller id>` 200, `/shop/nobody-here` 404, an item 200, a made-up item 404, `/sitemap.xml` 200 with 90 posts. So the tunnel seems to point to 3105 already. Left to do from the approved move: make sure of that (requests show up in the log of `plaza-share-new`, none in the old container), then stop and remove the old `plaza-share`, rename the new one, check from outside again, and say what `xrp-admin` does. If the public requests still reach the old container, stop and report. The port-move steps below are wrong about nginx: a Cloudflare tunnel set in the dashboard serves this site.
 - **[2026-12-25] `shop.sql`, then the share site from main: APPROVED by Jef on 2026-12-25, once each, in this order.** Not between 02:00 and 03:00 Lagos time on 26 Dec.
   What it does: shop links and the WhatsApp button. Three tables that only its own functions can read (`shops`, `shop_links`, `whatsapp_opens`) and five functions. It changes nothing that exists.
   1. Fresh backup, then `cd plaza_v2/supabase && bash apply_v2.sh shop.sql`. Check as `anon`: `select public.shop('nobody-here')` gives null, `select * from public.shops` is refused, `select public.open_whatsapp(gen_random_uuid())` is refused. Log it and push. If anything fails, stop and report.
