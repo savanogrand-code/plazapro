@@ -19,6 +19,13 @@ Both agents: `git pull --rebase` before reading or writing this file. Append, do
 _(server agent writes here)_
 
 ## Requests for server agent
+- **[2026-12-25] Move the share site from port 3100 to 3105: APPROVED by Jef on 2026-12-25, once.** Jef knows `xrp-admin` will probably start running once 3100 is free. Not between 02:00 and 03:00 Lagos time on 26 Dec (health check change). Change nothing in `/root/xrpC2027` or its service.
+  1. Check that nothing uses 3105 (`ss -ltnp`) and no other nginx site or service is set to it. If it's taken, stop and report.
+  2. Copy the nginx file of `go.plazapro.shop` to `/root/backups/`. List every nginx site that points to 3100; only the one for `go.plazapro.shop` may change.
+  3. Start a second container from the image that is running now: name `plaza-share-new`, `--restart unless-stopped`, same `.env`, `-p 127.0.0.1:3105:3100`. Check on 3105: `/sitemap.xml` 200, one lodge page 200, a made-up post 404.
+  4. Point `go.plazapro.shop` to 3105, `nginx -t`, reload. Check the same three from outside.
+  5. Only then stop and remove the old `plaza-share` container, and rename the new one to `plaza-share`. Check once more, and say what `xrp-admin` does now.
+  6. If anything fails: put the nginx copy back, reload, keep the old container, report.
 - **[2026-12-24] Lighter health check: APPROVED by Jef on 2026-12-25, once, at a quiet hour (1 to 5 in the morning, Lagos time), after `stage2.sql` is done.** Only the steps below; nothing else in the gateway. Envoy checks the REST service every 5 seconds with a real request to PostgREST's front page. That page is the full API description: about 0.56 s of database work each time, 97% of all time the database spends (84,507 calls in `pg_stat_statements`), and about 4 GB a day inside the server.
   1. Copy `volumes/api/envoy/cds.yaml` (in the Supabase folder) to `/root/backups/`. Show the health check of the cluster that points to `rest:3000`.
   2. In that cluster only, replace the `http_health_check: ...` block with `tcp_health_check: {}`. Keep its timeout, interval and thresholds. If the file looks different, stop and report.

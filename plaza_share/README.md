@@ -31,7 +31,7 @@ npm install && npm run dev   # http://localhost:3000
 
 ```bash
 docker build -t plaza-share .
-docker run -d --name plaza-share --restart unless-stopped -p 127.0.0.1:3100:3100 --env-file .env plaza-share
+docker run -d --name plaza-share --restart unless-stopped -p 127.0.0.1:3105:3100 --env-file .env plaza-share
 ```
 
 Then point DNS `go.plazapro.shop` at the server and use `nginx.conf.example` plus certbot.
