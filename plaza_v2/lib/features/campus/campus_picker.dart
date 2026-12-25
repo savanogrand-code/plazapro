@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/front.dart';
 import '../../core/campus.dart';
 import '../../core/providers.dart';
 import '../../core/theme/theme.dart';
@@ -106,16 +107,19 @@ class CampusChip extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final campus = ref.watch(campusProvider);
+    Future<void> pick() async {
+      final c = await pickCampus(context, selected: campus, title: 'Which campus do you want to see?');
+      if (c != null) await ref.read(campusProvider.notifier).choose(c);
+    }
+
+    onFrontAsk(context, ref, 'campus', pick);
     return Semantics(
       button: true,
       label: 'Campus: ${campus.name}. Change campus',
       excludeSemantics: true,
       child: InkWell(
         borderRadius: PRadius.all(PRadius.sm),
-        onTap: () async {
-          final c = await pickCampus(context, selected: campus, title: 'Which campus do you want to see?');
-          if (c != null) await ref.read(campusProvider.notifier).choose(c);
-        },
+        onTap: pick,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
           child: Row(mainAxisSize: MainAxisSize.min, children: [

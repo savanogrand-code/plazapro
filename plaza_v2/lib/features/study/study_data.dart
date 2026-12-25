@@ -1,3 +1,4 @@
+import '../../core/feed.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -57,21 +58,26 @@ bool isOurFile(String url) {
 
 typedef PaperQuery = ({String? type, String? level, String text});
 
-final papersProvider = FutureProvider.autoDispose.family<List<StudyPaper>, PaperQuery>((ref, q) async {
-  final campus = ref.watch(campusProvider.select((c) => c.id));
-  // General courses are the same everywhere, so every campus sees them
-  var find = ref.watch(supabaseProvider).from('academic_materials').select().eq('is_verified', true).or('campus_id.eq.$campus,course_code.ilike.GST%,faculty.ilike.General%');
-  if (q.type != null) find = find.inFilter('material_type', [q.type!, if (q.type == 'pastQuestion') 'past_question']);
-  if (q.level != null) find = find.eq('level', q.level!);
-  final words = q.text.replaceAll(RegExp(r'[^\w\s&-]'), ' ').trim();
-  if (words.isNotEmpty) {
-    // "csc201" finds "CSC 201"
-    final code = words.replaceAllMapped(RegExp(r'^([A-Za-z]{2,4})\s*(\d{1,3})$'), (m) => '${m[1]} ${m[2]}');
-    find = find.or('course_code.ilike.%$code%,course_title.ilike.%$words%,department.ilike.%$words%');
-  }
-  final rows = await find.order('created_at', ascending: false).limit(60);
-  return rows.map(StudyPaper.fromJson).toList();
-});
+/// Everything but the paper's own words: a typed paper can be long, and a list doesn't show them.
+const _listCols = 'id,course_code,course_title,department,level,material_type,session_year,semester,description,file_url,uploader_id,is_verified,upvote_count,created_at';
+
+final papersProvider = AsyncNotifierProvider.autoDispose.family<FeedNotifier<StudyPaper>, Feed<StudyPaper>, PaperQuery>((q) => FeedNotifier((ref) {
+      final campus = ref.watch(campusProvider.select((c) => c.id));
+      final db = ref.watch(supabaseProvider);
+      final words = q.text.replaceAll(RegExp(r'[^\w\s&-]'), ' ').trim();
+      return (name: words.isEmpty ? 'papers.$campus.${q.type ?? 'all'}.${q.level ?? 'all'}' : null, rows: (from) {
+        // General courses are the same everywhere, so every campus sees them
+        var find = db.from('academic_materials').select(_listCols).eq('is_verified', true).or('campus_id.eq.$campus,course_code.ilike.GST%,faculty.ilike.General%');
+        if (q.type != null) find = find.inFilter('material_type', [q.type!, if (q.type == 'pastQuestion') 'past_question']);
+        if (q.level != null) find = find.eq('level', q.level!);
+        if (words.isNotEmpty) {
+          // "csc201" finds "CSC 201"
+          final code = words.replaceAllMapped(RegExp(r'^([A-Za-z]{2,4})\s*(\d{1,3})$'), (m) => '${m[1]} ${m[2]}');
+          find = find.or('course_code.ilike.%$code%,course_title.ilike.%$words%,department.ilike.%$words%');
+        }
+        return find.order('created_at', ascending: false).order('id').range(from, from + feedPage - 1);
+      });
+    }, read: StudyPaper.fromJson, id: (p) => p.id, owner: (_) => null));
 
 /// Papers this person sent in that an admin hasn't approved yet.
 final myWaitingPapersProvider = FutureProvider.autoDispose<List<StudyPaper>>((ref) async {

@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:plaza/core/utils/contact.dart';
 import 'package:plaza/features/events/door_screens.dart';
 import 'package:plaza/features/food/food_data.dart';
-import 'package:plaza/features/services/service_screens.dart';
+import 'package:plaza/features/services/service_data.dart';
 import 'package:plaza/features/study/exam_text.dart';
 import 'package:plaza/features/study/study_data.dart';
 import 'package:plaza/features/study/study_screens.dart';

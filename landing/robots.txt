@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://plazapro.shop/sitemap.xml
+Sitemap: https://go.plazapro.shop/sitemap.xml

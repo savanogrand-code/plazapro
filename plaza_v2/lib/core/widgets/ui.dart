@@ -1,16 +1,24 @@
+import 'dart:math' show min;
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import '../theme/theme.dart';
 import '../theme/tokens.dart';
 import '../utils/image_url.dart';
 
+/// The smallest copy of each photo shown so far. It's on the device already, so a bigger one starts from it.
+final _shown = <String, int>{};
+
 /// Network image with a warm placeholder and graceful failure.
 class NetImage extends StatelessWidget {
-  const NetImage(this.url, {super.key, this.fit = BoxFit.cover, this.radius = 0, this.icon = Icons.image_outlined});
+  const NetImage(this.url, {super.key, this.fit = BoxFit.cover, this.radius = 0, this.icon = Icons.image_outlined, this.zoom = false});
   final String? url;
   final BoxFit fit;
   final double radius;
   final IconData icon;
+
+  /// People will zoom in, so it comes as sharp as the screen.
+  final bool zoom;
 
   @override
   Widget build(BuildContext context) {
@@ -19,20 +27,25 @@ class NetImage extends StatelessWidget {
       alignment: Alignment.center,
       child: Icon(icon, color: context.plaza.muted, size: 28),
     );
-    final child = (url == null || url!.isEmpty)
+    final url = this.url ?? '';
+    final child = url.isEmpty
         ? fallback
         : LayoutBuilder(builder: (context, c) {
-            final dpr = MediaQuery.devicePixelRatioOf(context);
-            final logical = c.hasBoundedWidth ? c.maxWidth : (c.hasBoundedHeight ? c.maxHeight : 800.0);
-            final px = (logical * dpr).round();
-            return CachedNetworkImage(
-              imageUrl: optimizedImageUrl(url!, width: px),
-              fit: fit,
-              memCacheWidth: px > 0 ? px : null,
-              fadeInDuration: PMotion.fast,
-              placeholder: (_, _) => Container(color: context.plaza.sunken),
-              errorWidget: (_, _, _) => fallback,
-            );
+            final slot = c.hasBoundedWidth ? c.maxWidth : (c.hasBoundedHeight ? c.maxHeight : 800.0);
+            // Phones can have three dots where the eye sees two. The third costs twice the data and shows nothing
+            final sharp = min(MediaQuery.devicePixelRatioOf(context), zoom ? 3.0 : slot < 260 ? 2.5 : 2.0);
+            final width = photoWidth(slot * sharp), small = _shown[url] ?? width;
+            if (width <= small) _shown[url] = width;
+            Widget at(int width, [Widget? meanwhile]) => CachedNetworkImage(
+                  imageUrl: optimizedImageUrl(url, width: width),
+                  httpHeaders: kIsWeb ? null : const {'Accept': 'image/webp,*/*'}, // browsers say so themselves
+                  fit: fit,
+                  memCacheWidth: width,
+                  fadeInDuration: PMotion.fast,
+                  placeholder: (_, _) => meanwhile ?? Container(color: context.plaza.sunken),
+                  errorWidget: (_, _, _) => meanwhile ?? fallback,
+                );
+            return small < width ? at(width, at(small)) : at(width);
           });
     return radius == 0 ? child : ClipRRect(borderRadius: PRadius.all(radius), child: child);
   }
@@ -147,6 +160,22 @@ class Tag extends StatelessWidget {
       ]),
     );
   }
+}
+
+/// On the photo of a boosted post. Its owner paid to be seen, so it has to be seen.
+class FeaturedSticker extends StatelessWidget {
+  const FeaturedSticker({super.key, this.big = false});
+  final bool big;
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: EdgeInsets.symmetric(horizontal: big ? 10 : 7, vertical: big ? 6 : 4),
+        decoration: BoxDecoration(color: const Color(0xFFFFC53D), borderRadius: PRadius.all(big ? 10 : 8)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(Icons.bolt_rounded, size: big ? 16 : 13, color: PColors.ink),
+          const SizedBox(width: 2),
+          Text('Featured', style: TextStyle(fontSize: big ? 12.5 : 11, fontWeight: FontWeight.w800, color: PColors.ink)),
+        ]),
+      );
 }
 
 class SectionHeader extends StatelessWidget {
@@ -274,7 +303,7 @@ void openPhotos(BuildContext context, List<String> photos, int start) {
       body: PageView.builder(
         controller: PageController(initialPage: start),
         itemCount: photos.length,
-        itemBuilder: (_, i) => InteractiveViewer(child: Center(child: NetImage(photos[i], fit: BoxFit.contain))),
+        itemBuilder: (_, i) => InteractiveViewer(child: Center(child: NetImage(photos[i], fit: BoxFit.contain, zoom: true))),
       ),
     ),
   ));

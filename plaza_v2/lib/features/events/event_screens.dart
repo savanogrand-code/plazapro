@@ -10,7 +10,9 @@ import '../../core/data/models/social.dart';
 import '../../core/data/repositories/plaza_repository.dart';
 import '../../core/photos/photo_field.dart';
 import '../../core/photos/photos.dart';
+import '../../core/feed.dart';
 import '../../core/providers.dart';
+import '../../core/tapped.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/format.dart';
@@ -21,10 +23,10 @@ import '../create/post_signs.dart';
 import '../create/post_style.dart';
 import '../payments/boost.dart';
 import '../payments/checkout_sheet.dart';
+import 'event_feed.dart';
 import 'event_money.dart';
 import '../../core/utils/share.dart';
 
-final eventFeedProvider = FutureProvider.family<List<CampusEvent>, String?>((ref, c) => ref.watch(socialRepoProvider).events(category: c));
 final eventByIdProvider = FutureProvider.family<CampusEvent?, String>((ref, id) => ref.watch(socialRepoProvider).eventById(id));
 final myTicketsProvider = FutureProvider<List<EventTicket>>((ref) {
   ref.watch(currentUserIdProvider);
@@ -76,7 +78,7 @@ class _EventsState extends ConsumerState<EventsScreen> {
       ),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(eventFeedProvider(_cat).future),
-        child: CustomScrollView(slivers: [
+        child: MoreOnScroll(onMore: () => ref.read(eventFeedProvider(_cat).notifier).more(), child: CustomScrollView(slivers: [
           SliverToBoxAdapter(child: PillRow(options: eventCategories, selected: _cat, onSelect: (v) => setState(() => _cat = v))),
           const SliverToBoxAdapter(child: SizedBox(height: 16)),
           ...feed.when(
@@ -88,7 +90,7 @@ class _EventsState extends ConsumerState<EventsScreen> {
               ),
             ],
             error: (_, _) => [SliverFillRemaining(child: ErrorState(onRetry: () => ref.invalidate(eventFeedProvider(_cat))))],
-            data: (list) => list.isEmpty
+            data: (f) => f.items.isEmpty && !f.more
                 ? [
                     SliverFillRemaining(
                       hasScrollBody: false,
@@ -103,16 +105,17 @@ class _EventsState extends ConsumerState<EventsScreen> {
                   ]
                 : [
                     SliverPadding(
-                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 100),
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
                       sliver: SliverList.separated(
-                        itemCount: list.length,
+                        itemCount: f.items.length,
                         separatorBuilder: (_, _) => const SizedBox(height: 20),
-                        itemBuilder: (_, i) => _EventCard(list[i]),
+                        itemBuilder: (_, i) => _EventCard(f.items[i]),
                       ),
                     ),
+                    FeedEnd(f, onRetry: () => ref.read(eventFeedProvider(_cat).notifier).more(again: true)),
                   ],
           ),
-        ]),
+        ])),
       ),
     );
   }
@@ -124,7 +127,7 @@ class _EventCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => InkWell(
         borderRadius: PRadius.all(PRadius.xl),
-        onTap: () => context.push('/events/${e.id}'),
+        onTap: () => openPost(context, '/events/${e.id}', e.id, e),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           AspectRatio(
             aspectRatio: 16 / 9,
@@ -233,7 +236,7 @@ class _EventDetailState extends ConsumerState<EventDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return ref.watch(eventByIdProvider(widget.id)).when(
+    return ref.watch(eventByIdProvider(widget.id)).orTapped(widget.id).when(
           loading: () => Scaffold(appBar: AppBar(), body: const Center(child: CircularProgressIndicator())),
           error: (_, _) => Scaffold(appBar: AppBar(), body: ErrorState(onRetry: () => ref.invalidate(eventByIdProvider(widget.id)))),
           data: (e) {
@@ -244,7 +247,7 @@ class _EventDetailState extends ConsumerState<EventDetailScreen> {
             final mine = e.organizerId == ref.watch(currentUserIdProvider);
 
             Widget cta;
-            if (mine && e.status == 'active') {
+            if (mine && {'active', 'past'}.contains(e.status)) {
               final manage = FilledButton.icon(onPressed: () => context.push('/events/${e.id}/manage'), icon: const Icon(Icons.groups_2_outlined), label: Text(e.isFree ? 'Guests' : 'Manage'));
               cta = e.eventDate.isBefore(DateTime.now()) || !BoostButton.available
                   ? manage
@@ -270,7 +273,7 @@ class _EventDetailState extends ConsumerState<EventDetailScreen> {
                 child: Text(fee == 0 ? 'Not live yet' : 'Pay ${naira(fee)} to post it'),
               );
             } else if (e.status != 'active') {
-              cta = OutlinedButton(onPressed: null, child: Text(e.status == 'pending_approval' ? 'Waiting for our team to check it' : 'This event is closed'));
+              cta = OutlinedButton(onPressed: null, child: Text(e.status == 'pending_approval' ? 'Waiting for our team to check it' : e.status == 'past' ? 'This event has ended' : 'This event is closed'));
             } else if (e.isPast) {
               cta = const OutlinedButton(onPressed: null, child: Text('This event has ended'));
             } else if (e.soldOut) {

@@ -37,7 +37,8 @@ void main() {
     const cdn = 'https://res.cloudinary.com/drjomxmbv/image/upload/v1797523295/plaza/marketplace/abc.jpg';
     test('adds auto format/quality and a stepped width', () {
       expect(optimizedImageUrl(cdn, width: 500),
-          'https://res.cloudinary.com/drjomxmbv/image/upload/f_auto,q_auto,c_limit,w_640/v1797523295/plaza/marketplace/abc.jpg');
+          'https://res.cloudinary.com/drjomxmbv/image/upload/f_auto,q_auto:eco,c_limit,w_640/v1797523295/plaza/marketplace/abc.jpg');
+      expect(optimizedImageUrl(cdn, width: 780), contains('/f_auto,q_auto,c_limit,w_800/'));
     });
     test('keeps existing transformations', () {
       const t = 'https://res.cloudinary.com/drjomxmbv/image/upload/c_fill,w_200/v1/x.jpg';
@@ -45,7 +46,11 @@ void main() {
     });
     test('routes Supabase public images through imgproxy', () {
       expect(optimizedImageUrl('https://api.plazapro.shop/storage/v1/object/public/avatars/u.jpg', width: 100),
-          'https://api.plazapro.shop/storage/v1/render/image/public/avatars/u.jpg?width=160&quality=75&resize=contain');
+          'https://api.plazapro.shop/storage/v1/render/image/public/avatars/u.jpg?width=160&quality=70&resize=contain');
+    });
+    test('cuts Unsplash photos to size', () {
+      expect(optimizedImageUrl('https://images.unsplash.com/photo-1?auto=format&fit=crop&w=800&q=80', width: 432),
+          'https://images.unsplash.com/photo-1?auto=format&fit=crop&w=480&q=70');
     });
     test('leaves other hosts and videos alone', () {
       expect(optimizedImageUrl('https://example.com/a.jpg', width: 300), 'https://example.com/a.jpg');

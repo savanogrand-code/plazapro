@@ -1,11 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../front.dart';
 import '../data/models/models.dart';
 import '../providers.dart';
 import '../theme/theme.dart';
 import '../theme/tokens.dart';
 import 'listing_card.dart';
+import 'person_menu.dart';
 import 'report.dart';
 import 'ui.dart';
 import 'sign_in_prompt.dart';
@@ -57,8 +59,8 @@ class _ListingDetailState extends ConsumerState<ListingDetail> {
     try {
       final c = await ref.read(repoProvider).openConversation(listing: widget.listing);
       if (mounted) context.push('/chats/${c.id}');
-    } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Couldn't start the chat")));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(contactProblem(e, "Couldn't start the chat. Check your connection and try again."))));
     } finally {
       if (mounted) setState(() => _opening = false);
     }
@@ -111,6 +113,9 @@ class _ListingDetailState extends ConsumerState<ListingDetail> {
   Widget build(BuildContext context) {
     final l = widget.listing;
     final isOwner = ref.watch(currentUserIdProvider) == l.ownerId;
+    void report() => showReportSheet(context, ref, kind: l.kind == ListingKind.housing ? 'housing' : 'market', id: l.id);
+    onFrontAsk(context, ref, 'message', _message);
+    onFrontAsk(context, ref, 'report', report);
     final ownerAsync = ref.watch(profileProvider(l.ownerId));
     final owner = ownerAsync.value;
     final photos = l.photos.isEmpty ? <String?>[null] : l.photos;
@@ -120,11 +125,12 @@ class _ListingDetailState extends ConsumerState<ListingDetail> {
       aspectRatio: wide ? 4 / 3 : 1,
       child: Stack(children: [
         PageView.builder(
+          allowImplicitScrolling: true, // the next photo is ready before the swipe
           itemCount: photos.length,
           onPageChanged: (i) => setState(() => _page = i),
           itemBuilder: (_, i) => GestureDetector(
             onTap: photos[i] == null ? null : () => openPhotos(context, l.photos, i),
-            child: i == 0 ? NetImage(photos[i]) : NetImage(photos[i]),
+            child: NetImage(photos[i]),
           ),
         ),
         if (photos.length > 1)
@@ -239,7 +245,7 @@ class _ListingDetailState extends ConsumerState<ListingDetail> {
             padding: const EdgeInsets.only(top: 8),
             child: TextButton.icon(
               style: TextButton.styleFrom(foregroundColor: context.plaza.muted),
-              onPressed: () => showReportSheet(context, ref, kind: l.kind == ListingKind.housing ? 'housing' : 'market', id: l.id),
+              onPressed: report,
               icon: const Icon(Icons.outlined_flag_rounded, size: 20),
               label: const Text('Report this post'),
             ),

@@ -1,3 +1,5 @@
+import '../../core/theme/fonts.dart';
+import '../../core/feed.dart';
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -16,9 +18,6 @@ import '../create/post_style.dart';
 import 'exam_text.dart';
 import 'offline.dart' as offline;
 import 'study_data.dart';
-
-/// Small raised and lowered signs such as ⁻ and ₂, which many fonts lack.
-const _maths = ['PlazaMaths'];
 
 class StudyScreen extends ConsumerStatefulWidget {
   const StudyScreen({super.key});
@@ -57,7 +56,7 @@ class _StudyState extends ConsumerState<StudyScreen> {
           ref.invalidate(myWaitingPapersProvider);
           final _ = await ref.refresh(papersProvider(q).future);
         },
-        child: CustomScrollView(slivers: [
+        child: MoreOnScroll(onMore: () => ref.read(papersProvider(q).notifier).more(), child: CustomScrollView(slivers: [
           SliverToBoxAdapter(
             child: SearchField(
               hint: 'Course code or title',
@@ -95,7 +94,7 @@ class _StudyState extends ConsumerState<StudyScreen> {
               ),
             ],
             error: (_, _) => [SliverFillRemaining(hasScrollBody: false, child: ErrorState(onRetry: () => ref.invalidate(papersProvider(q))))],
-            data: (list) => list.isEmpty
+            data: (f) => f.items.isEmpty && !f.more
                 ? [
                     SliverFillRemaining(
                       hasScrollBody: false,
@@ -108,12 +107,13 @@ class _StudyState extends ConsumerState<StudyScreen> {
                   ]
                 : [
                     SliverPadding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 100),
-                      sliver: SliverList.separated(itemCount: list.length, separatorBuilder: (_, _) => const SizedBox(height: 10), itemBuilder: (_, i) => PaperRow(list[i])),
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+                      sliver: SliverList.separated(itemCount: f.items.length, separatorBuilder: (_, _) => const SizedBox(height: 10), itemBuilder: (_, i) => PaperRow(f.items[i])),
                     ),
+                    FeedEnd(f, onRetry: () => ref.read(papersProvider(q).notifier).more(again: true)),
                   ],
           ),
-        ]),
+        ])),
       ),
     );
   }
@@ -274,7 +274,7 @@ class _PaperState extends ConsumerState<PaperScreen> {
           Padding(
             padding: const EdgeInsets.only(bottom: 18),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              SelectableText(q, style: context.text.bodyLarge?.copyWith(height: 1.55, fontFamilyFallback: _maths)),
+              SelectableText(q, style: context.text.bodyLarge?.copyWith(height: 1.55, fontFamilyFallback: mathsFonts)),
               Row(children: [
                 if (questionNumber(q).isNotEmpty) TextButton(onPressed: () => _ask(p, q), style: TextButton.styleFrom(padding: EdgeInsets.zero), child: const Text('Explain this')),
                 if (drawingMark.hasMatch(q) && p.hasFile) ...[
@@ -355,7 +355,7 @@ class _AskState extends ConsumerState<AskSheet> {
         child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(20, 0, 20, 24), children: [
           Text('Ask for help', style: context.text.headlineSmall),
           const SizedBox(height: 12),
-          TextField(controller: _q, minLines: 2, maxLines: 6, onChanged: (_) => setState(() {}), style: const TextStyle(fontFamilyFallback: _maths), decoration: const InputDecoration(labelText: 'Question or topic', alignLabelWithHint: true)),
+          TextField(controller: _q, minLines: 2, maxLines: 6, onChanged: (_) => setState(() {}), style: TextStyle(fontFamilyFallback: mathsFonts), decoration: const InputDecoration(labelText: 'Question or topic', alignLabelWithHint: true)),
           const SizedBox(height: 12),
           Wrap(spacing: 8, runSpacing: 8, children: [
             for (final (id, label) in const [('step-by-step', 'Step by step'), ('marking-tips', 'What earns marks'), ('summary', 'In short')])
@@ -366,7 +366,7 @@ class _AskState extends ConsumerState<AskSheet> {
           if (_error != null) Padding(padding: const EdgeInsets.only(top: 14), child: Text(_error!, style: TextStyle(color: context.colors.error))),
           if (_answer != null) ...[
             const SizedBox(height: 18),
-            SelectableText.rich(TextSpan(style: context.text.bodyLarge?.copyWith(height: 1.55, fontFamilyFallback: _maths), children: readableAnswer(_answer!))),
+            SelectableText.rich(TextSpan(style: context.text.bodyLarge?.copyWith(height: 1.55, fontFamilyFallback: mathsFonts), children: readableAnswer(_answer!))),
             const SizedBox(height: 14),
             Text('Written by AI, so it can be wrong. Check it with your notes.', style: context.text.bodySmall),
           ],

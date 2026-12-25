@@ -4,11 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../core/campus.dart';
-import '../../core/data/models/models.dart' show isBoosted;
 import '../../core/data/repositories/plaza_repository.dart';
 import '../../core/photos/photo_field.dart';
 import '../../core/photos/photos.dart';
+import '../../core/feed.dart';
 import '../../core/providers.dart';
+import '../../core/tapped.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/contact.dart';
@@ -21,64 +22,13 @@ import '../create/post_signs.dart';
 import '../create/post_style.dart';
 import '../payments/boost.dart';
 import '../payments/checkout_sheet.dart';
+import 'service_data.dart';
 
-const serviceCategories = {
-  null: 'All',
-  'barbering': 'Barbing', 'braiding': 'Hair', 'makeup': 'Makeup', 'tailoring': 'Tailoring', 'phoneRepairs': 'Repairs', //
-  'graphicDesign': 'Design', 'photography': 'Photos', 'baking': 'Cakes', 'tutoring': 'Tutoring',
-};
 const _icons = {
   'barbering': Icons.content_cut_rounded, 'braiding': Icons.face_3_rounded, 'makeup': Icons.brush_rounded, 'tailoring': Icons.checkroom_rounded, 'phoneRepairs': Icons.build_rounded, //
   'graphicDesign': Icons.palette_rounded, 'photography': Icons.photo_camera_rounded, 'baking': Icons.cake_rounded, 'tutoring': Icons.school_rounded,
 };
 const deliveryTypes = {'hostel_visit': 'I come to you', 'walk_in': 'Come to my shop', 'remote': 'Online'};
-
-typedef ServicePackage = ({String title, int price, String about});
-
-class Service {
-  Service.fromJson(Map<String, dynamic> j)
-      : id = j['id'] as String,
-        ownerId = j['provider_id'] as String,
-        ownerName = j['provider_name'] as String? ?? 'Plaza member',
-        ownerAvatar = j['provider_avatar'] as String?,
-        verified = j['is_provider_verified'] == true,
-        boosted = isBoosted(j),
-        title = j['title'] as String? ?? 'Service',
-        about = j['description'] as String? ?? '',
-        category = j['category'] as String? ?? '',
-        price = (j['starting_price'] as num?)?.toInt() ?? 0,
-        place = j['location'] as String? ?? '',
-        delivery = j['delivery_type'] as String? ?? '',
-        phone = j['phone'] as String?,
-        whatsapp = j['whatsapp'] as String?,
-        status = j['status'] as String? ?? 'active',
-        // The old app put the same stock picture on every service
-        photos = [for (final p in j['portfolio_photos'] as List? ?? const []) if (p is String && !p.contains('unsplash.com')) p],
-        packages = [
-          for (final p in j['packages'] as List? ?? const [])
-            if (p is Map && '${p['title'] ?? ''}'.trim().isNotEmpty) (title: '${p['title']}', price: (p['price'] as num?)?.toInt() ?? 0, about: '${p['description'] ?? ''}'),
-        ];
-
-  final String id, ownerId, ownerName, title, about, category, place, delivery, status;
-  final String? ownerAvatar, phone, whatsapp;
-  final bool verified, boosted;
-  final int price;
-  final List<String> photos;
-  final List<ServicePackage> packages;
-
-  String get kind => serviceCategories[category] ?? titleCase(category);
-}
-
-typedef ServiceQuery = ({String? category, String text});
-
-final servicesProvider = FutureProvider.autoDispose.family<List<Service>, ServiceQuery>((ref, q) async {
-  final campus = ref.watch(campusProvider.select((c) => c.id));
-  var find = ref.watch(supabaseProvider).from('campus_services').select().eq('campus_id', campus).eq('status', 'active');
-  if (q.category != null) find = find.eq('category', q.category!);
-  final words = q.text.trim().replaceAll(RegExp(r'[%_,()\\]'), ' ');
-  if (words.isNotEmpty) find = find.ilike('title', '%$words%');
-  return (await find.order('boosted_at', ascending: false).order('created_at', ascending: false).limit(60)).map(Service.fromJson).toList();
-});
 
 final serviceByIdProvider = FutureProvider.autoDispose.family<Service?, String>((ref, id) async {
   final r = await ref.watch(supabaseProvider).from('campus_services').select().eq('id', id).maybeSingle();
@@ -146,7 +96,7 @@ class _ServicesState extends ConsumerState<ServicesScreen> {
           ref.invalidate(myServicesProvider);
           final _ = await ref.refresh(servicesProvider(q).future);
         },
-        child: CustomScrollView(slivers: [
+        child: MoreOnScroll(onMore: () => ref.read(servicesProvider(q).notifier).more(), child: CustomScrollView(slivers: [
           SliverToBoxAdapter(
             child: SearchField(
               hint: 'Search barbers, repairs, cakes…',
@@ -167,7 +117,7 @@ class _ServicesState extends ConsumerState<ServicesScreen> {
                   Card(
                     margin: const EdgeInsets.only(bottom: 8),
                     child: ListTile(
-                      onTap: () => context.push('/services/${s.id}'),
+                      onTap: () => openPost(context, '/services/${s.id}', s.id, s),
                       title: Text(s.title, maxLines: 1, overflow: TextOverflow.ellipsis),
                       subtitle: Text(_statusText(s.status)),
                       trailing: const Icon(Icons.chevron_right_rounded),
@@ -185,7 +135,7 @@ class _ServicesState extends ConsumerState<ServicesScreen> {
               ),
             ],
             error: (_, _) => [SliverFillRemaining(hasScrollBody: false, child: ErrorState(onRetry: () => ref.invalidate(servicesProvider(q))))],
-            data: (list) => list.isEmpty
+            data: (f) => f.items.isEmpty && !f.more
                 ? [
                     SliverFillRemaining(
                       hasScrollBody: false,
@@ -198,12 +148,13 @@ class _ServicesState extends ConsumerState<ServicesScreen> {
                   ]
                 : [
                     SliverPadding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 100),
-                      sliver: SliverList.separated(itemCount: list.length, separatorBuilder: (_, _) => const SizedBox(height: 12), itemBuilder: (_, i) => _ServiceRow(list[i])),
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+                      sliver: SliverList.separated(itemCount: f.items.length, separatorBuilder: (_, _) => const SizedBox(height: 12), itemBuilder: (_, i) => _ServiceRow(f.items[i])),
                     ),
+                    FeedEnd(f, onRetry: () => ref.read(servicesProvider(q).notifier).more(again: true)),
                   ],
           ),
-        ]),
+        ])),
       ),
     );
   }
@@ -216,7 +167,7 @@ class _ServiceRow extends StatelessWidget {
   Widget build(BuildContext context) => Card(
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: () => context.push('/services/${s.id}'),
+          onTap: () => openPost(context, '/services/${s.id}', s.id, s),
           child: Row(children: [
             SizedBox(width: 104, height: 116, child: NetImage(s.photos.firstOrNull, icon: _icons[s.category] ?? Icons.handyman_rounded)),
             const SizedBox(width: 14),
@@ -259,7 +210,7 @@ class ServiceScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => ref.watch(serviceByIdProvider(id)).when(
+  Widget build(BuildContext context, WidgetRef ref) => ref.watch(serviceByIdProvider(id)).orTapped(id).when(
         loading: () => Scaffold(appBar: AppBar(), body: const Center(child: CircularProgressIndicator())),
         error: (_, _) => Scaffold(appBar: AppBar(), body: ErrorState(onRetry: () => ref.invalidate(serviceByIdProvider(id)))),
         data: (s) => s == null

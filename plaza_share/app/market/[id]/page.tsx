@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ogImage, clip, getItem, naira } from "@/lib/data";
+import { ogImage, clip, getItem, naira, listed } from "@/lib/data";
 import { Gallery, Gone, OpenInApp, Who } from "@/app/ui";
 
 type P = { params: Promise<{ id: string }> };
 export const revalidate = 300;
+// None ahead of time: each page is kept from its first visit on
+export const generateStaticParams = () => [];
 
 const cond = (c: string | null) => (c ? c.replace(/_/g, " ").replace(/^\w/, (s) => s.toUpperCase()) : null);
 
@@ -13,7 +15,7 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
   if (!i) return { title: "Item not found" };
   const title = `${i.title} · ${naira(i.price)}`;
   const description = clip(`${cond(i.condition) ?? ""} ${i.location_text ? "· " + i.location_text : ""}. ${i.description ?? ""}`);
-  return { title, description, alternates: { canonical: `/market/${i.id}` }, openGraph: { title, description, url: `/market/${i.id}`, images: ogImage(i.photos?.[0], `/og?t=${encodeURIComponent(title)}`) } };
+  return { title, description, robots: listed(i.status === "active"), alternates: { canonical: `/market/${i.id}` }, openGraph: { title, description, url: `/market/${i.id}`, images: ogImage(i.photos?.[0], `/og?t=${encodeURIComponent(title)}`) } };
 }
 
 export default async function Page({ params }: P) {

@@ -60,6 +60,23 @@ class Profile {
         createdAt: _date(j['created_at']),
       )..rejectionReason = j['rejection_reason'] as String?
         ..notificationsEnabled = j['notifications_enabled'] as bool? ?? true;
+
+  /// What anyone may see of this person. Fit to remember on the device.
+  List<Map<String, Object?>> get face => [
+        {
+          'id': id,
+          'full_name': fullName,
+          'username': username,
+          'avatar_url': avatarUrl,
+          'department': department,
+          'level': level,
+          'role': role,
+          'campus_id': campusId,
+          'is_verified': isVerified,
+          'verification_status': verificationStatus,
+          'created_at': createdAt.toIso8601String(),
+        }
+      ];
 }
 
 /// Common surface for anything shown in a listing card.
@@ -235,6 +252,19 @@ class Conversation {
   final DateTime? lastMessageAt;
   final DateTime createdAt;
 
+  /// Who and what a chat is about, fit to remember on the phone. What was said stays on the server: the space only
+  /// says there was something.
+  Map<String, Object?> get kept => {
+        'id': id,
+        'listing_id': listingId,
+        'listing_type': listingType,
+        'participant_1': participant1,
+        'participant_2': participant2,
+        if (lastMessageText != null) 'last_message_text': ' ',
+        'last_message_at': lastMessageAt?.toIso8601String(),
+        'created_at': createdAt.toIso8601String(),
+      };
+
   String otherUser(String me) => participant1 == me ? participant2 : participant1;
   DateTime get sortKey => lastMessageAt ?? createdAt;
 
@@ -288,13 +318,23 @@ class Favorite {
 }
 
 class KycSubmission {
-  KycSubmission({required this.status, this.submittedAt, this.rejectionReason});
+  KycSubmission({required this.status, this.kind, this.verifiedAs, this.hostRefused = false, this.submittedAt, this.rejectionReason});
   final String status; // pending | approved | verified | rejected
+  final String? kind; // student | resident | host
+
+  /// What they are already verified as, while an application to be a host is being checked.
+  final String? verifiedAs;
+  final bool hostRefused;
   final DateTime? submittedAt;
   final String? rejectionReason;
 
+  bool get isHost => kind == 'host' && {'approved', 'verified'}.contains(status);
+
   factory KycSubmission.fromJson(Map<String, dynamic> j) => KycSubmission(
         status: j['status'] as String? ?? 'pending',
+        kind: j['kind'] as String?,
+        verifiedAs: j['verified_as'] as String?,
+        hostRefused: j['host_refused_at'] != null,
         submittedAt: j['submitted_at'] == null ? null : DateTime.tryParse(j['submitted_at'].toString()),
         rejectionReason: j['rejection_reason'] as String?,
       );

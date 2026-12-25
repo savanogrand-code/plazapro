@@ -280,6 +280,7 @@ class _ScanState extends ConsumerState<_ScanPage> {
 }
 
 String eventStatusText(CampusEvent e) => switch (e.status) {
+      'past' => 'Finished',
       'active' => e.isPast ? 'Finished' : 'Live',
       'awaiting_payment' => 'Not paid yet',
       'pending_approval' => 'Being checked',
@@ -307,7 +308,7 @@ class MyEventsScreen extends ConsumerWidget {
                             title: Text(e.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text.titleMedium),
                             subtitle: Text('${eventStatusText(e)} · ${e.attendees} going'),
                             trailing: const Icon(Icons.chevron_right_rounded),
-                            onTap: () => context.push(e.status == 'active' ? '/events/${e.id}/manage' : '/events/${e.id}'),
+                            onTap: () => context.push({'active', 'past'}.contains(e.status) ? '/events/${e.id}/manage' : '/events/${e.id}'),
                           ),
                         ),
                     ]),

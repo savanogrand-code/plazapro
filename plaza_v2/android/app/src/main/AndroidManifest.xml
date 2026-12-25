@@ -63,6 +63,9 @@
                 android:resource="@xml/update_files"/>
         </provider>
         <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="plaza_default"/>
+        <meta-data
             android:name="com.google.firebase.messaging.default_notification_icon"
             android:resource="@drawable/ic_notify"/>
         <meta-data

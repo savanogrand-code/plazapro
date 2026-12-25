@@ -22,6 +22,7 @@ import 'post_style.dart';
 void refreshListing(WidgetRef ref, ListingKind kind, String id) {
   if (kind == ListingKind.housing) {
     ref.invalidate(housingFeedProvider);
+    ref.invalidate(housingMapProvider);
     ref.invalidate(housingByIdProvider(id));
   } else {
     ref.invalidate(marketFeedProvider);

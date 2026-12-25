@@ -6,19 +6,29 @@
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const naira = n => '₦' + Number(n).toLocaleString('en-NG');
 
+  let near = true;
   async function ask(path) {
     if (!/^[\w.-]{20,}$/.test(key)) throw 0;
-    const r = await fetch(API + path, { headers: { apikey: key, Prefer: 'count=exact' }, signal: AbortSignal.timeout?.(10000) });
-    if (!r.ok) throw 0;
-    return { rows: await r.json(), total: +(r.headers.get('content-range') || '').split('/')[1] || 0 };
+    // Our own address passes this on to the server, without a second connection. If it can't, ask the server itself.
+    for (const at of near ? ['/feed/', API] : [API]) {
+      try {
+        const r = await fetch(at + path, { headers: { apikey: key, Prefer: 'count=exact' }, signal: AbortSignal.timeout?.(10000) });
+        const total = +((r.headers.get('content-range') || '').split('/')[1] ?? NaN);
+        if (r.ok && total >= 0) return { rows: await r.json(), total };
+      } catch {}
+      near = false;
+    }
+    throw 0;
   }
   const kinds = {
     market: { table: 'marketplace_listings?select=id,title,price,category,photos,place:location_text', at: '/market/', price: p => naira(p.price) },
     housing: { table: 'listings?select=id,title,price:rent_amount,rent_period,category,photos,place:address', at: '/housing/', price: p => naira(p.price) + (p.rent_period === 'yearly' ? ' a year' : '') },
   };
   const load = (kind, more) => ask(kinds[kind].table + '&status=eq.active' + more).then(({ rows, total }) => ({ total, rows: rows.map(p => ({ ...p, kind, pic: small(p.photos?.[0]) })) }));
-  // Only our own pictures, cut to size.
-  const small = u => typeof u === 'string' && u.startsWith('https://res.cloudinary.com/drjomxmbv/image/upload/') ? u.replace('/upload/', '/upload/c_fill,g_auto,w_440,h_440,f_auto,q_auto/') : null;
+  // Only our own pictures, in the size the app uses for its cards, so a copy is usually waiting close by.
+  const small = u => typeof u !== 'string' || u.includes('?') ? null
+    : u.startsWith('https://res.cloudinary.com/drjomxmbv/image/upload/') ? u.replace('/upload/', '/upload/f_auto,q_auto:eco,c_limit,w_480/')
+    : /^https:\/\/api\.plazapro\.shop\/storage\/v1\/object\/public\/.+\.(jpe?g|png|webp|heic|gif)$/i.test(u) ? u.replace('/object/', '/render/image/') + '?width=480&quality=70&resize=contain' : null;
 
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   function tile(p, a = el('a', 'tile')) {

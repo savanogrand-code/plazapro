@@ -1,16 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
+import '../front.dart';
 import '../data/models/models.dart';
 import '../providers.dart';
+import '../tapped.dart';
 import '../theme/theme.dart';
 import '../theme/tokens.dart';
 import '../utils/format.dart';
 import 'ui.dart';
 import 'sign_in_prompt.dart';
 
-void openListing(BuildContext context, Listing l) =>
-    context.push(l.kind == ListingKind.housing ? '/housing/${l.id}' : '/market/${l.id}');
+void openListing(BuildContext context, Listing l) => openPost(context, '/${l.kind == ListingKind.housing ? 'housing' : 'market'}/${l.id}', l.id, l);
 
 class SaveButton extends ConsumerWidget {
   const SaveButton(this.listing, {super.key, this.onImage = true});
@@ -20,6 +20,18 @@ class SaveButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final saved = ref.watch(favoritesProvider).value?.contains('${listing.kind.name}:${listing.id}') ?? false;
+    Future<void> toggle() async {
+      if (ref.read(currentUserIdProvider) == null) return showSignInPrompt(context, 'Sign in to save listings');
+      try {
+        await ref.read(favoritesProvider.notifier).toggle(listing);
+      } catch (_) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Couldn't update saved items")));
+        }
+      }
+    }
+
+    onFrontAsk(context, ref, 'save:${listing.id}', toggle);
     return Semantics(
       label: saved ? 'Remove from saved' : 'Save',
       button: true,
@@ -28,16 +40,7 @@ class SaveButton extends ConsumerWidget {
         shape: const CircleBorder(),
         child: InkWell(
           customBorder: const CircleBorder(),
-          onTap: () async {
-            if (ref.read(currentUserIdProvider) == null) return showSignInPrompt(context, 'Sign in to save listings');
-            try {
-              await ref.read(favoritesProvider.notifier).toggle(listing);
-            } catch (_) {
-              if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Couldn't update saved items")));
-              }
-            }
-          },
+          onTap: toggle,
           child: Padding(
             padding: const EdgeInsets.all(7),
             child: Icon(
@@ -68,7 +71,9 @@ class ListingCard extends StatelessWidget {
     final muted = context.plaza.muted;
     return SizedBox(
       width: width,
-      child: InkWell(
+      child: Semantics(
+        button: true,
+        child: InkWell(
         borderRadius: PRadius.all(PRadius.md),
         onTap: () => openListing(context, l),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -85,6 +90,7 @@ class ListingCard extends StatelessWidget {
                     child: Text(status, textAlign: TextAlign.center, style: context.text.titleMedium?.copyWith(color: Colors.white)),
                   ),
                 ),
+              if (l.isFeatured) const Positioned(left: 6, top: 9, child: FeaturedSticker()),
               Positioned(right: 6, top: 6, child: SaveButton(l)),
             ]),
           ),
@@ -102,12 +108,13 @@ class ListingCard extends StatelessWidget {
           ]),
           const SizedBox(height: 1),
           Text(
-            [if (l.isFeatured) 'Featured', if (l.place != null) l.place!].join(' · '),
+            l.place ?? '',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: context.text.bodySmall?.copyWith(color: muted),
           ),
         ]),
+      ),
       ),
     );
   }
@@ -131,7 +138,8 @@ class ListingCardSkeleton extends StatelessWidget {
 
 /// Responsive 2–4 column grid of listings as a sliver.
 class ListingGrid extends StatelessWidget {
-  const ListingGrid({super.key, required this.items, this.loading = false});
+  const ListingGrid({super.key, required this.items, this.loading = false, this.bottom = 100});
+  final double bottom;
   final List<Listing> items;
   final bool loading;
 
@@ -140,7 +148,7 @@ class ListingGrid extends StatelessWidget {
     final w = MediaQuery.sizeOf(context).width;
     final cols = w > 1100 ? 4 : w > 720 ? 3 : 2;
     return SliverPadding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+      padding: EdgeInsets.fromLTRB(16, 8, 16, bottom),
       sliver: SliverGrid(
         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: cols,

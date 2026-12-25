@@ -5,6 +5,8 @@ import { Gone, OpenInApp } from "@/app/ui";
 
 type P = { params: Promise<{ id: string }> };
 export const revalidate = 300;
+// None ahead of time: each page is kept from its first visit on
+export const generateStaticParams = () => [];
 
 const when = (p: { session_year: string | null; semester: string | null }) =>
   [p.session_year?.replace(" Session", ""), p.session_year?.includes("Semester") ? null : p.semester].filter(Boolean).join(", ");

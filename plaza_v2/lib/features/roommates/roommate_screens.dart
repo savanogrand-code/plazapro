@@ -6,21 +6,21 @@ import '../../core/data/models/social.dart';
 import '../../core/data/repositories/plaza_repository.dart';
 import '../../core/photos/photo_field.dart';
 import '../../core/photos/photos.dart';
+import '../../core/feed.dart';
 import '../../core/providers.dart';
+import '../../core/tapped.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/format.dart';
+import '../../core/widgets/person_menu.dart';
 import '../../core/widgets/report.dart';
 import '../../core/widgets/ui.dart';
 import '../create/post_form.dart';
 import '../create/post_signs.dart';
 import '../create/post_style.dart';
 import '../payments/boost.dart';
+import 'roommate_feed.dart';
 
-typedef RoommateQuery = ({bool? hasRoom, String? gender});
-
-final roommateFeedProvider = FutureProvider.family<List<RoommatePost>, RoommateQuery>(
-    (ref, q) => ref.watch(socialRepoProvider).roommates(hasRoom: q.hasRoom, gender: q.gender));
 final roommateByIdProvider = FutureProvider.family<RoommatePost?, String>((ref, id) => ref.watch(socialRepoProvider).roommateById(id));
 final myRoommatePostProvider = FutureProvider<RoommatePost?>((ref) {
   ref.watch(currentUserIdProvider);
@@ -74,7 +74,7 @@ class _RoommatesState extends ConsumerState<RoommatesScreen> {
           ref.invalidate(roommateFeedProvider(q));
           await ref.read(roommateFeedProvider(q).future);
         },
-        child: CustomScrollView(slivers: [
+        child: MoreOnScroll(onMore: () => ref.read(roommateFeedProvider(q).notifier).more(), child: CustomScrollView(slivers: [
           SliverToBoxAdapter(
             child: mine.when(
               loading: () => const SizedBox(height: 8),
@@ -132,13 +132,18 @@ class _RoommatesState extends ConsumerState<RoommatesScreen> {
               ),
             ],
             error: (_, _) => [SliverFillRemaining(child: ErrorState(onRetry: () => ref.invalidate(roommateFeedProvider(q))))],
-            data: (all) {
+            data: (f) {
+              final all = f.items;
               final me = ref.watch(currentUserIdProvider);
-              final list = all.where((p) => p.userId != me).toList()
-                ..sort((a, b) => a.boosted || b.boosted
-                    ? (a.boosted && b.boosted ? all.indexOf(a) - all.indexOf(b) : a.boosted ? -1 : 1) // boosted ones stay in the order the database gave
-                    : (_match(ref, b)?.score ?? 0).compareTo(_match(ref, a)?.score ?? 0));
-              if (list.isEmpty) {
+              // Best match first, page by page, so nothing already on screen jumps when more arrives
+              final list = [
+                for (var i = 0; i < all.length; i += feedPage)
+                  ...(all.skip(i).take(feedPage).where((p) => p.userId != me).toList()
+                    ..sort((a, b) => a.boosted || b.boosted
+                        ? (a.boosted && b.boosted ? all.indexOf(a) - all.indexOf(b) : a.boosted ? -1 : 1) // boosted ones stay in the order the database gave
+                        : (_match(ref, b)?.score ?? 0).compareTo(_match(ref, a)?.score ?? 0))),
+              ];
+              if (list.isEmpty && !f.more) {
                 return [
                   const SliverFillRemaining(
                     hasScrollBody: false,
@@ -148,17 +153,18 @@ class _RoommatesState extends ConsumerState<RoommatesScreen> {
               }
               return [
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 100),
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
                   sliver: SliverList.separated(
                     itemCount: list.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 12),
                     itemBuilder: (_, i) => _RoommateCard(list[i], match: _match(ref, list[i])),
                   ),
                 ),
+                FeedEnd(f, onRetry: () => ref.read(roommateFeedProvider(q).notifier).more(again: true)),
               ];
             },
           ),
-        ]),
+        ])),
       ),
     );
   }
@@ -193,7 +199,7 @@ class _RoommateCard extends StatelessWidget {
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => context.push('/roommates/${p.id}'),
+        onTap: () => openPost(context, '/roommates/${p.id}', p.id, p),
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -241,7 +247,7 @@ class RoommateDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final me = ref.watch(currentUserIdProvider);
-    return ref.watch(roommateByIdProvider(id)).when(
+    return ref.watch(roommateByIdProvider(id)).orTapped(id).when(
           loading: () => Scaffold(appBar: AppBar(), body: const Center(child: CircularProgressIndicator())),
           error: (_, _) => Scaffold(appBar: AppBar(), body: ErrorState(onRetry: () => ref.invalidate(roommateByIdProvider(id)))),
           data: (p) {
@@ -392,6 +398,7 @@ Future<void> _handshakeSheet(BuildContext context, WidgetRef ref, RoommatePost p
     return;
   }
   final note = TextEditingController();
+  var refused = "Couldn't send. Check your connection and try again.";
   final sent = await showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
@@ -422,7 +429,8 @@ Future<void> _handshakeSheet(BuildContext context, WidgetRef ref, RoommatePost p
                       note: note.text.trim().isEmpty ? null : note.text.trim(),
                     );
                 if (c.mounted) Navigator.pop(c, true);
-              } catch (_) {
+              } catch (e) {
+                refused = contactProblem(e, refused);
                 if (c.mounted) Navigator.pop(c, false);
               }
             },
@@ -434,7 +442,7 @@ Future<void> _handshakeSheet(BuildContext context, WidgetRef ref, RoommatePost p
   );
   ref.invalidate(handshakesProvider);
   if (context.mounted && sent != null) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(sent ? 'Handshake sent' : "Couldn't send. Try again.")));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(sent ? 'Handshake sent' : refused)));
   }
 }
 

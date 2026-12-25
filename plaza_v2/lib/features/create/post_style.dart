@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../core/theme/fonts.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 
@@ -20,7 +21,7 @@ enum PostKind {
 
 /// The hand-painted sign lettering. For signs and big titles only.
 TextStyle signFont(double size, {Color color = PColors.ink, double height = 1.1}) =>
-    TextStyle(fontFamily: 'Rowdies', fontWeight: FontWeight.w700, fontSize: size, height: height, color: color);
+    TextStyle(fontFamily: rowdies, fontWeight: FontWeight.w700, fontSize: size, height: height, color: color);
 
 ThemeData postTheme(ThemeData t, PostKind k) {
   final dark = t.brightness == Brightness.dark;

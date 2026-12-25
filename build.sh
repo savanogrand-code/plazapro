@@ -60,14 +60,11 @@ fi
 )
 mkdir -p build/web
 cp -r plaza_v2/build/web/. build/web/
-# One folder per release: cached for good, and never mixed with another release
-# (the first version of the app told browsers to keep /assets for a year).
-RELEASE="$(git rev-parse --short=12 HEAD 2>/dev/null || date +%s)"
-mkdir -p "build/web/b/$RELEASE"
-mv build/web/assets build/web/canvaskit build/web/main.dart.js* "build/web/b/$RELEASE/"
-sed -i "s#^const release = '';#const release = '/b/$RELEASE/';#" build/web/flutter_bootstrap.js
-grep -q "const release = '/b/$RELEASE/';" build/web/flutter_bootstrap.js
-rm -f "build/web/b/$RELEASE"/canvaskit/*.symbols "build/web/b/$RELEASE"/canvaskit/*/*.symbols
+# Folders named after what is in them, kept for good by browsers, and pressed as small as they go
+# (the first version of the app told browsers to keep /assets for a year)
+node scripts/pack_web.mjs build/web
+# The public (anon) key, so the first page can show real posts before the app is there
+sed -i "s|%%SUPABASE_ANON_KEY%%|$SUPABASE_ANON_KEY|" build/web/index.html
 
 # Temporarily stage student app build output
 mkdir -p build/staging_student

@@ -45,7 +45,7 @@ class _VerificationState extends ConsumerState<VerificationScreen> {
   _Track? _track;
   final _files = <String, Uint8List>{};
   final _matric = TextEditingController();
-  bool _busy = false, _resubmitting = false, _agreed = false;
+  bool _busy = false, _resubmitting = false, _agreed = false, _toHost = false;
   String? _progress;
 
   @override
@@ -102,7 +102,7 @@ class _VerificationState extends ConsumerState<VerificationScreen> {
       ref.invalidate(myKycProvider);
       ref.invalidate(myProfileProvider);
       setState(() {
-        _resubmitting = false;
+        _resubmitting = _toHost = false;
         _files.clear();
       });
     } on PostgrestException catch (e) {
@@ -134,12 +134,36 @@ class _VerificationState extends ConsumerState<VerificationScreen> {
     if (kyc.isLoading && !kyc.hasValue) {
       body = const Center(child: CircularProgressIndicator());
     } else if (state == VerificationState.verified) {
-      body = const _StatusView(
-        tone: BadgeTone.verified,
-        icon: Icons.verified_rounded,
-        title: "You're verified",
-        message: 'Your green badge now shows on your profile and in your chats. If you were checked as a host, it shows on your lodges too.',
-      );
+      final k = kyc.value;
+      if (_toHost) {
+        body = _form(context);
+      } else if (k?.status == 'pending') {
+        body = const _StatusView(
+          tone: BadgeTone.accent,
+          icon: Icons.hourglass_top_rounded,
+          title: 'Checking your host documents',
+          message: 'Our team usually takes 24–48 hours. We’ll tell you when it’s done. You keep your verified badge meanwhile.',
+        );
+      } else if (k?.isHost ?? false) {
+        body = const _StatusView(
+          tone: BadgeTone.verified,
+          icon: Icons.verified_rounded,
+          title: "You're a verified host",
+          message: 'Your green badge shows on your profile, in your chats and on your lodges.',
+        );
+      } else {
+        final refused = k?.hostRefused ?? false;
+        body = _StatusView(
+          tone: BadgeTone.verified,
+          icon: Icons.verified_rounded,
+          title: "You're verified",
+          message: refused
+              ? 'You keep your green badge. We couldn’t approve you as a host yet: ${k?.rejectionReason ?? 'please check your documents.'}'
+              : 'Your green badge shows on your profile and in your chats.\n\nWant to list a place to rent? Apply as a host. You keep your badge while we check.',
+          action: refused ? 'Apply as a host again' : 'Become a host',
+          onAction: () => setState(() => (_toHost = true, _track = _Track.host)),
+        );
+      }
     } else if (state == VerificationState.pending && !_resubmitting) {
       final at = kyc.value?.submittedAt;
       body = _StatusView(
@@ -168,16 +192,16 @@ class _VerificationState extends ConsumerState<VerificationScreen> {
 
   Widget _form(BuildContext context) {
     return ListView(padding: const EdgeInsets.fromLTRB(20, 4, 20, 40), children: [
-      Text('Get your green badge', style: context.text.headlineLarge),
+      Text(_toHost ? 'Become a host' : 'Get your green badge', style: context.text.headlineLarge),
       const SizedBox(height: 8),
       Text(
-        'It shows people that Plaza checked your ID. You can still use Plaza without it.',
+        _toHost ? 'We check your ID and that the place is yours to rent out. Your badge stays while we do.' : 'It shows people that Plaza checked your ID. You can still use Plaza without it.',
         style: context.text.bodyLarge?.copyWith(color: context.plaza.muted),
       ),
       const SizedBox(height: 24),
-      Text('I am a…', style: context.text.titleMedium),
+      if (!_toHost) Text('I am a…', style: context.text.titleMedium),
       const SizedBox(height: 10),
-      IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (!_toHost) IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Expanded(child: _TrackCard(icon: Icons.school_outlined, title: 'Student', sub: 'School ID', selected: _track == _Track.student, onTap: () => setState(() => _track = _Track.student))),
         const SizedBox(width: 10),
         Expanded(child: _TrackCard(icon: Icons.person_outline_rounded, title: 'Resident', sub: 'Not a student', selected: _track == _Track.resident, onTap: () => setState(() => _track = _Track.resident))),

@@ -3,6 +3,7 @@
 <head>
   <base href="$FLUTTER_BASE_HREF">
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Plaza</title>
   <meta name="description" content="Lodges, roommates and market around campus, for students and everyone nearby. Look around, save what you like and chat with sellers.">
   <meta property="og:title" content="Plaza · Campus life, sorted">
@@ -18,29 +19,427 @@
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="manifest" href="manifest.json">
   <link rel="preconnect" href="https://api.plazapro.shop" crossorigin>
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://res.cloudinary.com" crossorigin>
 
   <style>
-    body { margin: 0; background: #FAF8F3; }
+    @font-face { font-family: DM; src: url(/landing/assets/fonts/DMSans-Regular.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+    @font-face { font-family: DM; src: url(/landing/assets/fonts/DMSans-Medium.woff2) format("woff2"); font-weight: 500; font-display: swap; }
+    @font-face { font-family: Sign; src: url(/landing/assets/fonts/Rowdies-Bold.woff2) format("woff2"); font-weight: 700; font-display: swap; }
+    :root { --bg: #FAF8F3; --paper: #FFF; --sand: #F2EDE4; --line: #E9E1D5; --ink: #1C1917; --muted: #5F574E; --amber: #B86B00; --on: #FFF; --accent: #8A5000; --soft: #F5E8D3; --good: #2F7D4F; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #0C0B0A; --paper: #161514; --sand: #201E1C; --line: #2E2B27; --ink: #F3EEE6; --muted: #A89F93; --amber: #E5A03A; --on: #0C0B0A; --accent: #E5A03A; --soft: #33240F; --good: #6CC28E; } }
+    body { margin: 0; background: var(--bg); }
     #loading { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
-      font: 500 15px system-ui, sans-serif; color: #6B645A; text-align: center; }
+      font: 500 15px system-ui, sans-serif; color: var(--muted); text-align: center; }
     #loading img { width: 72px; height: 72px; border-radius: 16px; }
     #loading .slow { visibility: hidden; animation: show 0s 12s forwards; }
+    #loading[hidden], #front [hidden] { display: none; }
     @keyframes show { to { visibility: visible; } }
-    @media (prefers-color-scheme: dark) { body { background: #0C0B0A; } #loading { color: #A79F93; } }
+
+    /* The first page: looks like the app (lib/features/home, listing_card.dart, listing_detail.dart) until the app is here */
+    #front { position: fixed; inset: 0; z-index: 9; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); font: 400 14px/1.45 DM, system-ui, sans-serif; letter-spacing: .25px; transition: opacity .16s; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+    :where(#front *) { box-sizing: border-box; }
+    :where(#front a) { color: inherit; text-decoration: none; }
+    :where(#front button) { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+    #front :focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+    :where(#front svg) { width: 24px; height: 24px; fill: currentColor; flex: none; display: block; }
+    :where(#front h1, #front h2, #front p) { margin: 0; }
+    .f-view { flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; touch-action: auto; }
+    .f-get { display: flex; align-items: center; gap: 8px; padding: 6px 4px 6px 16px; background: var(--soft); font-size: 12.5px; line-height: 1.35; letter-spacing: .4px; }
+    .f-get svg { width: 18px; height: 18px; } .f-get > svg { color: var(--accent); } .f-get span { flex: 1; }
+    .f-get a { padding: 6px 12px; } .f-link { color: var(--accent); font-weight: 600; font-size: 15px; letter-spacing: .1px; white-space: nowrap; }
+    .f-get button { padding: 8px 11px; color: var(--muted); }
+    .f-row { display: flex; align-items: center; }
+    .f-top { padding: 10px 4px 0 16px; gap: 8px; height: 50px; } .f-top b { flex: 1; font-size: 26px; font-weight: 700; letter-spacing: -.4px; color: var(--accent); }
+    .f-icon { width: 40px; height: 40px; margin: 0 4px; display: grid; place-items: center; }
+    .f-hi { padding: 0 10px 8px 16px; color: var(--muted); justify-content: space-between; } .f-campus { display: flex; align-items: center; gap: 3px; padding: 8px 6px; color: var(--accent); font-weight: 600; font-size: 13px; }
+    .f-campus svg { width: 17px; height: 17px; }
+    .f-search { display: flex; align-items: center; gap: 8px; margin: 0 16px; height: 48px; padding: 0 12px; border-radius: 10px; background: var(--sand); color: var(--muted); }
+    .f-find { padding: 0 16px 14px; font: 700 min(29px, 8.4vw)/1.1 Sign, DM, system-ui, sans-serif; letter-spacing: 0; }
+    .k-item { --pop: #FFC53D; --deep: #7A4A00; } .k-place { --pop: #86D9A9; --deep: #17603C; } .k-roommate { --pop: #FFA48F; --deep: #9C3420; } .k-event { --pop: #BDAEFF; --deep: #4B3A9E; } .k-service { --pop: #93CFF5; --deep: #17507A; }
+    .f-stage { display: flex; gap: 16px; height: 348px; margin-top: 18px; padding: 0 16px; overflow: auto hidden; scroll-snap-type: x mandatory; scroll-padding: 16px; scrollbar-width: none; } .f-stage::-webkit-scrollbar { display: none; }
+    #front .f-big { position: relative; flex: none; width: min(calc(86vw - 16px), 364px); display: flex; flex-direction: column; border-radius: 22px; background: var(--pop); color: #1C1917; scroll-snap-align: start; padding: 8px 8px 14px; text-align: left; } .f-big.f-wait { background: var(--sand); }
+    .f-big .f-pic { flex: 1; min-height: 0; aspect-ratio: auto; border-radius: 16px; margin: 0 0 10px; background: color-mix(in srgb, var(--pop) 45%, #fff); } .f-big .f-pic svg { color: var(--deep); width: 52px; height: 52px; }
+    .f-big > .f-row { padding: 0 4px 0 8px; gap: 10px; } .f-big .f-row > span:first-child { flex: 1; min-width: 0; } .f-big b, .f-big strong, .f-big small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } .f-big b { font: 700 26px/1.25 Sign, DM, system-ui, sans-serif; letter-spacing: 0; } .f-big strong { font-size: 15px; font-weight: 600; line-height: 1.43; } .f-big small { font-size: 14px; line-height: 1.45; }
+    .f-big .f-go { width: 44px; height: 44px; border-radius: 50%; background: var(--deep); color: #fff; display: grid; place-items: center; flex: none; }
+    .f-tag { position: absolute; left: 18px; top: 18px; padding: 6px 10px; border-radius: 10px; background: #fff; color: var(--deep); font-size: 12.5px; font-weight: 700; } .f-star { position: absolute; left: 6px; top: 9px; z-index: 1; display: flex; align-items: center; gap: 2px; padding: 4px 7px; border-radius: 8px; background: #FFC53D; color: #1C1917; font-size: 11px; font-weight: 700; line-height: 1.3; pointer-events: none; } .f-star svg { width: 13px !important; height: 13px !important; color: #1C1917 !important; position: static !important; margin: 0 !important; }
+    .f-big .f-star { left: 18px; top: 18px; padding: 6px 10px; border-radius: 10px; font-size: 12.5px; } .f-day { position: absolute; right: 8px; top: 8px; width: 50px; padding: 5px 0; border-radius: 12px; background: #fff; color: #1C1917; text-align: center; font-weight: 700; font-size: 18px; line-height: 1.15; } .f-big .f-day { right: 18px; top: 18px; } .f-day small { display: block; font-size: 11px !important; letter-spacing: .8px; color: var(--deep) !important; min-height: 0 !important; line-height: 1.4 !important; }
+    #front .f-yours { padding: 22px; } .f-yours svg { width: 56px; height: 56px; color: var(--deep); margin-bottom: auto; } .f-yours b { font-size: 30px; white-space: normal; } .f-yours p { font-size: 16px; line-height: 1.35; margin: 8px 0 16px; } .f-yours i { align-self: flex-start; font-style: normal; font-weight: 600; font-size: 15px; padding: 11px 18px; border-radius: 14px; background: #1C1917; color: #fff; }
+    .f-dotz { display: flex; justify-content: center; gap: 6px; height: 6px; margin-top: 12px; } .f-dotz i { width: 6px; border-radius: 3px; background: var(--line); transition: width .2s; } .f-dotz .on { width: 20px; background: var(--ink); }
+    .f-tiles { display: flex; gap: 10px; padding: 22px 16px 0; } .f-tiles a { flex: 1; max-width: 120px; min-width: 0; text-align: center; font-weight: 600; font-size: 13px; } .f-tiles i { display: grid; place-items: center; height: 68px; border-radius: 18px; background: var(--pop); color: var(--deep); margin-bottom: 6px; } .f-tiles svg { width: 32px; height: 32px; }
+    #front .f-side .f-wide { width: 232px; } .f-wide .f-pic { background: color-mix(in srgb, var(--pop) 45%, #fff); aspect-ratio: auto; height: 160px; border-radius: 16px; } #front .f-wide em { position: absolute; left: 8px; bottom: 8px; max-width: calc(100% - 16px); padding: 5px 10px; border-radius: 10px; background: var(--pop); color: #1C1917; font-style: normal; font-size: 15px; font-weight: 700; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } .f-wide .f-star { left: 8px; top: 8px; } .f-wide .f-name { font-size: 15px; font-weight: 600; }
+    .f-side.f-low { min-height: 216px; }
+    #front .f-strip { display: flex; align-items: center; gap: 12px; width: calc(100% - 32px); margin: 28px 16px 0; padding: 16px 16px 16px 18px; border-radius: 20px; background: var(--pop); color: #1C1917; text-align: left; } .f-strip span { flex: 1; } .f-strip b { display: block; font: 700 21px/1.1 Sign, DM, system-ui, sans-serif; letter-spacing: 0; margin-bottom: 4px; } .f-strip i { font-style: normal; font-weight: 600; font-size: 15px; padding: 11px 16px; border-radius: 14px; background: var(--deep); color: #fff; }
+    .f-head { display: flex; align-items: center; justify-content: space-between; padding: 28px 8px 10px 16px; height: 70px; } .f-head h2 { font-size: 18px; font-weight: 700; letter-spacing: -.2px; } .f-head a { padding: 5px 12px; }
+    .f-side { display: flex; gap: 12px; overflow: auto hidden; padding: 0 16px; min-height: 236px; scrollbar-width: none; } .f-side::-webkit-scrollbar, .f-pills::-webkit-scrollbar, .f-pics::-webkit-scrollbar { display: none; }
+    .f-side .f-card { width: 156px; flex: none; }
+    .f-card { position: relative; min-width: 0; } .f-card > a { display: block; }
+    .f-pic { position: relative; display: block; aspect-ratio: 1; border-radius: 10px; background: var(--sand); overflow: hidden; margin-bottom: 8px; } .f-pic img, .f-pics img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .f-pic svg, .f-none svg { position: absolute; inset: 0; margin: auto; width: 28px; height: 28px; color: var(--muted); }
+    .f-pic i { position: absolute; inset: 0; display: grid; place-items: center; background: #0006; color: #fff; font: 600 15px DM, system-ui, sans-serif; text-align: center; }
+    .f-card b, .f-card small, .f-name { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .f-card b { font-size: 15px; font-weight: 700; } .f-name { flex: 0 1 auto; } .f-card .f-row svg { width: 14px; height: 14px; margin-left: 4px; color: var(--good); } .f-card small { font-size: 12.5px; letter-spacing: .4px; color: var(--muted); min-height: 18px; }
+    #front .f-heart { position: absolute; top: 6px; right: 6px; width: 32px; height: 32px; border-radius: 50%; background: #ffffffeb; color: #1C1917; display: grid; place-items: center; } .f-heart svg { width: 18px; height: 18px; } .f-heart::after { content: ""; position: absolute; inset: -6px; } #front .f-heart.on { color: #B86B00; }
+    .f-note { display: flex; gap: 8px; padding: 28px 16px 0; color: var(--muted); font-size: 12.5px; } .f-note svg { width: 18px; height: 18px; }
+    .f-title { padding: 0 12px 0 16px; height: 56px; justify-content: space-between; position: sticky; top: 0; z-index: 2; background: var(--bg); } .f-title h1 { font-size: 21px; font-weight: 700; letter-spacing: -.3px; } .f-title a { display: flex; gap: 8px; padding: 10px 12px; } .f-title svg { width: 18px; height: 18px; }
+    .f-pills { display: flex; gap: 8px; overflow: auto hidden; padding: 12px 16px 0; scrollbar-width: none; }
+    #front .f-pill { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 6px; background: var(--sand); font-weight: 600; font-size: 13px; white-space: nowrap; flex: none; } #front .f-pill.on { background: var(--ink); color: var(--bg); } .f-pill svg { width: 16px; height: 16px; }
+    .f-bar { gap: 8px; padding: 10px 16px 0 20px; } .f-bar span { flex: 1; font-size: 12.5px; color: var(--muted); }
+    .f-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; padding: 8px 16px 0; } .f-grid .f-card { aspect-ratio: .74; } @media (min-width: 721px) { .f-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } } @media (min-width: 1101px) { .f-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    .f-wait { animation: breathe 1.2s infinite alternate ease-in-out; } .f-wait b, .f-wait small { height: 12px; margin: 5px 0; border-radius: 6px; background: var(--sand); width: 60%; min-height: 12px !important; } .f-wait small { width: 85%; } @keyframes breathe { to { opacity: .5; } }
+    .f-end { padding: 16px 20px 100px; text-align: center; color: var(--muted); } #front .f-retry { margin-top: 10px; padding: 12px 20px; border: 1px solid var(--line); border-radius: 10px; color: var(--accent); font-weight: 600; }
+    #front .f-plus { position: absolute; right: 16px; bottom: calc(80px + env(safe-area-inset-bottom)); width: 56px; height: 56px; border-radius: 50%; background: var(--amber); color: var(--on); display: grid; place-items: center; box-shadow: 0 2px 6px #0003; z-index: 3; } .f-plus svg { width: 28px; height: 28px; }
+    .f-nav { display: flex; background: var(--paper); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); } .f-nav a { flex: 1; height: 63px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; font-size: 11px; font-weight: 700; letter-spacing: .2px; color: var(--muted); } .f-nav svg { color: var(--muted); } .f-nav .on { color: var(--ink); } .f-nav .on svg { color: var(--accent); }
+    @media (min-width: 840px) {
+      #front.f-shell { padding-left: 81px; } .f-shell .f-nav { position: absolute; left: 0; top: 0; bottom: 0; width: 81px; border: 0; border-right: 1px solid var(--line); flex-direction: column; justify-content: flex-start; padding-top: 98px; } .f-shell .f-nav a { flex: none; height: 64px; gap: 4px; font-size: 12px; font-weight: 500; color: var(--ink); } .f-shell .f-nav svg { color: var(--ink); } .f-shell .f-nav .on svg { box-sizing: content-box; padding: 4px 16px; border-radius: 16px; background: var(--soft); color: var(--accent); }
+      #front .f-plus { right: auto; left: 12px; top: 24px; bottom: auto; }
+    }
+    .f-pics { position: relative; aspect-ratio: 1; background: var(--sand); overflow: hidden; } .f-swipe { display: flex; height: 100%; overflow: auto hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; } .f-swipe::-webkit-scrollbar { display: none; } .f-swipe > * { width: 100%; height: 100%; flex: none; scroll-snap-align: start; scroll-snap-stop: always; }
+    .f-none { position: relative; display: block; width: 100%; height: 100%; } .f-dots { position: absolute; bottom: 14px; left: 0; right: 0; display: flex; justify-content: center; gap: 6px; pointer-events: none; } .f-dots i { width: 6px; height: 6px; border-radius: 3px; background: #fff9; transition: width .15s; } .f-dots .on { width: 18px; background: #fff; }
+    .f-over { position: absolute; top: 0; left: 0; right: 0; z-index: 3; display: flex; gap: 8px; padding: 8px 12px 0 8px; align-items: center; pointer-events: none; } .f-over > * { pointer-events: auto; } #front .f-round { width: 40px; height: 40px; border-radius: 50%; background: #ffffffeb; color: #1C1917; display: grid; place-items: center; } .f-round svg { width: 20px; height: 20px; } #front .f-over .f-heart { position: relative; inset: auto; }
+    .f-body { padding: 20px 20px 40px; user-select: text; -webkit-user-select: text; } .f-tags { display: flex; flex-wrap: wrap; gap: 6px; } .f-tags span { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 6px; background: var(--sand); font-size: 11.5px; font-weight: 700; letter-spacing: .2px; } .f-tags .a { background: var(--soft); color: var(--accent); } .f-tags .d { background: #0009; color: #fff; } .f-tags svg { width: 12px; height: 12px; }
+    .f-body h1 { font-size: 24px; line-height: 1.2; font-weight: 700; letter-spacing: -.4px; padding-top: 14px; } .f-body h2 { font-size: 18px; line-height: 1.3; font-weight: 700; letter-spacing: -.2px; margin-top: 24px; } .f-body h1 + h2 { margin-top: 6px; font-weight: 600; } .f-text { font-size: 16px; line-height: 1.5; letter-spacing: .5px; margin-top: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .f-box { display: block; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); margin-top: 20px; overflow: hidden; } .f-box > * { display: flex; align-items: center; gap: 16px; padding: 7px 16px; min-height: 55px; } .f-box > * + * { border-top: 1px solid var(--line); } .f-box > * > svg:first-child { color: var(--accent); } .f-box div div { flex: 1; min-width: 0; } .f-box small { display: block; font-size: 12.5px; letter-spacing: .4px; color: var(--muted); } .f-box b { font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 6px; } .f-box b svg { width: 16px; height: 16px; color: var(--good); }
+    .f-face { width: 44px; height: 44px; border-radius: 50%; background: var(--soft); color: var(--accent); font-weight: 700; display: grid; place-items: center; overflow: hidden; } .f-face img { width: 100%; height: 100%; object-fit: cover; }
+    .f-warn { display: flex; gap: 10px; margin-top: 16px; padding: 14px; border-radius: 10px; background: var(--soft); color: var(--accent); } .f-warn svg { width: 20px; height: 20px; } #front .f-flag { display: flex; gap: 8px; margin: 14px auto 0; padding: 8px 12px; color: var(--muted); font-weight: 600; font-size: 15px; } .f-flag svg { width: 20px; height: 20px; }
+    .f-act { background: var(--paper); border-top: 1px solid var(--line); padding: 11px 20px calc(12px + env(safe-area-inset-bottom)); text-align: center; font-weight: 600; } #front .f-act button { width: 100%; height: 44px; border-radius: 10px; background: var(--amber); color: var(--on); display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 15px; font-weight: 600; } .f-act svg { width: 20px; height: 20px; }
+    @media (min-width: 901px) { .f-post { display: grid; grid-template-columns: 6fr 5fr; gap: 32px; max-width: 1200px; margin: 0 auto; padding: 88px 24px 0; align-items: start; } .f-post .f-pics { aspect-ratio: 4/3; border-radius: 16px; } .f-post .f-body { padding: 0 0 40px; } }
+    .f-say { position: absolute; left: 16px; right: 16px; bottom: calc(80px + env(safe-area-inset-bottom)); z-index: 5; max-width: 420px; margin: 0 auto; display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 12px; background: var(--ink); color: var(--bg); font-weight: 500; box-shadow: 0 6px 24px #0003; } .f-say::before { content: ""; width: 18px; height: 18px; flex: none; border-radius: 50%; border: 2.5px solid currentColor; border-right-color: transparent; animation: spin .8s linear infinite; } @keyframes spin { to { transform: rotate(1turn); } }
+    @media (prefers-reduced-motion: reduce) { #front, #front * { animation: none !important; transition: none !important; } }
   </style>
 </head>
 <body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-bolt" viewBox="0 0 24 24"><path d="M10.67 21c-.35 0-.62-.31-.57-.66L11 14H7.5c-.88 0-.33-.75-.31-.78 1.26-2.23 3.15-5.53 5.65-9.93a.577.577 0 0 1 1.07.37l-.9 6.34h3.51c.4 0 .62.19.4.66-3.29 5.74-5.2 9.09-5.75 10.05-.1.18-.29.29-.5.29z"/></symbol><symbol id="i-horn" viewBox="0 0 24 24"><path d="M18 12c0 .55.45 1 1 1h2c.55 0 1-.45 1-1s-.45-1-1-1h-2c-.55 0-1 .45-1 1zm-1.41 4.82a.966.966 0 0 0 .2 1.37c.53.39 1.09.81 1.62 1.21.44.33 1.06.24 1.38-.2 0-.01.01-.01.01-.02a.978.978 0 0 0-.2-1.38c-.53-.4-1.09-.82-1.61-1.21a.993.993 0 0 0-1.39.21c0 .01-.01.02-.01.02zm3.22-12.01c0-.01-.01-.01-.01-.02a.98.98 0 0 0-1.38-.2c-.53.4-1.1.82-1.62 1.22-.44.33-.52.95-.19 1.38 0 .01.01.01.01.02.33.44.94.53 1.38.2.53-.39 1.09-.82 1.62-1.22.43-.32.51-.94.19-1.38zM8 9H4c-1.1 0-2 .9-2 2v2c0 1.1.9 2 2 2h1v3c0 .55.45 1 1 1s1-.45 1-1v-3h1l5 3V6L8 9zm7.5 3c0-1.33-.58-2.53-1.5-3.35v6.69c.92-.81 1.5-2.01 1.5-3.34z"/></symbol><symbol id="i-people1" viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V18c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-1.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05.02.01.03.03.04.04 1.14.83 1.93 1.94 1.93 3.41V18c0 .35-.07.69-.18 1H22c.55 0 1-.45 1-1v-1.5c0-2.33-4.67-3.5-7-3.5z"/></symbol><symbol id="i-party" viewBox="0 0 24 24"><path d="m3.99 21.29 9.04-3.23c1.38-.49 1.78-2.26.74-3.3l-4.53-4.53c-1.04-1.04-2.8-.64-3.3.74l-3.23 9.04c-.28.8.48 1.56 1.28 1.28zM15.06 12l5.06-5.06a1.25 1.25 0 0 1 1.77 0l.06.06c.29.29.77.29 1.06 0 .29-.29.29-.77 0-1.06l-.06-.06a2.758 2.758 0 0 0-3.89 0L14 10.94c-.29.29-.29.77 0 1.06.29.29.77.29 1.06 0zm-5-5.12-.06.06c-.29.29-.29.77 0 1.06.29.29.77.29 1.06 0l.06-.06a2.758 2.758 0 0 0 0-3.89L11.07 4c-.3-.3-.78-.3-1.07 0-.29.29-.29.77 0 1.06l.06.06c.48.48.48 1.28 0 1.76zm7 5L16 12.94c-.29.29-.29.77 0 1.06.29.29.77.29 1.06 0l1.06-1.06a1.25 1.25 0 0 1 1.77 0l1.08 1.08c.29.29.77.29 1.06 0 .29-.29.29-.77 0-1.06l-1.08-1.08a2.758 2.758 0 0 0-3.89 0zm-2-6L12 8.94c-.29.29-.29.77 0 1.06.29.29.77.29 1.06 0l3.06-3.06a2.758 2.758 0 0 0 0-3.89l-1.06-1.06a.754.754 0 0 0-1.06 0c-.29.29-.29.77 0 1.06l1.06 1.06c.48.49.48 1.29 0 1.77z"/></symbol><symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 13h11.17l-4.88 4.88c-.39.39-.39 1.03 0 1.42.39.39 1.02.39 1.41 0l6.59-6.59a.996.996 0 0 0 0-1.41l-6.58-6.6a.996.996 0 1 0-1.41 1.41L16.17 11H5c-.55 0-1 .45-1 1s.45 1 1 1z"/></symbol><symbol id="i-apt2" viewBox="0 0 24 24"><path d="M17 11V5c0-1.1-.9-2-2-2H9c-1.1 0-2 .9-2 2v2H5c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h5c.55 0 1-.45 1-1v-3h2v3c0 .55.45 1 1 1h5c1.1 0 2-.9 2-2v-6c0-1.1-.9-2-2-2h-2zM7 19H5v-2h2v2zm0-4H5v-2h2v2zm0-4H5V9h2v2zm4 4H9v-2h2v2zm0-4H9V9h2v2zm0-4H9V5h2v2zm4 8h-2v-2h2v2zm0-4h-2V9h2v2zm0-4h-2V5h2v2zm4 12h-2v-2h2v2zm0-4h-2v-2h2v2z"/></symbol><symbol id="i-store2" viewBox="0 0 24 24"><path d="m21.9 7.89-1.05-3.37c-.22-.9-1-1.52-1.91-1.52H5.05c-.9 0-1.69.63-1.9 1.52L2.1 7.89c-.46 1.97.85 3.11.9 3.17V19c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2v-7.94c1.12-1.12 1.09-2.41.9-3.17zM13 5h1.96l.54 3.52c.09.71-.39 1.48-1.28 1.48-.67 0-1.22-.59-1.22-1.31V5zM6.44 8.86c-.08.65-.6 1.14-1.21 1.14-.93 0-1.35-.97-1.19-1.64L5.05 5h1.97l-.58 3.86zM11 8.69c0 .72-.55 1.31-1.29 1.31-.75 0-1.3-.7-1.22-1.48L9.04 5H11v3.69zM18.77 10c-.61 0-1.14-.49-1.21-1.14L16.98 5l1.93-.01 1.05 3.37c.16.67-.25 1.64-1.19 1.64z"/></symbol><symbol id="i-map1" viewBox="0 0 24 24"><path d="m14.65 4.98-5-1.75c-.42-.15-.88-.15-1.3-.01L4.36 4.56C3.55 4.84 3 5.6 3 6.46v11.85c0 1.41 1.41 2.37 2.72 1.86l2.93-1.14c.22-.09.47-.09.69-.01l5 1.75c.42.15.88.15 1.3.01l3.99-1.34c.81-.27 1.36-1.04 1.36-1.9V5.69c0-1.41-1.41-2.37-2.72-1.86l-2.93 1.14c-.22.08-.46.09-.69.01zM15 18.89l-6-2.11V5.11l6 2.11v11.67z"/></symbol><symbol id="i-tool" viewBox="0 0 24 24"><path d="m21.67 18.17-4.72-4.72c-.48-.48-.99-.59-1.58-.59l-2.54 2.54c0 .59.11 1.11.59 1.58l4.72 4.72c.39.39 1.02.39 1.41 0l2.12-2.12a.996.996 0 0 0 0-1.41z"/><path d="M16.63 9.49c.39.39 1.02.39 1.41 0l.71-.71 2.12 2.12a3 3 0 0 0 0-4.24l-2.83-2.83a.996.996 0 0 0-1.41 0l-.71.71V2c0-.62-.76-.95-1.21-.5l-2.54 2.54c-.45.45-.12 1.21.5 1.21h2.54l-.71.71a.996.996 0 0 0 0 1.41l.35.35-2.89 2.89-4.11-4.13v-1c0-.27-.11-.52-.29-.71L5.54 2.74a.996.996 0 0 0-1.41 0L2.71 4.16a.996.996 0 0 0 0 1.41L4.73 7.6c.19.19.44.29.71.29h1l4.13 4.13-.85.85h-1.3c-.53 0-1.04.21-1.41.59l-4.72 4.72a.996.996 0 0 0 0 1.41l2.12 2.12c.39.39 1.02.39 1.41 0l4.72-4.72c.38-.38.59-.88.59-1.41v-1.29l5.15-5.15.35.35z"/></symbol><symbol id="i-bowl" viewBox="0 0 24 24"><path d="M22 2.84c0-.45-.39-.79-.83-.75L4.89 3.9c-.51.05-.89.48-.89.99V12h-.92c-.6 0-1.08.53-1 1.13.44 3.2 2.75 5.87 5.92 7.12V21c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-.75c3.17-1.25 5.48-3.92 5.92-7.12.08-.6-.4-1.13-1-1.13H10.5V8h10.75c.41 0 .75-.34.75-.75s-.34-.75-.75-.75H10.5V4.78l10.83-1.19c.38-.05.67-.37.67-.75zM6.5 5.22V6.5h-1V5.34l1-.12zM5.5 8h1v4h-1V8zM9 12H8V8h1v4zm0-5.5H8V5.06l1-.11V6.5z"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><path d="m12 5.69 5 4.5V18h-2v-6H9v6H7v-7.81l5-4.5M12 3 2 12h3v8h6v-6h2v6h6v-8h3L12 3z"/></symbol><symbol id="i-home1" viewBox="0 0 24 24"><path d="M10 19v-5h4v5c0 .55.45 1 1 1h3c.55 0 1-.45 1-1v-7h1.7c.46 0 .68-.57.33-.87L12.67 3.6c-.38-.34-.96-.34-1.34 0l-8.36 7.53c-.34.3-.13.87.33.87H5v7c0 .55.45 1 1 1h3c.55 0 1-.45 1-1z"/></symbol><symbol id="i-apt" viewBox="0 0 24 24"><path d="M17 11V3H7v4H3v14h8v-4h2v4h8V11h-4zM7 19H5v-2h2v2zm0-4H5v-2h2v2zm0-4H5V9h2v2zm4 4H9v-2h2v2zm0-4H9V9h2v2zm0-4H9V5h2v2zm4 8h-2v-2h2v2zm0-4h-2V9h2v2zm0-4h-2V5h2v2zm4 12h-2v-2h2v2zm0-4h-2v-2h2v2z"/></symbol><symbol id="i-apt1" viewBox="0 0 24 24"><path d="M17 11V5c0-1.1-.9-2-2-2H9c-1.1 0-2 .9-2 2v2H5c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h5c.55 0 1-.45 1-1v-3h2v3c0 .55.45 1 1 1h5c1.1 0 2-.9 2-2v-6c0-1.1-.9-2-2-2h-2zM7 19H5v-2h2v2zm0-4H5v-2h2v2zm0-4H5V9h2v2zm4 4H9v-2h2v2zm0-4H9V9h2v2zm0-4H9V5h2v2zm4 8h-2v-2h2v2zm0-4h-2V9h2v2zm0-4h-2V5h2v2zm4 12h-2v-2h2v2zm0-4h-2v-2h2v2z"/></symbol><symbol id="i-store" viewBox="0 0 24 24"><path d="m21.9 8.89-1.05-4.37c-.22-.9-1-1.52-1.91-1.52H5.05c-.9 0-1.69.63-1.9 1.52L2.1 8.89c-.24 1.02-.02 2.06.62 2.88.08.11.19.19.28.29V19c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2v-6.94c.09-.09.2-.18.28-.28.64-.82.87-1.87.62-2.89zm-2.99-3.9 1.05 4.37c.1.42.01.84-.25 1.17-.14.18-.44.47-.94.47-.61 0-1.14-.49-1.21-1.14L16.98 5l1.93-.01zM13 5h1.96l.54 4.52c.05.39-.07.78-.33 1.07-.22.26-.54.41-.95.41-.67 0-1.22-.59-1.22-1.31V5zM8.49 9.52 9.04 5H11v4.69c0 .72-.55 1.31-1.29 1.31-.34 0-.65-.15-.89-.41a1.42 1.42 0 0 1-.33-1.07zm-4.45-.16L5.05 5h1.97l-.58 4.86c-.08.65-.6 1.14-1.21 1.14-.49 0-.8-.29-.93-.47-.27-.32-.36-.75-.26-1.17zM5 19v-6.03c.08.01.15.03.23.03.87 0 1.66-.36 2.24-.95.6.6 1.4.95 2.31.95.87 0 1.65-.36 2.23-.93.59.57 1.39.93 2.29.93.84 0 1.64-.35 2.24-.95.58.59 1.37.95 2.24.95.08 0 .15-.02.23-.03V19H5z"/></symbol><symbol id="i-store1" viewBox="0 0 24 24"><path d="m21.9 7.89-1.05-3.37c-.22-.9-1-1.52-1.91-1.52H5.05c-.9 0-1.69.63-1.9 1.52L2.1 7.89c-.46 1.97.85 3.11.9 3.17V19c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2v-7.94c1.12-1.12 1.09-2.41.9-3.17zM13 5h1.96l.54 3.52c.09.71-.39 1.48-1.28 1.48-.67 0-1.22-.59-1.22-1.31V5zM6.44 8.86c-.08.65-.6 1.14-1.21 1.14-.93 0-1.35-.97-1.19-1.64L5.05 5h1.97l-.58 3.86zM11 8.69c0 .72-.55 1.31-1.29 1.31-.75 0-1.3-.7-1.22-1.48L9.04 5H11v3.69zM18.77 10c-.61 0-1.14-.49-1.21-1.14L16.98 5l1.93-.01 1.05 3.37c.16.67-.25 1.64-1.19 1.64z"/></symbol><symbol id="i-chat" viewBox="0 0 24 24"><path d="M20 4v12H5.17L4 17.17V4h16m0-2H4c-1.1 0-2 .9-2 2v15.59c0 .89 1.08 1.34 1.71.71L6 18h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></symbol><symbol id="i-me" viewBox="0 0 24 24"><path d="M12 5.9a2.1 2.1 0 1 1 0 4.2 2.1 2.1 0 0 1 0-4.2m0 9c2.97 0 6.1 1.46 6.1 2.1v1.1H5.9V17c0-.64 3.13-2.1 6.1-2.1M12 4C9.79 4 8 5.79 8 8s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm0 9c-2.67 0-8 1.34-8 4v2c0 .55.45 1 1 1h14c.55 0 1-.45 1-1v-2c0-2.66-5.33-4-8-4z"/></symbol><symbol id="i-people" viewBox="0 0 24 24"><path d="M9 12c1.93 0 3.5-1.57 3.5-3.5S10.93 5 9 5 5.5 6.57 5.5 8.5 7.07 12 9 12zm0-5c.83 0 1.5.67 1.5 1.5S9.83 10 9 10s-1.5-.67-1.5-1.5S8.17 7 9 7zm0 6.75c-2.34 0-7 1.17-7 3.5V18c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-.75c0-2.33-4.66-3.5-7-3.5zM4.34 17c.84-.58 2.87-1.25 4.66-1.25s3.82.67 4.66 1.25H4.34zm11.7-3.19c1.16.84 1.96 1.96 1.96 3.44V19h3c.55 0 1-.45 1-1v-.75c0-2.02-3.5-3.17-5.96-3.44zM15 12c1.93 0 3.5-1.57 3.5-3.5S16.93 5 15 5c-.54 0-1.04.13-1.5.35.63.89 1 1.98 1 3.15s-.37 2.26-1 3.15c.46.22.96.35 1.5.35z"/></symbol><symbol id="i-heart" viewBox="0 0 24 24"><path d="M19.66 3.99c-2.64-1.8-5.9-.96-7.66 1.1-1.76-2.06-5.02-2.91-7.66-1.1-1.4.96-2.28 2.58-2.34 4.29-.14 3.88 3.3 6.99 8.55 11.76l.1.09c.76.69 1.93.69 2.69-.01l.11-.1c5.25-4.76 8.68-7.87 8.55-11.75-.06-1.7-.94-3.32-2.34-4.28zM12.1 18.55l-.1.1-.1-.1C7.14 14.24 4 11.39 4 8.5 4 6.5 5.5 5 7.5 5c1.54 0 3.04.99 3.57 2.36h1.87C13.46 5.99 14.96 5 16.5 5c2 0 3.5 1.5 3.5 3.5 0 2.89-3.14 5.74-7.9 10.05z"/></symbol><symbol id="i-heart1" viewBox="0 0 24 24"><path d="M13.35 20.13c-.76.69-1.93.69-2.69-.01l-.11-.1C5.3 15.27 1.87 12.16 2 8.28c.06-1.7.93-3.33 2.34-4.29 2.64-1.8 5.9-.96 7.66 1.1 1.76-2.06 5.02-2.91 7.66-1.1 1.41.96 2.28 2.59 2.34 4.29.14 3.88-3.3 6.99-8.55 11.76l-.1.09z"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 0 0 1.48-5.34c-.47-2.78-2.79-5-5.59-5.34a6.505 6.505 0 0 0-7.27 7.27c.34 2.8 2.56 5.12 5.34 5.59a6.5 6.5 0 0 0 5.34-1.48l.27.28v.79l4.25 4.25c.41.41 1.08.41 1.49 0 .41-.41.41-1.08 0-1.49L15.5 14zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></symbol><symbol id="i-add" viewBox="0 0 24 24"><path d="M18 13h-5v5c0 .55-.45 1-1 1s-1-.45-1-1v-5H6c-.55 0-1-.45-1-1s.45-1 1-1h5V6c0-.55.45-1 1-1s1 .45 1 1v5h5c.55 0 1 .45 1 1s-.45 1-1 1z"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M18.3 5.71a.996.996 0 0 0-1.41 0L12 10.59 7.11 5.7A.996.996 0 1 0 5.7 7.11L10.59 12 5.7 16.89a.996.996 0 1 0 1.41 1.41L12 13.41l4.89 4.89a.996.996 0 1 0 1.41-1.41L13.41 12l4.89-4.89c.38-.38.38-1.02 0-1.4z"/></symbol><symbol id="i-phone" viewBox="0 0 24 24"><path d="M16 1H8C6.34 1 5 2.34 5 4v16c0 1.66 1.34 3 3 3h8c1.66 0 3-1.34 3-3V4c0-1.66-1.34-3-3-3zm-2.5 20h-3c-.28 0-.5-.22-.5-.5s.22-.5.5-.5h3c.28 0 .5.22.5.5s-.22.5-.5.5zm3.5-3H7V4h10v14z"/></symbol><symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 12c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm6-1.8C18 6.57 15.35 4 12 4s-6 2.57-6 6.2c0 2.34 1.95 5.44 6 9.14 4.05-3.7 6-6.8 6-9.14zM12 2c4.2 0 8 3.22 8 8.2 0 3.32-2.67 7.25-8 11.8-5.33-4.55-8-8.48-8-11.8C4 5.22 7.8 2 12 2z"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="M15.88 9.29 12 13.17 8.12 9.29a.996.996 0 1 0-1.41 1.41l4.59 4.59c.39.39 1.02.39 1.41 0l4.59-4.59a.996.996 0 0 0 0-1.41c-.39-.38-1.03-.39-1.42 0z"/></symbol><symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2 4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3zm6 9.09c0 4-2.55 7.7-6 8.83-3.45-1.13-6-4.82-6-8.83v-4.7l6-2.25 6 2.25v4.7z"/></symbol><symbol id="i-back" viewBox="0 0 24 24"><path d="M19 11H7.83l4.88-4.88c.39-.39.39-1.03 0-1.42a.996.996 0 0 0-1.41 0l-6.59 6.59a.996.996 0 0 0 0 1.41l6.59 6.59a.996.996 0 1 0 1.41-1.41L7.83 13H19c.55 0 1-.45 1-1s-.45-1-1-1z"/></symbol><symbol id="i-share" viewBox="0 0 24 24"><path d="M18 8h-2c-.55 0-1 .45-1 1s.45 1 1 1h2v11H6V10h2c.55 0 1-.45 1-1s-.45-1-1-1H6c-1.1 0-2 .9-2 2v11c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2z"/><path d="M12 16c.55 0 1-.45 1-1V5h1.79c.45 0 .67-.54.35-.85l-2.79-2.79c-.2-.2-.51-.2-.71 0L8.85 4.15a.5.5 0 0 0 .36.85H11v10c0 .55.45 1 1 1z"/></symbol><symbol id="i-tune" viewBox="0 0 24 24"><path d="M3 18c0 .55.45 1 1 1h5v-2H4c-.55 0-1 .45-1 1zM3 6c0 .55.45 1 1 1h9V5H4c-.55 0-1 .45-1 1zm10 14v-1h7c.55 0 1-.45 1-1s-.45-1-1-1h-7v-1c0-.55-.45-1-1-1s-1 .45-1 1v4c0 .55.45 1 1 1s1-.45 1-1zM7 10v1H4c-.55 0-1 .45-1 1s.45 1 1 1h3v1c0 .55.45 1 1 1s1-.45 1-1v-4c0-.55-.45-1-1-1s-1 .45-1 1zm14 2c0-.55-.45-1-1-1h-9v2h9c.55 0 1-.45 1-1zm-5-3c.55 0 1-.45 1-1V7h3c.55 0 1-.45 1-1s-.45-1-1-1h-3V4c0-.55-.45-1-1-1s-1 .45-1 1v4c0 .55.45 1 1 1z"/></symbol><symbol id="i-ok" viewBox="0 0 24 24"><path d="m23 12-2.44-2.79.34-3.69-3.61-.82-1.89-3.2L12 2.96 8.6 1.5 6.71 4.69 3.1 5.5l.34 3.7L1 12l2.44 2.79-.34 3.7 3.61.82L8.6 22.5l3.4-1.47 3.4 1.46 1.89-3.19 3.61-.82-.34-3.69L23 12zM9.38 16.01 7 13.61a.996.996 0 0 1 0-1.41l.07-.07c.39-.39 1.03-.39 1.42 0l1.61 1.62 5.15-5.16c.39-.39 1.03-.39 1.42 0l.07.07c.39.39.39 1.02 0 1.41l-5.92 5.94c-.41.39-1.04.39-1.44 0z"/></symbol><symbol id="i-ok0" viewBox="0 0 24 24"><path d="M23 11.99 20.56 9.2l.34-3.69-3.61-.82L15.4 1.5 12 2.96 8.6 1.5 6.71 4.69 3.1 5.5l.34 3.7L1 11.99l2.44 2.79-.34 3.7 3.61.82 1.89 3.2 3.4-1.47 3.4 1.46 1.89-3.19 3.61-.82-.34-3.69 2.44-2.8zm-3.95 1.48-.56.65.08.85.18 1.95-1.9.43-.84.19-.44.74-.99 1.68-1.78-.77-.8-.34-.79.34-1.78.77-.99-1.67-.44-.74-.84-.19-1.9-.43.18-1.96.08-.85-.56-.65L3.67 12l1.29-1.48.56-.65-.09-.86-.18-1.94 1.9-.43.84-.19.44-.74.99-1.68 1.78.77.8.34.79-.34 1.78-.77.99 1.68.44.74.84.19 1.9.43-.18 1.95-.08.85.56.65 1.29 1.47-1.28 1.48z"/><path d="m10.09 13.75-2.32-2.33-1.48 1.49 3.8 3.81 7.34-7.36-1.48-1.49z"/></symbol><symbol id="i-cal" viewBox="0 0 24 24"><path d="M20 3h-1V1h-2v2H7V1H5v2H4c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 18H4V10h16v11zm0-13H4V5h16v3z"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm-.22-13h-.06c-.4 0-.72.32-.72.72v4.72c0 .35.18.68.49.86l4.15 2.49c.34.2.78.1.98-.24a.71.71 0 0 0-.25-.99l-3.87-2.3V7.72c0-.4-.32-.72-.72-.72z"/></symbol><symbol id="i-avail" viewBox="0 0 24 24"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V9h14v10zM5 7V5h14v2H5zm5.56 10.46 5.93-5.93-1.06-1.06-4.87 4.87-2.11-2.11-1.06 1.06z"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zM9 6c0-1.66 1.34-3 3-3s3 1.34 3 3v2H9V6zm9 14H6V10h12v10zm-6-3c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2z"/></symbol><symbol id="i-next" viewBox="0 0 24 24"><path d="M9.29 6.71a.996.996 0 0 0 0 1.41L13.17 12l-3.88 3.88a.996.996 0 1 0 1.41 1.41l4.59-4.59a.996.996 0 0 0 0-1.41L10.7 6.7c-.38-.38-1.02-.38-1.41.01z"/></symbol><symbol id="i-flag" viewBox="0 0 24 24"><path d="m12.36 6 .4 2H18v6h-3.36l-.4-2H7V6h5.36M14 4H5v17h2v-7h5.6l.4 2h7V6h-5.6L14 4z"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M9 16.17 5.53 12.7a.996.996 0 1 0-1.41 1.41l4.18 4.18c.39.39 1.02.39 1.41 0L20.29 7.71a.996.996 0 1 0-1.41-1.41L9 16.17z"/></symbol><symbol id="i-map" viewBox="0 0 24 24"><path d="m20.5 3-.16.03L15 5.1 9 3 3.36 4.9c-.21.07-.36.25-.36.48V20.5c0 .28.22.5.5.5l.16-.03L9 18.9l6 2.1 5.64-1.9c.21-.07.36-.25.36-.48V3.5c0-.28-.22-.5-.5-.5zM10 5.47l4 1.4v11.66l-4-1.4V5.47zm-5 .99 3-1.01v11.7l-3 1.16V6.46zm14 11.08-3 1.01V6.86l3-1.16v11.84z"/></symbol><symbol id="i-bell" viewBox="0 0 24 24"><path d="M19.29 17.29 18 16v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-1.29 1.29c-.63.63-.19 1.71.7 1.71h13.17c.9 0 1.34-1.08.71-1.71zM16 17H8v-6c0-2.48 1.51-4.5 4-4.5s4 2.02 4 4.5v6zm-4 5c1.1 0 2-.9 2-2h-4a2 2 0 0 0 2 2z"/></symbol><symbol id="i-pic" viewBox="0 0 24 24"><path d="M19 5v14H5V5h14m0-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-4.86 8.86-3 3.87L9 13.14 6 17h12l-3.86-5.14z"/></symbol></svg>
   <div id="loading" role="status">
     <img src="icons/Icon-192.png" alt="">
     <div>Opening Plaza…</div>
     <div class="slow">Still loading. The first visit takes longer on slow data.</div>
   </div>
   <script>
+    // Filled in by build.sh
+    window.plazaRelease = '';
+    window.plazaKey = '%%SUPABASE_ANON_KEY%%';
+    // Downloads the app itself, once
+    window.plazaStart = function () {
+      if (window.plazaStarted) return;
+      window.plazaStarted = true;
+      var s = document.createElement('script');
+      s.src = 'flutter_bootstrap.js';
+      document.body.appendChild(s);
+    };
     addEventListener('flutter-first-frame', function () {
-      document.getElementById('loading').remove();
+      var l = document.getElementById('loading');
+      if (l) l.remove();
+      try { localStorage.setItem('plaza.app', window.plazaRelease); } catch (e) {}
     });
   </script>
-  <script src="flutter_bootstrap.js" async></script>
+  <script>
+  // The first page. The app is megabytes, so on a first visit people would look at a logo for twenty seconds. This shows
+  // the real posts right away, the way the app draws them, and fetches the app behind it. What it can't do itself
+  // (chats, posting, saving) waits for the app, which then carries on from there. Whatever goes wrong: just load the app.
+  (() => {
+    'use strict';
+    const API = 'https://api.plazapro.shop', DAY = 864e5, first = 24, store = localStorage;
+    const get = k => { try { return JSON.parse(store.getItem(k)); } catch { return null; } };
+    const put = (k, v) => { try { store.setItem('plaza.' + k, JSON.stringify(v)); } catch {} };
+
+    // ── who and where: the same things the app remembers (lib/core/seen_web.dart, campus.dart)
+    if (/[?&#](code|error|access_token|token)/.test(location.search + location.hash)) return;
+    if (Date.now() - (+store.getItem('plaza.visit') || 0) > 14 * DAY) Object.keys(store).filter(k => k.startsWith('plaza.')).forEach(k => store.removeItem(k));
+    store.setItem('plaza.visit', Date.now());
+    const user = get('sb-api-auth-token')?.user, me = user?.id, about = user?.user_metadata || {};
+    if (me && (!(about.full_name || about.name || '').trim() || (!about.campus_id && Date.now() - Date.parse(user.created_at) < DAY))) return; // still signing up
+    const blocked = me ? get(`plaza.my.${me}.blocked`) : [], face = me ? get(`plaza.my.${me}.face`) : null;
+    if (!blocked) return; // don't show posts of someone they may have blocked
+    const gone = new Set(blocked.map(b => b.blocked_id)), saved = new Set((me && get(`plaza.my.${me}.saved`) || []).map(f => f.listing_type + ':' + f.listing_id));
+    let campus = JSON.parse(get('flutter.campus') || 'null');
+    if (!campus && face?.campus_id && face.campus_id !== 'fulafia') { campus = (get('plaza.campuses') || []).find(c => c.id === face.campus_id); if (!campus) return; }
+    campus ||= { id: 'fulafia', short_name: 'FULAFIA' };
+
+    const kinds = {
+      housing: { table: 'listings', type: 'housing', status: 'eq.active', owner: 'owner_id', price: 'rent_amount', place: 'address', title: 'Housing', hint: 'Search by name or area', count: ['place', 'places'],
+        cats: { hostel: 'Hostels', self_contained: 'Self-contain', single_room: 'Rooms', apartment: 'Apartments' }, also: { apartment: ['flat'] } },
+      market: { table: 'marketplace_listings', type: 'marketplace', status: 'in.(active,sold)', owner: 'seller_id', price: 'price', place: 'location_text', title: 'Marketplace', hint: 'Search gadgets, books, furniture…', count: ['item', 'items'],
+        cats: { electronics: 'Electronics', books: 'Books', furniture: 'Furniture', appliances: 'Appliances', fashion: 'Fashion', other: 'Other' }, also: { electronics: ['laptops', 'phones'], appliances: ['home_appliances'] } },
+    };
+    // Only on Home; their own pages are in the app
+    kinds.events = { table: 'campus_events', status: 'eq.active', owner: 'organizer_id', order: 'boosted_at.desc,event_date.asc,id.desc', only: () => `&event_date=gte.${new Date(Date.now() - DAY / 2).toISOString()}` };
+    const sections = get(`plaza.${me ? `my.${me}.` : ''}sections.${campus.id}`) || [];
+    const closed = new Set(sections.filter(s => s.can_see === false).map(s => s.section)), open1 = k => { const s = sections.find(s => s.section === k); return s ? s.status === 'on' && s.can_see !== false : k === 'events'; };
+    const where = p => {
+      if (p === '/') return closed.has('housing') || closed.has('market') ? null : { page: 'home' };
+      const m = /^\/(housing|market)(?:\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}))?$/.exec(p);
+      return m && !closed.has(m[1]) ? { page: m[2] ? 'post' : 'list', kind: m[1], id: m[2] } : null;
+    };
+    let at = where(location.pathname);
+    if (!at) return;
+
+    // ── drawing
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+    const icon = n => `<svg aria-hidden="true"><use href="#i-${n}"/></svg>`;
+    const naira = n => '₦' + Math.round(+n || 0).toLocaleString('en-NG');
+    const words = s => String(s || '').split(/[_\s]+/).filter(Boolean).map(w => w[0].toUpperCase() + w.slice(1)).join(' ');
+    const ago = t => { const d = (Date.now() - Date.parse(t)) / 6e4 | 0; return d < 1 ? 'now' : d < 60 ? d + 'm' : d < 1440 ? (d / 60 | 0) + 'h' : d < 10080 ? (d / 1440 | 0) + 'd' : new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); };
+    // The same sizes as lib/core/utils/image_url.dart, so the app finds these photos already here
+    const wide = [160, 320, 480, 640, 800, 1200, 1600, 2400];
+    const photo = (url, slot) => {
+      let u = String(url || '').trim();
+      if (!/^https:\/\//.test(u)) return '';
+      const px = slot * Math.min(devicePixelRatio || 1, slot < 260 ? 2.5 : 2), w = wide.find(x => x >= px) || 2400, up = '/image/upload/', pub = '/storage/v1/object/public/';
+      if (u.includes('res.cloudinary.com') && u.includes(up)) {
+        const i = u.indexOf(up) + up.length, rest = u.slice(i);
+        return /^([a-z]{1,3}_[^/]*,|f_|q_)/.test(rest) ? u : `${u.slice(0, i)}f_webp,${w <= 640 ? 'q_auto:eco' : 'q_auto'},c_limit,w_${w}/${rest}`;
+      }
+      if (u.startsWith(API) && u.includes(pub) && !u.includes('?') && /\.(jpe?g|png|webp|heic|gif)$/i.test(u)) return `${u.replace(pub, '/storage/v1/render/image/public/')}?width=${w}&quality=70&resize=contain`;
+      if (u.startsWith('https://images.unsplash.com/')) { const a = new URL(u); a.searchParams.set('auto', 'format'); a.searchParams.set('w', w); a.searchParams.set('q', '70'); return a.href; }
+      return u;
+    };
+    // On Home the big first photo comes alone; the rest wait for it, but not for long
+    let led = false;
+    const img = (url, slot, alt, lazy) => { const s = photo(url, slot); return s ? `<img ${lazy === true && !led && at?.page === 'home' ? 'data-' : ''}src="${esc(s)}" alt="${esc(alt)}" crossorigin decoding="async"${lazy === 'first' ? ' fetchpriority="high"' : lazy ? ' loading="lazy" fetchpriority="low"' : ''}>` : icon('pic'); };
+    const label = s => ({ active: '', sold: 'Sold', rented: 'Rented', delisted: 'Removed by Plaza', rejected: 'Removed by Plaza', pending: 'On hold' })[s] ?? 'Taken down';
+    const cost = (k, r) => naira(r[kinds[k].price]) + (k === 'housing' ? ({ monthly: ' / mo', session: ' / session', semester: ' / semester' })[r.rent_period] || ' / yr' : '');
+    const heart = (k, id) => { const on = saved.has(kinds[k].type + ':' + id); return `<button class="f-heart${on ? ' on' : ''}" data-ask="save:${id}" aria-label="${on ? 'Remove from saved' : 'Save'}">${icon(on ? 'heart1' : 'heart')}</button>`; };
+    const paid = r => Date.parse(r.featured_until) > Date.now(), star = `<span class="f-star">${icon('bolt')}Featured</span>`;
+    const card = (k, r, slot, lazy) => `<div class="f-card"><a href="/${k}/${esc(r.id)}"><span class="f-pic">${img((r.photos || [])[0], slot, '', lazy)}${label(r.status) ? `<i>${label(r.status)}</i>` : ''}</span><b>${cost(k, r)}</b><span class="f-row"><span class="f-name">${esc(r.title)}</span>${k === 'housing' && r.is_verified ? icon('ok') : ''}</span><small>${esc(r[kinds[k].place])}</small></a>${paid(r) ? star : ''}${heart(k, esc(r.id))}</div>`;
+    const blank = n => '<div class="f-card f-wait"><span class="f-pic"></span><b></b><small></small></div>'.repeat(n);
+    const failed = '<div class="f-end">Couldn’t load this. Check your connection.<br><button class="f-retry" data-retry>Retry</button></div>';
+    const search = (href, hint, ask = 'data-ask="search"') => `<a class="f-search" href="${href}" ${ask}>${icon('search')}<span>${hint}</span></a>`;
+
+    // ── the posts
+    const lists = {}, extra = {};
+    const nameOf = (k, cat) => `${k}.${campus.id}.${cat || 'all'}`;
+    let near = true; // our own address passes these on to the server; if it can't, ask the server itself
+    const ask = async (table, q) => {
+      for (const base of near ? ['/feed/', API + '/rest/v1/'] : [API + '/rest/v1/']) {
+        const stop = new AbortController(), bell = setTimeout(() => stop.abort(), 15000);
+        try {
+          const r = await fetch(`${base}${table}?${q}`, { headers: { apikey: plazaKey }, signal: stop.signal });
+          if (r.ok && /json/.test(r.headers.get('content-type'))) return await r.json();
+        } catch {} finally { clearTimeout(bell); }
+        near = false;
+      }
+      throw new Error('no answer');
+    };
+    const tidy = (k, rows) => { const seen = new Set(); return rows.filter(r => !gone.has(r[kinds[k].owner]) && !seen.has(r.id) && seen.add(r.id)); };
+    const list = (k, cat) => {
+      const name = nameOf(k, cat), old = lists[name];
+      if (old) return old; // also when it failed: only a tap on Retry asks again
+      const last = get('plaza.' + name), l = lists[name] = { rows: Array.isArray(last) ? tidy(k, last) : [], early: true, more: true, from: 0 };
+      l.ask = () => { l.failed = false; l.busy = page(k, cat, l); };
+      l.ask();
+      return l;
+    };
+    const page = async (k, cat, l) => {
+      const c = kinds[k], cats = cat && [cat, ...(c.also[cat] || [])];
+      try {
+        const rows = await ask(c.table, `select=*&campus_id=eq.${encodeURIComponent(campus.id)}&status=${c.status}${cats ? `&category=in.(${cats})` : ''}${c.only?.() || ''}&order=${c.order || 'boosted_at.desc,created_at.desc,id.desc'}&offset=${l.from}&limit=${first}`);
+        if (!l.from) put(nameOf(k, cat), rows);
+        l.rows = tidy(k, l.from ? [...l.rows, ...rows] : rows); l.from += rows.length; l.more = rows.length >= first; l.early = l.failed = false;
+      } catch { l.failed = true; }
+      l.busy = null;
+      if (at && (at.page === 'home' || (at.kind === k && (at.cat || null) === (cat || null)))) draw();
+    };
+    const find = (k, id) => {
+      for (const n in lists) { const r = lists[n].rows.find(r => r.id === id); if (r) return r; }
+      if (id in extra) return extra[id];
+      extra[id] = undefined;
+      ask(kinds[k].table, `select=*&id=eq.${id}`).then(r => { extra[id] = r[0] || null; }, () => { extra[id] = null; }).then(() => at?.id === id && draw());
+      return get('plaza.' + nameOf(k))?.find(r => r.id === id);
+    };
+    const people = {};
+    const person = id => {
+      if (!(id in people)) {
+        people[id] = null;
+        ask('profiles', `select=id,full_name,avatar_url,department,is_verified,verification_status,created_at&id=eq.${encodeURIComponent(id)}`).then(r => { people[id] = r[0]; const b = front.querySelector('[data-person]'); if (b && r[0] && at?.page === 'post') b.outerHTML = owner(id); }, () => {});
+      }
+      return people[id];
+    };
+
+    // ── the pages
+    const owner = id => {
+      const p = person(id), name = (p?.full_name || '').trim() || (p ? 'Plaza member' : 'Loading…'), ini = name.split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+      return `<a class="f-box" data-person href="/people/${esc(id)}"><div><span class="f-face">${p?.avatar_url ? img(p.avatar_url, 44, '') : p ? esc(ini) : ''}</span><div><b>${esc(name)}${p?.is_verified ? icon('ok') : ''}</b><small>${p ? `On Plaza since ${new Date(p.created_at).getFullYear()}${p.department ? ' · ' + esc(p.department) : ''}` : '&nbsp;'}</small></div>${icon('next')}</div></a>`;
+    };
+    const pages = {
+      home() {
+        const h = new Date().getHours(), name = ((face?.full_name || about.full_name || '').trim().split(/\s+/)[0]);
+        const campusChip = `<button class="f-campus" data-ask="campus" aria-label="Change campus">${icon('pin')}${esc(campus.short_name)}${icon('down')}</button>`;
+        const live = k => list(k).rows.filter(r => r.status === 'active'), kept = (name, owner) => (get(`plaza.${name}`) || []).filter(r => !gone.has(r[owner]));
+        const items = live('market'), lodges = live('housing');
+        // Everything in one shape, as in lib/features/home/home_posts.dart
+        const sale = r => ({ k: 'item', one: 'For sale', icon: 'store2', href: '/market/' + r.id, price: naira(r.price), about: r.location_text, photo: (r.photos || [])[0], ok: r.is_verified, r });
+        const let_ = r => ({ k: 'place', one: 'To let', icon: 'apt2', href: '/housing/' + r.id, price: cost('housing', r), about: r.address, photo: (r.photos || [])[0], ok: r.is_verified, r });
+        const event = r => { const d = new Date(r.event_date), full = r.capacity > 0 && r.attendees_count >= r.capacity; return { k: 'event', one: 'Event', icon: 'party', href: 'https://go.plazapro.shop/events/' + r.id, day: d, price: full ? 'Full' : r.is_free ? 'Free' : 'From ' + naira(r.regular_price), about: [`${d.toLocaleDateString('en-GB', { weekday: 'short' })} ${d.getDate()} ${d.toLocaleDateString('en-GB', { month: 'short' })}`, r.time_string, r.venue].filter(Boolean).join(' · '), photo: r.banner_url, ok: r.is_organizer_verified, r }; };
+        const work = r => ({ k: 'service', one: 'Service', icon: 'tool', href: 'https://go.plazapro.shop/services/' + r.id, price: r.starting_price > 0 ? 'From ' + naira(r.starting_price) : 'Ask for a price', about: r.location, photo: (r.portfolio_photos || []).find(p => !p.includes('unsplash.com')), ok: r.is_provider_verified, r });
+        const mate = r => ({ k: 'roommate', one: 'Roommate', icon: 'people1', href: '/roommates/' + r.id, name: r.has_room ? 'Room to share' : 'Roommate needed', price: r.budget_max > 0 ? 'Up to ' + naira(r.budget_max) : 'Ask me', about: [r.preferred_location, r.department].filter(Boolean).join(' · '), photo: (r.photos || [])[0], ok: r.is_verified, r });
+        const events = open1('events') ? list('events').rows.map(event) : [], works = open1('services') ? kept(`services.${campus.id}.all`, 'provider_id').map(work) : [], mates = me && open1('roommates') ? kept(`roommates.${campus.id}.all`, 'user_id').map(mate) : [];
+        const mix = all => { const o = []; for (let i = 0; all.some(a => i < a.length); i++) all.forEach(a => i < a.length && o.push(a[i])); return o; };
+        const all = [events, items.map(sale), lodges.map(let_), works, mates], bought = mix(all.map(a => a.filter(p => paid(p.r)))), turn = bought.length ? Math.floor(Date.now() / 36e5) % bought.length : 0;
+        let up = [...bought.slice(turn), ...bought.slice(0, turn)].slice(0, 10);
+        if (up.length < 5) { const more = all.map(a => a.filter(p => !paid(p.r) && p.photo)); up = [...up, ...more[0].slice(0, 2), ...mix(more.slice(1))].slice(0, 5); }
+        const rest = (rows, least) => { const o = rows.filter(r => !up.some(u => u.r.id === r.id)); return o.length >= least ? o : rows; };
+        const others = rest(items, 6), low = others.filter(r => r.price > 0 && r.price <= 2e4).slice(0, 10), fresh = low.length < 4 ? others : others.filter(r => !low.includes(r));
+        const wide = innerWidth >= 840 ? innerWidth - 81 : innerWidth, cols = innerWidth > 1100 ? 4 : innerWidth > 720 ? 3 : 2, slot = (wide - 32 - 12 * (cols - 1)) / cols;
+        const day = p => p.day ? `<span class="f-day"><small>${p.day.toLocaleDateString('en-GB', { month: 'short' }).toUpperCase()}</small>${p.day.getDate()}</span>` : '';
+        const pic = (p, w, lazy) => (p.photo ? img(p.photo, w, '', lazy) : icon(p.icon));
+        const big = (p, i) => `<a class="f-big k-${p.k}" href="${p.href}"><span class="f-pic">${pic(p, Math.min(wide * .86, 380) - 32, i ? true : 'first')}</span>${paid(p.r) ? star : `<span class="f-tag">${p.one}</span>`}${day(p)}<span class="f-row"><span><b>${esc(p.price)}</b><strong>${esc(p.name || p.r.title)}</strong><small>${esc(p.about || p.one)}</small></span><span class="f-go">${icon('arrow')}</span></span></a>`;
+        const rail = (title, side, posts, more) => (posts.length ? `<div class="f-head"><h2>${title}</h2><a class="f-link" href="${more}">See all</a></div><div class="f-side f-low" data-side="${side}">${posts.slice(0, 10).map(p => `<div class="f-card f-wide k-${p.k}"><a href="${p.href}"><span class="f-pic">${pic(p, 232, true)}<em>${esc(p.price)}</em></span><span class="f-row"><span class="f-name">${esc(p.name || p.r.title)}</span>${p.ok ? icon('ok') : ''}</span><small>${esc(p.about)}</small></a>${paid(p.r) ? star : ''}${day(p)}</div>`).join('')}</div>` : '');
+        const strip = (k, title, sub, act) => `<button class="f-strip k-${k}" data-ask="create"><span><b>${title}</b>${sub}</span><i>${act}</i></button>`;
+        const waits = ['market', 'housing'].some(k => { const l = lists[nameOf(k)]; return l.busy && !l.rows.length; }), lost = !items.length && !lodges.length && lists[nameOf('market')].failed && lists[nameOf('housing')].failed;
+        const stage = `<div class="f-stage" data-side="stage">${waits ? '<span class="f-big f-wait"></span><span class="f-big f-wait"></span>' : `${up.map(big).join('')}<button class="f-big f-yours k-roommate" data-ask="create">${icon('horn')}<b>This spot can be yours</b><p>Post it here, then boost it in the Plaza app. Boosted posts stand here first.</p><i>Post something</i></button>`}</div><div class="f-dotz">${waits ? '' : [...up, 0].map(() => '<i></i>').join('')}</div>`;
+        const tile = (href, k, i, name) => `<a class="k-${k}" href="${href}"><i>${icon(i)}</i>${name}</a>`;
+        return `<div class="f-row f-top"><img src="data:image/webp;base64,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" width="30" height="30" alt="">${campusChip}<span style="flex:1"></span><a class="f-icon" href="/saved" aria-label="Saved">${icon('heart')}</a>${me ? `<a class="f-icon" href="/notifications" aria-label="Notifications">${icon('bell')}</a>` : ''}</div>
+          <div class="f-row f-hi"><span>${h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'}${name ? ', ' + esc(name) : ''}</span></div><h1 class="f-find">Wetin you dey find?</h1>
+          ${search('/market', 'Search lodges, gadgets, books…', '')}${stage}
+          <div class="f-tiles">${tile('/housing', 'place', 'apt2', 'Lodges')}${tile('/market', 'item', 'store2', 'Market')}${tile('/roommates', 'roommate', 'people1', 'Roommates')}${tile('/housing/map', 'service', 'map1', 'Map')}</div>
+          ${lost ? failed : ''}${rail('Happening soon', 'events', events, '/events')}${rail('Lodges near campus', 'housing', rest(lodges, 3).map(let_), '/housing')}
+          ${low.length < 4 ? '' : `<div class="f-head"><h2>Under ₦20,000</h2></div><div class="f-side" data-side="low">${low.map(r => card('market', r, 156, true)).join('')}</div>`}
+          ${rail('Roommates looking now', 'mates', mates, '/roommates')}${rail('People who can help', 'works', works, '/services')}
+          ${strip('item', 'Not using it? Sell it.', 'Snap it, name your price, done.', 'Sell')}
+          ${fresh.length || waits ? `<div class="f-head"><h2>Fresh in the market</h2><a class="f-link" href="/market">See all</a></div><div class="f-grid">${fresh.length && !waits ? fresh.slice(0, cols * (cols === 2 ? 5 : 3)).map(r => card('market', r, slot, true)).join('') : blank(cols * 3)}</div>` : ''}
+          <p class="f-note">${icon('shield')}Inspect before you pay. Never send rent before seeing the place in person.</p><div class="f-end"></div>`;
+      },
+      list() {
+        const k = at.kind, c = kinds[k], l = list(k, at.cat), w = innerWidth >= 840 ? innerWidth - 81 : innerWidth, cols = innerWidth > 1100 ? 4 : innerWidth > 720 ? 3 : 2, slot = (w - 32 - 12 * (cols - 1)) / cols;
+        const pill = (cat, name) => `<button class="f-pill${(at.cat || '') === cat ? ' on' : ''}" data-cat="${cat}" aria-pressed="${(at.cat || '') === cat}">${name}</button>`;
+        const n = l.rows.length;
+        return `<div class="f-row f-title"><h1>${c.title}</h1>${k === 'housing' ? `<a class="f-link" href="/housing/map">${icon('map')}Map</a>` : ''}</div>${search('/' + k, c.hint)}
+          <div class="f-pills" data-side="pills">${pill('', 'All')}${Object.entries(c.cats).map(([a, b]) => pill(a, b)).join('')}</div>
+          <div class="f-row f-bar"><span>${n || !l.early ? `${n}${l.more ? '+' : ''} ${c.count[n === 1 && !l.more ? 0 : 1]}` : ''}</span>${k === 'housing' ? `<button class="f-pill" data-ask="verified">${icon('ok0')}Verified</button>` : ''}<button class="f-pill" data-ask="filters">${icon('tune')}Filters</button></div>
+          ${n ? `<div class="f-grid">${l.rows.map((r, i) => card(k, r, slot, i > 7)).join('')}</div>` : l.early && !l.failed ? `<div class="f-grid">${blank(cols * 3)}</div>` : ''}${l.failed ? failed : `<div class="f-end">${n || l.early ? '' : 'Nothing here yet'}</div>`}`;
+      },
+      post() {
+        const k = at.kind, r = find(k, at.id), home = k === 'housing';
+        if (r === null || (r && (gone.has(r[kinds[k].owner]) || (me && r[kinds[k].owner] === me)))) return null; // the app knows what to say
+        const over = `<div class="f-over"><button class="f-round" data-back aria-label="Back">${icon('back')}</button><span style="flex:1"></span><button class="f-round" data-share aria-label="Share">${icon('share')}</button>${heart(k, at.id)}</div>`;
+        if (!r) return `${over}<div class="f-view"><div class="f-post f-wait"><div class="f-pics"></div><div class="f-body f-card"><b></b><small></small><small></small></div></div></div>`;
+        const pics = r.photos || [], slot = innerWidth > 900 ? (Math.min(innerWidth, 1200) - 80) * 6 / 11 : innerWidth, date = r.availability_date && new Date(r.availability_date);
+        const fact = (i, a, b) => b ? `<div>${icon(i)}<div><small>${a}</small><b>${esc(b)}</b></div></div>` : '';
+        const tag = (t, c = '', i = '') => `<span class="${c}">${i && icon(i)}${esc(t)}</span>`;
+        const facts = home ? fact('pin', 'Location', r.address) + fact('cal', 'Rent period', words(r.rent_period || 'yearly')) + fact('avail', 'Available from', date && `${date.getDate()}/${date.getMonth() + 1}/${date.getFullYear()}`)
+          : fact('pin', 'Meet-up', r.location_text) + fact('clock', 'Listed', ago(r.created_at));
+        return `${over}<div class="f-view"><div class="f-post"><div class="f-pics"><div class="f-swipe" data-side="pics">${pics.length ? pics.map((p, i) => img(p, slot, i ? '' : r.title, i > 1)).join('') : `<div class="f-none">${icon('pic')}</div>`}</div>${pics.length > 1 ? `<div class="f-dots">${pics.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div>` : ''}</div>
+          <div class="f-body"><div class="f-tags">${home ? (r.is_verified ? tag('Verified', 'a', 'ok0') : '') + tag(words(r.category || 'single_room')) : tag({ new: 'New', like_new: 'Like new', good: 'Good', used: 'Used', fair: 'Fair' }[r.condition] || words(r.condition), 'a') + tag(words(r.category || 'other'))}${label(r.status) ? tag(label(r.status), 'd') : ''}${home && r.no_sudden_increment ? tag('No sudden increment', 'a', 'lock') : ''}</div>
+          <h1>${cost(k, r)}</h1><h2>${esc(r.title)}</h2><div class="f-box">${facts}</div>
+          ${r.description ? `<h2>About</h2><p class="f-text">${esc(r.description)}</p>` : ''}${home && r.amenities?.length ? `<h2>Amenities</h2><div class="f-tags" style="margin-top:10px">${r.amenities.map(a => tag(words(a), '', 'check')).join('')}</div>` : ''}${home && r.house_rules ? `<h2>House rules</h2><p class="f-text">${esc(r.house_rules)}</p>` : ''}
+          <h2>${home ? 'Listed by' : 'Seller'}</h2><div style="margin-top:-10px">${owner(r[kinds[k].owner])}</div>
+          <p class="f-warn">${icon('shield')}${home ? 'Inspect the property in person before paying anything.' : 'Meet in a public place on campus and check the item before paying.'}</p>
+          <button class="f-flag" data-ask="report">${icon('flag')}Report this post</button></div></div></div>
+          <div class="f-act">${r.status === 'active' ? `<button data-ask="message">${icon('chat')}Message ${home ? 'host' : 'seller'}</button>` : 'No longer available'}</div>`;
+      },
+    };
+    const front = document.createElement('div'), loading = document.getElementById('loading');
+    front.id = 'front';
+    const scrolls = {}, view = () => front.querySelector('.f-view');
+    let path = location.pathname, banner = true, moved = false, ready = false, want = null, drawn = '';
+    const draw = () => {
+      const tab = at.page === 'home' ? 0 : at.kind === 'housing' ? 1 : 2, inner = pages[at.page]();
+      if (inner === null) return open(path);
+      const nav = [['/', 'home', 'Home'], ['/housing', 'apt', 'Housing'], ['/market', 'store', 'Market'], ['/chats', 'chat', 'Chats'], ['/profile', 'me', 'Profile']];
+      const html = at.page === 'post' ? inner : `${banner ? `<div class="f-get">${icon('phone')}<span>Events, tickets and alerts are in the Plaza app</span><a class="f-link" href="https://plazapro.shop/download" target="_blank" rel="noopener">Get the app</a><button data-hide aria-label="Hide">${icon('x')}</button></div>` : ''}<main class="f-view">${inner}</main><button class="f-plus" data-ask="create" aria-label="Create">${icon('add')}</button><nav class="f-nav">${nav.map(([h, i, t], n) => `<a href="${h}"${n === tab ? ' class="on" aria-current="page"' : ''}>${icon(n === tab ? i + '1' : i)}${t}</a>`).join('')}</nav>`;
+      if (html === drawn) return;
+      const old = {}, top = view()?.scrollTop;
+      front.querySelectorAll('[data-side]').forEach(e => { old[e.dataset.side] = e.scrollLeft; });
+      front.className = at.page === 'post' ? '' : 'f-shell';
+      const say = front.querySelector('.f-say');
+      // Photos already on the screen stay, instead of being drawn again
+      const kept = new Map([...front.querySelectorAll('img[src]')].map(i => [i.src, i]));
+      front.innerHTML = drawn = html;
+      front.querySelectorAll('img[src]').forEach(i => { const k = kept.get(i.src); if (k) { kept.delete(i.src); i.replaceWith(k); } });
+      if (say) front.append(say);
+      if (same) { view().scrollTop = top || 0; front.querySelectorAll('[data-side]').forEach(e => { e.scrollLeft = old[e.dataset.side] || 0; }); }
+      const st = front.querySelector('.f-stage'); if (st) dots(st);
+      if (st && !led && !st.querySelector('.f-wait')) {
+        const lead = st.querySelector('img[src]'), rest = () => { led = true; front.querySelectorAll('img[data-src]').forEach(i => { i.src = i.dataset.src; i.removeAttribute('data-src'); }); };
+        if (!lead || lead.complete) rest(); else { lead.addEventListener('load', rest); lead.addEventListener('error', rest); setTimeout(rest, 2000); }
+      }
+      same = true;
+    };
+    let same = false;
+
+    // ── moving around, and handing over to the app
+    const show = (to, p) => { if (at && view()) scrolls[path + (at.cat || '')] = view().scrollTop; at = to; path = p; same = false; want = null; front.querySelector('.f-say')?.remove(); draw(); };
+    const open = (href, what) => { // needs the app
+      if (ready) return leave(href, what);
+      want = [href, what];
+      plazaStart();
+      let s = front.querySelector('.f-say');
+      if (!s) { s = document.createElement('div'); s.className = 'f-say'; s.setAttribute('role', 'status'); front.append(s); }
+      s.textContent = 'Opening… The first time takes a little longer.';
+    };
+    const leave = (href, what) => {
+      if (!front.isConnected || leave.done) return;
+      leave.done = true;
+      window.plazaAsk = what || null;
+      const now = () => (href.includes('?') || path.includes('?') ? location.pathname + location.search : location.pathname);
+      if (now() !== path && href !== now()) history.replaceState(null, '', path);
+      if (now() !== href) history.pushState(null, '', href);
+      if (href !== startAt || moved) dispatchEvent(new PopStateEvent('popstate', { state: null }));
+      dispatchEvent(new Event('plaza-ask'));
+      requestAnimationFrame(() => setTimeout(() => { front.style.opacity = 0; front.style.pointerEvents = 'none'; setTimeout(() => front.remove(), 170); }, 60));
+    };
+    const go = (href, what) => {
+      moved = true;
+      const to = !what && where(href);
+      if (ready || !to) return open(href, what);
+      if (href !== path || at.cat) { history.pushState(null, '', href); show(to, href); }
+      else view().scrollTo({ top: 0, behavior: 'smooth' });
+    };
+    const popped = () => {
+      if (leave.done) return;
+      const to = where(location.pathname);
+      moved = true;
+      if (!to) return open(location.pathname);
+      show(to, location.pathname);
+      view().scrollTop = scrolls[path] || 0;
+    };
+    addEventListener('popstate', popped);
+    front.addEventListener('click', e => {
+      const b = e.target.closest('a, button');
+      if (!b) return;
+      const d = b.dataset;
+      if (/^https:/.test(b.getAttribute('href') || '')) b.target = '_blank', b.rel = 'noopener';
+      if (b.target === '_blank' || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      e.preventDefault();
+      if ('hide' in d) { banner = false; return draw(); }
+      if ('retry' in d) { near = true; Object.values(lists).forEach(l => l.failed && l.ask()); return draw(); }
+      if ('back' in d) return moved && history.length > 1 && !ready ? history.back() : go('/');
+      if ('share' in d) { const t = `${front.querySelector('h1 + h2').textContent} · ${front.querySelector('h1').textContent} on Plaza\nhttps://go.plazapro.shop${path}`; return navigator.share ? navigator.share({ text: t }).catch(() => {}) : navigator.clipboard?.writeText(t); }
+      if ('cat' in d) { moved = true; if (ready) return leave(path, 'category:' + d.cat); at = { ...at, cat: d.cat || undefined }; same = false; const left = b.parentNode.scrollLeft; draw(); front.querySelector('.f-pills').scrollLeft = left; return; }
+      go(b.getAttribute('href') || path, d.ask);
+    });
+    front.addEventListener('pointerdown', () => { moved = true; });
+    front.addEventListener('error', e => { if (e.target.tagName === 'IMG') { const t = document.createElement('span'); t.className = 'f-none'; t.innerHTML = icon('pic'); e.target.replaceWith(t); } }, true);
+    const dots = v => { const c = v.querySelectorAll('.f-big'), n = v.scrollLeft + v.clientWidth >= v.scrollWidth - 2 && c.length * 380 < innerWidth ? 0 : Math.min(c.length - 1, Math.round(v.scrollLeft / (c[0].offsetWidth + 16))); v.nextElementSibling.querySelectorAll('i').forEach((d, i) => d.classList.toggle('on', i === n)); };
+    front.addEventListener('scroll', e => {
+      const v = e.target;
+      if (v.classList.contains('f-stage')) return dots(v);
+      if (v.classList.contains('f-swipe')) { const n = Math.round(v.scrollLeft / v.clientWidth); v.parentNode.querySelectorAll('.f-dots i').forEach((d, i) => d.classList.toggle('on', i === n)); return; }
+      if (!v.classList.contains('f-view')) return;
+      if (v.scrollTop > 4) moved = true;
+      if (at.page === 'list' && v.scrollHeight - v.scrollTop - v.clientHeight < 900) { const l = lists[nameOf(at.kind, at.cat)]; if (l.more && !l.busy && !l.early && !l.failed) l.ask(); }
+    }, true);
+
+    const startAt = path;
+    loading.hidden = true;
+    document.body.append(front);
+    draw();
+    window.plazaFront = true;
+
+    addEventListener('flutter-first-frame', () => {
+      ready = true;
+      if (want) return leave(...want);
+      setTimeout(() => { if (!moved) leave(path); }, 500); // nobody has touched anything: swap quietly once its photos are drawn
+    });
+
+    // The app starts at once when this device has it. Otherwise posts and their photos go first
+    const net = navigator.connection, here = store.getItem('plaza.app') === plazaRelease || !plazaRelease;
+    if (here) return plazaStart();
+    if (net?.saveData || /2g/.test(net?.effectiveType || '')) return; // when they need it: open() starts it
+    const patience = setTimeout(plazaStart, 5000);
+    Promise.all(Object.values(lists).map(l => l.busy)).then(() => Promise.all([...front.querySelectorAll('img:not([loading])')].map(i => i.complete || new Promise(ok => { i.onload = i.onerror = ok; })))).then(() => { clearTimeout(patience); plazaStart(); });
+  })();
+  </script>
+  <script>if (!window.plazaFront) { var f = document.getElementById('front'); if (f) f.remove(); document.getElementById('loading').hidden = false; plazaStart(); }</script>
 </body>
 </html>

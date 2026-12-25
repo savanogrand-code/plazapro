@@ -192,6 +192,34 @@
   ],
   "rewrites": [
     {
+      "source": "/feed/:table(listings|marketplace_listings|profiles|campus_events)",
+      "destination": "https://api.plazapro.shop/rest/v1/:table"
+    },
+    {
+      "has": [
+        {
+          "type": "host",
+          "value": "(?:www\\.)?plazapro\\.shop"
+        }
+      ],
+      "source": "/robots.txt",
+      "destination": "/landing/robots.txt"
+    },
+    {
+      "has": [
+        {
+          "type": "host",
+          "value": "(?:www\\.)?plazapro\\.shop"
+        }
+      ],
+      "source": "/sitemap.xml",
+      "destination": "/landing/sitemap.xml"
+    },
+    {
+      "source": "/robots.txt",
+      "destination": "/landing/robots-open.txt"
+    },
+    {
       "has": [
         {
           "type": "host",
@@ -350,7 +378,7 @@
       "headers": [
         {
           "key": "Cache-Control",
-          "value": "no-cache, no-store, must-revalidate"
+          "value": "no-cache"
         }
       ]
     },
@@ -373,11 +401,44 @@
       ]
     },
     {
+      "source": "/b/z/:path*",
+      "headers": [
+        {
+          "key": "Content-Encoding",
+          "value": "br"
+        }
+      ]
+    },
+    {
+      "source": "/feed/:path*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
       "source": "/(main.dart.js|canvaskit/canvaskit.wasm)",
       "headers": [
         {
           "key": "Cache-Control",
           "value": "no-cache"
+        }
+      ]
+    },
+    {
+      "has": [
+        {
+          "type": "host",
+          "value": "(?:www\\.)?(?:admin|app)\\.plazapro\\.shop"
+        }
+      ],
+      "source": "/:path*",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
         }
       ]
     }

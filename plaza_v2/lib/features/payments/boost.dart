@@ -92,12 +92,12 @@ class _BoostSheetState extends ConsumerState<_BoostSheet> {
   BoostTier? _picked;
 
   static const _where = {
-    'market': 'Your item shows first in the market and on Home.',
-    'housing': 'Your lodge shows first in Lodges and on Home.',
-    'roommates': 'Your roommate post shows first.',
-    'events': 'Your event shows first in Events.',
-    'services': 'Your service shows first in Services.',
-    'food': 'Your kitchen shows first in Food.',
+    'market': 'Your item goes on the stage at the top of Home, and shows first in the market.',
+    'housing': 'Your lodge goes on the stage at the top of Home, and shows first in Housing.',
+    'roommates': 'Your post goes on the stage at the top of Home, and shows first in Roommates.',
+    'events': 'Your event goes on the stage at the top of Home, and shows first in Events.',
+    'services': 'Your service goes on the stage at the top of Home, and shows first in Services.',
+    'food': 'Your kitchen goes on the stage at the top of Home, and shows first in Food.',
   };
 
   Widget _tier(BuildContext context, BoostTier t, bool on) => Padding(
@@ -156,7 +156,7 @@ class _BoostSheetState extends ConsumerState<_BoostSheet> {
                     const SizedBox(height: 6),
                     SizedBox(width: double.infinity, child: FilledButton(onPressed: () => Navigator.pop(context, sel), child: Text('Continue with ${naira(sel.price)}'))),
                     const SizedBox(height: 10),
-                    Text('The newest boost shows first. A boost stays with this post, also if you take it down.', style: context.text.bodySmall),
+                    Text('Boosted posts take turns at the front of Home. In its own section the newest boost shows first. A boost stays with this post, also if you take it down.', style: context.text.bodySmall),
                   ],
                 ]);
               },

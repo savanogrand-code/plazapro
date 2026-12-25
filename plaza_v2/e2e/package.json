@@ -1,0 +1,6 @@
+{
+  "name": "plaza-e2e",
+  "private": true,
+  "scripts": { "test": "node run.js" },
+  "dependencies": { "playwright": "1.63.0" }
+}

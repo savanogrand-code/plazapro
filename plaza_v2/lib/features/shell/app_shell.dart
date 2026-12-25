@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/front.dart';
 import '../../core/providers.dart';
 import '../../core/widgets/sign_in_prompt.dart';
 import '../../core/theme/theme.dart';
@@ -26,9 +27,11 @@ class AppShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final wide = MediaQuery.sizeOf(context).width >= 840;
+    void create() => ref.read(currentUserIdProvider) == null ? showSignInPrompt(context, 'Sign in to post') : showCreateSheet(context);
+    onFrontAsk(context, ref, 'create', create);
     final fab = FloatingActionButton(
       tooltip: 'Create',
-      onPressed: () => ref.read(currentUserIdProvider) == null ? showSignInPrompt(context, 'Sign in to post') : showCreateSheet(context),
+      onPressed: create,
       elevation: 2,
       shape: const CircleBorder(),
       child: const Icon(Icons.add_rounded, size: 28),

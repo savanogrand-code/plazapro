@@ -1,6 +1,12 @@
 import 'dart:typed_data';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../config/env.dart';
+import '../../feed.dart' show feedPage;
+import '../../seen.dart' show Rows;
+import '../../widgets/post_filter.dart' show PostFilter, noFilter;
 import '../models/models.dart';
+import '../models/offer.dart';
+import '../models/post_check.dart';
 import '../models/review.dart';
 import 'cloudinary_uploader.dart';
 
@@ -34,29 +40,38 @@ class PlazaRepository {
     return row == null ? null : Profile.fromJson(row);
   }
 
-  Future<Map<String, Profile>> profiles(Iterable<String> ids) async {
+  Future<Rows> people(Iterable<String> ids) async {
     final unique = ids.toSet().toList();
-    if (unique.isEmpty) return {};
-    final rows = await _db.from('profiles').select(publicProfileCols).inFilter('id', unique);
-    return {for (final r in rows) r['id'] as String: Profile.fromJson(r)};
+    return unique.isEmpty ? const [] : await _db.from('profiles').select(publicProfileCols).inFilter('id', unique).order('id');
   }
+
+  Future<Map<String, Profile>> profiles(Iterable<String> ids) async => {for (final r in await people(ids)) r['id'] as String: Profile.fromJson(r)};
 
   Future<void> updateProfile(Map<String, dynamic> patch) async {
     await _db.from('profiles').update(patch).eq('id', uid!);
   }
 
   // ── Housing ─────────────────────────────────────────────
-  Future<List<HousingListing>> housing({String? category, bool verifiedOnly = false, String? query, int limit = 40}) async {
-    var q = _db.from('listings').select().eq('campus_id', campusId).eq('status', 'active');
-    if (category != null) q = q.eq('category', category);
+  /// One page of open lodges. Searching goes through the server, which forgives small spelling mistakes (stage2.sql).
+  Future<Rows> housing({String? category, bool verifiedOnly = false, String query = '', PostFilter filter = noFilter, int from = 0, int limit = feedPage}) {
+    final search = query.trim().isNotEmpty || filter.area.isNotEmpty;
+    var q = search
+        ? _db.rpc<PostgrestList>('housing_search', params: {'p_campus': campusId, 'p_words': query, 'p_area': filter.area}, get: true)
+        : _db.from('listings').select().eq('campus_id', campusId).eq('status', 'active');
+    if (category != null) q = category == 'apartment' ? q.inFilter('category', ['apartment', 'flat']) : q.eq('category', category);
     if (verifiedOnly) q = q.eq('is_verified', true);
-    if (query != null && query.trim().isNotEmpty) q = q.ilike('title', '%${_escape(query)}%');
-    final rows = await q
-        .order('boosted_at', ascending: false) // running boosts, newest first (paid_rules.sql)
-        .order('created_at', ascending: false)
-        .limit(limit);
-    return rows.map(HousingListing.fromJson).toList();
+    if (filter.min != null) q = q.gte('rent_amount', filter.min!);
+    if (filter.max != null) q = q.lte('rent_amount', filter.max!);
+    return _page(q, search, from, limit);
   }
+
+  /// The server already sorts search results: best match first. Everything else: running boosts (paid_rules.sql), then newest.
+  Future<Rows> _page(PostgrestFilterBuilder<PostgrestList> q, bool sorted, int from, int limit) => sorted
+      ? q.range(from, from + limit - 1)
+      : q.order('boosted_at', ascending: false).order('created_at', ascending: false).order('id').range(from, from + limit - 1);
+
+  Future<List<String>> searchAreas(String section) async =>
+      (await _db.rpc('search_areas', params: {'p_campus': campusId, 'p_section': section}, get: true) as List).cast<String>();
 
   Future<HousingListing?> housingById(String id) async {
     final r = await _db.from('listings').select().eq('id', id).maybeSingle();
@@ -73,16 +88,20 @@ class PlazaRepository {
   }
 
   // ── Marketplace ─────────────────────────────────────────
-  Future<List<MarketItem>> market({String? category, String? query, int limit = 40}) async {
-    var q = _db.from('marketplace_listings').select().eq('campus_id', campusId).inFilter('status', ['active', 'sold']);
-    if (category != null) q = q.eq('category', category);
-    if (query != null && query.trim().isNotEmpty) q = q.ilike('title', '%${_escape(query)}%');
-    final rows = await q
-        .order('boosted_at', ascending: false) // running boosts, newest first (paid_rules.sql)
-        .order('created_at', ascending: false)
-        .limit(limit);
-    return rows.map(MarketItem.fromJson).toList();
+  Future<Rows> market({String? category, String query = '', PostFilter filter = noFilter, int from = 0, int limit = feedPage}) {
+    final search = query.trim().isNotEmpty || filter.area.isNotEmpty;
+    var q = search
+        ? _db.rpc<PostgrestList>('market_search', params: {'p_campus': campusId, 'p_words': query, 'p_area': filter.area}, get: true)
+        : _db.from('marketplace_listings').select().eq('campus_id', campusId).inFilter('status', ['active', 'sold']);
+    if (category != null) q = q.inFilter('category', {category, ...?_alsoCalled[category]}.toList());
+    if (filter.condition != null) q = q.eq('condition', filter.condition!);
+    if (filter.min != null) q = q.gte('price', filter.min!);
+    if (filter.max != null) q = q.lte('price', filter.max!);
+    return _page(q, search, from, limit);
   }
+
+  /// Names the first app gave to the same kinds of item.
+  static const _alsoCalled = {'electronics': ['laptops', 'phones'], 'appliances': ['home_appliances']};
 
   Future<MarketItem?> marketById(String id) async {
     final r = await _db.from('marketplace_listings').select().eq('id', id).maybeSingle();
@@ -103,12 +122,12 @@ class PlazaRepository {
   Future<void> updateListing(ListingKind kind, String id, Map<String, dynamic> data) =>
       _db.from(kind == ListingKind.housing ? 'listings' : 'marketplace_listings').update(data).eq('id', id).select('id').single();
 
-  Future<List<Listing>> myListings() async {
-    final h = await _db.from('listings').select().eq('owner_id', uid!).order('created_at', ascending: false);
-    final m = await _db.from('marketplace_listings').select().eq('seller_id', uid!).order('created_at', ascending: false);
-    final all = <Listing>[...h.map(HousingListing.fromJson), ...m.map(MarketItem.fromJson)];
-    all.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-    return all;
+  Future<Map<String, Rows>> myListings() async {
+    final (h, m) = await (
+      _db.from('listings').select().eq('owner_id', uid!).order('created_at', ascending: false),
+      _db.from('marketplace_listings').select().eq('seller_id', uid!).order('created_at', ascending: false),
+    ).wait;
+    return {'housing': h, 'market': m};
   }
 
   /// Someone's listings that are open now, on any campus.
@@ -131,12 +150,33 @@ class PlazaRepository {
     return rows.map(Review.fromJson).toList();
   }
 
-  // ── Favorites ───────────────────────────────────────────
-  Future<Set<String>> favoriteKeys() async {
-    if (uid == null) return {};
-    final rows = await _db.from('favorites').select('listing_id, listing_type').eq('user_id', uid!);
-    return rows.map((r) => Favorite.fromJson(r).key).toSet();
+  // ── Blocking ────────────────────────────────────────────
+  /// The people I blocked. The server also stops messages both ways.
+  Future<Rows> blocked() => _db.from('blocked_users').select('blocked_id').eq('blocker_id', uid!).order('blocked_id');
+
+  Future<void> setBlocked(String person, bool on) => _db.rpc('block_person', params: {'p_person': person, 'p_on': on});
+
+  // ── "Still available?" ──────────────────────────────────
+  Future<List<PostCheck>> postChecks() async {
+    if (uid == null) return [];
+    final rows = await _db.rpc('my_post_checks') as List;
+    return rows.map((r) => PostCheck.fromJson(Map<String, dynamic>.from(r as Map))).toList();
   }
+
+  Future<void> answerPostCheck(PostCheck p, bool here) => _db.rpc('answer_post_check', params: {'p_section': p.section, 'p_id': p.id, 'p_here': here});
+
+  // ── Deleting the account ────────────────────────────────
+  /// Why it can't be deleted yet, or null.
+  Future<String?> deleteProblem() async {
+    final r = await _db.rpc('delete_problem');
+    final row = r is List ? r.firstOrNull : r;
+    return (row as Map?)?['message'] as String?;
+  }
+
+  Future<void> deleteAccount(String word) => _db.rpc('delete_my_account', params: {'p_word': word});
+
+  // ── Favorites ───────────────────────────────────────────
+  Future<Rows> favorites() => _db.from('favorites').select('listing_id, listing_type').eq('user_id', uid!).order('listing_id');
 
   Future<void> setFavorite(Listing l, bool on) async {
     final type = l.kind.name;
@@ -147,15 +187,15 @@ class PlazaRepository {
     }
   }
 
-  Future<List<Listing>> favoriteListings() async {
-    if (uid == null) return [];
-    final rows = await _db.from('favorites').select('listing_id, listing_type').eq('user_id', uid!).order('created_at', ascending: false);
-    final favs = rows.map(Favorite.fromJson).toList();
-    final hIds = favs.where((f) => f.listingType == 'housing').map((f) => f.listingId).toList();
-    final mIds = favs.where((f) => f.listingType == 'marketplace').map((f) => f.listingId).toList();
-    final h = hIds.isEmpty ? const [] : await _db.from('listings').select().inFilter('id', hIds);
-    final m = mIds.isEmpty ? const [] : await _db.from('marketplace_listings').select().inFilter('id', mIds);
-    return [...h.map((r) => HousingListing.fromJson(r)), ...m.map((r) => MarketItem.fromJson(r))];
+  Future<Map<String, Rows>> favoriteListings() async {
+    final favs = (await favorites()).map(Favorite.fromJson);
+    Future<Rows> rows(String table, String type) async {
+      final ids = [for (final f in favs) if (f.listingType == type) f.listingId];
+      return ids.isEmpty ? const [] : await _db.from(table).select().inFilter('id', ids).order('id');
+    }
+
+    final (h, m) = await (rows('listings', 'housing'), rows('marketplace_listings', 'marketplace')).wait;
+    return {'housing': h, 'market': m};
   }
 
   // ── Chat ────────────────────────────────────────────────
@@ -224,12 +264,56 @@ class PlazaRepository {
     }).eq('id', conversationId);
   }
 
-  Future<void> markRead(String conversationId) => _db
-      .from('messages')
-      .update({'is_read': true})
+  /// A message made by one of the app's own tools. The same [id] can be sent again after a lost connection without appearing twice.
+  Future<void> sendOnce(String conversationId, String id, String content) async {
+    try {
+      await _db.from('messages').insert({'id': id, 'conversation_id': conversationId, 'sender_id': uid, 'content': content});
+    } on PostgrestException catch (e) {
+      if (e.code != '23505') rethrow; // it did arrive the first time
+    }
+  }
+
+  /// Puts a picture in the private `chat-media` folder of this chat, and returns the message for it. Only the two people can open it.
+  Future<String> uploadChatPhoto(String conversationId, String id, Uint8List jpeg) async {
+    final path = '$conversationId/$id.jpg';
+    try {
+      await _db.storage.from('chat-media').uploadBinary(path, jpeg, fileOptions: const FileOptions(contentType: 'image/jpeg'));
+    } on StorageException catch (e) {
+      if (e.statusCode != '409' && !e.message.contains('already exists')) rethrow; // it did arrive the first time
+    }
+    return '[MEDIA:${Env.supabaseUrl}/storage/v1/object/chat-media/$path]';
+  }
+
+  // ── Offers and phone numbers (stage2.sql). The server checks who may do what.
+  Stream<List<Offer>> offers(String conversationId) => _db
+      .from('offers')
+      .stream(primaryKey: ['id'])
       .eq('conversation_id', conversationId)
-      .neq('sender_id', uid!)
-      .eq('is_read', false);
+      .order('created_at', ascending: true)
+      .map((rows) => rows.map(Offer.fromJson).toList());
+
+  Future<void> makeOffer(String conversationId, int amount) => _db.rpc('make_offer', params: {'p_conversation': conversationId, 'p_amount': amount});
+  Future<void> answerOffer(String offer, bool yes) => _db.rpc('answer_offer', params: {'p_offer': offer, 'p_yes': yes});
+  Future<void> withdrawOffer(String offer) => _db.rpc('withdraw_offer', params: {'p_offer': offer});
+
+  Future<ChatNumbers> chatNumbers(String conversationId) async {
+    final r = await _db.rpc('chat_numbers', params: {'p_conversation': conversationId}) as Map?;
+    return (mine: r?['mine'] == true, theirs: r?['theirs'] as String?);
+  }
+
+  Future<void> shareNumber(String conversationId, bool on) => _db.rpc('share_number', params: {'p_conversation': conversationId, 'p_on': on});
+
+  /// Busy places on campus that are good for meeting.
+  Future<List<String>> meetupSpots() async {
+    final r = await _db.from('campuses').select('meetup_spots').eq('id', campusId).maybeSingle();
+    return [for (final s in r?['meetup_spots'] as List? ?? const []) if (s is String && s.trim().isNotEmpty) s.trim()];
+  }
+
+  Future<void> markRead(String conversationId) async {
+    await _db.from('messages').update({'is_read': true}).eq('conversation_id', conversationId).neq('sender_id', uid!).eq('is_read', false);
+    // The alert about it has done its job too
+    await _db.from('notifications').update({'is_read': true}).eq('user_id', uid!).eq('type', 'chat').eq('is_read', false).eq('data->>conversation_id', conversationId);
+  }
 
   /// Works only for people in the chat; the storage rules decide.
   Future<String> chatFileLink(String path) => _db.storage.from('chat-media').createSignedUrl(path, 3600);
@@ -279,10 +363,6 @@ class PlazaRepository {
       'submitted_at': DateTime.now().toUtc().toIso8601String(),
       ...fields,
     });
-    // The database does this too (kyc_rules.sql)
-    try {
-      await _db.from('profiles').update({'verification_status': 'pending'}).eq('id', uid!);
-    } catch (_) {}
     // Photos from earlier tries aren't needed any more. The database keeps the ones in review.
     try {
       final bucket = _db.storage.from('verification-docs');
@@ -290,7 +370,4 @@ class PlazaRepository {
       if (old.isNotEmpty) await bucket.remove(old);
     } catch (_) {}
   }
-
-  static String _escape(String s) => s.replaceAll(RegExp(r'[%_,()]'), ' ').trim();
 }
-

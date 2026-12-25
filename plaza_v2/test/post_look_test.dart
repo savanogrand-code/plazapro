@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:plaza/core/theme/fonts.dart';
 import 'package:plaza/core/photos/photo_field.dart';
 import 'package:plaza/core/photos/photos.dart';
 import 'package:plaza/core/theme/theme.dart';
@@ -16,6 +17,8 @@ void main() {
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
     PlazaTheme.light();
+    rowdies;
+    await Future.wait(loadingFonts.values);
     await GoogleFonts.pendingFonts();
   });
 

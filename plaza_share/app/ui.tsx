@@ -6,13 +6,13 @@ export function Gallery({ photos, alt }: { photos: string[]; alt: string }) {
   return (
     <>
       <div className="hero">
-        <Image unoptimized src={img(photos[0], 1200)!} alt={alt} fill priority sizes="(max-width: 720px) 100vw, 720px" />
+        <Image unoptimized src={img(photos[0], 800)!} alt={alt} fill priority sizes="(max-width: 720px) 100vw, 720px" />
       </div>
       {photos.length > 1 && (
         <div className="thumbs">
           {photos.slice(0, 8).map((p, i) => (
             <a key={i} href={img(p, 1600)!} target="_blank" rel="noopener">
-              <Image unoptimized src={img(p, 200)!} alt="" fill sizes="72px" />
+              <Image unoptimized src={img(p, 160)!} alt="" fill sizes="72px" />
             </a>
           ))}
         </div>
@@ -27,7 +27,7 @@ export function Who({ label, p, fallback }: { label: string; p: Person | null; f
   return (
     <div className="card who">
       <div className="avatar">
-        {p?.avatar_url ? <Image unoptimized src={img(p.avatar_url, 120)!} alt="" fill sizes="44px" /> : initials}
+        {p?.avatar_url ? <Image unoptimized src={img(p.avatar_url, 160)!} alt="" fill sizes="44px" /> : initials}
       </div>
       <div>
         <div style={{ fontWeight: 700 }}>{name}{p?.is_verified ? " ✓" : ""}</div>

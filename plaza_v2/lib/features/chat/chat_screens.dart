@@ -1,32 +1,55 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../core/data/models/models.dart';
+import '../../core/data/models/offer.dart';
 import '../../core/providers.dart';
+import '../../core/seen.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/format.dart';
 import '../../core/utils/chat_content.dart';
 import '../../core/widgets/listing_card.dart';
-import '../../core/widgets/report.dart';
+import '../../core/widgets/person_menu.dart';
 import '../../core/widgets/ui.dart';
 import '../housing/housing_screens.dart' show housingByIdProvider;
 import '../marketplace/market_screens.dart' show marketByIdProvider;
+import '../profile/account_screens.dart' show offerAlerts;
 import 'chat_cards.dart';
+import 'chat_tools.dart';
 import 'voice_note_player.dart';
 
-final conversationsProvider = StreamProvider<List<Conversation>>((ref) {
-  ref.watch(currentUserIdProvider);
-  return ref.watch(repoProvider).conversations();
+/// The app opens with who I was talking to last time. Not on the web, which can be someone else's computer.
+final conversationsProvider = StreamProvider<List<Conversation>>((ref) async* {
+  final me = ref.watch(currentUserIdProvider);
+  final live = ref.watch(repoProvider).conversations();
+  if (kIsWeb) {
+    yield* live;
+    return;
+  }
+  final name = 'my.$me.chats';
+  if (!ref.isRefresh) {
+    if (seenRows(name, Conversation.fromJson) case final before?) yield before;
+  }
+  await for (final now in live) {
+    if (ref.mounted) keepSeen(name, [for (final c in now.take(60)) c.kept]);
+    yield now;
+  }
 });
 
-/// Batch-fetches all counterpart profiles in one query (no N+1).
-final chatPeopleProvider = FutureProvider<Map<String, Profile>>((ref) async {
-  final me = ref.watch(currentUserIdProvider);
-  final convs = await ref.watch(conversationsProvider.future);
-  return ref.watch(repoProvider).profiles(convs.map((c) => c.otherUser(me!)));
-});
+/// Everyone I have a chat with, in one request. Asked again when there is someone new, not at every message.
+final chatPeopleProvider = AsyncNotifierProvider<SeenNotifier<Map<String, Profile>>, Map<String, Profile>>(() => SeenNotifier((ref, first) {
+      final me = ref.watch(currentUserIdProvider), repo = ref.watch(repoProvider);
+      if (me == null) return const {};
+      final who = ref.watch(conversationsProvider.selectAsync((all) => ({for (final c in all) c.otherUser(me)}.toList()..sort()).join(' ')));
+      return first(
+        kIsWeb ? null : 'my.$me.people',
+        () async => repo.people((await who).split(' ').where((id) => id.isNotEmpty)),
+        (rows) => {for (final r in rows as List) (r as Map)['id'] as String: Profile.fromJson(r as Map<String, dynamic>)},
+      );
+    }));
 
 final messagesProvider = StreamProvider.family<List<Message>, String>((ref, id) => ref.watch(repoProvider).messages(id));
 // Not kept: a chat moves to the newest listing when it's reopened from one
@@ -56,6 +79,7 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
         const SizedBox(height: 8),
         Expanded(
           child: ref.watch(conversationsProvider).when(
+                skipError: true, // no connection: the list stays
                 loading: () => ListView(children: List.generate(6, (_) => const _RowSkeleton())),
                 error: (_, _) => ErrorState(onRetry: () => ref.invalidate(conversationsProvider)),
                 data: (all) {
@@ -154,23 +178,71 @@ class _ChatThreadState extends ConsumerState<ChatThreadScreen> {
     _input.clear();
     try {
       await ref.read(repoProvider).send(widget.id, text);
-    } catch (_) {
+      if (mounted) offerAlerts(context, ref).ignore();
+    } catch (e) {
       _input.text = text;
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Message not sent — tap send to retry')));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          behavior: SnackBarBehavior.floating,
+          margin: const EdgeInsets.fromLTRB(16, 0, 16, 88), // above the message box, which has the words back in it
+          content: Text(contactProblem(e, 'Message not sent. Tap send to try again.')),
+        ));
+      }
     } finally {
       if (mounted) setState(() => _sending = false);
     }
   }
 
+  /// In place of the message box, when writing isn't possible.
+  Widget? _closed(String other) {
+    final person = ref.watch(profileProvider(other));
+    final blocked = ref.watch(blockedProvider).value?.contains(other) ?? false;
+    final gone = person.hasValue && person.value == null;
+    if (!blocked && !gone) return null;
+    final name = person.value?.displayName;
+    return DecoratedBox(
+      decoration: BoxDecoration(color: context.colors.surface, border: Border(top: BorderSide(color: context.plaza.line))),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 12, 12),
+          child: Row(children: [
+            Expanded(child: Text(gone ? 'This person is no longer on Plaza.' : 'You blocked ${name ?? 'this person'}.', style: context.text.bodyLarge)),
+            if (!gone)
+              OutlinedButton(
+                style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
+                onPressed: () => setBlocked(context, ref, id: other, name: name, on: false, quiet: true),
+                child: const Text('Unblock'),
+              ),
+          ]),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final me = ref.watch(currentUserIdProvider)!;
-    final conv = ref.watch(conversationProvider(widget.id)).value;
+    // The list already knows this chat, so its header doesn't wait
+    final conv = ref.watch(conversationProvider(widget.id)).value ?? ref.watch(conversationsProvider).value?.where((c) => c.id == widget.id).firstOrNull;
 
-    ref.listen(messagesProvider(widget.id), (_, next) {
+    ref.listen(messagesProvider(widget.id), (before, next) {
       final last = next.value?.lastOrNull;
+      // A picture that arrived, or a number that was shared
+      if (before?.value?.length != next.value?.length) {
+        final sent = ref.read(outboxProvider).map((p) => p.id).toSet();
+        for (final m in next.value ?? const <Message>[]) {
+          if (sent.contains(m.id)) ref.read(outboxProvider.notifier).drop(m.id);
+        }
+        if (before?.hasValue ?? false) ref.invalidate(chatNumbersProvider(widget.id));
+      }
       if (last != null && last.senderId != me && !last.isRead) ref.read(repoProvider).markRead(widget.id).ignore();
     });
+
+    final closed = conv == null ? null : _closed(conv.otherUser(me));
+    final name = conv == null ? '' : ref.watch(profileProvider(conv.otherUser(me))).value?.displayName ?? 'them';
+    final offers = {for (final o in ref.watch(offersProvider(widget.id)).value ?? const <Offer>[]) ?o.messageId: o};
+    final sending = ref.watch(outboxProvider).where((p) => p.chat == widget.id).toList();
 
     // Keeps a voice note playing while its bubble is scrolled away
     ref.listen(voiceProvider, (_, _) {});
@@ -179,22 +251,25 @@ class _ChatThreadState extends ConsumerState<ChatThreadScreen> {
       appBar: AppBar(
         titleSpacing: 0,
         title: conv == null ? null : _PersonHeader(conv.otherUser(me)),
-        actions: [if (conv != null) ReportButton(kind: 'user', id: conv.otherUser(me), ownerId: null)],
+        actions: [if (conv != null) CallButton(chat: conv.id, name: name), if (conv != null) PersonMenu(id: conv.otherUser(me), inChat: true, name: ref.watch(profileProvider(conv.otherUser(me))).value?.displayName)],
         bottom: PreferredSize(preferredSize: const Size.fromHeight(1), child: Divider(color: context.plaza.line)),
       ),
       body: Column(children: [
         if (conv != null) _ListingStrip(conv),
+        if (conv != null) AgreedStrip(conv),
         Expanded(
           child: ref.watch(messagesProvider(widget.id)).when(
                 loading: () => const Center(child: CircularProgressIndicator()),
                 error: (_, _) => ErrorState(onRetry: () => ref.invalidate(messagesProvider(widget.id))),
-                data: (msgs) => msgs.isEmpty
+                data: (msgs) => msgs.isEmpty && sending.isEmpty
                     ? const EmptyState(icon: Icons.waving_hand_outlined, title: 'Start the conversation', message: 'Ask about availability, price or a time to inspect.')
                     : ListView.builder(
                         reverse: true,
                         padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                        itemCount: msgs.length,
-                        itemBuilder: (_, i) {
+                        itemCount: msgs.length + sending.length,
+                        itemBuilder: (_, n) {
+                          if (n < sending.length) return SendingBubble(sending[sending.length - 1 - n], key: ValueKey(sending[sending.length - 1 - n].id));
+                          final i = n - sending.length;
                           final m = msgs[msgs.length - 1 - i];
                           final prev = i + 1 < msgs.length ? msgs[msgs.length - 2 - i] : null;
                           final newDay = prev == null || !DateUtils.isSameDay(prev.createdAt, m.createdAt);
@@ -204,19 +279,23 @@ class _ChatThreadState extends ConsumerState<ChatThreadScreen> {
                                 padding: const EdgeInsets.symmetric(vertical: 12),
                                 child: Text(DateFormat('EEE, d MMM').format(m.createdAt.toLocal()), style: context.text.labelSmall),
                               ),
-                            _Bubble(m, mine: m.senderId == me),
+                            _Bubble(m, mine: m.senderId == me, offer: offers[m.id]),
                           ]);
                         },
                       ),
               ),
         ),
+        if (closed != null)
+          closed
+        else
         DecoratedBox(
           decoration: BoxDecoration(color: context.colors.surface, border: Border(top: BorderSide(color: context.plaza.line))),
           child: SafeArea(
             top: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+              padding: const EdgeInsets.fromLTRB(4, 8, 8, 8),
               child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                if (conv != null) ChatTools(conv: conv, name: name, listing: ref.watch(_listingProvider((conv.listingType, conv.listingId))).value) else const SizedBox(width: 8),
                 Expanded(
                   child: TextField(
                     controller: _input,
@@ -250,7 +329,7 @@ class _PersonHeader extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final person = ref.watch(profileProvider(id));
-    final p = person.value;
+    final p = person.value ?? ref.watch(chatPeopleProvider).value?[id];
     if (p == null && person.isLoading) {
       return const Row(children: [Skeleton(width: 40, height: 40, radius: 20), SizedBox(width: 12), Skeleton(width: 130)]);
     }
@@ -281,6 +360,12 @@ class _PersonHeader extends ConsumerWidget {
   }
 }
 
+final _listingProvider = Provider.autoDispose.family<AsyncValue<Listing?>, (String, String)>((ref, about) => switch (about.$1) {
+      'housing' => ref.watch(housingByIdProvider(about.$2)),
+      'marketplace' => ref.watch(marketByIdProvider(about.$2)),
+      _ => const AsyncData(null),
+    });
+
 /// The lodge or item the chat is about.
 class _ListingStrip extends ConsumerWidget {
   const _ListingStrip(this.conv);
@@ -288,15 +373,8 @@ class _ListingStrip extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final AsyncValue<Listing?> found;
-    switch (conv.listingType) {
-      case 'housing':
-        found = ref.watch(housingByIdProvider(conv.listingId));
-      case 'marketplace':
-        found = ref.watch(marketByIdProvider(conv.listingId));
-      default:
-        return const SizedBox.shrink();
-    }
+    if (!const {'housing', 'marketplace'}.contains(conv.listingType)) return const SizedBox.shrink();
+    final found = ref.watch(_listingProvider((conv.listingType, conv.listingId)));
     if (!found.hasValue) return const SizedBox.shrink(); // loading or offline: the chat still works
     final l = found.value;
     return Material(
@@ -330,8 +408,9 @@ class _ListingStrip extends ConsumerWidget {
 }
 
 class _Bubble extends StatelessWidget {
-  const _Bubble(this.m, {required this.mine});
+  const _Bubble(this.m, {required this.mine, this.offer});
   final Message m;
+  final Offer? offer;
   final bool mine;
 
   @override
@@ -356,7 +435,7 @@ class _Bubble extends StatelessWidget {
             ),
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            ChatBody(ChatContent.of(m), id: m.id, mine: mine, color: fg),
+            ChatBody(ChatContent.of(m), id: m.id, mine: mine, color: fg, offer: offer),
             const SizedBox(height: 2),
             Row(mainAxisSize: MainAxisSize.min, children: [
               Text(DateFormat('HH:mm').format(m.createdAt.toLocal()), style: TextStyle(fontSize: 11, color: fg.withValues(alpha: .7))),

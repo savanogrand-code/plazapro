@@ -2,7 +2,9 @@ import 'dart:async';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../firebase_options.dart';
 import '../config/env.dart';
@@ -27,7 +29,7 @@ class PushService {
       !Env.lite &&
       (kIsWeb ||
           defaultTargetPlatform == TargetPlatform.iOS ||
-          (defaultTargetPlatform == TargetPlatform.android && Env.fcmAndroidAppId.isNotEmpty));
+          defaultTargetPlatform == TargetPlatform.android);
 
   Future<void> _init() async {
     if (_ready || !supported) return;
@@ -58,13 +60,29 @@ class PushService {
     return (await FirebaseMessaging.instance.getNotificationSettings()).authorizationStatus;
   }
 
+  static bool get canOpenSettings => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+  Future<void> openSettings() => const MethodChannel('plaza/update').invokeMethod('alertSettings');
+
+  /// True once on each phone, if it has never been asked.
+  Future<bool> shouldOffer() async {
+    try {
+      if (await status() != AuthorizationStatus.notDetermined) return false;
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getBool('alerts_offered') ?? false) return false;
+      await prefs.setBool('alerts_offered', true);
+      return true;
+    } catch (_) {
+      return false; // no Google services on this phone
+    }
+  }
+
   /// Prompts if needed, then registers the token. Returns true if enabled.
   Future<bool> enable() async {
     if (!supported) return false;
     try {
       await _init();
       final s = await FirebaseMessaging.instance.requestPermission(alert: true, badge: true, sound: true);
-      if (s.authorizationStatus == AuthorizationStatus.denied) return false;
+      if (s.authorizationStatus != AuthorizationStatus.authorized && s.authorizationStatus != AuthorizationStatus.provisional) return false;
       if (kIsWeb && Env.fcmVapidKey.isEmpty) {
         debugPrint('PushService: FCM_VAPID_KEY not set; web push disabled');
         return false;
@@ -81,8 +99,10 @@ class PushService {
 
   /// Registers silently if permission was already granted (call on sign-in).
   Future<void> syncIfGranted() async {
-    final s = await status();
-    if (s == AuthorizationStatus.authorized || s == AuthorizationStatus.provisional) await enable();
+    try {
+      final s = await status();
+      if (s == AuthorizationStatus.authorized || s == AuthorizationStatus.provisional) await enable();
+    } catch (_) {} // no Google services on this phone
   }
 
   Future<void> _save(String token) async {

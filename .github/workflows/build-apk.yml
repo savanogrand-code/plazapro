@@ -50,14 +50,12 @@ jobs:
           PLAZA_KEYSTORE_PASSWORD: ${{ secrets.PLAZA_KEYSTORE_PASSWORD }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
           MAPBOX_TOKEN: ${{ secrets.MAPBOX_TOKEN }}
-          FCM_ANDROID_APP_ID: ${{ secrets.FCM_ANDROID_APP_ID }}
         run: |
           [ -n "$SUPABASE_ANON_KEY" ] || { echo "::error::Add the SUPABASE_ANON_KEY secret"; exit 1; }
           case "$MAPBOX_TOKEN" in sk.*) echo "::error::MAPBOX_TOKEN must be the public pk. token"; exit 1;; esac
           flutter build apk --release --split-per-abi \
             --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
-            --dart-define=MAPBOX_TOKEN="$MAPBOX_TOKEN" \
-            --dart-define=FCM_ANDROID_APP_ID="$FCM_ANDROID_APP_ID"
+            --dart-define=MAPBOX_TOKEN="$MAPBOX_TOKEN"
 
       - name: Remove the key
         if: always()

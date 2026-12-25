@@ -1,0 +1,58 @@
+name: Browser tests
+
+# Builds the web app and uses it in a real browser, against a pretend server (plaza_v2/e2e).
+# A broken screen turns this red. Pictures of every step are attached to the run.
+
+on:
+  push:
+    paths: ['plaza_v2/**', 'vercel.json', '.github/workflows/browser-tests.yml']
+  pull_request:
+    paths: ['plaza_v2/**', 'vercel.json', '.github/workflows/browser-tests.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: browser-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: plaza_v2
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+      - name: Build the web app
+        run: >
+          flutter build web --release --no-wasm-dry-run --no-web-resources-cdn
+          --dart-define=SUPABASE_URL=https://api.plazapro.shop
+          --dart-define=SUPABASE_ANON_KEY=test-key --dart-define=LITE=false
+      - run: npm ci && npx playwright install --with-deps chromium
+        working-directory: plaza_v2/e2e
+      - name: On a normal phone
+        run: node run.js
+        working-directory: plaza_v2/e2e
+      - name: On a small phone
+        if: ${{ !cancelled() }}
+        run: W=320 node run.js
+        working-directory: plaza_v2/e2e
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: pictures
+          path: plaza_v2/e2e/shots
+          if-no-files-found: ignore

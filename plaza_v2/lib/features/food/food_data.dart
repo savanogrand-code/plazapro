@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/campus.dart';
 import '../../core/data/models/models.dart' show isBoosted;
 import '../../core/providers.dart';
+import '../../core/seen.dart';
 import '../../core/utils/contact.dart';
 import '../../core/utils/format.dart';
 
@@ -59,11 +60,16 @@ class Dish {
   final List<Extra> extras;
 }
 
-final kitchensProvider = FutureProvider.autoDispose<List<Kitchen>>((ref) async {
-  final campus = ref.watch(campusProvider.select((c) => c.id));
-  final rows = await ref.watch(supabaseProvider).from('kitchen_chefs').select().eq('campus_id', campus).eq('status', 'active').order('boosted_at', ascending: false).order('is_open_now', ascending: false).order('name').limit(100);
-  return rows.map(Kitchen.fromJson).toList();
-});
+final kitchensProvider = AsyncNotifierProvider.autoDispose<SeenNotifier<List<Kitchen>>, List<Kitchen>>(() => SeenNotifier((ref, first) async {
+      final campus = ref.watch(campusProvider.select((c) => c.id));
+      final db = ref.watch(supabaseProvider);
+      final gone = await ref.watch(blockedProvider.future);
+      return first(
+        'kitchens.$campus',
+        () => db.from('kitchen_chefs').select().eq('campus_id', campus).eq('status', 'active').order('boosted_at', ascending: false).order('is_open_now', ascending: false).order('name').limit(100),
+        (rows) => [for (final r in rows as List) Kitchen.fromJson(r as Map<String, dynamic>)].where((k) => !gone.contains(k.ownerId)).toList(),
+      );
+    }));
 
 final kitchenProvider = FutureProvider.autoDispose.family<Kitchen?, String>((ref, id) async {
   final r = await ref.watch(supabaseProvider).from('kitchen_chefs').select().eq('id', id).maybeSingle();

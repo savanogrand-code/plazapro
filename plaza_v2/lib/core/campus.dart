@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'providers.dart';
+import 'seen.dart';
 
 class Campus {
   const Campus({required this.id, required this.name, required this.shortName, this.city, this.state, required this.lat, required this.lng});
@@ -40,10 +41,14 @@ const firstCampus = Campus(
 );
 
 /// Campuses open on Plaza.
-final campusesProvider = FutureProvider<List<Campus>>((ref) async {
-  final rows = await ref.watch(supabaseProvider).from('campuses').select(Campus.columns).eq('is_active', true).order('name', ascending: true);
-  return rows.map(Campus.fromJson).toList();
-});
+final campusesProvider = AsyncNotifierProvider<SeenNotifier<List<Campus>>, List<Campus>>(() => SeenNotifier((ref, first) {
+      final db = ref.watch(supabaseProvider);
+      return first(
+        'campuses',
+        () => db.from('campuses').select(Campus.columns).eq('is_active', true).order('name', ascending: true),
+        (rows) => [for (final r in rows as List) Campus.fromJson(r as Map<String, dynamic>)],
+      );
+    }));
 
 const _key = 'campus';
 Campus? _saved;

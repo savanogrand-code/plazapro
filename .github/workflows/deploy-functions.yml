@@ -19,7 +19,7 @@ jobs:
 
       - name: Verify Edge Functions Structure
         run: |
-          for fn in send-sms send-email admin-auth-otp send-push broadcast-launch paystack-checkout process-academic-material; do
+          for fn in send-sms send-email admin-auth-otp send-push broadcast-launch paystack-checkout process-academic-material clean-files; do
             test -f "supabase/functions/$fn/index.ts"
           done
           echo "All edge function entrypoints verified."
