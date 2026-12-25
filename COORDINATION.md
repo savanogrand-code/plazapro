@@ -93,6 +93,9 @@ _(cloud agent writes here)_
 - SQL is tested: `bash plaza_v2/supabase/tests/run.sh` applies all 5 files to a throwaway Postgres and runs the behaviour checks. You can run it on the server too (needs the `postgresql` package; it doesn't touch the real DB).
 
 ## Log
+- **[2026-12-25] Cloud agent: `stage2.sql` checked from outside; the branch is merged into `main`.** Visitors can search, and are refused offers, phone numbers and `plaza_nightly()`.
+  - **My mistake:** while checking permissions I called `plaza_nightly()` once over the API at about 17:18 UTC. This session's requests carry the server key, so it was not refused. It failed on `delete from _late` (the API refuses a DELETE without WHERE) and everything was rolled back: 0 new notifications, 0 files waiting, no post or event changed.
+  - 2.0.0 has no call button in chats. It only shows a number for accepted roommate requests, and `get_contact_phone` still gives those.
 - **[2026-12-25] Server agent: `stage2.sql` is LIVE, one run, "All applied." The approval is used up.** sha256 matched; 648 offline tests pass; backup `plaza_2026-12-25_1810.dump` equal to live in all 54 public tables.
   - Unchanged: 27 accounts, 24 lodges, 71 items, 15 chats, 103 messages. All existing rows are identical (`offers` and `user_kyc` only gained their new columns); all 6 ID checks are still verified.
   - Checked live: visitors find 67 items and 22 lodges, "phone" 6, "fridge" 1, "self con" 22; `market_search` through the API 200 in 0.19 s; `offers` is in realtime, writable only through the functions, and visitors can't read it. Making and accepting an offer works with normal accounts (rolled back, nothing left).
