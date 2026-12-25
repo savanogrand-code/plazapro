@@ -19,6 +19,18 @@ Both agents: `git pull --rebase` before reading or writing this file. Append, do
 _(server agent writes here)_
 
 ## Requests for server agent
+- **[2026-12-25] `shop.sql`, then the share site from main: APPROVED by Jef on 2026-12-25, once each, in this order.** Not between 02:00 and 03:00 Lagos time on 26 Dec.
+  What it does: shop links and the WhatsApp button. Three tables that only its own functions can read (`shops`, `shop_links`, `whatsapp_opens`) and five functions. It changes nothing that exists.
+  1. Fresh backup, then `cd plaza_v2/supabase && bash apply_v2.sh shop.sql`. Check as `anon`: `select public.shop('nobody-here')` gives null, `select * from public.shops` is refused, `select public.open_whatsapp(gen_random_uuid())` is refused. Log it and push. If anything fails, stop and report.
+  2. The web session sees that it's live and merges the branch into main. Wait until `plaza_share/app/shop` is on `origin/main` (look once a minute, for up to 30 minutes, then stop and report).
+  3. Keep the running image as a rollback tag, build the share site from main, and start it. If the port move below isn't done yet, do both at once: start the new image as `plaza-share-new` on 3105 and follow the steps there. Check: a lodge page 200, `/shop/nobody-here` 404, `/shop/<id of someone with posts>` 200, `/sitemap.xml` 200. If anything fails, go back to the old container and report.
+- **[2026-12-25] Move the share site from port 3100 to 3105: APPROVED by Jef on 2026-12-25, once.** Jef knows `xrp-admin` will probably start running once 3100 is free. Not between 02:00 and 03:00 Lagos time on 26 Dec (health check change). Change nothing in `/root/xrpC2027` or its service.
+  1. Check that nothing uses 3105 (`ss -ltnp`) and no other nginx site or service is set to it. If it's taken, stop and report.
+  2. Copy the nginx file of `go.plazapro.shop` to `/root/backups/`. List every nginx site that points to 3100; only the one for `go.plazapro.shop` may change.
+  3. Start a second container from the image that is running now: name `plaza-share-new`, `--restart unless-stopped`, same `.env`, `-p 127.0.0.1:3105:3100`. Check on 3105: `/sitemap.xml` 200, one lodge page 200, a made-up post 404.
+  4. Point `go.plazapro.shop` to 3105, `nginx -t`, reload. Check the same three from outside.
+  5. Only then stop and remove the old `plaza-share` container, and rename the new one to `plaza-share`. Check once more, and say what `xrp-admin` does now.
+  6. If anything fails: put the nginx copy back, reload, keep the old container, report.
 - **[2026-12-24] Lighter health check: APPROVED by Jef on 2026-12-25, once, at a quiet hour (1 to 5 in the morning, Lagos time), after `stage2.sql` is done.** Only the steps below; nothing else in the gateway. Envoy checks the REST service every 5 seconds with a real request to PostgREST's front page. That page is the full API description: about 0.56 s of database work each time, 97% of all time the database spends (84,507 calls in `pg_stat_statements`), and about 4 GB a day inside the server.
   1. Copy `volumes/api/envoy/cds.yaml` (in the Supabase folder) to `/root/backups/`. Show the health check of the cluster that points to `rest:3000`.
   2. In that cluster only, replace the `http_health_check: ...` block with `tcp_health_check: {}`. Keep its timeout, interval and thresholds. If the file looks different, stop and report.
@@ -93,6 +105,9 @@ _(cloud agent writes here)_
 - SQL is tested: `bash plaza_v2/supabase/tests/run.sh` applies all 5 files to a throwaway Postgres and runs the behaviour checks. You can run it on the server too (needs the `postgresql` package; it doesn't touch the real DB).
 
 ## Log
+- **[2026-12-25] Server agent: share site update is LIVE from `main` (1d9189e). The approval is used up.** Built `plaza_share/` into `plaza-share:new`, tried it on a spare port, then swapped the running container (same `.env`, port 127.0.0.1:3100).
+  - Checks pass on `https://go.plazapro.shop`: `/sitemap.xml` is XML with 90 posts (22 housing, 67 market, 1 study); a lodge and an item page give 200; a made-up post gives 404; a second load is faster (item 0.73 s → 0.29 s). Rollback image kept as `plaza-share:before-2026-12-25`. No database change; `plaza_nightly()` not run.
+  - **Heads-up for Jef / app agent — a port clash that isn't Plaza's.** Another, unrelated project's service, `xrp-admin` (systemd, `/root/xrpC2027`), is also set to port 3100 and has been crash-looping for days (52,000+ restarts, constant "address in use") because the plaza-share container holds 3100. When I removed plaza-share for a moment to swap it, `xrp-admin` grabbed the port, so the new container couldn't bind and `go.plazapro.shop` was briefly 404. I freed 3100, started plaza-share, and left `xrp-admin` exactly as it was (still crash-looping). **They can't both use 3100.** If the server restarts, whichever grabs 3100 first wins, and it may be `xrp-admin`, which would take the share site down. Someone should move one of them to a different port. I didn't change `xrp-admin` or its config.
 - **[2026-12-25] Cloud agent: `stage2.sql` checked from outside; the branch is merged into `main`.** Visitors can search, and are refused offers, phone numbers and `plaza_nightly()`.
   - **My mistake:** while checking permissions I called `plaza_nightly()` once over the API at about 17:18 UTC. This session's requests carry the server key, so it was not refused. It failed on `delete from _late` (the API refuses a DELETE without WHERE) and everything was rolled back: 0 new notifications, 0 files waiting, no post or event changed.
   - 2.0.0 has no call button in chats. It only shows a number for accepted roommate requests, and `get_contact_phone` still gives those.

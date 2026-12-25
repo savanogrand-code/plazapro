@@ -7,10 +7,34 @@ import '../../core/providers.dart';
 import '../../core/theme/theme.dart';
 import '../../core/widgets/listing_card.dart';
 import '../../core/widgets/person_menu.dart';
+import '../../core/utils/share.dart';
 import '../../core/widgets/ui.dart';
+import '../shop/whatsapp.dart';
 import 'reviews_section.dart';
 
 final personListingsProvider = FutureProvider.autoDispose.family<List<Listing>, String>((ref, id) => ref.watch(repoProvider).activeListingsOf(id));
+
+/// Opened from someone's own shop link.
+class ShopScreen extends ConsumerWidget {
+  const ShopScreen({super.key, required this.link});
+  final String link;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(shopProvider(link));
+    if (s.value case final s?) return PublicProfileScreen(id: s.id);
+    return Scaffold(
+      appBar: AppBar(
+        leading: IconButton(tooltip: 'Back', icon: const Icon(Icons.arrow_back_rounded), onPressed: () => context.canPop() ? context.pop() : context.go('/')),
+      ),
+      body: s.isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : s.hasError
+              ? ErrorState(onRetry: () => ref.invalidate(shopProvider(link)))
+              : EmptyState(icon: Icons.storefront_outlined, title: "We can't find this shop", message: 'Check the link, or look around the market.', action: 'Open the market', onAction: () => context.go('/market')),
+    );
+  }
+}
 
 /// What anyone can see about a person. Phone numbers and emails are never shown here.
 class PublicProfileScreen extends ConsumerWidget {
@@ -20,14 +44,25 @@ class PublicProfileScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final person = ref.watch(profileProvider(id));
-    final p = person.value;
+    final p = person.value, shop = ref.watch(shopProvider(id)).value;
     final bar = AppBar(
       leading: IconButton(
         tooltip: 'Back',
         icon: const Icon(Icons.arrow_back_rounded),
         onPressed: () => context.canPop() ? context.pop() : context.go('/'),
       ),
-      actions: [if (p != null) PersonMenu(id: id, name: p.displayName)],
+      actions: [
+        if (p != null) ...[
+          Builder(
+            builder: (c) => IconButton(
+              tooltip: 'Share',
+              icon: const Icon(Icons.ios_share_rounded),
+              onPressed: () => sharePlaza(c, path: '/shop/${shop?.link ?? id}', text: '${p.displayName} on Plaza'),
+            ),
+          ),
+          PersonMenu(id: id, name: p.displayName),
+        ],
+      ],
     );
     if (p == null) {
       return Scaffold(
@@ -66,6 +101,10 @@ class PublicProfileScreen extends ConsumerWidget {
               if (p.bio?.trim().isNotEmpty ?? false) ...[
                 const SizedBox(height: 14),
                 Text(p.bio!.trim(), style: context.text.bodyLarge, textAlign: TextAlign.center),
+              ],
+              if (shop?.whatsapp ?? false) ...[
+                const SizedBox(height: 18),
+                WhatsAppButton(owner: id, name: p.displayName, label: 'Chat on WhatsApp'),
               ],
             ]),
           ),

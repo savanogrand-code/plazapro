@@ -14,6 +14,7 @@ never phone numbers or emails.
 | `/services/{id}` | Service: photos, prices, area, provider name |
 | `/food/{id}` | Approved kitchen: photo, what it cooks, delivery fee |
 | `/study/{id}` | Approved paper: course, session, the first questions |
+| `/shop/{name or id}` | Someone's shop: name, badge, rating and everything they list. Never their number |
 | `/og?t=…` | Branded fallback preview image |
 
 Paths match the Flutter app's routes, so "Open in Plaza" goes to `APP_URL` + the same path.
@@ -31,7 +32,7 @@ npm install && npm run dev   # http://localhost:3000
 
 ```bash
 docker build -t plaza-share .
-docker run -d --name plaza-share --restart unless-stopped -p 127.0.0.1:3100:3100 --env-file .env plaza-share
+docker run -d --name plaza-share --restart unless-stopped -p 127.0.0.1:3105:3100 --env-file .env plaza-share
 ```
 
 Then point DNS `go.plazapro.shop` at the server and use `nginx.conf.example` plus certbot.

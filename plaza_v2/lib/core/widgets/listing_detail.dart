@@ -15,6 +15,8 @@ import '../config/env.dart';
 import '../utils/format.dart';
 import '../utils/share.dart';
 import '../../features/payments/boost.dart' deferred as boost;
+import '../../features/shop/status_picture.dart' deferred as status;
+import '../../features/shop/whatsapp.dart';
 
 typedef Fact = (IconData icon, String label, String value);
 
@@ -118,6 +120,7 @@ class _ListingDetailState extends ConsumerState<ListingDetail> {
     onFrontAsk(context, ref, 'report', report);
     final ownerAsync = ref.watch(profileProvider(l.ownerId));
     final owner = ownerAsync.value;
+    final onWhatsApp = !isOwner && (ref.watch(shopProvider(l.ownerId)).value?.whatsapp ?? false);
     final photos = l.photos.isEmpty ? <String?>[null] : l.photos;
     final wide = MediaQuery.sizeOf(context).width > 900;
 
@@ -198,6 +201,17 @@ class _ListingDetailState extends ConsumerState<ListingDetail> {
         Text(widget.extraTitle ?? '', style: context.text.headlineSmall),
         const SizedBox(height: 8),
         Text(widget.extraBody!, style: context.text.bodyLarge),
+      ],
+      if (isOwner && l.status == 'active') ...[
+        const SizedBox(height: 24),
+        StatusTile(
+          title: 'Put it on your WhatsApp Status',
+          sub: 'A picture with the price and your link, ready to post',
+          onTap: () async {
+            await status.loadLibrary();
+            if (context.mounted) await status.openStatusPicture(context, l);
+          },
+        ),
       ],
       const SizedBox(height: 24),
       Text(l.kind == ListingKind.housing ? 'Listed by' : 'Seller', style: context.text.headlineSmall),
@@ -335,11 +349,19 @@ class _ListingDetailState extends ConsumerState<ListingDetail> {
               ])
             : widget.primaryAction == null
                 ? Text('No longer available', textAlign: TextAlign.center, style: context.text.titleMedium)
-                : FilledButton.icon(
-                    onPressed: _opening ? null : _message,
-                    icon: const Icon(Icons.chat_bubble_outline_rounded, size: 20),
-                    label: Text(widget.primaryAction!),
-                  ),
+                : Row(children: [
+                    Expanded(
+                      child: FilledButton.icon(
+                        onPressed: _opening ? null : _message,
+                        icon: const Icon(Icons.chat_bubble_outline_rounded, size: 20),
+                        label: Text(onWhatsApp ? 'Message' : widget.primaryAction!),
+                      ),
+                    ),
+                    if (onWhatsApp) ...[
+                      const SizedBox(width: 10),
+                      Expanded(child: WhatsAppButton(owner: l.ownerId, name: owner?.displayName, listing: l)),
+                    ],
+                  ]),
       ),
     );
   }

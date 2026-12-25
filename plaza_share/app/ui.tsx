@@ -21,10 +21,10 @@ export function Gallery({ photos, alt }: { photos: string[]; alt: string }) {
   );
 }
 
-export function Who({ label, p, fallback }: { label: string; p: Person | null; fallback?: string | null }) {
+export function Who({ label, p, fallback, shop }: { label: string; p: Person | null; fallback?: string | null; shop?: string | null }) {
   const name = p?.full_name || fallback || "Plaza member";
   const initials = name.split(/\s+/).slice(0, 2).map((s) => s[0]?.toUpperCase()).join("");
-  return (
+  const card = (
     <div className="card who">
       <div className="avatar">
         {p?.avatar_url ? <Image unoptimized src={img(p.avatar_url, 160)!} alt="" fill sizes="44px" /> : initials}
@@ -33,8 +33,10 @@ export function Who({ label, p, fallback }: { label: string; p: Person | null; f
         <div style={{ fontWeight: 700 }}>{name}{p?.is_verified ? " ✓" : ""}</div>
         <div style={{ color: "var(--muted)", fontSize: 14 }}>{label}{p?.is_verified ? " · Verified" : ""}</div>
       </div>
+      {shop && <span className="more">See everything ›</span>}
     </div>
   );
+  return shop ? <a className="plain" href={`/shop/${shop}`}>{card}</a> : card;
 }
 
 /** Sticky "Open in Plaza" bar. The app path matches the Flutter router. */

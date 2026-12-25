@@ -14,6 +14,7 @@ import '../../features/marketplace/market_screens.dart';
 import '../../features/profile/profile_screens.dart' deferred as profile;
 import '../../features/profile/public_profile_screen.dart' deferred as person;
 import '../../features/saved/saved_screen.dart';
+import '../../features/shop/my_shop_screen.dart' deferred as shop;
 import '../../features/shell/app_shell.dart';
 import '../../features/shell/get_app_screen.dart';
 import '../../features/verification/verification_screen.dart' deferred as verification;
@@ -63,7 +64,7 @@ class _AuthListenable extends ChangeNotifier {
 }
 
 const _public = {'/welcome', '/sign-in', '/sign-up'};
-const _guestBrowsable = ['/housing', '/market', '/events', '/services', '/food', '/study', '/people/']; // let visitors look around
+const _guestBrowsable = ['/housing', '/market', '/events', '/services', '/food', '/study', '/people/', '/shop/']; // let visitors look around
 final _needsAccount = RegExp(r'/(edit|new|mine|manage|door|order)$');
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -129,6 +130,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/market/:id', builder: (_, s) => MarketDetailScreen(id: s.pathParameters['id']!)),
       GoRoute(path: '/chats/:id', builder: (_, s) => Deferred(chat.loadLibrary, (_) => chat.ChatThreadScreen(id: s.pathParameters['id']!))),
       GoRoute(path: '/people/:id', builder: (_, s) => Deferred(person.loadLibrary, (_) => person.PublicProfileScreen(id: s.pathParameters['id']!))),
+      GoRoute(path: '/shop/:link', builder: (_, s) => Deferred(person.loadLibrary, (_) => person.ShopScreen(link: s.pathParameters['link']!))),
+      GoRoute(path: '/my-shop', builder: (_, _) => Deferred(shop.loadLibrary, (_) => shop.MyShopScreen())),
       GoRoute(path: '/notifications', builder: (_, _) => const NotificationsScreen()),
       GoRoute(path: '/saved', builder: (_, _) => const SavedScreen()),
       GoRoute(path: '/roommates', builder: (_, _) => Deferred(roommates.loadLibrary, (_) => SectionGate('roommates', child: roommates.RoommatesScreen()))),

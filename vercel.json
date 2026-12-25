@@ -174,7 +174,7 @@
           "value": "(?:www\\.)?plazapro\\.shop"
         }
       ],
-      "source": "/(housing|marketplace|food|kitchen|events|roommates|academics|services|profile|public-profile|search|map|signin|signup|sign-in|sign-up|market|chats|home|listing|item|event|roommate|material|material-reader|u|service|saved|chat|create|create-listing|verification|settings|suspended|favorites|notifications)",
+      "source": "/(housing|marketplace|food|kitchen|events|roommates|academics|services|profile|public-profile|search|map|signin|signup|sign-in|sign-up|market|shop|people|chats|home|listing|item|event|roommate|material|material-reader|u|service|saved|chat|create|create-listing|verification|settings|suspended|favorites|notifications)",
       "destination": "https://app.plazapro.shop/$1",
       "permanent": false
     },
@@ -185,7 +185,7 @@
           "value": "(?:www\\.)?plazapro\\.shop"
         }
       ],
-      "source": "/(housing|marketplace|food|kitchen|events|roommates|academics|services|profile|public-profile|search|map|signin|signup|sign-in|sign-up|market|chats|home|listing|item|event|roommate|material|material-reader|u|service|saved|chat|create|create-listing|verification|settings|suspended|favorites|notifications)/:path*",
+      "source": "/(housing|marketplace|food|kitchen|events|roommates|academics|services|profile|public-profile|search|map|signin|signup|sign-in|sign-up|market|shop|people|chats|home|listing|item|event|roommate|material|material-reader|u|service|saved|chat|create|create-listing|verification|settings|suspended|favorites|notifications)/:path*",
       "destination": "https://app.plazapro.shop/$1/:path*",
       "permanent": false
     }

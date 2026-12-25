@@ -39,3 +39,19 @@ h1 { font-family: var(--font-serif), serif; font-weight: 400; font-size: clamp(3
 .note { text-align: center; color: var(--muted); font-size: 13px; margin: 10px 0 0; }
 .gone { padding: 60px 0; text-align: center; }
 footer { color: var(--muted); font-size: 13px; padding: 30px 0 40px; text-align: center; }
+
+.plain { text-decoration: none; display: block; }
+.who .more { margin-left: auto; color: var(--amber-ink); font-weight: 600; font-size: 14px; white-space: nowrap; }
+.shop { text-align: center; padding: 8px 0 4px; }
+.shop .avatar { width: 92px; height: 92px; font-size: 30px; margin: 0 auto; }
+.shop .meta { justify-content: center; }
+.shop .bio { margin: 12px auto 0; max-width: 46ch; white-space: pre-line; overflow-wrap: anywhere; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; margin: 22px 0; }
+@media (min-width: 620px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.grid a { text-decoration: none; min-width: 0; }
+.grid .pic { position: relative; aspect-ratio: 1; border-radius: 14px; overflow: hidden; background: var(--sand); }
+.grid .pic img { object-fit: cover; }
+.grid b, .grid span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.grid b { font-size: 17px; margin-top: 8px; }
+.grid small { color: var(--muted); }
+.btn.wa { background: #17603C; }

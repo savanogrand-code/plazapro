@@ -125,6 +125,38 @@ module.exports = {
     await t.go(`/chats/${CHAT}`); await plus(t); await t.tap(t.button(/^Suggest a place/)); await t.wait(500); await t.shot('sheet'); await t.tap(t.button('Main Library Gate')); await t.tap(t.button('Suggest it'));
     await t.sees('shows in the chat', /You suggested meeting at[\s\S]*Main Library Gate/); await t.shot('sent'); t.ok('as a place', t.calls('messages')[0]?.[2].content === '[MEETUP:Main Library Gate]', t.db.calls);
   },
+  async whatsapp(t) {
+    await t.go(`/market/${FRIDGE}`); await t.sees('no button until the seller wants it', /Message seller/); t.ok('really none', !await t.button('WhatsApp').count());
+    t.db.theirShop.on = true; await t.go(`/market/${FRIDGE}`); await t.sees('both ways to write', /Message[\s\S]*WhatsApp/); await t.shot('post');
+    await t.page.evaluate(() => { window.open = u => { window.opened = String(u); return window; }; });
+    await t.tap(t.button('WhatsApp')); await t.sees('says what will be sent, and to look first', /I saw "Double door fridge" for ₦90,000 on Plaza[\s\S]*See the item before you pay/); await t.shot('sheet');
+    t.ok('the server knows which post', JSON.stringify(t.calls('open_whatsapp')[0]?.[1]) === JSON.stringify({ p_user: YOU, p_post: FRIDGE }), t.calls('open_whatsapp'));
+    await t.tap(t.button('Open WhatsApp')); const to = await t.page.evaluate(() => window.opened || ''); t.ok('opens WhatsApp with the words in it', to.startsWith('https://wa.me/2348090000001?text=') && decodeURIComponent(to).includes(`/market/${FRIDGE}`), to);
+    await t.go(`/people/${YOU}`); await t.sees('on the profile too', /Chat on WhatsApp/); await t.shot('person');
+    t.db.theirShop.on = false; await t.tap(t.button('Chat on WhatsApp')); await t.sees('turned off meanwhile', /They don't take WhatsApp messages any more/);
+  },
+  async whatsapp_guest(t) {
+    await guest(t); t.db.theirShop.on = true; await t.go(`/people/${YOU}`); await t.tap(t.button('Chat on WhatsApp')); await t.sees('visitors sign in first', /Sign in to chat on WhatsApp/); t.ok('no number was asked for', !t.calls('open_whatsapp').length);
+  },
+  async shop(t) {
+    t.db.marketplace_listings.unshift({ ...t.db.marketplace_listings[1], id: uid(700), seller_id: ME, title: 'Standing fan', price: 18000, photos: ['https://api.plazapro.shop/storage/v1/object/public/listings/a.png', 'https://api.plazapro.shop/storage/v1/object/public/listings/b.png'] });
+    await t.go('/profile'); await t.tap(t.button(/Plaza \+ your WhatsApp/)); await t.sees('the page', /Your shop link[\s\S]*Buyers can WhatsApp me/); await t.shot('start');
+    const name = t.box(0); await t.tap(name); await t.page.keyboard.press('Control+A'); await t.page.keyboard.type('taken'); await t.tap(t.button('Get my link')); await t.sees('a taken name', /That name is taken/); await t.shot('taken');
+    await t.tap(t.box(0)); await t.page.keyboard.press('Control+A'); await t.page.keyboard.type("Jef's Gadgets"); await t.tap(t.button('Get my link')); await t.sees('a link', /go\.plazapro\.shop\/shop\/jefs-gadgets/);
+    await t.tap(t.page.getByRole('switch').first()); await t.sees('WhatsApp on', /Buyers can now WhatsApp you/); t.ok('with the number from the profile', JSON.stringify(t.calls('set_shop_whatsapp')[0]?.[1]) === '{"p_number":"2348031234567","p_on":true}', t.calls('set_shop_whatsapp')); await t.shot('on');
+    await t.go('/shop/jefs-gadgets'); await t.sees('the link opens the shop', /Test Student[\s\S]*Standing fan/); await t.go('/shop/nobody'); await t.sees('a wrong one says so', /can.t find this shop/);
+  },
+  async status(t) {
+    await t.page.addInitScript(() => { navigator.canShare = () => true; navigator.share = async d => { const f = d.files[0], b = await createImageBitmap(f); window.shared = { text: d.text, type: f.type, w: b.width, h: b.height, size: f.size }; }; });
+    t.db.shop = { link: 'jefs-gadgets', whatsapp: null, on: false, opened: 3 };
+    t.db.marketplace_listings.unshift({ ...t.db.marketplace_listings[1], id: uid(700), seller_id: ME, title: 'Standing fan', price: 18000, photos: ['https://api.plazapro.shop/storage/v1/object/public/listings/a.png', 'https://api.plazapro.shop/storage/v1/object/public/listings/b.png'] });
+    await t.page.route('**/listings/*.png*', r => r.fulfill({ path: require('path').join(__dirname, '../assets/welcome/fan.jpg'), headers: { 'access-control-allow-origin': '*' } }));
+    await t.go('/my-shop'); await t.sees('how many came', /3 people opened your WhatsApp from Plaza this week/); await t.go(`/market/${uid(700)}`); await t.page.mouse.move(200, 500); await scroll(t, 2);
+    await t.tap(t.button(/Put it on your WhatsApp Status/)); await t.sees('the picture', /Your Status picture: Standing fan, ₦18,000/); await t.wait(600); await t.shot('bright');
+    await t.tap(t.page.getByRole('checkbox', { name: 'Big photo' })); await t.wait(400); await t.shot('photo'); await t.tap(t.page.locator('[aria-label="Next photo"]').last()); await t.sees('the other photo', /Your Status picture/);
+    await t.tap(t.button('Share')); await t.until(() => t.page.evaluate(() => !!window.shared)); const got = await t.page.evaluate(() => window.shared);
+    t.ok('a full Status picture', got?.type === 'image/jpeg' && got.w === 1080 && got.h === 1920, got); t.ok('with the link', got?.text === `Standing fan · ₦18,000\nhttps://go.plazapro.shop/market/${uid(700)}`, got);
+  },
   async number(t) {
     await t.go(`/chats/${CHAT}`); t.ok('no phone button until they share', !await t.button('Call or WhatsApp').count()); await plus(t); await t.tap(t.button(/^Share my number/)); await t.shot('ask'); t.ok('asks first', !t.calls('share_number').length);
     await t.tap(t.button('Share it')); await t.sees('says so in the chat', /I shared my phone number/); await plus(t); await t.sees('can be stopped', /Stop sharing my number/); await t.tap(t.button(/^Stop sharing/)); await t.wait(500); t.ok('stopped', t.calls('share_number')[1]?.[1].p_on === false, t.db.calls);
