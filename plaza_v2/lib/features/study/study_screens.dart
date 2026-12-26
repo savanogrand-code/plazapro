@@ -43,7 +43,7 @@ class _StudyState extends ConsumerState<StudyScreen> {
     final waiting = ref.watch(myWaitingPapersProvider).value ?? const [];
     final plain = _type == null && _level == null && _text.isEmpty;
     return Scaffold(
-      appBar: AppBar(
+      appBar: PlazaBar(
         title: Text('Study', style: context.text.headlineMedium),
         actions: [
           if (offline.canSaveOffline) TextButton.icon(onPressed: () => context.push('/study/saved'), icon: const Icon(Icons.download_done_rounded), label: const Text('On this phone')),
@@ -156,7 +156,7 @@ class SavedPapersScreen extends ConsumerWidget {
   const SavedPapersScreen({super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
-        appBar: AppBar(title: const Text('On this phone')),
+        appBar: PlazaBar(title: const Text('On this phone')),
         body: ref.watch(savedPapersProvider).when(
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (_, _) => ErrorState(onRetry: () => ref.invalidate(savedPapersProvider)),
@@ -224,14 +224,14 @@ class _PaperState extends ConsumerState<PaperScreen> {
 
   @override
   Widget build(BuildContext context) => ref.watch(paperProvider(widget.id)).when(
-        loading: () => Scaffold(appBar: AppBar(), body: const Center(child: CircularProgressIndicator())),
-        error: (_, _) => Scaffold(appBar: AppBar(), body: ErrorState(onRetry: () => ref.invalidate(paperProvider(widget.id)))),
+        loading: () => Scaffold(appBar: PlazaBar(), body: const Center(child: CircularProgressIndicator())),
+        error: (_, _) => Scaffold(appBar: PlazaBar(), body: ErrorState(onRetry: () => ref.invalidate(paperProvider(widget.id)))),
         data: (p) {
-          if (p == null) return Scaffold(appBar: AppBar(), body: const EmptyState(icon: Icons.search_off_rounded, title: 'Paper not found', message: 'It may have been removed.'));
+          if (p == null) return Scaffold(appBar: PlazaBar(), body: const EmptyState(icon: Icons.search_off_rounded, title: 'Paper not found', message: 'It may have been removed.'));
           final saved = (ref.watch(savedPapersProvider).value ?? const []).any((s) => s.id == p.id);
           final pdf = p.words.isEmpty || (_pdf ?? false);
           return Scaffold(
-            appBar: AppBar(title: Text(p.code), actions: [
+            appBar: PlazaBar(title: Text(p.code), actions: [
               if (offline.canSaveOffline)
                 IconButton(
                   tooltip: saved ? 'Remove from this phone' : 'Save to this phone',

@@ -14,6 +14,7 @@ import 'sign_in_prompt.dart';
 import '../config/env.dart';
 import '../utils/format.dart';
 import '../utils/share.dart';
+import '../video/tour.dart';
 import '../../features/payments/boost.dart' deferred as boost;
 import '../../features/shop/status_picture.dart' deferred as status;
 import '../../features/shop/whatsapp.dart';
@@ -136,6 +137,17 @@ class _ListingDetailState extends ConsumerState<ListingDetail> {
             child: NetImage(photos[i]),
           ),
         ),
+        if (isOurVideo(l.videoUrl))
+          Positioned(
+            left: 14,
+            bottom: photos.length > 1 ? 32 : 14,
+            child: FilledButton.icon(
+              style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: PColors.ink, minimumSize: const Size(0, 44), padding: const EdgeInsets.fromLTRB(12, 0, 16, 0)),
+              onPressed: () => openTour(context, l.videoUrl!, l.title),
+              icon: const Icon(Icons.play_circle_fill_rounded, size: 24),
+              label: const Text('Watch video'),
+            ),
+          ),
         if (photos.length > 1)
           Positioned(
             bottom: 14,
@@ -175,6 +187,12 @@ class _ListingDetailState extends ConsumerState<ListingDetail> {
             ],
           ]),
         ),
+      if (isOurVideo(l.videoUrl)) ...[
+        const SizedBox(height: 24),
+        Text(l.kind == ListingKind.housing ? 'Video walkthrough' : 'Video', style: context.text.headlineSmall),
+        const SizedBox(height: 10),
+        TourCard(url: l.videoUrl!, title: l.title),
+      ],
       if ((l.description ?? '').isNotEmpty) ...[
         const SizedBox(height: 24),
         Text('About', style: context.text.headlineSmall),
@@ -270,7 +288,7 @@ class _ListingDetailState extends ConsumerState<ListingDetail> {
 
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
+      appBar: PlazaBar(
         backgroundColor: Colors.transparent,
         leading: Padding(
           padding: const EdgeInsets.all(8),
@@ -387,7 +405,7 @@ class DetailLoading extends StatelessWidget {
   const DetailLoading({super.key});
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(),
+        appBar: PlazaBar(),
         body: ListView(padding: const EdgeInsets.all(20), children: const [
           AspectRatio(aspectRatio: 1, child: Skeleton(radius: PRadius.xl)),
           SizedBox(height: 20),

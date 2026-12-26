@@ -129,9 +129,9 @@ class MarketDetailScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return ref.watch(marketByIdProvider(id)).orTapped(id).when(
           loading: () => const DetailLoading(),
-          error: (_, _) => Scaffold(appBar: AppBar(), body: ErrorState(onRetry: () => ref.invalidate(marketByIdProvider(id)))),
+          error: (_, _) => Scaffold(appBar: PlazaBar(), body: ErrorState(onRetry: () => ref.invalidate(marketByIdProvider(id)))),
           data: (m) => m == null
-              ? Scaffold(appBar: AppBar(), body: const EmptyState(icon: Icons.search_off_rounded, title: 'Item not found', message: 'It may have been removed.'))
+              ? Scaffold(appBar: PlazaBar(), body: const EmptyState(icon: Icons.search_off_rounded, title: 'Item not found', message: 'It may have been removed.'))
               : ListingDetail(
                   listing: m,
                   headline: naira(m.price),

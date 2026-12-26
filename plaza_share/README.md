@@ -30,6 +30,8 @@ npm install && npm run dev   # http://localhost:3000
 
 ## Deploy (Contabo)
 
+`go.plazapro.shop` reaches the server through a Cloudflare tunnel. Its port (3105) is set in the Cloudflare dashboard, not in nginx.
+
 ```bash
 docker build -t plaza-share .
 docker run -d --name plaza-share --restart unless-stopped -p 127.0.0.1:3105:3100 --env-file .env plaza-share

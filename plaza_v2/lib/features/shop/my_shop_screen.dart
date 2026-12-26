@@ -40,7 +40,7 @@ class MyShopScreen extends ConsumerWidget {
     final shop = ref.watch(myShopProvider);
     final posts = (ref.watch(myListingsProvider).value ?? const []).where((l) => l.status == 'active').toList();
     return Scaffold(
-      appBar: AppBar(title: const Text('Plaza + your WhatsApp')),
+      appBar: PlazaBar(title: const Text('Plaza + your WhatsApp')),
       body: shop.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (_, _) => ErrorState(onRetry: () => ref.invalidate(myShopProvider)),

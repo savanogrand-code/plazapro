@@ -46,7 +46,7 @@ class _FoodState extends ConsumerState<FoodScreen> {
   Widget build(BuildContext context) {
     final words = _text.trim().toLowerCase();
     return Scaffold(
-      appBar: AppBar(
+      appBar: PlazaBar(
         title: Text('Food', style: context.text.headlineMedium),
         actions: [
           TextButton.icon(onPressed: () => context.push('/food/mine'), icon: const Icon(Icons.storefront_outlined), label: const Text('My kitchen')),
@@ -144,11 +144,11 @@ class KitchenScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => ref.watch(kitchenProvider(id)).orTapped(id).when(
-        loading: () => Scaffold(appBar: AppBar(), body: const Center(child: CircularProgressIndicator())),
-        error: (_, _) => Scaffold(appBar: AppBar(), body: ErrorState(onRetry: () => ref.invalidate(kitchenProvider(id)))),
+        loading: () => Scaffold(appBar: PlazaBar(), body: const Center(child: CircularProgressIndicator())),
+        error: (_, _) => Scaffold(appBar: PlazaBar(), body: ErrorState(onRetry: () => ref.invalidate(kitchenProvider(id)))),
         data: (k) {
           if (k == null || k.status != 'active') {
-            return Scaffold(appBar: AppBar(), body: const EmptyState(icon: Icons.no_meals_outlined, title: "This kitchen isn't open", message: 'It may have closed or moved.'));
+            return Scaffold(appBar: PlazaBar(), body: const EmptyState(icon: Icons.no_meals_outlined, title: "This kitchen isn't open", message: 'It may have closed or moved.'));
           }
           final menu = ref.watch(menuProvider(id));
           final canOrder = k.open && k.number != null;
@@ -161,6 +161,7 @@ class KitchenScreen extends ConsumerWidget {
               },
               child: CustomScrollView(slivers: [
                 SliverAppBar(
+                  leading: PlazaBar.wayOut(context),
                   expandedHeight: 220,
                   pinned: true,
                   actions: [
@@ -292,7 +293,7 @@ class _OrderState extends ConsumerState<OrderScreen> {
     final order = ref.watch(orderProvider), k = order.kitchen, lines = order.lines;
     if (k == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Your order')),
+        appBar: PlazaBar(title: const Text('Your order')),
         body: EmptyState(icon: Icons.ramen_dining_outlined, title: 'Nothing here yet', message: 'Add something from a kitchen.', action: 'See kitchens', onAction: () => context.canPop() ? context.pop() : context.go('/food')),
       );
     }
@@ -302,7 +303,7 @@ class _OrderState extends ConsumerState<OrderScreen> {
           child: Row(children: [Expanded(child: Text(a, style: big ? context.text.titleLarge : context.text.bodyLarge)), Text(b, style: big ? context.text.titleLarge : context.text.bodyLarge)]),
         );
     return Scaffold(
-      appBar: AppBar(title: const Text('Your order')),
+      appBar: PlazaBar(title: const Text('Your order')),
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),

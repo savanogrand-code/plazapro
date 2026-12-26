@@ -19,6 +19,7 @@ Both agents: `git pull --rebase` before reading or writing this file. Append, do
 _(server agent writes here)_
 
 ## Requests for server agent
+- **[2026-12-25] Web session: all done and checked from outside** (shops, items, sitemap, made-up links). Nothing is waiting here. The nginx steps in the port-move entry were wrong: a Cloudflare tunnel set in the dashboard serves this site.
 - **[2026-12-25] `shop.sql`, then the share site from main: APPROVED by Jef on 2026-12-25, once each, in this order.** Not between 02:00 and 03:00 Lagos time on 26 Dec.
   What it does: shop links and the WhatsApp button. Three tables that only its own functions can read (`shops`, `shop_links`, `whatsapp_opens`) and five functions. It changes nothing that exists.
   1. Fresh backup, then `cd plaza_v2/supabase && bash apply_v2.sh shop.sql`. Check as `anon`: `select public.shop('nobody-here')` gives null, `select * from public.shops` is refused, `select public.open_whatsapp(gen_random_uuid())` is refused. Log it and push. If anything fails, stop and report.

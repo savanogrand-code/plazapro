@@ -84,7 +84,7 @@ class _ServicesState extends ConsumerState<ServicesScreen> {
     final feed = ref.watch(servicesProvider(q));
     final mine = ref.watch(myServicesProvider).value ?? const [];
     return Scaffold(
-      appBar: AppBar(title: Text('Services', style: context.text.headlineMedium)),
+      appBar: PlazaBar(title: Text('Services', style: context.text.headlineMedium)),
       floatingActionButton: FloatingActionButton.extended(
         shape: const StadiumBorder(),
         onPressed: () => context.push('/services/new'),
@@ -202,7 +202,7 @@ class ServiceScreen extends ConsumerWidget {
     try {
       await ref.read(supabaseProvider).from('campus_services').update({'status': status}).eq('id', id);
       say.showSnackBar(SnackBar(content: Text(said)));
-      if (status == 'archived' && context.mounted) context.pop();
+      if (status == 'archived' && context.mounted) leavePage(context, '/services');
     } catch (e) {
       say.showSnackBar(SnackBar(content: Text(postProblem(e))));
     }
@@ -211,10 +211,10 @@ class ServiceScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => ref.watch(serviceByIdProvider(id)).orTapped(id).when(
-        loading: () => Scaffold(appBar: AppBar(), body: const Center(child: CircularProgressIndicator())),
-        error: (_, _) => Scaffold(appBar: AppBar(), body: ErrorState(onRetry: () => ref.invalidate(serviceByIdProvider(id)))),
+        loading: () => Scaffold(appBar: PlazaBar(), body: const Center(child: CircularProgressIndicator())),
+        error: (_, _) => Scaffold(appBar: PlazaBar(), body: ErrorState(onRetry: () => ref.invalidate(serviceByIdProvider(id)))),
         data: (s) => s == null
-            ? Scaffold(appBar: AppBar(), body: const EmptyState(icon: Icons.search_off_rounded, title: 'Service not found', message: 'It may have been removed.'))
+            ? Scaffold(appBar: PlazaBar(), body: const EmptyState(icon: Icons.search_off_rounded, title: 'Service not found', message: 'It may have been removed.'))
             : _page(context, ref, s),
       );
 
@@ -249,14 +249,14 @@ class ServiceScreen extends ConsumerWidget {
       bar = null;
     } else {
       bar = Row(children: [
-        Expanded(child: FilledButton.icon(onPressed: () => openWhatsApp(context, chat, hello), icon: const Icon(Icons.chat_rounded), label: const Text('WhatsApp'))),
+        Expanded(child: FilledButton.icon(onPressed: () => openWhatsApp(context, chat, hello), icon: const Icon(Icons.chat_rounded), label: const FittedBox(child: Text('WhatsApp')))),
         const SizedBox(width: 12),
-        Expanded(child: OutlinedButton.icon(onPressed: () => callNumber(context, call!), icon: const Icon(Icons.call_rounded), label: const Text('Call'))),
+        Expanded(child: OutlinedButton.icon(onPressed: () => callNumber(context, call!), icon: const Icon(Icons.call_rounded), label: const FittedBox(child: Text('Call')))),
       ]);
     }
 
     return Scaffold(
-      appBar: AppBar(actions: [
+      appBar: PlazaBar(actions: [
         Builder(
           builder: (c) => IconButton(tooltip: 'Share', icon: const Icon(Icons.ios_share_rounded), onPressed: () => sharePlaza(c, path: '/services/${s.id}', text: '${s.title} · from ${naira(s.price)} on Plaza')),
         ),
@@ -348,9 +348,9 @@ class EditServiceScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => ref.watch(serviceByIdProvider(id)).when(
         loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
-        error: (_, _) => Scaffold(appBar: AppBar(), body: ErrorState(onRetry: () => ref.invalidate(serviceByIdProvider(id)))),
+        error: (_, _) => Scaffold(appBar: PlazaBar(), body: ErrorState(onRetry: () => ref.invalidate(serviceByIdProvider(id)))),
         data: (s) => s == null || s.ownerId != ref.watch(currentUserIdProvider)
-            ? Scaffold(appBar: AppBar(), body: const EmptyState(icon: Icons.lock_outline_rounded, title: "You can't edit this post"))
+            ? Scaffold(appBar: PlazaBar(), body: const EmptyState(icon: Icons.lock_outline_rounded, title: "You can't edit this post"))
             : ServiceForm(service: s),
       );
 }

@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'package:image_picker/image_picker.dart' show XFile;
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../config/env.dart';
 import '../../feed.dart' show feedPage;
@@ -349,6 +350,16 @@ class PlazaRepository {
     final bucket = _db.storage.from(folder == PhotoFolder.marketplace ? 'marketplace-photos' : 'listing-photos');
     await bucket.uploadBinary('$uid/$name', jpeg, fileOptions: const FileOptions(contentType: 'image/jpeg'));
     return bucket.getPublicUrl('$uid/$name');
+  }
+
+  Future<String> uploadTour(XFile video, void Function(double) progress) async {
+    final cdn = await CloudinaryUploader.uploadVideo(video, progress: progress);
+    if (cdn != null) return cdn;
+    // Our own storage only takes MP4, up to 50 MB
+    if (!video.name.toLowerCase().endsWith('.mp4') || await video.length() > 50 * 1024 * 1024) throw Exception('video not sent');
+    final bucket = _db.storage.from('listing-videos'), key = '$uid/${DateTime.now().microsecondsSinceEpoch}.mp4';
+    await bucket.uploadBinary(key, await video.readAsBytes(), fileOptions: const FileOptions(contentType: 'video/mp4'));
+    return bucket.getPublicUrl(key);
   }
 
   Future<void> uploadAvatar(Uint8List jpeg) async {

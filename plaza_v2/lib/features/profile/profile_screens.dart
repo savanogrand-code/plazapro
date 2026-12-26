@@ -80,10 +80,11 @@ class ProfileScreen extends ConsumerWidget {
                   ],
                 ]),
                 const SizedBox(height: 4),
-                Text(
+                Padding(padding: PSpace.page, child: Text(
                   [p?.department, if (p?.level != null) '${p!.level} Level'].whereType<String>().join(' · ').ifEmpty('Plaza member'),
+                  textAlign: TextAlign.center,
                   style: context.text.bodyMedium?.copyWith(color: context.plaza.muted),
-                ),
+                )),
                 const SizedBox(height: 14),
                 const _VerificationBanner(),
                 const PostCheckBanner(),
@@ -175,7 +176,7 @@ class _VerificationBanner extends ConsumerWidget {
       VerificationState.verified => ('Verified member', BadgeTone.verified, Icons.verified_rounded),
       VerificationState.pending => ('Verification in review', BadgeTone.accent, Icons.hourglass_top_rounded),
       VerificationState.rejected => ('Verification needs attention · Fix', BadgeTone.neutral, Icons.error_outline_rounded),
-      VerificationState.unverified => ('Get verified →', BadgeTone.accent, Icons.badge_outlined),
+      VerificationState.unverified => ('Get verified', BadgeTone.accent, Icons.badge_outlined),
     };
     return InkWell(
       borderRadius: PRadius.all(PRadius.sm),
@@ -235,7 +236,7 @@ class _EditProfileState extends ConsumerState<EditProfileScreen> {
         'level': _level,
       });
       ref.invalidate(myProfileProvider);
-      if (mounted) context.pop();
+      if (mounted) leavePage(context, '/profile');
     } catch (_) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Couldn't save changes")));
     } finally {
@@ -245,7 +246,7 @@ class _EditProfileState extends ConsumerState<EditProfileScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Edit profile'), actions: [
+        appBar: PlazaBar(title: const Text('Edit profile'), actions: [
           TextButton(onPressed: _busy ? null : _save, child: const Text('Save')),
           const SizedBox(width: 8),
         ]),
@@ -301,16 +302,16 @@ class SettingsScreen extends ConsumerWidget {
         ]);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
+      appBar: PlazaBar(title: const Text('Settings')),
       body: ListView(children: [
         group('APPEARANCE', [
           Padding(
             padding: const EdgeInsets.all(12),
             child: SegmentedButton<ThemeModeSetting>(
               segments: const [
-                ButtonSegment(value: ThemeModeSetting.system, label: Text('System'), icon: Icon(Icons.brightness_auto_outlined)),
-                ButtonSegment(value: ThemeModeSetting.light, label: Text('Light'), icon: Icon(Icons.light_mode_outlined)),
-                ButtonSegment(value: ThemeModeSetting.dark, label: Text('Dark'), icon: Icon(Icons.dark_mode_outlined)),
+                ButtonSegment(value: ThemeModeSetting.system, label: Text('System', softWrap: false, overflow: TextOverflow.fade), icon: Icon(Icons.brightness_auto_outlined)),
+                ButtonSegment(value: ThemeModeSetting.light, label: Text('Light', softWrap: false, overflow: TextOverflow.fade), icon: Icon(Icons.light_mode_outlined)),
+                ButtonSegment(value: ThemeModeSetting.dark, label: Text('Dark', softWrap: false, overflow: TextOverflow.fade), icon: Icon(Icons.dark_mode_outlined)),
               ],
               selected: {mode},
               onSelectionChanged: (s) => ref.read(themeModeProvider.notifier).set(s.first),
