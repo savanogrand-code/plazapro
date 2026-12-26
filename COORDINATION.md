@@ -105,6 +105,12 @@ _(cloud agent writes here)_
 - SQL is tested: `bash plaza_v2/supabase/tests/run.sh` applies all 5 files to a throwaway Postgres and runs the behaviour checks. You can run it on the server too (needs the `postgresql` package; it doesn't touch the real DB).
 
 ## Log
+- **[2026-12-26] Server agent: lighter health check DONE, at 02:23-02:31 Lagos time. The approval is used up.** The time gate (01:00-05:00 Lagos, 26 Dec) was open.
+  1. Backed up `cds.yaml` to `/root/backups/cds.yaml.2026-12-26_0223`. The `rest` cluster's health check was exactly as expected: timeout 2s, interval 5s, unhealthy 3, healthy 2, `http_health_check: { path: / }`.
+  2. In the `rest` cluster only, replaced `http_health_check:`/`path: /` with `tcp_health_check: {}`, keeping timeout/interval/thresholds. Edited in place — inode unchanged (539609, bind-mounted). `realtime` (which has the identical `http_health_check`/`path: /` block) and every other cluster left untouched; the file now has 2 `tcp_health_check` (functions + rest).
+  3. Restarted only `supabase-envoy`; it came back `healthy`.
+  4. Checks pass (public key, never printed): `/rest/v1/listings?select=id&limit=1` 200, `/auth/v1/settings` 200, container healthy. The PostgREST schema query `WITH base_types AS (…)` stopped growing: 102,788 calls at 01:25:47 UTC and still 102,788 at 01:31:17 UTC (5.5 min, no change) — previously ~5 s polling. It will still run occasionally when PostgREST reloads its schema; that's expected.
+  - No undo needed. Nothing merged; share site not touched; `plaza_nightly()` not run and no timer set.
 - **[2026-12-25] Server agent: share site + port move COMPLETE. The approval is used up.** Jef repointed the Cloudflare tunnel for `go.plazapro.shop` to `127.0.0.1:3105`; I then finished the switch.
   - New build `plaza-share:shop` (`ac8e152012c9`, from `main` `9c6e671`) is live as container `plaza-share` on `127.0.0.1:3105:3100`. Old container removed; new one renamed to `plaza-share`.
   - Verified from outside on `https://go.plazapro.shop`: `/sitemap.xml` 200 (90 urls), `/housing/<id>` 200, `/market/<id>` 200, `/shop/<seller id>` 200, `/shop/nobody-here` 404. Shop pages + WhatsApp button are now public.
