@@ -16,6 +16,7 @@ import 'core/services/fault_reporter.dart';
 import 'core/services/net_web.dart' if (dart.library.io) 'core/services/net_io.dart';
 import 'core/services/push_service.dart';
 import 'features/update/update_gate.dart';
+import 'core/motion/motion.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -37,6 +38,7 @@ Future<void> main() async {
     ].wait;
     FaultReporter.install();
     if (Supabase.instance.client.auth.currentUser == null) forgetMine();
+    if (kIsWeb) Entrances.openSoon();
     runApp(const ProviderScope(retry: tryAgain, child: PlazaApp()));
   } else {
     runApp(const _MissingConfig());

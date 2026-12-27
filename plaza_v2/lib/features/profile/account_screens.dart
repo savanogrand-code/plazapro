@@ -13,6 +13,7 @@ import '../../core/utils/format.dart';
 import '../../core/widgets/person_menu.dart';
 import '../../core/widgets/ui.dart';
 import '../create/post_form.dart' show postProblem;
+import '../../core/motion/plaza_line.dart';
 
 // ── People I blocked ──────────────────────────────────────
 
@@ -32,7 +33,7 @@ class BlockedPeopleScreen extends ConsumerWidget {
         appBar: PlazaBar(title: const Text('Blocked people')),
         body: ref.watch(_blockedPeopleProvider).when(
               skipLoadingOnRefresh: true,
-              loading: () => const Center(child: CircularProgressIndicator()),
+              loading: () => const PlazaLoader(),
               error: (_, _) => ErrorState(onRetry: () => ref.invalidate(_blockedPeopleProvider)),
               data: (people) => people.isEmpty
                   ? const EmptyState(icon: Icons.block_rounded, title: 'You haven’t blocked anyone', message: 'To block someone, open your chat with them or their profile and tap the three dots.')
@@ -101,7 +102,7 @@ class _StillAvailableState extends ConsumerState<StillAvailableScreen> {
       ),
       body: _shown.isEmpty
           ? checks.isLoading
-              ? const Center(child: CircularProgressIndicator())
+              ? const PlazaLoader()
               : checks.hasError
                   ? ErrorState(onRetry: () => ref.invalidate(postChecksProvider))
                   : const EmptyState(icon: Icons.check_circle_outline_rounded, title: 'All your posts are up to date', message: 'We ask about a post when it’s been up for a month.')
@@ -257,7 +258,7 @@ class _DeleteAccountState extends ConsumerState<DeleteAccountScreen> {
       child: Scaffold(
         appBar: PlazaBar(title: const Text('Delete account')),
         body: stop.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const PlazaLoader(),
           error: (_, _) => ErrorState(onRetry: () => ref.invalidate(_deleteProblemProvider)),
           data: (why) => why != null
               ? EmptyState(icon: Icons.lock_clock_outlined, title: 'You can’t delete it yet', message: why, action: 'Back', onAction: () => context.canPop() ? context.pop() : context.go('/settings'))

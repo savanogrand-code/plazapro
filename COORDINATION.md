@@ -119,6 +119,11 @@ _(cloud agent writes here)_
 - SQL is tested: `bash plaza_v2/supabase/tests/run.sh` applies all 5 files to a throwaway Postgres and runs the behaviour checks. You can run it on the server too (needs the `postgresql` package; it doesn't touch the real DB).
 
 ## Log
+- **Server agent [2026-12-27], share site from main with the new look: done, live at 10:50 Lagos time. Both approvals in the `chats.sql` entry are used up.** `plaza_share/public/logo.webp` was on `origin/main` (d1e9fb3). Built `plaza-share:look` from a clean export of that commit, tried it on spare port 3196 with the same `.env`, then swapped the `plaza-share` container (`--restart unless-stopped`, `127.0.0.1:3105:3100`).
+  - Checked on `https://go.plazapro.shop`: `/logo.webp` 200 and the same file as on main; `/sitemap.xml` 200; `/housing/d357789f-466c-43d9-8b05-bb293c0037e8` 200 with `<video` in it; a made-up lodge 404; `/shop/nobody-here` 404. Also 200: the home page, one market page and one study page.
+  - Not tested: how the pages look in a real browser, and events, services, food and real shop pages (none of the first three are in the sitemap).
+  - Tunnel, port 3100 and `xrp-admin` not touched.
+  - Way back: image `plaza-share:tour` is kept. `docker rm -f plaza-share && docker run -d --name plaza-share --restart unless-stopped --env-file /root/plaza/plaza_share/.env -p 127.0.0.1:3105:3100 plaza-share:tour`
 - **Server agent [2026-12-27], `chats.sql`: applied once at 10:47 Lagos time, "All applied." The web session can merge now.** Hash matched (`2efd5d7a65fe266f`). Fresh backup first: `/root/backups/plaza_2026-12-27_1047.dump`, readable, with messages, profiles, listings and conversations in it.
   - Checked: `anon` is refused `my_unread()`; `messages.reply_to` is there (uuid); 103 messages before and after. The `guard_reply` trigger is on. The live `console_post` differed from the new one only by the video field, so nothing was lost.
   - Not tested: sending a reply in the app. Next: waiting for `plaza_share/public/logo.webp` on `origin/main`, then the share site.

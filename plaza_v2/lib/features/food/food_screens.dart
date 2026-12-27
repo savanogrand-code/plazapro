@@ -11,6 +11,7 @@ import '../../core/utils/share.dart';
 import '../../core/widgets/report.dart';
 import '../../core/widgets/ui.dart';
 import 'food_data.dart';
+import '../../core/motion/plaza_line.dart';
 
 String _fee(Kitchen k) => k.deliveryFee == 0 ? 'Free delivery' : 'Delivery ${naira(k.deliveryFee)}';
 
@@ -144,7 +145,7 @@ class KitchenScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => ref.watch(kitchenProvider(id)).orTapped(id).when(
-        loading: () => Scaffold(appBar: PlazaBar(), body: const Center(child: CircularProgressIndicator())),
+        loading: () => Scaffold(appBar: PlazaBar(), body: const PlazaLoader()),
         error: (_, _) => Scaffold(appBar: PlazaBar(), body: ErrorState(onRetry: () => ref.invalidate(kitchenProvider(id)))),
         data: (k) {
           if (k == null || k.status != 'active') {
@@ -179,7 +180,7 @@ class KitchenScreen extends ConsumerWidget {
                     if (k.about.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 12), child: Text(k.about, style: context.text.bodyLarge)),
                     if (!k.open) const Padding(padding: EdgeInsets.only(top: 14), child: Align(alignment: Alignment.centerLeft, child: Tag('Closed now. Check back later.', tone: BadgeTone.dark))),
                     ...menu.when(
-                      loading: () => [const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))],
+                      loading: () => [const Padding(padding: EdgeInsets.all(40), child: PlazaLoader())],
                       error: (_, _) => [ErrorState(onRetry: () => ref.invalidate(menuProvider(id)))],
                       data: (dishes) => [
                         if (dishes.isEmpty) const EmptyState(icon: Icons.menu_book_outlined, title: 'No menu yet', message: 'This kitchen is still adding its food.'),

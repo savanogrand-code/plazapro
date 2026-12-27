@@ -5,8 +5,9 @@ import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import 'post_signs.dart';
 import 'post_style.dart';
+import '../../core/motion/motion.dart';
 
-void showCreateSheet(BuildContext context) {
+Future<void> showCreateSheet(BuildContext context) {
   Widget pic(String name) => Image.asset('assets/welcome/$name.jpg', fit: BoxFit.cover, cacheWidth: 300);
   final items = [
     (PostKind.item, 'Sell an item', 'Gadgets, books, furniture', PriceTag(photo: pic('laptop'), title: 'Still very clean', bigNote: 'FOR SALE'), '/create/item'),
@@ -17,9 +18,10 @@ void showCreateSheet(BuildContext context) {
     if (!Env.lite) (PostKind.food, 'Sell food', 'Register your kitchen', const MenuBoard(name: "Mama's pot", food: 'Rice, soups, swallow', place: 'Near the gate'), '/food/mine'),
     if (!Env.lite) (PostKind.paper, 'Add a past question', 'Snap it and help others pass', const PaperSheet(code: 'GST 111', title: 'Use of English', year: '2024/2025'), '/study/new'),
   ];
-  showModalBottomSheet(
+  return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
+    useRootNavigator: true, // over the tab bar, wherever it was opened from
     constraints: const BoxConstraints(maxWidth: 980),
     builder: (sheet) => SafeArea(
       child: SingleChildScrollView(
@@ -32,11 +34,17 @@ void showCreateSheet(BuildContext context) {
           LayoutBuilder(builder: (context, c) {
             final wide = c.maxWidth >= 620;
             final tiles = [
-              for (final (kind, title, sub, sign, route) in items)
-                _Tile(kind: kind, title: title, sub: sub, sign: sign, tall: wide, onTap: () {
-                  Navigator.pop(sheet);
-                  context.push(route);
-                }),
+              for (final (i, (kind, title, sub, sign, route)) in items.indexed)
+                Enter(
+                  index: i,
+                  rise: 34,
+                  child: Press(
+                    child: _Tile(kind: kind, title: title, sub: sub, sign: Swing(index: i, child: sign), tall: wide, onTap: () {
+                      Navigator.pop(sheet);
+                      context.push(route);
+                    }),
+                  ),
+                ),
             ];
             return wide
                 ? Wrap(spacing: 12, runSpacing: 12, children: [

@@ -17,6 +17,7 @@ import '../create/post_signs.dart';
 import '../create/post_style.dart';
 import '../payments/boost.dart';
 import 'food_data.dart';
+import '../../core/motion/plaza_line.dart';
 
 /// Register a kitchen, wait for an admin, and keep the menu up to date.
 class MyKitchenScreen extends ConsumerWidget {
@@ -24,7 +25,7 @@ class MyKitchenScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => ref.watch(myKitchenProvider).when(
         skipLoadingOnReload: true,
-        loading: () => Scaffold(appBar: PlazaBar(), body: const Center(child: CircularProgressIndicator())),
+        loading: () => Scaffold(appBar: PlazaBar(), body: const PlazaLoader()),
         error: (_, _) => Scaffold(appBar: PlazaBar(), body: ErrorState(onRetry: () => ref.invalidate(myKitchenProvider))),
         data: (k) => k == null ? const SectionGate('food', posting: true, child: KitchenForm()) : _Kitchen(k),
       );
@@ -82,7 +83,7 @@ class _Kitchen extends ConsumerWidget {
         Padding(padding: const EdgeInsets.fromLTRB(4, 20, 4, 8), child: Text('Menu', style: context.text.headlineSmall)),
         ...ref.watch(menuProvider(k.id)).when(
               skipLoadingOnReload: true,
-              loading: () => [const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()))],
+              loading: () => [const Padding(padding: EdgeInsets.all(24), child: PlazaLoader())],
               error: (_, _) => [ErrorState(onRetry: () => ref.invalidate(menuProvider(k.id)))],
               data: (menu) => menu.isEmpty
                   ? [Padding(padding: const EdgeInsets.all(4), child: Text('No dishes yet. Add what you cook and its price.', style: context.text.bodyLarge))]

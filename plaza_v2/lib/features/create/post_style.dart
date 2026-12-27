@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/fonts.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/motion/motion.dart';
+export '../../core/motion/motion.dart' show motion;
 
 /// Each kind of post has its own colour, used from the Create menu through to its form.
 enum PostKind {
@@ -49,8 +51,6 @@ ThemeData postTheme(ThemeData t, PostKind k) {
     ),
   );
 }
-
-Duration motion(BuildContext context, [int ms = 220]) => MediaQuery.disableAnimationsOf(context) ? Duration.zero : Duration(milliseconds: ms);
 
 /// The frame around every form. Phones: the sign on a colour band, then the form.
 /// Wide screens: the sign stays in view on the left while the form scrolls on the right.

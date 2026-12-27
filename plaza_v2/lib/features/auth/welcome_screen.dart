@@ -5,6 +5,7 @@ import '../../core/router/web_links.dart';
 import '../../core/theme/theme.dart';
 import '../../core/widgets/plaza_logo.dart';
 import 'welcome_showcase.dart';
+import '../../core/motion/plaza_line.dart';
 
 /// First screen for visitors: what is on Plaza, one line, and the way in.
 class WelcomeScreen extends StatelessWidget {
@@ -15,7 +16,7 @@ class WelcomeScreen extends StatelessWidget {
     final from = returnPath(GoRouterState.of(context).uri);
     List<Widget> content(Widget showcase) => [
           Row(children: [
-            const PlazaMark(size: 30),
+            const DrawnMark(size: 30, child: PlazaMark(size: 30)),
             const SizedBox(width: 8),
             Text('Plaza', style: context.text.headlineMedium),
           ]),

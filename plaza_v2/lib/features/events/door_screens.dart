@@ -14,6 +14,7 @@ import '../../core/utils/format.dart';
 import '../../core/widgets/ui.dart';
 import 'event_money.dart';
 import 'event_screens.dart' show eventByIdProvider;
+import '../../core/motion/plaza_line.dart';
 
 /// Whether this person may check tickets, and how many guests are in.
 typedef DoorStatus = ({String title, String? gate, int inside, int tickets});
@@ -60,7 +61,7 @@ class DoorScreen extends ConsumerWidget {
         skipLoadingOnReload: true,
         skipLoadingOnRefresh: true,
         skipError: true, // losing the connection keeps the scanner open
-        loading: () => Scaffold(appBar: PlazaBar(), body: const Center(child: CircularProgressIndicator())),
+        loading: () => Scaffold(appBar: PlazaBar(), body: const PlazaLoader()),
         error: (_, _) => Scaffold(appBar: PlazaBar(), body: ErrorState(onRetry: () => ref.invalidate(doorStatusProvider(id)))),
         data: (d) => d == null
             ? Scaffold(appBar: PlazaBar(), body: const EmptyState(icon: Icons.event_busy_outlined, title: 'Event not found'))
@@ -296,7 +297,7 @@ class MyEventsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
         appBar: PlazaBar(title: const Text('My events')),
         body: ref.watch(myEventsProvider).when(
-              loading: () => const Center(child: CircularProgressIndicator()),
+              loading: () => const PlazaLoader(),
               error: (_, _) => ErrorState(onRetry: () => ref.invalidate(myEventsProvider)),
               data: (list) => list.isEmpty
                   ? EmptyState(icon: Icons.event_outlined, title: 'No events yet', message: 'Events you post appear here.', action: 'Post an event', onAction: () => context.push('/events/new'))
@@ -373,7 +374,7 @@ class _ManageState extends ConsumerState<ManageEventScreen> {
     final event = ref.watch(eventByIdProvider(widget.id));
     final e = event.value;
     if (e == null) {
-      return Scaffold(appBar: PlazaBar(), body: event.isLoading ? const Center(child: CircularProgressIndicator()) : ErrorState(onRetry: () => ref.invalidate(eventByIdProvider(widget.id))));
+      return Scaffold(appBar: PlazaBar(), body: event.isLoading ? const PlazaLoader() : ErrorState(onRetry: () => ref.invalidate(eventByIdProvider(widget.id))));
     }
     if (e.organizerId != ref.watch(currentUserIdProvider)) {
       return Scaffold(appBar: PlazaBar(), body: const EmptyState(icon: Icons.lock_outline_rounded, title: 'Only the organizer sees this'));

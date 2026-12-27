@@ -18,6 +18,7 @@ import '../video/tour.dart';
 import '../../features/payments/boost.dart' deferred as boost;
 import '../../features/shop/status_picture.dart' deferred as status;
 import '../../features/shop/whatsapp.dart';
+import '../motion/motion.dart';
 
 typedef Fact = (IconData icon, String label, String value);
 
@@ -134,7 +135,7 @@ class _ListingDetailState extends ConsumerState<ListingDetail> {
           onPageChanged: (i) => setState(() => _page = i),
           itemBuilder: (_, i) => GestureDetector(
             onTap: photos[i] == null ? null : () => openPhotos(context, l.photos, i),
-            child: NetImage(photos[i]),
+            child: i == 0 ? FlyTo(id: l.id, url: photos[0], enabled: _page == 0, child: NetImage(photos[0])) : NetImage(photos[i]),
           ),
         ),
         if (isOurVideo(l.videoUrl))

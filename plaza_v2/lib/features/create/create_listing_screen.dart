@@ -18,6 +18,8 @@ import '../marketplace/market_screens.dart';
 import 'post_form.dart';
 import 'post_signs.dart';
 import 'post_style.dart';
+import '../../core/motion/celebrate.dart';
+import '../../core/motion/plaza_line.dart';
 
 /// After a post changes, everything that shows it loads again.
 void refreshListing(WidgetRef ref, ListingKind kind, String id) {
@@ -47,7 +49,7 @@ class EditListingScreen extends ConsumerWidget {
     return Scaffold(
       appBar: PlazaBar(),
       body: post.isLoading
-          ? const Center(child: CircularProgressIndicator())
+          ? const PlazaLoader()
           : post.hasError
           ? ErrorState(onRetry: () => ref.invalidate(kind == ListingKind.housing ? housingByIdProvider(id) : marketByIdProvider(id)))
           : const EmptyState(icon: Icons.lock_outline_rounded, title: "You can't edit this post", message: 'Only the person who posted it can.'),
@@ -158,6 +160,7 @@ class _CreateListingState extends ConsumerState<CreateListingScreen> {
       } else {
         context.pushReplacement(_housing ? '/housing/$id' : '/market/$id');
       }
+      if (_old == null) celebrate(context, "It's up!", color: _housing ? PostKind.place.pop : PostKind.item.pop);
       _say(_old == null ? "It's live. People can see it now." : 'Changes saved');
     } catch (e) {
       if (mounted) _say(postProblem(e));

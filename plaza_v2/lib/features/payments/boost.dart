@@ -8,6 +8,7 @@ import '../../core/theme/tokens.dart';
 import '../../core/utils/format.dart';
 import '../../core/widgets/ui.dart';
 import 'checkout_sheet.dart';
+import '../../core/motion/plaza_line.dart';
 
 /// The parts of Plaza whose posts can be boosted, and where they are kept.
 const boostTables = {
@@ -135,7 +136,7 @@ class _BoostSheetState extends ConsumerState<_BoostSheet> {
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         child: ref.watch(_offerProvider(key)).when(
-              loading: () => const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator())),
+              loading: () => const Padding(padding: EdgeInsets.all(40), child: PlazaLoader()),
               error: (_, _) => ErrorState(onRetry: () => ref.invalidate(_offerProvider(key))),
               data: (o) {
                 final sel = _picked ?? (o.tiers.isEmpty ? null : o.tiers[o.tiers.length ~/ 2]);

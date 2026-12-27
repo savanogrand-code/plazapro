@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../widgets/ui.dart';
+import '../../core/motion/plaza_line.dart';
 
 /// Shows [builder] once its deferred library has loaded. On the web this keeps
 /// rarely used screens out of the first download; on Android it is instant.
@@ -30,7 +31,7 @@ class _DeferredState extends State<Deferred> {
             body: s.hasError
                 // Bad network, or a newer version replaced these files: reload picks it up.
                 ? ErrorState(onRetry: () => launchUrl(Uri.base, webOnlyWindowName: '_self'))
-                : const Center(child: CircularProgressIndicator()),
+                : const PlazaLoader(),
           );
         },
       );

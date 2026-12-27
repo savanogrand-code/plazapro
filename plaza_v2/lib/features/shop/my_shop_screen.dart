@@ -14,6 +14,7 @@ import '../../core/widgets/ui.dart';
 import '../create/post_style.dart';
 import 'status_picture.dart';
 import 'whatsapp.dart';
+import '../../core/motion/plaza_line.dart';
 
 final myShopProvider = FutureProvider.autoDispose<MyShop>((ref) {
   ref.watch(currentUserIdProvider);
@@ -42,7 +43,7 @@ class MyShopScreen extends ConsumerWidget {
     return Scaffold(
       appBar: PlazaBar(title: const Text('Plaza + your WhatsApp')),
       body: shop.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const PlazaLoader(),
         error: (_, _) => ErrorState(onRetry: () => ref.invalidate(myShopProvider)),
         data: (s) => ListView(padding: const EdgeInsets.fromLTRB(20, 4, 20, 40), children: [
           Center(

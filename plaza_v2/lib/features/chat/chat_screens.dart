@@ -23,6 +23,8 @@ import 'chat_tools.dart';
 import 'chat_reply.dart';
 import 'voice_note_player.dart';
 import 'voice_recorder.dart' deferred as recorder;
+import '../../core/motion/motion.dart';
+import '../../core/motion/plaza_line.dart';
 
 /// The app opens with who I was talking to last time. Not on the web, which can be someone else's computer.
 final conversationsProvider = StreamProvider<List<Conversation>>((ref) async* {
@@ -167,6 +169,7 @@ class _ChatThreadState extends ConsumerState<ChatThreadScreen> {
   bool _sending = false, _recording = false, _empty = true;
   Message? _answering;
   String? _lit;
+  Set<String>? _there;
 
   @override
   void initState() {
@@ -317,10 +320,12 @@ class _ChatThreadState extends ConsumerState<ChatThreadScreen> {
         if (conv != null) AgreedStrip(conv),
         Expanded(
           child: ref.watch(messagesProvider(widget.id)).when(
-                loading: () => const Center(child: CircularProgressIndicator()),
+                loading: () => const PlazaLoader(),
                 error: (_, _) => ErrorState(onRetry: () => ref.invalidate(messagesProvider(widget.id))),
                 data: (msgs) {
                   final byId = {for (final m in msgs) m.id: m};
+                  // What was there when the chat opened just stands there. What comes after that arrives
+                  _there ??= byId.keys.toSet();
                   Widget quote(Message m, bool mine) {
                     final q = byId[m.replyTo];
                     return QuotedMessage(
@@ -339,7 +344,7 @@ class _ChatThreadState extends ConsumerState<ChatThreadScreen> {
                         padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
                         itemCount: msgs.length + sending.length,
                         itemBuilder: (_, n) {
-                          if (n < sending.length) return SendingBubble(sending[sending.length - 1 - n], key: ValueKey(sending[sending.length - 1 - n].id));
+                          if (n < sending.length) return Arrive(key: ValueKey(sending[sending.length - 1 - n].id), mine: true, child: SendingBubble(sending[sending.length - 1 - n]));
                           final i = n - sending.length;
                           final m = msgs[msgs.length - 1 - i];
                           final prev = i + 1 < msgs.length ? msgs[msgs.length - 2 - i] : null;
@@ -355,7 +360,11 @@ class _ChatThreadState extends ConsumerState<ChatThreadScreen> {
                               onReply: closed == null && conv != null ? () => _answer(m) : null,
                               copy: switch (ChatContent.of(m)) { ChatText(:final text) => text, _ => null },
                               lit: _lit == m.id,
-                              child: _Bubble(m, mine: m.senderId == me, offer: offers[m.id], quote: m.replyTo == null ? null : quote(m, m.senderId == me)),
+                              child: Arrive(
+                                mine: m.senderId == me,
+                                on: !_there!.contains(m.id) && (m.senderId != me || ChatContent.of(m) is ChatText),
+                                child: _Bubble(m, mine: m.senderId == me, offer: offers[m.id], quote: m.replyTo == null ? null : quote(m, m.senderId == me)),
+                              ),
                             ),
                           ]);
                         },

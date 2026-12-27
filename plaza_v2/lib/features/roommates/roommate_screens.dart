@@ -20,6 +20,8 @@ import '../create/post_signs.dart';
 import '../create/post_style.dart';
 import '../payments/boost.dart';
 import 'roommate_feed.dart';
+import '../../core/motion/celebrate.dart';
+import '../../core/motion/plaza_line.dart';
 
 final roommateByIdProvider = FutureProvider.family<RoommatePost?, String>((ref, id) => ref.watch(socialRepoProvider).roommateById(id));
 final myRoommatePostProvider = FutureProvider<RoommatePost?>((ref) {
@@ -248,7 +250,7 @@ class RoommateDetailScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final me = ref.watch(currentUserIdProvider);
     return ref.watch(roommateByIdProvider(id)).orTapped(id).when(
-          loading: () => Scaffold(appBar: PlazaBar(), body: const Center(child: CircularProgressIndicator())),
+          loading: () => Scaffold(appBar: PlazaBar(), body: const PlazaLoader()),
           error: (_, _) => Scaffold(appBar: PlazaBar(), body: ErrorState(onRetry: () => ref.invalidate(roommateByIdProvider(id)))),
           data: (p) {
             if (p == null) return Scaffold(appBar: PlazaBar(), body: const EmptyState(icon: Icons.search_off_rounded, title: 'Post not found'));
@@ -465,7 +467,7 @@ class HandshakesScreen extends ConsumerWidget {
           ),
         ),
         body: ref.watch(handshakesProvider).when(
-              loading: () => const Center(child: CircularProgressIndicator()),
+              loading: () => const PlazaLoader(),
               error: (_, _) => ErrorState(onRetry: () => ref.invalidate(handshakesProvider)),
               data: (all) => TabBarView(children: [
                 _HandshakeList(all.where((h) => h.receiverId == me).toList(), incoming: true),
@@ -625,6 +627,7 @@ class _CreateRoommateState extends ConsumerState<CreateRoommateScreen> {
       ref.invalidate(roommateFeedProvider);
       if (mounted) {
         context.pushReplacement('/roommates/$id');
+        celebrate(context, "It's up!", color: PostKind.roommate.pop);
         _say("Your post is live. We'll tell you when someone sends a request.");
       }
     } catch (e) {

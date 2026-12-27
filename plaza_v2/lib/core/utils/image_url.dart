@@ -6,6 +6,8 @@ import '../config/env.dart';
 const _widths = [160, 320, 480, 640, 800, 1200, 1600, 2400];
 int photoWidth(num pixels) => _widths.firstWhere((w) => w >= pixels, orElse: () => _widths.last);
 
+bool hasPicture(String? url) => url?.isNotEmpty ?? false;
+
 /// The address of a photo, made just big enough for where it is shown ([width] in physical pixels).
 /// Cloudinary, our own storage and Unsplash can do that; anything else comes as it is.
 String optimizedImageUrl(String url, {int? width}) {

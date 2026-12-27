@@ -48,7 +48,7 @@ class PRadius {
 
 class PMotion {
   PMotion._();
-  // Quiet motion: short, plain fades. No scaling, sliding or bouncing.
+  // The small stuff. How things enter, spring and fly is in core/motion.
   static const fast = Duration(milliseconds: 120);
   static const base = Duration(milliseconds: 160);
   static const curve = Curves.easeOut;

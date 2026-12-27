@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/theme.dart';
 import '../theme/tokens.dart';
 import '../utils/image_url.dart';
+import '../motion/motion.dart';
 export 'plaza_bar.dart';
 
 /// The smallest copy of each photo shown so far. It's on the device already, so a bigger one starts from it.
@@ -12,7 +13,7 @@ final _shown = <String, int>{};
 
 /// Network image with a warm placeholder and graceful failure.
 class NetImage extends StatelessWidget {
-  const NetImage(this.url, {super.key, this.fit = BoxFit.cover, this.radius = 0, this.icon = Icons.image_outlined, this.zoom = false});
+  const NetImage(this.url, {super.key, this.fit = BoxFit.cover, this.radius = 0, this.icon = Icons.image_outlined, this.zoom = false, this.still = false});
   final String? url;
   final BoxFit fit;
   final double radius;
@@ -20,6 +21,9 @@ class NetImage extends StatelessWidget {
 
   /// People will zoom in, so it comes as sharp as the screen.
   final bool zoom;
+
+  /// Changing size all the time: stays with the copy that has been shown.
+  final bool still;
 
   @override
   Widget build(BuildContext context) {
@@ -35,7 +39,7 @@ class NetImage extends StatelessWidget {
             final slot = c.hasBoundedWidth ? c.maxWidth : (c.hasBoundedHeight ? c.maxHeight : 800.0);
             // Phones can have three dots where the eye sees two. The third costs twice the data and shows nothing
             final sharp = min(MediaQuery.devicePixelRatioOf(context), zoom ? 3.0 : slot < 260 ? 2.5 : 2.0);
-            final width = photoWidth(slot * sharp), small = _shown[url] ?? width;
+            final fits = photoWidth(slot * sharp), small = _shown[url] ?? fits, width = still ? small : fits;
             if (width <= small) _shown[url] = width;
             Widget at(int width, [Widget? meanwhile]) => CachedNetworkImage(
                   imageUrl: optimizedImageUrl(url, width: width),
@@ -89,9 +93,13 @@ class Pill extends StatelessWidget {
     return Semantics(
       selected: selected,
       button: true,
-      child: Material(
-        color: selected ? context.colors.onSurface : p.sunken,
-        shape: RoundedRectangleBorder(borderRadius: PRadius.all(PRadius.sm)),
+      child: Press(
+        depth: .06,
+        child: AnimatedContainer(
+          duration: motion(context, 180),
+          decoration: BoxDecoration(color: selected ? context.colors.onSurface : p.sunken, borderRadius: PRadius.all(PRadius.sm)),
+          child: Material(
+        type: MaterialType.transparency,
         child: InkWell(
           borderRadius: PRadius.all(PRadius.sm),
           onTap: onTap,
@@ -102,6 +110,8 @@ class Pill extends StatelessWidget {
               Text(label,
                   style: context.text.titleSmall?.copyWith(color: selected ? context.colors.surface : fg)),
             ]),
+          ),
+        ),
           ),
         ),
       ),
@@ -207,11 +217,14 @@ class EmptyState extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(PSpace.xxl),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Container(
-              width: 72,
-              height: 72,
-              decoration: BoxDecoration(color: context.plaza.accentSoft, shape: BoxShape.circle),
-              child: Icon(icon, size: 32, color: context.plaza.accentText),
+            Pop(
+              first: true,
+              child: Container(
+                width: 72,
+                height: 72,
+                decoration: BoxDecoration(color: context.plaza.accentSoft, shape: BoxShape.circle),
+                child: Icon(icon, size: 32, color: context.plaza.accentText),
+              ),
             ),
             const SizedBox(height: PSpace.lg),
             Text(title, style: context.text.headlineSmall, textAlign: TextAlign.center),

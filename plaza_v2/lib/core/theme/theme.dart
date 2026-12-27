@@ -181,24 +181,32 @@ class PlazaTheme {
         shape: rounded,
       ),
       pageTransitionsTheme: const PageTransitionsTheme(builders: {
-        TargetPlatform.android: _QuietFade(),
-        TargetPlatform.iOS: _QuietFade(),
-        TargetPlatform.linux: _QuietFade(),
-        TargetPlatform.macOS: _QuietFade(),
-        TargetPlatform.windows: _QuietFade(),
-        TargetPlatform.fuchsia: _QuietFade(),
+        TargetPlatform.android: _PlazaTurn(),
+        TargetPlatform.iOS: _PlazaTurn(),
+        TargetPlatform.linux: _PlazaTurn(),
+        TargetPlatform.macOS: _PlazaTurn(),
+        TargetPlatform.windows: _PlazaTurn(),
+        TargetPlatform.fuchsia: _PlazaTurn(),
       }),
     );
   }
 }
 
-/// A short cross-fade between pages: no slide, zoom or bounce.
-class _QuietFade extends PageTransitionsBuilder {
-  const _QuietFade();
+/// The next page comes up a little while it fades in, and goes back down quicker. A photo that was tapped flies over it.
+class _PlazaTurn extends PageTransitionsBuilder {
+  const _PlazaTurn();
   @override
-  Duration get transitionDuration => PMotion.base;
+  Duration get transitionDuration => const Duration(milliseconds: 300);
+  @override
+  Duration get reverseTransitionDuration => const Duration(milliseconds: 220);
   @override
   Widget buildTransitions<T>(PageRoute<T> route, BuildContext context, Animation<double> animation,
           Animation<double> secondaryAnimation, Widget child) =>
-      FadeTransition(opacity: CurvedAnimation(parent: animation, curve: PMotion.curve), child: child);
+      FadeTransition(
+            opacity: CurveTween(curve: const Interval(0, .7, curve: Curves.easeOut)).animate(animation),
+            child: SlideTransition(
+              position: Tween(begin: MediaQuery.disableAnimationsOf(context) ? Offset.zero : const Offset(0, .045), end: Offset.zero).chain(CurveTween(curve: Curves.easeOutCubic)).animate(animation),
+              child: child,
+            ),
+          );
 }
