@@ -52,7 +52,8 @@ jobs:
           MAPBOX_TOKEN: ${{ secrets.MAPBOX_TOKEN }}
         run: |
           [ -n "$SUPABASE_ANON_KEY" ] || { echo "::error::Add the SUPABASE_ANON_KEY secret"; exit 1; }
-          case "$MAPBOX_TOKEN" in sk.*) echo "::error::MAPBOX_TOKEN must be the public pk. token"; exit 1;; esac
+          # A token limited to web addresses does not work inside an app
+          case "$MAPBOX_TOKEN" in pk.*) ;; *) echo "::error::Add the MAPBOX_TOKEN secret: a public pk. token without URL restrictions. Without it the maps stay empty"; exit 1;; esac
           flutter build apk --release --split-per-abi \
             --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
             --dart-define=MAPBOX_TOKEN="$MAPBOX_TOKEN"
