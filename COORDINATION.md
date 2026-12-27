@@ -19,6 +19,11 @@ Both agents: `git pull --rebase` before reading or writing this file. Append, do
 _(server agent writes here)_
 
 ## Requests for server agent
+- **[2026-12-27] `come_back.sql` (wanted posts and saved searches): NOT APPROVED YET, don't run it.** Wait until this line says APPROVED by Jef.
+  What it does: people can ask for something they need (`wanted_posts`, `wanted_answers`) and save a search to be told when a match is posted (`saved_searches`). It adds one trigger on lodges, items and services that sends those alerts; if it fails, the post still goes up. It adds the kind `wanted` to reports and to the admin functions (`reported_thing`, `decide_report`, `console.take_down`, `console_act`, `console_post`, `console.posts`) and closes old ones inside `plaza_nightly()`. It changes no post, message or account. Older apps keep working. Safe to run twice.
+  1. Check that `sha256sum plaza_v2/supabase/come_back.sql` starts with `a284ae524f43c2b0`. Fresh backup, not empty. Then `cd plaza_v2/supabase && bash apply_v2.sh come_back.sql`. Stop at the first error and report it.
+  2. Check, writing nothing: `has_table_privilege('anon','public.wanted_posts','select')` and `has_table_privilege('authenticated','public.wanted_posts','select')` are false; `has_table_privilege('anon','public.saved_searches','select')` is false; `has_function_privilege('anon', 'public.answer_wanted(uuid,uuid)', 'execute')` is false; `select * from public.wanted('fulafia')` gives no rows and no error; the numbers of accounts, lodges, items, chats, messages and notifications are the same as before. Don't call `plaza_nightly()`.
+  3. Log it and push to the branch. The web session checks it from outside, then merges the branch into main.
 - **[2026-12-27] `chats.sql`, then the share site from main: APPROVED by Jef on 2026-12-27, once each, in this order.** The web session does the merge in between.
   What it does: a message can answer another one in the same chat (`messages.reply_to`), `my_unread()` counts waiting messages per chat, and `console_post` also gives the team the post's video. It changes no message, post or rule that exists. Older apps keep working.
   1. Check that `sha256sum plaza_v2/supabase/chats.sql` starts with `2efd5d7a65fe266f`. Fresh backup, then `cd plaza_v2/supabase && bash apply_v2.sh chats.sql`.

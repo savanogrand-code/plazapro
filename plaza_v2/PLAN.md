@@ -27,6 +27,8 @@ Built on the branch on 27 December. `chats.sql` runs before the merge. Videos ar
 | 10 | Lodge and item videos in admin | `console_post` also returns the video; player on the post page and in the Queue | Staff can watch before approving |
 
 ### Batch C. Reasons to come back: `come_back.sql`
+
+**2 and 3 are built and tested on the branch (27 Dec). They wait for Jef's yes to run `come_back.sql` and merge. 4 is not started.**
 | # | Work | How | Done when |
 |---|---|---|---|
 | 2 (11) | Wanted posts | New table: what, section, area, most they'll pay. Free, 3 open per person, closes after 30 days. On Home and in search. "I have this" opens a chat with one of the seller's posts. Same block, report, suspend and campus rules as other posts; admin can see and remove them | A seller answers one with their own post |

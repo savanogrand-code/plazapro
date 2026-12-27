@@ -11,6 +11,8 @@ const backTo = async (t, s) => {
   }
 };
 const plus = t => t.tap(t.button('Photo, offer and more'));
+// Down the page until it shows, however slow the computer is
+const until = async (t, re) => { for (let i = 0; i < 40 && !re.test(await t.text()); i++) { await t.page.mouse.move(150, 300); await t.page.mouse.wheel(0, 300); await t.wait(200); } await t.wait(300); };
 const scroll = async (t, n) => { for (let i = 0; i < n; i++) { await t.page.mouse.wheel(0, 1500); await t.wait(150); } };
 const offer = (t, status, buyer = YOU) => {
   const m = t.say(buyer, '[OFFER:80000]'), o = { id: uid(600), conversation_id: CHAT, listing_id: FRIDGE, buyer_id: buyer, seller_id: buyer === YOU ? ME : YOU, amount: 80000, status, message_id: m.id, created_at: ago(0) };
@@ -369,8 +371,9 @@ module.exports = {
   // Asking for something: from Home, the form, the page, closing it
   async ask(t) {
     await t.go('/');
-    await scroll(t, 3);
+    await until(t, /Can.t find it/);
     await t.sees('Home offers it before anyone has asked', /Can.t find it\? Ask\./);
+    for (let i = 0; i < 6 && ((await t.button(/Can.t find it/).boundingBox())?.y ?? 0) > 420; i++) { await t.page.mouse.wheel(0, 200); await t.wait(400); } // clear of the tab bar
     await t.tap(t.button(/Can.t find it/));
     await t.sees('the form opens', /What do you need\?/);
     await t.tap(t.button('Ask for it'));
@@ -402,7 +405,7 @@ module.exports = {
     t.db.wanted_posts = [wish(uid(701), { note: 'It must be cold' }), wish(uid(702), { what: 'Reading table', max_price: null, area: '' }), wish(uid(703), { what: 'Self-contain', section: 'housing' })];
     t.db.marketplace_listings[5].seller_id = ME; t.db.marketplace_listings[9].seller_id = ME; t.db.marketplace_listings[9].title = 'Fridge, very clean';
     await t.go('/');
-    await scroll(t, 3); await t.shot('home');
+    await until(t, /People are looking for[\s\S]*Up to/); await t.shot('home');
     await t.sees('Home shows what people want', /People are looking for[\s\S]*A small fridge[\s\S]*Up to ₦50,000/);
     await t.go('/wanted'); await t.shot('list');
     await t.sees('the list shows all', /A small fridge[\s\S]*Reading table[\s\S]*Self-contain/);
@@ -448,7 +451,7 @@ module.exports = {
   },
   async nowanted(t) { // before come_back.sql is on the server
     t.db.noWanted = true;
-    await t.go('/'); await scroll(t, 3);
+    await t.go('/'); await until(t, /Fresh in the market/);
     await t.gone('Home says nothing about it', /Can.t find it\?/);
     await t.go('/market'); await t.type(t.box(0), 'zzz'); await t.wait(600);
     await t.sees('the old words', /Nothing matches[\s\S]*Try fewer words/);
