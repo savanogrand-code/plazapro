@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,6 +10,7 @@ import 'package:plaza/features/create/create_sheet.dart';
 import 'package:plaza/features/create/post_form.dart';
 import 'package:plaza/features/create/post_signs.dart';
 import 'package:plaza/features/create/post_style.dart';
+import 'package:plaza/features/wanted/wanted_data.dart' show wantedReadyProvider;
 
 double _lum(Color c) => c.computeLuminance() + .05;
 
@@ -30,6 +32,7 @@ void main() {
     PostKind.service: ServiceCard(title: long, price: '999,999,999', where: long),
     PostKind.food: MenuBoard(name: long, food: long, place: long),
     PostKind.paper: PaperSheet(code: 'ABCD 201', title: long, year: '2024/2025'),
+    PostKind.wanted: WantedPoster(what: long, price: '999,999,999', place: long),
     PostKind.event: TicketSign(title: long, when: 'Wed 30 Sep, 12:00 PM', venue: long, price: '₦999,999,999'),
   };
 
@@ -64,10 +67,14 @@ void main() {
           await t.pump(const Duration(milliseconds: 400));
         }
       }
-      await t.pumpWidget(MaterialApp(theme: PlazaTheme.dark(), home: Builder(builder: (c) => TextButton(onPressed: () => showCreateSheet(c), child: const Text('open')))));
+      await t.pumpWidget(ProviderScope(
+        overrides: [wantedReadyProvider.overrideWithValue(true)],
+        child: MaterialApp(theme: PlazaTheme.dark(), home: Builder(builder: (c) => TextButton(onPressed: () => showCreateSheet(c), child: const Text('open')))),
+      ));
       await t.tap(find.text('open'));
       await t.pumpAndSettle();
       expect(find.text('Sell an item'), findsOneWidget);
+      expect(find.text('Ask for something'), findsOneWidget);
       await t.pumpWidget(const SizedBox());
     });
   }

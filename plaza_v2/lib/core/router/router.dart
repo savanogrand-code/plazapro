@@ -27,6 +27,8 @@ import '../../features/map/housing_map_screen.dart' deferred as map;
 import '../../features/services/service_screens.dart' deferred as services;
 import '../../features/study/add_paper_screen.dart' deferred as add_paper;
 import '../../features/study/study_screens.dart' deferred as study;
+import '../../features/wanted/wanted_form.dart' deferred as ask;
+import '../../features/wanted/wanted_screens.dart' deferred as wanted;
 import '../../features/notifications/notification_screens.dart';
 import '../data/models/models.dart';
 import '../providers.dart';
@@ -64,7 +66,7 @@ class _AuthListenable extends ChangeNotifier {
 }
 
 const _public = {'/welcome', '/sign-in', '/sign-up'};
-const _guestBrowsable = ['/housing', '/market', '/events', '/services', '/food', '/study', '/people/', '/shop/']; // let visitors look around
+const _guestBrowsable = ['/housing', '/market', '/events', '/services', '/food', '/study', '/wanted', '/people/', '/shop/']; // let visitors look around
 final _needsAccount = RegExp(r'/(edit|new|mine|manage|door|order)$');
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -134,6 +136,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/my-shop', builder: (_, _) => Deferred(shop.loadLibrary, (_) => shop.MyShopScreen())),
       GoRoute(path: '/notifications', builder: (_, _) => const NotificationsScreen()),
       GoRoute(path: '/saved', builder: (_, _) => const SavedScreen()),
+      GoRoute(path: '/wanted', builder: (_, s) => Deferred(wanted.loadLibrary, (_) => wanted.WantedScreen(section: s.uri.queryParameters['section'], words: s.uri.queryParameters['q'] ?? ''))),
+      GoRoute(path: '/wanted/new', builder: (_, s) => Deferred(ask.loadLibrary, (_) => ask.AskScreen(start: s.uri.queryParameters))),
+      GoRoute(path: '/wanted/mine', builder: (_, _) => Deferred(wanted.loadLibrary, (_) => wanted.MyWantedScreen())),
+      GoRoute(path: '/wanted/:id', builder: (_, s) => Deferred(wanted.loadLibrary, (_) => wanted.WantedPage(id: s.pathParameters['id']!))),
+      GoRoute(path: '/alerts/:id', builder: (_, s) => Deferred(wanted.loadLibrary, (_) => wanted.AlertScreen(id: s.pathParameters['id']!))),
       GoRoute(path: '/roommates', builder: (_, _) => Deferred(roommates.loadLibrary, (_) => SectionGate('roommates', child: roommates.RoommatesScreen()))),
       GoRoute(path: '/roommates/new', builder: (_, _) => Deferred(roommates.loadLibrary, (_) => SectionGate('roommates', posting: true, child: roommates.CreateRoommateScreen()))),
       GoRoute(path: '/roommates/requests', builder: (_, _) => Deferred(roommates.loadLibrary, (_) => roommates.HandshakesScreen())),

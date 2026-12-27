@@ -16,7 +16,9 @@ import '../../core/utils/contact.dart';
 import '../../core/utils/format.dart';
 import '../../core/utils/share.dart';
 import '../../core/widgets/report.dart';
+import '../../core/widgets/post_filter.dart' show noFilter;
 import '../../core/widgets/ui.dart';
+import '../wanted/wanted_widgets.dart';
 import '../create/post_form.dart';
 import '../create/post_signs.dart';
 import '../create/post_style.dart';
@@ -85,6 +87,7 @@ class _ServicesState extends ConsumerState<ServicesScreen> {
     final q = (category: _category, text: _text);
     final feed = ref.watch(servicesProvider(q));
     final mine = ref.watch(myServicesProvider).value ?? const [];
+    final search = (section: 'services', words: _text, category: _category, filter: noFilter);
     return Scaffold(
       appBar: PlazaBar(title: Text('Services', style: context.text.headlineMedium)),
       floatingActionButton: FloatingActionButton.extended(
@@ -110,6 +113,7 @@ class _ServicesState extends ConsumerState<ServicesScreen> {
           ),
           const SliverToBoxAdapter(child: SizedBox(height: 12)),
           SliverToBoxAdapter(child: PillRow(options: serviceCategories, selected: _category, onSelect: (v) => setState(() => _category = v))),
+          SliverToBoxAdapter(child: SearchTools(search)),
           if (mine.isNotEmpty) ...[
             const SliverToBoxAdapter(child: SectionHeader('Yours')),
             SliverPadding(
@@ -141,7 +145,9 @@ class _ServicesState extends ConsumerState<ServicesScreen> {
                 ? [
                     SliverFillRemaining(
                       hasScrollBody: false,
-                      child: EmptyState(
+                      child: NothingMatches(
+                        search,
+                        onClear: () {},
                         icon: Icons.handyman_outlined,
                         title: _text.isEmpty && _category == null ? 'No services yet' : 'Nothing found',
                         message: _text.isEmpty && _category == null ? 'Good at something? Put it on Plaza.' : 'Try another word or category.',

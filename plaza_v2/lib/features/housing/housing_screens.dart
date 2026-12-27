@@ -16,6 +16,7 @@ import '../../core/widgets/listing_card.dart';
 import '../../core/widgets/listing_detail.dart';
 import '../../core/widgets/post_filter.dart';
 import '../../core/widgets/ui.dart';
+import '../wanted/wanted_widgets.dart';
 
 typedef HousingQuery = ({String? category, bool verifiedOnly, String query, PostFilter filter});
 
@@ -68,6 +69,7 @@ class _HousingScreenState extends ConsumerState<HousingScreen> {
   Widget build(BuildContext context) {
     final q = (category: _category, verifiedOnly: _verified, query: _query, filter: _filter);
     final feed = ref.watch(housingFeedProvider(q));
+    final search = (section: 'housing', words: _query, category: _category, filter: _filter);
     for (final c in housingCategories.keys) {
       onFrontAsk(context, ref, 'category:${c ?? ''}', () => setState(() => _category = c));
     }
@@ -125,6 +127,7 @@ class _HousingScreenState extends ConsumerState<HousingScreen> {
               ]),
             ),
           ),
+          SliverToBoxAdapter(child: SearchTools(search)),
           ...feed.when(
             loading: () => [const ListingGrid(items: [], loading: true)],
             error: (e, _) => [SliverFillRemaining(child: ErrorState(onRetry: () => ref.invalidate(housingFeedProvider(q))))],
@@ -132,12 +135,12 @@ class _HousingScreenState extends ConsumerState<HousingScreen> {
                 ? [
                     SliverFillRemaining(
                       hasScrollBody: false,
-                      child: EmptyState(
+                      child: NothingMatches(
+                        search,
                         icon: Icons.apartment_outlined,
                         title: 'No places match',
                         message: 'Try a different category or clear your search.',
-                        action: _filter.count > 0 ? 'Clear filters' : null,
-                        onAction: () => setState(() => _filter = noFilter),
+                        onClear: () => setState(() => _filter = noFilter),
                       ),
                     ),
                   ]
