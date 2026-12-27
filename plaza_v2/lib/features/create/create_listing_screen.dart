@@ -134,8 +134,8 @@ class _CreateListingState extends ConsumerState<CreateListingScreen> {
         'description': _desc.text.trim(),
         'category': _category,
         'photos': urls,
+        if (video != _old?.videoUrl) 'video_url': video,
         if (_housing) ...{
-          if (video != _old?.videoUrl) 'video_url': video,
           'rent_amount': nairaValue(_price.text),
           'rent_period': _period,
           'address': _place.text.trim(),
@@ -198,7 +198,11 @@ class _CreateListingState extends ConsumerState<CreateListingScreen> {
             absorbing: _busy,
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               PostSection('Photos', sub: 'Clear ones you took yourself. Tap a photo to make it the cover.', children: [PhotoField(photos: _photos, enabled: !_busy)]),
-              if (_housing) PostSection('Video walkthrough (optional)', sub: 'People trust a place more when they can look around it.', children: [TourField(tour: _tour, enabled: !_busy)]),
+              PostSection(
+                _housing ? 'Video walkthrough (optional)' : 'Video (optional)',
+                sub: _housing ? 'People trust a place more when they can look around it.' : 'People buy faster when they can see that it works.',
+                children: [TourField(tour: _tour, enabled: !_busy, hint: _housing ? 'Walk from the gate to the room. Up to 2 minutes.' : 'Show it from all sides, and switch it on. Up to 2 minutes.')],
+              ),
               PostSection(_housing ? 'The place' : 'The item', children: [
                 TextFormField(
                   controller: _title,

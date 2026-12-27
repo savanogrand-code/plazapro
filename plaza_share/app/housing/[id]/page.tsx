@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ogImage, clip, campusName, getHousing, naira, period, listed, tour } from "@/lib/data";
-import { Gallery, Gone, OpenInApp, Who } from "@/app/ui";
+import { ogImage, clip, campusName, getHousing, naira, period, listed, others, plain, tour } from "@/lib/data";
+import { Gone, Icon, More, OpenInApp, Post, Tour, Who } from "@/app/ui";
 
 type P = { params: Promise<{ id: string }> };
 export const revalidate = 300;
@@ -23,25 +23,24 @@ export default async function Page({ params }: P) {
   const l = await getHousing((await params).id);
   if (!l) notFound();
   if (l.status !== "active") return <Gone what="lodge" status={l.status} />;
-  const where = l.location || l.address, video = tour(l.video_url);
+  const where = l.location || l.address, more = await others("housing", l);
   return (
-    <main>
-      <Gallery photos={l.photos ?? []} alt={l.title} />
+    <Post photos={l.photos ?? []} alt={l.title} after={<More title="More places near here" posts={more} />}>
+      <p className="price">{naira(l.rent_amount)} <small>{period(l.rent_period)}</small></p>
       <h1>{l.title}</h1>
-      <div className="price">{naira(l.rent_amount)} <small>{period(l.rent_period)}</small></div>
       <p className="meta">
-        {where && <span>📍 {where}</span>}
-        {l.room_type && <span>{l.room_type}</span>}
+        {where && <span><Icon n="pin" />{where}</span>}
         {l.lodge_name && <span>{l.lodge_name}</span>}
       </p>
       <div className="tags">
-        {l.is_verified && <span className="tag ok">✓ Verified listing</span>}
-        {(l.amenities ?? []).slice(0, 10).map((a) => <span key={a} className="tag">{a}</span>)}
+        {l.is_verified && <span className="tag ok"><Icon n="check" />Verified place</span>}
+        {(l.room_type || l.category) && <span className="tag hot">{plain(l.room_type || l.category)}</span>}
+        {(l.amenities ?? []).slice(0, 10).map((a) => <span key={a} className="tag">{plain(a)}</span>)}
       </div>
-      {video && <div className="card"><h2>Video walkthrough</h2><video className="tour" controls playsInline preload="none" poster={video.poster} src={video.src} /></div>}
-      {l.description && <div className="card"><h2>About this place</h2><p className="desc">{l.description}</p></div>}
-      <Who label="Landlord / agent" p={l.owner} shop={l.owner_id} />
-      <OpenInApp path={`/housing/${l.id}`} label="View & message in Plaza" />
-    </main>
+      <Tour video={tour(l.video_url)} />
+      {l.description?.trim() && <section><h2>About this place</h2><p className="desc">{l.description.trim()}</p></section>}
+      <Who label="Landlord or agent" p={l.owner} shop={l.owner_id} />
+      <OpenInApp path={`/housing/${l.id}`} label="Message the owner" note="See it in person before you pay." />
+    </Post>
   );
 }

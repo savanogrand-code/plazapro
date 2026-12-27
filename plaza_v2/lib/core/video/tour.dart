@@ -156,7 +156,8 @@ class TourVideo extends ChangeNotifier {
 }
 
 class TourField extends StatefulWidget {
-  const TourField({super.key, required this.tour, this.enabled = true});
+  const TourField({super.key, required this.tour, required this.hint, this.enabled = true});
+  final String hint;
   final TourVideo tour;
   final bool enabled;
   @override
@@ -236,7 +237,7 @@ class _TourFieldState extends State<TourField> {
                 contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 leading: Icon(Icons.videocam_rounded, size: 32, color: color),
                 title: Text('Add a video', style: context.text.titleMedium?.copyWith(color: color)),
-                subtitle: const Text('Walk from the gate to the room. Up to 2 minutes.'),
+                subtitle: Text(widget.hint),
                 onTap: widget.enabled ? _pick : null,
               ),
             );

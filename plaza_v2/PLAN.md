@@ -10,6 +10,7 @@ Being planned is not approval to run SQL, merge, release or change a fee.
 What the live database said that day: 27 people, 4 signed in and nobody wrote a chat in the last 14 days, 89 active lodges and items from 8 people, no phone registered for alerts, 1 upcoming event.
 
 ### Batch A. Quick ones, no database change
+Built on the branch on 27 December (9 and 11). 12 is a setting Jef changes in admin.
 | # | Work | How | Done when |
 |---|---|---|---|
 | 12 | Free events and services for now | Only the Rules page in admin: fee 0, which is different from empty (empty closes posting). Services is also on "soon" and must be opened. Both stay for verified people, with approval as set | A verified person posts an event without paying |
@@ -17,6 +18,7 @@ What the live database said that day: 27 people, 4 signed in and nobody wrote a 
 | 11 | Share pages like the new Home | Real logo, colours, cards, "more like this", big Open in Plaza. Same addresses | Old "Plaza." wordmark is gone; pages stay as fast |
 
 ### Batch B. Chats and admin: `chats.sql`
+Built on the branch on 27 December. `chats.sql` runs before the merge. Videos are on the post page; the Queue has none because lodges and items don't wait there.
 | # | Work | How | Done when |
 |---|---|---|---|
 | 1a | Unread counts | One function gives the count per chat of the person asking; badge on the Chats tab and each row; live updates | Opening a chat clears it everywhere |

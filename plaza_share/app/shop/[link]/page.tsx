@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { APP_URL, clip, getShop, img, listed, ogImage } from "@/lib/data";
+import { Grid, Icon } from "@/app/ui";
 
 type P = { params: Promise<{ link: string }> };
 export const revalidate = 300;
@@ -26,31 +27,19 @@ export default async function Page({ params }: P) {
     <main>
       <div className="shop">
         <div className="avatar">
-          {s.avatar_url ? <Image unoptimized src={img(s.avatar_url, 320)!} alt="" fill sizes="92px" /> : name.split(/\s+/).slice(0, 2).map((x) => x[0]?.toUpperCase()).join("")}
+          {s.avatar_url ? <Image unoptimized src={img(s.avatar_url, 320)!} alt="" fill sizes="96px" priority /> : name.split(/\s+/).slice(0, 2).map((x) => x[0]?.toUpperCase()).join("")}
         </div>
         <h1>{name}</h1>
-        <p className="meta">
-          {s.is_verified && <span className="tag ok">✓ Verified</span>}
-          {s.stars && <span className="tag">★ {s.stars} · {s.reviews} {s.reviews === 1 ? "review" : "reviews"}</span>}
-        </p>
+        <div className="tags">
+          {s.is_verified && <span className="tag ok"><Icon n="check" />Verified</span>}
+          {s.stars && <span className="tag">★ {s.stars} from {s.reviews} {s.reviews === 1 ? "review" : "reviews"}</span>}
+          {s.posts.length > 0 && <span className="tag">{s.posts.length} for sale or rent</span>}
+        </div>
         {s.bio?.trim() && <p className="bio">{s.bio.trim()}</p>}
       </div>
-      {s.posts.length ? (
-        <div className="grid">
-          {s.posts.map((p, i) => (
-            <a key={p.path} href={p.path}>
-              <div className="pic">{p.photo && <Image unoptimized src={img(p.photo, 480)!} alt="" fill sizes="(max-width: 620px) 50vw, 230px" priority={i < 2} />}</div>
-              <b>{p.price}</b>
-              <span>{p.title}</span>
-              {p.place && <span><small>{p.place}</small></span>}
-            </a>
-          ))}
-        </div>
-      ) : (
-        <p className="meta" style={{ justifyContent: "center", padding: "30px 0" }}>Nothing listed right now.</p>
-      )}
-      <div className="cta">
-        <a className={s.whatsapp ? "btn wa" : "btn"} href={app}>{s.whatsapp ? "Chat on WhatsApp" : "Open this shop in Plaza"}</a>
+      {s.posts.length ? <Grid posts={s.posts} /> : <p className="empty">Nothing listed right now.</p>}
+      <div className="cta shopcta">
+        <a className={s.whatsapp ? "btn wa" : "btn main"} href={app}>{s.whatsapp ? "Chat on WhatsApp" : "Open this shop in Plaza"}</a>
         <p className="note">{s.whatsapp ? "Sign in to Plaza first, so sellers don't get spam." : "Chat and save things inside Plaza."}</p>
       </div>
     </main>

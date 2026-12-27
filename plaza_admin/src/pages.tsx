@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { auth, listFiles, refresh, removeFiles, rpc, say, useLoad, type Row } from './api';
 import { Now } from './desk';
-import { Ask, Bars, Chips, Field, Icon, Person, Pic, Pick, Reason, Sheet, Tag, Wait, ago, day, kinds, naira, num, people, reasons, roles, safeLink, states, toast, when } from './ui';
+import { Ask, Bars, Chips, Field, Icon, Person, Pic, Pick, Reason, Sheet, Tag, Wait, ago, day, kinds, naira, num, people, reasons, roles, safeLink, states, toast, videoOf, when } from './ui';
 
 export type At = { campus: string | null; me: Row; query: URLSearchParams };
 const staff = (r?: string) => ['moderator', 'admin', 'super_admin'].includes(r ?? '');
@@ -121,6 +121,7 @@ export function PostPage({ me, kind, id }: At & { kind: string; id: string }) {
   if (x === null) return <div class="card pad mid"><p>This post has been deleted.</p><a class="btn" href="#/posts">Back to posts</a></div>;
   return <Wait q={q}>{x && <div class="cols"><div class="stack"><div class="card pad"><div class="row wrap"><Tag k={x.kind} /><span class={`tag ${x.state === 'live' ? 'ok' : x.state === 'down' ? 'bad' : ''}`}>{states[x.state]}</span><small>{campusName(me, x.campus_id)}, {ago(x.created_at)}</small></div><h1>{x.title}</h1>{x.price != null && <p class="price">{x.price ? naira(x.price) : 'Free'}</p>}
       {!!x.photos.length && <div class="photos">{x.photos.filter((p: string) => safeLink(p)).map((p: string) => <a href={p} target="_blank" rel="noreferrer noopener" aria-label="Open the photo"><Pic src={p} size={190} /></a>)}</div>}
+      {videoOf(x.video) && <video class="tour" controls playsInline preload="none" poster={videoOf(x.video)!.poster} src={videoOf(x.video)!.src} />}
       {x.about && <p class="about">{x.about}</p>}{Object.entries(x.facts).filter(([, v]) => v).map(([k, v]) => <div class="line"><small>{k}</small><b>{k === 'When' ? when(v as string) : String(v)}</b></div>)}{x.dishes?.map((d: Row) => <div class="line"><span class="grow">{d.name}</span><b>{naira(d.price)}</b></div>)}
       {x.boosted && +new Date(x.boosted) > Date.now() && <div class="line"><small>Boosted until</small><b>{day(x.boosted)}</b></div>}
       <div class="row wrap top">{safeLink(x.file_url) && <a class="btn" href={x.file_url} target="_blank" rel="noreferrer noopener">Open the file</a>}{x.state === 'waiting' && admin && <a class="btn dark" href="#/queue">Decide in the queue</a>}{x.state === 'live' && admin && x.kind !== 'study' && <button class="btn" onClick={() => setAsk('boost')}>Boost for free</button>}{x.state === 'down' ? admin && <button class="btn dark" onClick={() => setAsk('restore')}>Put back</button> : (admin || x.kind !== 'study') && !(x.kind === 'study' && x.state === 'waiting') && <button class="btn pink" onClick={() => setAsk('down')}>Take down</button>}</div></div>

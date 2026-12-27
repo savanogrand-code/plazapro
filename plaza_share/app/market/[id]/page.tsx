@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ogImage, clip, getItem, naira, listed } from "@/lib/data";
-import { Gallery, Gone, OpenInApp, Who } from "@/app/ui";
+import { ogImage, clip, getItem, naira, listed, others, plain, tour } from "@/lib/data";
+import { Gone, Icon, More, OpenInApp, Post, Tour, Who } from "@/app/ui";
 
 type P = { params: Promise<{ id: string }> };
 export const revalidate = 300;
@@ -22,19 +22,20 @@ export default async function Page({ params }: P) {
   const i = await getItem((await params).id);
   if (!i) notFound();
   if (i.status !== "active") return <Gone what="item" status={i.status} />;
+  const more = await others("market", i);
   return (
-    <main>
-      <Gallery photos={i.photos ?? []} alt={i.title} />
+    <Post photos={i.photos ?? []} alt={i.title} after={<More title="More to buy near here" posts={more} />}>
+      <p className="price">{naira(i.price)}</p>
       <h1>{i.title}</h1>
-      <div className="price">{naira(i.price)}</div>
-      <p className="meta">
-        {i.location_text && <span>📍 {i.location_text}</span>}
-        {i.category && <span>{i.category}</span>}
-      </p>
-      <div className="tags">{cond(i.condition) && <span className="tag hot">{cond(i.condition)}</span>}</div>
-      {i.description && <div className="card"><h2>Details</h2><p className="desc">{i.description}</p></div>}
+      {i.location_text && <p className="meta"><span><Icon n="pin" />{i.location_text}</span></p>}
+      <div className="tags">
+        {cond(i.condition) && <span className="tag hot">{cond(i.condition)}</span>}
+        {i.category && <span className="tag">{plain(i.category)}</span>}
+      </div>
+      <Tour video={tour(i.video_url)} />
+      {i.description?.trim() && <section><h2>Details</h2><p className="desc">{i.description.trim()}</p></section>}
       <Who label="Seller" p={i.seller} shop={i.seller_id} />
-      <OpenInApp path={`/market/${i.id}`} label="Message seller in Plaza" />
-    </main>
+      <OpenInApp path={`/market/${i.id}`} label="Message the seller" note="See it in person before you pay." />
+    </Post>
   );
 }

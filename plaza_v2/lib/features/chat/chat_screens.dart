@@ -17,9 +17,12 @@ import '../../core/widgets/ui.dart';
 import '../housing/housing_screens.dart' show housingByIdProvider;
 import '../marketplace/market_screens.dart' show marketByIdProvider;
 import '../profile/account_screens.dart' show offerAlerts;
+import '../../core/router/deferred.dart';
 import 'chat_cards.dart';
 import 'chat_tools.dart';
+import 'chat_reply.dart';
 import 'voice_note_player.dart';
+import 'voice_recorder.dart' deferred as recorder;
 
 /// The app opens with who I was talking to last time. Not on the web, which can be someone else's computer.
 final conversationsProvider = StreamProvider<List<Conversation>>((ref) async* {
@@ -93,13 +96,14 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
                       onAction: () => context.go('/housing'),
                     );
                   }
+                  final unread = ref.watch(unreadChatsProvider).value ?? const <String, int>{};
                   return ListView.separated(
                     itemCount: list.length,
                     separatorBuilder: (_, _) => const Divider(indent: 84),
                     itemBuilder: (_, i) {
                       final c = list[i];
                       final p = people[c.otherUser(me)];
-                      final mine = c.lastMessageSenderId == me;
+                      final mine = c.lastMessageSenderId == me, waiting = unread[c.id] ?? 0;
                       return ListTile(
                         contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
                         leading: Avatar(url: p?.avatarUrl, initials: p?.initials ?? '·', size: 48),
@@ -118,9 +122,10 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
                                 '${mine ? 'You: ' : ''}${messagePreview(c.lastMessageText ?? 'Say hello')}',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: context.text.bodyMedium?.copyWith(color: context.plaza.muted),
+                                style: waiting > 0 ? context.text.bodyMedium?.copyWith(fontWeight: FontWeight.w700) : context.text.bodyMedium?.copyWith(color: context.plaza.muted),
                               ),
                             ),
+                            if (waiting > 0) Padding(padding: const EdgeInsets.only(left: 8), child: Badge(backgroundColor: context.colors.primary, textColor: context.colors.onPrimary, label: Text(waiting > 99 ? '99+' : '$waiting', semanticsLabel: '$waiting unread'))),
                           ]),
                         ),
                         onTap: () => context.push('/chats/${c.id}'),
@@ -157,36 +162,84 @@ class ChatThreadScreen extends ConsumerStatefulWidget {
 
 class _ChatThreadState extends ConsumerState<ChatThreadScreen> {
   final _input = TextEditingController();
-  bool _sending = false;
+  final _box = FocusNode(), _scroll = ScrollController();
+  final _spots = <String, GlobalKey>{};
+  bool _sending = false, _recording = false, _empty = true;
+  Message? _answering;
+  String? _lit;
 
   @override
   void initState() {
     super.initState();
-    ref.read(repoProvider).markRead(widget.id).ignore();
+    _input.addListener(() {
+      if (_input.text.trim().isEmpty != _empty) setState(() => _empty = !_empty);
+    });
+    _read();
+  }
+
+  Future<void> _read() async {
+    final all = ProviderScope.containerOf(context, listen: false); // still there when they leave at once
+    try {
+      await ref.read(repoProvider).markRead(widget.id);
+      all.invalidate(unreadChatsProvider);
+    } catch (_) {}
+  }
+
+  void _answer(Message m) {
+    setState(() => _answering = m);
+    _box.requestFocus();
+  }
+
+  void _say(String s) => ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(
+      behavior: SnackBarBehavior.floating,
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 88), // above the message box
+      content: Text(s),
+    ));
+
+  /// Goes up to an older message and lights it for a moment.
+  Future<void> _showMessage(String id) async {
+    // Only what's near the screen has been drawn, so go up a page at a time until it has
+    for (var n = 0; n < 60 && mounted && _spots[id]?.currentContext == null; n++) {
+      final p = _scroll.position;
+      if (p.pixels >= p.maxScrollExtent) break;
+      _scroll.jumpTo((p.pixels + p.viewportDimension * .8).clamp(0, p.maxScrollExtent));
+      await WidgetsBinding.instance.endOfFrame;
+    }
+    final at = _spots[id]?.currentContext;
+    if (at == null || !at.mounted) return;
+    await Scrollable.ensureVisible(at, alignment: .5, duration: PMotion.base);
+    if (!mounted) return;
+    setState(() => _lit = id);
+    await Future<void>.delayed(const Duration(milliseconds: 1200));
+    if (mounted && _lit == id) setState(() => _lit = null);
   }
 
   @override
   void dispose() {
     _input.dispose();
+    _box.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
   Future<void> _send() async {
-    final text = _input.text;
+    final text = _input.text, answering = _answering;
     if (text.trim().isEmpty || _sending) return;
-    setState(() => _sending = true);
+    setState(() {
+      _sending = true;
+      _answering = null;
+    });
     _input.clear();
     try {
-      await ref.read(repoProvider).send(widget.id, text);
+      await ref.read(repoProvider).send(widget.id, text, replyTo: answering?.id);
       if (mounted) offerAlerts(context, ref).ignore();
     } catch (e) {
-      _input.text = text;
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          behavior: SnackBarBehavior.floating,
-          margin: const EdgeInsets.fromLTRB(16, 0, 16, 88), // above the message box, which has the words back in it
-          content: Text(contactProblem(e, 'Message not sent. Tap send to try again.')),
-        ));
+        _input.text = text;
+        setState(() => _answering = answering);
+        _say(contactProblem(e, 'Message not sent. Tap send to try again.'));
       }
     } finally {
       if (mounted) setState(() => _sending = false);
@@ -236,7 +289,7 @@ class _ChatThreadState extends ConsumerState<ChatThreadScreen> {
         }
         if (before?.hasValue ?? false) ref.invalidate(chatNumbersProvider(widget.id));
       }
-      if (last != null && last.senderId != me && !last.isRead) ref.read(repoProvider).markRead(widget.id).ignore();
+      if (last != null && last.senderId != me && !last.isRead) _read();
     });
 
     final found = ref.watch(conversationProvider(widget.id));
@@ -266,9 +319,22 @@ class _ChatThreadState extends ConsumerState<ChatThreadScreen> {
           child: ref.watch(messagesProvider(widget.id)).when(
                 loading: () => const Center(child: CircularProgressIndicator()),
                 error: (_, _) => ErrorState(onRetry: () => ref.invalidate(messagesProvider(widget.id))),
-                data: (msgs) => msgs.isEmpty && sending.isEmpty
+                data: (msgs) {
+                  final byId = {for (final m in msgs) m.id: m};
+                  Widget quote(Message m, bool mine) {
+                    final q = byId[m.replyTo];
+                    return QuotedMessage(
+                      message: q,
+                      name: q?.senderId == me ? 'You' : name,
+                      color: mine ? context.colors.onPrimary : context.colors.onSurface,
+                      onTap: q == null ? null : () => _showMessage(q.id),
+                    );
+                  }
+
+                  return msgs.isEmpty && sending.isEmpty
                     ? const EmptyState(icon: Icons.waving_hand_outlined, title: 'Start the conversation', message: 'Ask about availability, price or a time to inspect.')
                     : ListView.builder(
+                        controller: _scroll,
                         reverse: true,
                         padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
                         itemCount: msgs.length + sending.length,
@@ -284,10 +350,17 @@ class _ChatThreadState extends ConsumerState<ChatThreadScreen> {
                                 padding: const EdgeInsets.symmetric(vertical: 12),
                                 child: Text(DateFormat('EEE, d MMM').format(m.createdAt.toLocal()), style: context.text.labelSmall),
                               ),
-                            _Bubble(m, mine: m.senderId == me, offer: offers[m.id]),
+                            MessageTouch(
+                              key: _spots.putIfAbsent(m.id, GlobalKey.new),
+                              onReply: closed == null && conv != null ? () => _answer(m) : null,
+                              copy: switch (ChatContent.of(m)) { ChatText(:final text) => text, _ => null },
+                              lit: _lit == m.id,
+                              child: _Bubble(m, mine: m.senderId == me, offer: offers[m.id], quote: m.replyTo == null ? null : quote(m, m.senderId == me)),
+                            ),
                           ]);
                         },
-                      ),
+                      );
+                },
               ),
         ),
         if (closed != null)
@@ -299,11 +372,30 @@ class _ChatThreadState extends ConsumerState<ChatThreadScreen> {
             top: false,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(4, 8, 8, 8),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                if (_recording)
+                  Deferred(recorder.loadLibrary, inline: true, (_) => recorder.VoiceRecorderBar(
+                      onSend: (bytes, ending) => ref.read(outboxProvider.notifier).send(widget.id, bytes, ending: ending),
+                      onClose: ([problem]) {
+                        setState(() => _recording = false);
+                        if (problem != null) _say(problem);
+                      },
+                    )),
+                if (!_recording) Column(mainAxisSize: MainAxisSize.min, children: [
+                if (_answering case final a?)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 0, 0, 8),
+                    child: Row(children: [
+                      Expanded(child: QuotedMessage(message: a, name: a.senderId == me ? 'You' : name, color: context.plaza.accentText)),
+                      IconButton(tooltip: "Don't reply to this", onPressed: () => setState(() => _answering = null), icon: const Icon(Icons.close_rounded)),
+                    ]),
+                  ),
+                Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                 if (conv != null) ChatTools(conv: conv, name: name, listing: ref.watch(_listingProvider((conv.listingType, conv.listingId))).value) else const SizedBox(width: 8),
                 Expanded(
                   child: TextField(
                     controller: _input,
+                    focusNode: _box,
                     minLines: 1,
                     maxLines: 5,
                     textCapitalization: TextCapitalization.sentences,
@@ -312,11 +404,26 @@ class _ChatThreadState extends ConsumerState<ChatThreadScreen> {
                   ),
                 ),
                 const SizedBox(width: 6),
-                IconButton.filled(
-                  tooltip: 'Send',
-                  onPressed: _sending ? null : _send,
-                  icon: const Icon(Icons.arrow_upward_rounded),
-                ),
+                if (_empty && !_sending && conv != null)
+                  IconButton.filled(
+                    tooltip: 'Record a voice note',
+                    onPressed: () {
+                      ref.read(voiceProvider.notifier).hush();
+                      setState(() {
+                        _recording = true;
+                        _answering = null;
+                      });
+                    },
+                    icon: const Icon(Icons.mic_rounded),
+                  )
+                else
+                  IconButton.filled(
+                    tooltip: 'Send',
+                    onPressed: _sending ? null : _send,
+                    icon: const Icon(Icons.arrow_upward_rounded),
+                  ),
+              ]),
+              ]),
               ]),
             ),
           ),
@@ -413,7 +520,8 @@ class _ListingStrip extends ConsumerWidget {
 }
 
 class _Bubble extends StatelessWidget {
-  const _Bubble(this.m, {required this.mine, this.offer});
+  const _Bubble(this.m, {required this.mine, this.offer, this.quote});
+  final Widget? quote;
   final Message m;
   final Offer? offer;
   final bool mine;
@@ -440,7 +548,11 @@ class _Bubble extends StatelessWidget {
             ),
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            ChatBody(ChatContent.of(m), id: m.id, mine: mine, color: fg, offer: offer),
+            // The answer starts on the left, under what it answers
+            Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 6, children: [
+              ?quote,
+              ChatBody(ChatContent.of(m), id: m.id, mine: mine, color: fg, offer: offer),
+            ]),
             const SizedBox(height: 2),
             Row(mainAxisSize: MainAxisSize.min, children: [
               Text(DateFormat('HH:mm').format(m.createdAt.toLocal()), style: TextStyle(fontSize: 11, color: fg.withValues(alpha: .7))),

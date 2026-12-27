@@ -46,7 +46,7 @@ const PIC = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 
 async function open(name, port) {
   const db = world(), ok = [], bad = [], sockets = [];
-  const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
+  const browser = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : {}), args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] }) /* a pretend microphone */;
   const ctx = await browser.newContext({ viewport: { width: W, height: 844 }, deviceScaleFactor: +(process.env.SCALE || 1) });
   const page = await ctx.newPage();
   page.setDefaultTimeout(6000);
@@ -79,8 +79,8 @@ async function open(name, port) {
       ws.send(JSON.stringify(s.arr ? [jr, ref, topic, 'phx_reply', reply] : { topic, event: 'phx_reply', payload: reply, ref, join_ref: jr }));
     });
   });
-  const say = (who, content, id) => {
-    const m = { id: id || uid(400 + db.messages.length), conversation_id: CHAT, sender_id: who, content, is_read: false, media_url: null, media_type: null, created_at: ago(0) };
+  const say = (who, content, id, reply_to = null) => {
+    const m = { id: id || uid(400 + db.messages.length), conversation_id: CHAT, sender_id: who, content, is_read: false, media_url: null, media_type: null, reply_to, created_at: ago(0) };
     db.messages.push(m);
     push('messages', 'INSERT', m);
     return m;
@@ -96,6 +96,7 @@ async function open(name, port) {
     housing_search: a => search(db.listings, a, r => r.address),
     search_areas: () => ['Gandu Mosque', 'Maraba', 'Modern Market'],
     chat_numbers: () => db.shared,
+    my_unread: () => { const n = db.messages.filter(m => m.sender_id !== ME && !m.is_read).length; return n ? { [CHAT]: n } : {}; },
     share_number: a => { db.shared.mine = a.p_on; if (a.p_on) say(ME, 'I shared my phone number with you. Tap the phone at the top to call me.'); },
     make_offer: a => {
       for (const o of db.offers) if (o.status === 'pending' && o.buyer_id === ME) { o.status = 'cancelled'; push('offers', 'UPDATE', o); }
@@ -159,8 +160,9 @@ async function open(name, port) {
       if (last === 'messages' && method === 'POST') {
         if (db.refuseMessages) return send(no("You can't contact this person.", 'blocked').body, 400);
         if (db.messages.some(m => m.id === x.id)) return send({ code: '23505', message: 'duplicate key', hint: null, details: null }, 409);
-        say(ME, x.content, x.id);
+        say(ME, x.content, x.id, x.reply_to);
       }
+      if (last === 'messages' && method === 'PATCH') for (const m of db.messages) if (m.sender_id !== ME) m.is_read = true;
       return send(undefined);
     }
     if (method !== 'GET') return send(undefined);
