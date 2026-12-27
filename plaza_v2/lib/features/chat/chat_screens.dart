@@ -237,7 +237,7 @@ class _ChatThreadState extends ConsumerState<ChatThreadScreen> {
       if (mounted) offerAlerts(context, ref).ignore();
     } catch (e) {
       if (mounted) {
-        _input.text = text;
+        _input.text = [text, if (!_empty) _input.text].join('\n'); // keeps what they typed meanwhile
         setState(() => _answering = answering);
         _say(contactProblem(e, 'Message not sent. Tap send to try again.'));
       }

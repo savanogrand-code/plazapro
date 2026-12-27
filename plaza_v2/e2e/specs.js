@@ -1,6 +1,15 @@
 const { uid, ago, ME, YOU, CHAT, LODGE, FRIDGE, PIC, W } = require('./kit');
 const fs = require('fs'), path = require('path');
 const box = t => t.page.getByRole('textbox').last();
+// Goes back to a box the way a screen reader does. A mouse click can miss here: with a screen reader on, Flutter's web engine drops
+// a click's focus when the page changes at that moment. Without one, clicks and touches are fine.
+// Rarely (about 1 in 12 at 320 px) that misses too, and leaving the box and coming back helps.
+const backTo = async (t, s) => {
+  for (let n = 0; n < 3 && !await t.button('Send').count(); n++) {
+    if (n) { console.log('     (came back to the box again)'); await t.page.evaluate(() => document.activeElement.blur()); await t.wait(300); }
+    await box(t).focus(); await t.wait(300); await t.page.keyboard.type(s, { delay: 15 }); await t.wait(400);
+  }
+};
 const plus = t => t.tap(t.button('Photo, offer and more'));
 const scroll = async (t, n) => { for (let i = 0; i < n; i++) { await t.page.mouse.wheel(0, 1500); await t.wait(150); } };
 const offer = (t, status, buyer = YOU) => {
@@ -144,7 +153,7 @@ module.exports = {
     await t.until(() => t.calls('messages').length);
     t.ok('it is sent as an answer', t.calls('messages')[0]?.[2].reply_to === uid(851), t.calls('messages'));
     await t.gone('and the box is clear again', /Don't reply to this/);
-    await t.type(box(t), 'Plain'); await t.tap(t.button('Send')); await t.until(() => t.calls('messages').length > 1);
+    await backTo(t, 'Plain'); await t.tap(t.button('Send')); await t.until(() => t.calls('messages').length > 1);
     t.ok('the next one is a normal message', !('reply_to' in t.calls('messages')[1][2]), t.calls('messages'));
     // the other way: hold it
     await t.page.mouse.click(W - 60, y, { button: 'right' }); await t.wait(500); await t.sees('holding it offers more', /Reply[\s\S]*Copy/); await t.shot('menu');
@@ -161,8 +170,7 @@ module.exports = {
     await t.sees('it can be played in the chat', /Play voice note/); await t.gone('and is no longer on its way', /Sending…/); await t.shot('sent');
     await t.tap(t.button('Record a voice note')); await t.wait(1200); await t.tap(t.button('Delete voice note')); await t.wait(400);
     t.ok('a deleted one is not sent', t.calls('messages').length === 1 && await t.button('Record a voice note').count() === 1);
-    // With a screen reader on and a voice note in sight, Flutter's web engine drops the first tap after the box comes back
-    await t.tap(box(t)); await t.type(box(t), 'Hi'); t.ok('typing brings the send button back', await t.button('Send').count() === 1);
+    await backTo(t, 'Hi'); t.ok('typing brings the send button back', await t.button('Send').count() === 1);
   },
   async voicefail(t) {
     t.db.failUploads = 99; await t.go(`/chats/${CHAT}`); await t.tap(t.button('Record a voice note')); await t.sees('recording', /Recording/); await t.wait(1400);
