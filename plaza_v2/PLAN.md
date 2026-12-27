@@ -3,6 +3,56 @@
 Jef asked on 24 December to plan for all 29 areas except 21 (buyer protection). Numbers match that list.
 Nothing here is an approval. Database changes, function installs, merges, releases, emails and spending each need Jef's yes.
 
+## The 12 upgrades, planned 27 December 2026
+Jef asked to plan these on 27 December. They replace stages 3 and 4 below where they overlap (old numbers in brackets).
+Being planned is not approval to run SQL, merge, release or change a fee.
+
+What the live database said that day: 27 people, 4 signed in and nobody wrote a chat in the last 14 days, 89 active lodges and items from 8 people, no phone registered for alerts, 1 upcoming event.
+
+### Batch A. Quick ones, no database change
+| # | Work | How | Done when |
+|---|---|---|---|
+| 12 | Free events and services for now | Only the Rules page in admin: fee 0, which is different from empty (empty closes posting). Services is also on "soon" and must be opened. Both stay for verified people, with approval as set | A verified person posts an event without paying |
+| 9 | Videos on market items | The housing video field on the item form. `video_url` and its rules exist | An item shows Watch video |
+| 11 | Share pages like the new Home | Real logo, colours, cards, "more like this", big Open in Plaza. Same addresses | Old "Plaza." wordmark is gone; pages stay as fast |
+
+### Batch B. Chats and admin: `chats.sql`
+| # | Work | How | Done when |
+|---|---|---|---|
+| 1a | Unread counts | One function gives the count per chat of the person asking; badge on the Chats tab and each row; live updates | Opening a chat clears it everywhere |
+| 1b | Reply to one message | `messages.reply_to`, only to a message in the same chat. Swipe or hold to reply; the quote jumps to the original | Older apps still show the message as normal text |
+| 1c | Record voice notes | Hold or tap to record, up to 2 minutes, listen before sending. Private `chat-media` bucket, as now. Needs the microphone permission on Android and in the web app's `Permissions-Policy`, and a sound format that both iPhone and Android play | A note recorded on each phone type plays on the other |
+| 10 | Lodge and item videos in admin | `console_post` also returns the video; player on the post page and in the Queue | Staff can watch before approving |
+
+### Batch C. Reasons to come back: `come_back.sql`
+| # | Work | How | Done when |
+|---|---|---|---|
+| 2 (11) | Wanted posts | New table: what, section, area, most they'll pay. Free, 3 open per person, closes after 30 days. On Home and in search. "I have this" opens a chat with one of the seller's posts. Same block, report, suspend and campus rules as other posts; admin can see and remove them | A seller answers one with their own post |
+| 3 (12) | Saved searches | "Tell me when one is posted" on any search. Up to 10 a person. Uses the search functions of `stage2.sql`. At most one alert a day each; never the person's own posts or blocked people | A matching post sends one alert |
+| 4 (19) | "Is it sold?", "Did you buy it?" | Owners get the old-post question (built, starts with the nightly job). After an accepted offer the buyer is asked too; when both say yes the item is marked sold and both can review | A deal closes and gets a review without help |
+
+### Batch D. Trust and growth: `growth.sql`
+| # | Work | How | Done when |
+|---|---|---|---|
+| 6 (18) | Reply time | Median time to first reply in 90 days, counted on the server, shown only after 5 chats | Never shown on a guess |
+| 8 | Seller page | Views (one per person a day, not the owner's), saves, chats and WhatsApp taps per post, before and after a boost | Numbers match a hand count |
+| 7 (13) | Invite links | Reward: one free 3-day boost when the friend verifies and gets a post approved. At most 5 a month, never for the same person or phone twice | Admin shows who brought whom |
+| 5 | WhatsApp code check | sent.dm from a server function: 6 digits, 10 minutes, few tries, limits per person and number. Then a "Number checked" sign | A wrong or old code never passes |
+
+### Order and releases
+1. Test file of 2.0.1 as it is now, on real phones: proves alerts, which 3 and 4 need. Needs `FCM_SERVICE_ACCOUNT` on the server.
+2. Batch A, then B. They go into 2.0.1 before it's signed, so people update once.
+3. Sign and release 2.0.1, then start the nightly job.
+4. Batch C, then D, as Android 2.1. The web app gets each batch as soon as it's merged.
+
+Each batch: built and tested on the branch, SQL with its own tests, then Jef's yes for the database, the merge and any function install.
+
+### Jef decides or does
+- Fee 0 for events and services, and until when (suggested: about 200 weekly users).
+- The invite reward (suggested above).
+- A sent.dm account, and its cost per message, before 5 starts. The key goes on the server only.
+- The Firebase key on the server, before any alert can work.
+
 ## Stage 1. Make what we have work
 | # | Work | Done when |
 |---|---|---|
