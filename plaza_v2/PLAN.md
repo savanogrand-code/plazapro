@@ -21,7 +21,7 @@ What the live database said that day: 27 people, 4 signed in and nobody wrote a 
 |---|---|---|---|
 | 1a | Unread counts | One function gives the count per chat of the person asking; badge on the Chats tab and each row; live updates | Opening a chat clears it everywhere |
 | 1b | Reply to one message | `messages.reply_to`, only to a message in the same chat. Swipe or hold to reply; the quote jumps to the original | Older apps still show the message as normal text |
-| 1c | Record voice notes | Hold or tap to record, up to 2 minutes, listen before sending. Private `chat-media` bucket, as now. Needs the microphone permission on Android and in the web app's `Permissions-Policy`, and a sound format that both iPhone and Android play | A note recorded on each phone type plays on the other |
+| 1c | Record voice notes | Hold or tap to record, up to 2 minutes, listen before sending. Private `chat-media` bucket, as now. Needs the microphone permission on Android (the web app already allows it), and a sound format that both iPhone and Android play | A note recorded on each phone type plays on the other |
 | 10 | Lodge and item videos in admin | `console_post` also returns the video; player on the post page and in the Queue | Staff can watch before approving |
 
 ### Batch C. Reasons to come back: `come_back.sql`
