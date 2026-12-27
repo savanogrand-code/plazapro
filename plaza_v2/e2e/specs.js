@@ -1,6 +1,15 @@
 const { uid, ago, ME, YOU, CHAT, LODGE, FRIDGE, PIC, W } = require('./kit');
 const fs = require('fs'), path = require('path');
 const box = t => t.page.getByRole('textbox').last();
+// Goes back to a box the way a screen reader does. A mouse click can miss here: with a screen reader on, Flutter's web engine drops
+// a click's focus when the page changes at that moment. Without one, clicks and touches are fine.
+// Rarely (about 1 in 12 at 320 px) that misses too, and leaving the box and coming back helps.
+const backTo = async (t, s) => {
+  for (let n = 0; n < 3 && !await t.button('Send').count(); n++) {
+    if (n) { console.log('     (came back to the box again)'); await t.page.evaluate(() => document.activeElement.blur()); await t.wait(300); }
+    await box(t).focus(); await t.wait(300); await t.page.keyboard.type(s, { delay: 15 }); await t.wait(400);
+  }
+};
 const plus = t => t.tap(t.button('Photo, offer and more'));
 const scroll = async (t, n) => { for (let i = 0; i < n; i++) { await t.page.mouse.wheel(0, 1500); await t.wait(150); } };
 const offer = (t, status, buyer = YOU) => {
@@ -101,6 +110,72 @@ module.exports = {
     const saved = () => t.db.calls.find(c => c[0] === 'PATCH' && c[1] === 'listings');
     await t.until(async () => saved());
     t.ok('it can be saved without the video', saved() && saved()[2].video_url === null, saved());
+  },
+  async tour_item(t) {
+    await cloudinary(t);
+    Object.assign(t.db.marketplace_listings[0], { seller_id: ME, photos: ['https://res.cloudinary.com/drjomxmbv/image/upload/v1/a.jpg'] });
+    await t.go(`/market/${FRIDGE}/edit`);
+    await t.page.mouse.move(W / 2, 600); await t.page.mouse.wheel(0, 330); await t.wait(500);
+    const [f] = await Promise.all([t.page.waitForEvent('filechooser'), t.tap(t.button(/^Add a video/))]);
+    await f.setFiles({ name: 'fridge.mp4', mimeType: 'video/mp4', buffer: Buffer.alloc(1e6, 1) });
+    await t.sees('ready to send', /1\.0 MB, sent when you post/);
+    await t.tap(t.button('Save changes'));
+    const saved = () => t.db.calls.find(c => c[0] === 'PATCH' && c[1] === 'marketplace_listings');
+    await t.until(async () => saved());
+    t.ok('the link is saved on the item', saved()?.[2].video_url?.endsWith('new.mov'), saved());
+  },
+  async unread(t) {
+    const note = n => ({ id: uid(700), user_id: ME, type: 'chat', title: 'Test Host', body: 'Hi', data: { conversation_id: CHAT }, is_read: false, created_at: ago(-n) });
+    t.say(YOU, 'Are you there?'); t.say(YOU, 'It is still available'); t.db.notifications.push(note(0));
+    await t.go('/');
+    await t.sees('the Chats tab counts them', /2 unread/); await t.shot('tab');
+    t.say(YOU, 'Third one'); t.db.notifications[0] = note(1); t.push('notifications', 'UPDATE', t.db.notifications[0]);
+    await t.sees('a new one counts at once', /3 unread/);
+    await t.go('/chats'); await t.sees('so does its row', /Test Host[\s\S]*3 unread/); await t.shot('list');
+    await t.tap(t.button(/Test Host/)); await t.sees('the chat opens', /Third one/);
+    await t.tap(t.button('Back')); await t.gone('reading clears it', /\d unread/);
+  },
+  async reply(t) {
+    for (let i = 0; i < 40; i++) t.db.messages.push({ id: uid(800 + i), conversation_id: CHAT, sender_id: i % 3 ? YOU : ME, content: `Line ${i}. ${'word '.repeat(i % 7 * 6)}`, is_read: true, media_url: null, media_type: null, reply_to: null, created_at: ago(50 - i) });
+    t.db.messages.push({ id: uid(850), conversation_id: CHAT, sender_id: YOU, content: 'About the first thing', is_read: true, media_url: null, media_type: null, reply_to: uid(301), created_at: ago(1) });
+    t.db.messages.push({ id: uid(851), conversation_id: CHAT, sender_id: YOU, content: 'Gone one', is_read: true, media_url: null, media_type: null, reply_to: uid(999), created_at: ago(0.5) });
+    await t.go(`/chats/${CHAT}`);
+    await t.sees('an answer shows what it answers', /You[\s\S]*Good evening, is it still available[\s\S]*About the first thing/);
+    await t.sees('a removed one says so', /This message was removed/); await t.shot('quote');
+    await t.tap(t.button(/Good evening/)); await t.until(async () => /Line 0\./.test(await t.text()));
+    await t.sees('tapping goes up to it', /Line 0\./); await t.wait(300); await t.shot('jumped');
+    await t.go(`/chats/${CHAT}`); await t.sees('back at the newest', /Gone one/); await t.wait(500);
+    // pull the last message to the right
+    const y = await t.page.evaluate(() => { const e = [...document.querySelectorAll('flt-semantics')].filter(e => /Gone one/.test(e.getAttribute('aria-label') || e.textContent) && e.getBoundingClientRect().height < 130 && e.getBoundingClientRect().height > 8).pop(); const b = e.getBoundingClientRect(); return b.y + b.height / 2; });
+    await t.page.mouse.move(60, y); await t.page.mouse.down(); for (let x = 60; x <= 180; x += 10) { await t.page.mouse.move(x, y); await t.wait(16); } await t.page.mouse.up(); await t.wait(500);
+    t.ok('pulling it opens an answer', await t.button("Don't reply to this").count() === 1, await t.text()); await t.shot('answering');
+    await t.type(box(t), 'Which one?'); await t.tap(t.button('Send'));
+    await t.until(() => t.calls('messages').length);
+    t.ok('it is sent as an answer', t.calls('messages')[0]?.[2].reply_to === uid(851), t.calls('messages'));
+    await t.gone('and the box is clear again', /Don't reply to this/);
+    await backTo(t, 'Plain'); await t.tap(t.button('Send')); await t.until(() => t.calls('messages').length > 1);
+    t.ok('the next one is a normal message', !('reply_to' in t.calls('messages')[1][2]), t.calls('messages'));
+    // the other way: hold it
+    await t.page.mouse.click(W - 60, y, { button: 'right' }); await t.wait(500); await t.sees('holding it offers more', /Reply[\s\S]*Copy/); await t.shot('menu');
+  },
+  async voice(t) {
+    await t.go(`/chats/${CHAT}`); await t.tap(t.button('Record a voice note'));
+    await t.sees('recording', /Recording/); await t.wait(1600); await t.shot('recording');
+    await t.tap(t.button('Stop recording')); await t.sees('can be heard first', /Ready to send/); t.ok('nothing sent yet', !Object.keys(t.db.files).length); await t.shot('ready');
+    await t.tap(t.button('Listen first')); t.ok('plays', await t.button('Pause').count() === 1 || await t.button('Listen first').count() === 1);
+    await t.tap(t.button('Send voice note')); await t.until(() => t.calls('messages').length);
+    const f = Object.keys(t.db.files);
+    t.ok('goes to the private folder of this chat, with sound in it', f.length === 1 && new RegExp(`^chat-media/${CHAT}/.*\\.(m4a|webm)$`).test(f[0]) && t.db.files[f[0]] > 500, t.db.files);
+    t.ok('as a voice note', /^\[AUDIO:https:\/\/api\.plazapro\.shop\/storage\/v1\/object\/chat-media\/.*\]$/.test(t.calls('messages')[0]?.[2].content), t.calls('messages'));
+    await t.sees('it can be played in the chat', /Play voice note/); await t.gone('and is no longer on its way', /Sending…/); await t.shot('sent');
+    await t.tap(t.button('Record a voice note')); await t.wait(1200); await t.tap(t.button('Delete voice note')); await t.wait(400);
+    t.ok('a deleted one is not sent', t.calls('messages').length === 1 && await t.button('Record a voice note').count() === 1);
+    await backTo(t, 'Hi'); t.ok('typing brings the send button back', await t.button('Send').count() === 1);
+  },
+  async voicefail(t) {
+    t.db.failUploads = 99; await t.go(`/chats/${CHAT}`); await t.tap(t.button('Record a voice note')); await t.sees('recording', /Recording/); await t.wait(1400);
+    await t.tap(t.button('Send voice note')); await t.sees('says it was not sent', /Not sent/); await t.shot('failed'); t.ok('no empty message', !t.calls('messages').length);
+    t.db.failUploads = 0; await t.tap(t.button('Try again')); await t.sees('the second try arrives', /Play voice note/); t.ok('once', t.calls('messages').length === 1);
   },
   // Pages opened from a link or an alert always have a way out, and missing things say so
   async way_out(t) {

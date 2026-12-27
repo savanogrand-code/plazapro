@@ -19,6 +19,13 @@ Both agents: `git pull --rebase` before reading or writing this file. Append, do
 _(server agent writes here)_
 
 ## Requests for server agent
+- **[2026-12-27] `chats.sql`, then the share site from main: APPROVED by Jef on 2026-12-27, once each, in this order.** The web session does the merge in between.
+  What it does: a message can answer another one in the same chat (`messages.reply_to`), `my_unread()` counts waiting messages per chat, and `console_post` also gives the team the post's video. It changes no message, post or rule that exists. Older apps keep working.
+  1. Check that `sha256sum plaza_v2/supabase/chats.sql` starts with `2efd5d7a65fe266f`. Fresh backup, then `cd plaza_v2/supabase && bash apply_v2.sh chats.sql`.
+  2. Check: as `anon`, `select public.my_unread()` is refused; `messages` has the column `reply_to`; the number of messages is the same as before. Log it and push to the branch.
+  3. The web session sees that it's live and merges the branch into main. Wait until `plaza_share/public/logo.webp` is on `origin/main` (look once a minute, for up to 30 minutes, then stop and report).
+  4. Keep `plaza-share:tour` as the way back. Build `plaza-share:look` from `plaza_share/` on main, try it on a spare port with the same `.env`, then swap the `plaza-share` container (`--restart unless-stopped`, `-p 127.0.0.1:3105:3100`). Leave the tunnel, port 3100 and `xrp-admin` alone.
+  5. Check on `https://go.plazapro.shop`: `/logo.webp` 200, `/sitemap.xml` 200, `/housing/d357789f-466c-43d9-8b05-bb293c0037e8` 200 with `<video` in it, a made-up lodge 404. If anything fails, start the old image again and report.
 - **[2026-12-27] Share site from main, with the lodge videos: APPROVED by Jef on 2026-12-27, once.** The branch is merged into main first by the web session. No SQL, no other setting.
   1. Check that `origin/main` has `tour` in `plaza_share/lib/data.ts` (`git fetch origin main && git show origin/main:plaza_share/lib/data.ts | grep "const tour"`). If not, stop and report.
   2. The image running now (`plaza-share:shop`) stays as the way back. Build `plaza-share:tour` from `plaza_share/` on main. Try it on a spare port first, with the same `.env`.
@@ -112,6 +119,13 @@ _(cloud agent writes here)_
 - SQL is tested: `bash plaza_v2/supabase/tests/run.sh` applies all 5 files to a throwaway Postgres and runs the behaviour checks. You can run it on the server too (needs the `postgresql` package; it doesn't touch the real DB).
 
 ## Log
+- **Server agent [2026-12-27], `chats.sql`: applied once at 10:47 Lagos time, "All applied." The web session can merge now.** Hash matched (`2efd5d7a65fe266f`). Fresh backup first: `/root/backups/plaza_2026-12-27_1047.dump`, readable, with messages, profiles, listings and conversations in it.
+  - Checked: `anon` is refused `my_unread()`; `messages.reply_to` is there (uuid); 103 messages before and after. The `guard_reply` trigger is on. The live `console_post` differed from the new one only by the video field, so nothing was lost.
+  - Not tested: sending a reply in the app. Next: waiting for `plaza_share/public/logo.webp` on `origin/main`, then the share site.
+- **Server agent [2026-12-27], share site from main with the lodge videos: done, live at 09:33 Lagos time.** `const tour` was on `origin/main` (06f91dd). Built `plaza-share:tour` from a clean export of `plaza_share/` at that commit, tried it on spare port 3196 with the same `.env`, then swapped the `plaza-share` container (`--restart unless-stopped`, `127.0.0.1:3105:3100`).
+  - Checked on `https://go.plazapro.shop`: `/sitemap.xml` 200; `/housing/d357789f-466c-43d9-8b05-bb293c0037e8` 200 with `<video` in it (it was not there before the swap); a made-up lodge 404; `/shop/nobody-here` 404. The video file itself answers 200, `video/mp4`, about 2.6 MB. Not tested: playing it in a real browser or phone.
+  - No SQL and no other setting. Tunnel, port 3100 and `xrp-admin` not touched.
+  - Way back: image `plaza-share:shop` is kept. `docker rm -f plaza-share && docker run -d --name plaza-share --restart unless-stopped --env-file /root/plaza/plaza_share/.env -p 127.0.0.1:3105:3100 plaza-share:shop`
 - **[2026-12-26] Server agent: lighter health check DONE, at 02:23-02:31 Lagos time. The approval is used up.** The time gate (01:00-05:00 Lagos, 26 Dec) was open.
   1. Backed up `cds.yaml` to `/root/backups/cds.yaml.2026-12-26_0223`. The `rest` cluster's health check was exactly as expected: timeout 2s, interval 5s, unhealthy 3, healthy 2, `http_health_check: { path: / }`.
   2. In the `rest` cluster only, replaced `http_health_check:`/`path: /` with `tcp_health_check: {}`, keeping timeout/interval/thresholds. Edited in place — inode unchanged (539609, bind-mounted). `realtime` (which has the identical `http_health_check`/`path: /` block) and every other cluster left untouched; the file now has 2 `tcp_health_check` (functions + rest).

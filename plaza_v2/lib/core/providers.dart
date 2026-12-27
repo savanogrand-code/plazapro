@@ -180,3 +180,11 @@ final sectionsProvider = AsyncNotifierProvider<SeenNotifier<Map<String, SectionI
         (rows) => {for (final r in (rows as List).cast<Map<String, dynamic>>()) r['section'] as String: SectionInfo.fromJson(r)},
       ).onError((_, _) => const {}); // offline, or a server without sections yet: the database still decides
     }));
+
+/// Messages waiting in each chat. Every new message makes or changes an alert, so the open alerts say when to look again.
+final unreadChatsProvider = FutureProvider<Map<String, int>>((ref) {
+  if (ref.watch(currentUserIdProvider) == null) return const {};
+  ref.watch(notificationsProvider.select((n) => [for (final x in n.value ?? const <PlazaNotification>[]) if (x.type == 'chat' && !x.isRead) '${x.id}${x.createdAt}'].join()));
+  return ref.watch(repoProvider).unreadByChat();
+});
+final unreadMessagesProvider = Provider<int>((ref) => (ref.watch(unreadChatsProvider).value ?? const {}).values.fold(0, (a, b) => a + b));

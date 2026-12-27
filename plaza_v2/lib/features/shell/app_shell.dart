@@ -37,6 +37,11 @@ class AppShell extends ConsumerWidget {
       child: const Icon(Icons.add_rounded, size: 28),
     );
 
+    final unread = ref.watch(unreadMessagesProvider);
+    Widget icon(IconData i) => unread > 0 && (i == Icons.chat_bubble_outline_rounded || i == Icons.chat_bubble_rounded)
+        ? Badge(label: Text(unread > 99 ? '99+' : '$unread', semanticsLabel: '$unread unread'), child: Icon(i))
+        : Icon(i);
+
     if (wide) {
       return Scaffold(
         body: Row(children: [
@@ -48,7 +53,7 @@ class AppShell extends ConsumerWidget {
             indicatorColor: context.plaza.accentSoft,
             leading: Padding(padding: const EdgeInsets.symmetric(vertical: 16), child: fab),
             destinations: [
-              for (final d in _dest) NavigationRailDestination(icon: Icon(d.$1), selectedIcon: Icon(d.$2), label: Text(d.$3)),
+              for (final d in _dest) NavigationRailDestination(icon: icon(d.$1), selectedIcon: icon(d.$2), label: Text(d.$3)),
             ],
           ),
           VerticalDivider(width: 1, color: context.plaza.line),
@@ -66,7 +71,7 @@ class AppShell extends ConsumerWidget {
           selectedIndex: shell.currentIndex,
           onDestinationSelected: _go,
           destinations: [
-            for (final d in _dest) NavigationDestination(icon: Icon(d.$1), selectedIcon: Icon(d.$2), label: d.$3),
+            for (final d in _dest) NavigationDestination(icon: icon(d.$1), selectedIcon: icon(d.$2), label: d.$3),
           ],
         ),
       ),

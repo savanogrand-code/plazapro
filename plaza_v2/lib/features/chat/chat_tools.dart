@@ -33,34 +33,38 @@ String newId() {
 String chatProblem(Object e, String other) =>
     e is PostgrestException && (const {'blocked', 'person_gone', 'no_phone'}.contains(e.hint) || (e.hint ?? '').startsWith('offer_')) ? e.message : other;
 
-// ── Pictures on their way ───────────────────────────────────
-class SendingPhoto {
-  const SendingPhoto(this.id, this.chat, this.bytes, {this.problem});
+// ── Pictures and voice notes on their way ───────────────────────────────────
+class Outgoing {
+  const Outgoing(this.id, this.chat, this.bytes, {this.ending = 'jpg', this.problem});
   final String id, chat;
   final Uint8List bytes;
+
+  /// Of the file: jpg for a picture, m4a or webm for a voice note.
+  final String ending;
+  bool get voice => ending != 'jpg';
 
   /// Null while it's being sent.
   final String? problem;
 }
 
-/// Pictures that haven't arrived yet. They stay when someone leaves the chat, so a failed one can be sent again.
-class Outbox extends Notifier<List<SendingPhoto>> {
+/// Pictures and voice notes that haven't arrived yet. They stay when someone leaves the chat, so a failed one can be sent again.
+class Outbox extends Notifier<List<Outgoing>> {
   @override
-  List<SendingPhoto> build() {
+  List<Outgoing> build() {
     ref.watch(currentUserIdProvider); // another account starts empty
     return const [];
   }
 
-  Future<void> send(String chat, Uint8List jpeg) => _go(SendingPhoto(newId(), chat, jpeg));
-  Future<void> again(SendingPhoto p) => _go(SendingPhoto(p.id, p.chat, p.bytes));
+  Future<void> send(String chat, Uint8List bytes, {String ending = 'jpg'}) => _go(Outgoing(newId(), chat, bytes, ending: ending));
+  Future<void> again(Outgoing p) => _go(Outgoing(p.id, p.chat, p.bytes, ending: p.ending));
   void drop(String id) => state = [for (final p in state) if (p.id != id) p];
 
-  Future<void> _go(SendingPhoto p) async {
+  Future<void> _go(Outgoing p) async {
     state = [for (final x in state) if (x.id != p.id) x, p];
     final repo = ref.read(repoProvider);
     try {
       // Slow data gets two minutes. After that it's better to say so.
-      final message = await repo.uploadChatPhoto(p.chat, p.id, p.bytes).timeout(const Duration(minutes: 2));
+      final message = await repo.uploadChatFile(p.chat, p.id, p.bytes, p.ending).timeout(const Duration(minutes: 2));
       await repo.sendOnce(p.chat, p.id, message).timeout(const Duration(seconds: 30));
       // It stays until the chat shows the real one; this is for when live updates are off
       Timer(const Duration(seconds: 8), () {
@@ -68,16 +72,16 @@ class Outbox extends Notifier<List<SendingPhoto>> {
       });
     } catch (e) {
       if (!ref.mounted || !state.any((x) => x.id == p.id)) return;
-      state = [for (final x in state) x.id == p.id ? SendingPhoto(p.id, p.chat, p.bytes, problem: chatProblem(e, 'Not sent')) : x];
+      state = [for (final x in state) x.id == p.id ? Outgoing(p.id, p.chat, p.bytes, ending: p.ending, problem: chatProblem(e, 'Not sent')) : x];
     }
   }
 }
 
-final outboxProvider = NotifierProvider<Outbox, List<SendingPhoto>>(Outbox.new);
+final outboxProvider = NotifierProvider<Outbox, List<Outgoing>>(Outbox.new);
 
 class SendingBubble extends ConsumerWidget {
   const SendingBubble(this.p, {super.key});
-  final SendingPhoto p;
+  final Outgoing p;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => Align(
@@ -85,6 +89,17 @@ class SendingBubble extends ConsumerWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 3),
           child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            if (p.voice)
+              Container(
+                padding: const EdgeInsets.fromLTRB(14, 12, 18, 12),
+                decoration: BoxDecoration(color: context.colors.primary.withValues(alpha: .6), borderRadius: PRadius.all(PRadius.lg)),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.mic_rounded, color: context.colors.onPrimary),
+                  const SizedBox(width: 10),
+                  Text('Voice note', style: TextStyle(color: context.colors.onPrimary, fontWeight: FontWeight.w600)),
+                ]),
+              )
+            else
             Semantics(
               image: true,
               label: p.problem == null ? 'Picture, sending' : 'Picture, not sent',
@@ -102,7 +117,7 @@ class SendingBubble extends ConsumerWidget {
               Row(mainAxisSize: MainAxisSize.min, children: [
                 Flexible(child: Text(p.problem!, style: context.text.bodySmall?.copyWith(color: context.colors.error))),
                 TextButton(onPressed: () => ref.read(outboxProvider.notifier).again(p), child: const Text('Try again')),
-                IconButton(tooltip: 'Remove picture', onPressed: () => ref.read(outboxProvider.notifier).drop(p.id), icon: const Icon(Icons.close_rounded, size: 20)),
+                IconButton(tooltip: p.voice ? 'Remove voice note' : 'Remove picture', onPressed: () => ref.read(outboxProvider.notifier).drop(p.id), icon: const Icon(Icons.close_rounded, size: 20)),
               ]),
           ]),
         ),

@@ -80,6 +80,12 @@ class VoicePlayer extends Notifier<VoiceState> {
     }
   }
 
+  /// Before the microphone opens.
+  void hush() {
+    if (state.status == VoiceStatus.playing || state.status == VoiceStatus.loading) state = state.copyWith(status: VoiceStatus.paused);
+    _player?.pause().ignore();
+  }
+
   Future<void> seek(Duration to) async {
     state = state.copyWith(position: to);
     await _player?.seek(to);

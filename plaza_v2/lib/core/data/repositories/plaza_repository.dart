@@ -275,10 +275,10 @@ class PlazaRepository {
     return r == null ? null : Conversation.fromJson(r);
   }
 
-  Future<void> send(String conversationId, String text) async {
+  Future<void> send(String conversationId, String text, {String? replyTo}) async {
     final clean = text.trim();
     if (clean.isEmpty) return;
-    await _db.from('messages').insert({'conversation_id': conversationId, 'sender_id': uid, 'content': clean});
+    await _db.from('messages').insert({'conversation_id': conversationId, 'sender_id': uid, 'content': clean, 'reply_to': ?replyTo});
     await _db.from('conversations').update({
       'last_message_text': clean,
       'last_message_sender_id': uid,
@@ -295,15 +295,22 @@ class PlazaRepository {
     }
   }
 
-  /// Puts a picture in the private `chat-media` folder of this chat, and returns the message for it. Only the two people can open it.
-  Future<String> uploadChatPhoto(String conversationId, String id, Uint8List jpeg) async {
-    final path = '$conversationId/$id.jpg';
+  /// Puts a picture or voice note in the private `chat-media` folder of this chat, and returns the message for it. Only the two people can open it.
+  Future<String> uploadChatFile(String conversationId, String id, Uint8List bytes, String ending) async {
+    final path = '$conversationId/$id.$ending';
+    final type = switch (ending) { 'jpg' => 'image/jpeg', 'webm' => 'audio/webm', _ => 'audio/mp4' };
     try {
-      await _db.storage.from('chat-media').uploadBinary(path, jpeg, fileOptions: const FileOptions(contentType: 'image/jpeg'));
+      await _db.storage.from('chat-media').uploadBinary(path, bytes, fileOptions: FileOptions(contentType: type));
     } on StorageException catch (e) {
       if (e.statusCode != '409' && !e.message.contains('already exists')) rethrow; // it did arrive the first time
     }
-    return '[MEDIA:${Env.supabaseUrl}/storage/v1/object/chat-media/$path]';
+    return '[${ending == 'jpg' ? 'MEDIA' : 'AUDIO'}:${Env.supabaseUrl}/storage/v1/object/chat-media/$path]';
+  }
+
+  /// How many messages wait in each chat.
+  Future<Map<String, int>> unreadByChat() async {
+    final r = await _db.rpc('my_unread');
+    return {if (r is Map) for (final e in r.entries) '${e.key}': (e.value as num).toInt()};
   }
 
   // ── Offers and phone numbers (stage2.sql). The server checks who may do what.

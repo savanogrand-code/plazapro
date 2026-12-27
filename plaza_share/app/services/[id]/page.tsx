@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { clip, getService, naira, ogImage, listed } from "@/lib/data";
-import { Gallery, Gone, OpenInApp, Who } from "@/app/ui";
+import { Gone, Icon, OpenInApp, Post, Who } from "@/app/ui";
 
 type P = { params: Promise<{ id: string }> };
 export const revalidate = 300;
@@ -22,15 +22,14 @@ export default async function Page({ params }: P) {
   if (s.status !== "active") return <Gone what="service" status={s.status} />;
   const prices = (s.packages ?? []).filter((p) => p.title);
   return (
-    <main>
-      {!!s.portfolio_photos?.length && <Gallery photos={s.portfolio_photos} alt={s.title} />}
+    <Post photos={s.portfolio_photos ?? []} alt={s.title}>
+      {s.starting_price != null && <p className="price"><small>From</small> {naira(s.starting_price)}</p>}
       <h1>{s.title}</h1>
-      <div className="price">From {naira(s.starting_price)}</div>
-      {s.location && <p className="meta"><span>📍 {s.location}</span></p>}
-      {s.description && <div className="card"><h2>Details</h2><p className="desc">{s.description}</p></div>}
-      {prices.length > 0 && <div className="card"><h2>Prices</h2>{prices.map((p, i) => <p key={i}>{p.title}: {naira(p.price)}</p>)}</div>}
+      {s.location && <p className="meta"><span><Icon n="pin" />{s.location}</span></p>}
+      {s.description?.trim() && <section><h2>Details</h2><p className="desc">{s.description.trim()}</p></section>}
+      {prices.length > 0 && <section><h2>Prices</h2>{prices.map((p, i) => <p className="line" key={i}><span>{p.title}</span><b>{naira(p.price)}</b></p>)}</section>}
       <Who label="Offers this service" p={{ full_name: s.provider_name, avatar_url: s.provider_avatar, is_verified: s.is_provider_verified }} />
-      <OpenInApp path={`/services/${s.id}`} label="Contact them in Plaza" />
-    </main>
+      <OpenInApp path={`/services/${s.id}`} label="Contact them" />
+    </Post>
   );
 }

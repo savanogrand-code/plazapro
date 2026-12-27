@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { clip, getPaper, ogImage } from "@/lib/data";
-import { Gone, OpenInApp } from "@/app/ui";
+import { Gone, OpenInApp, Post } from "@/app/ui";
 
 type P = { params: Promise<{ id: string }> };
 export const revalidate = 300;
@@ -24,12 +24,12 @@ export default async function Page({ params }: P) {
   if (!p) notFound();
   if (!p.is_verified) return <Gone what="paper" status="pending_approval" />;
   return (
-    <main>
-      <h1>{p.course_code}</h1>
-      <p className="meta" style={{ fontSize: 17 }}><span>{p.course_title}</span></p>
+    <Post photos={[]} alt="">
+      <p className="price">{p.course_code}</p>
+      <h1>{p.course_title}</h1>
       <div className="tags">{[when(p), p.level, p.department].filter(Boolean).map((t) => <span key={t} className="tag">{t}</span>)}</div>
-      {p.content_text && <div className="card"><h2>First questions</h2><p className="desc">{clip(p.content_text, 420)}</p></div>}
-      <OpenInApp path={`/study/${p.id}`} label="Read it all in Plaza" />
-    </main>
+      {p.content_text && <section><h2>First questions</h2><p className="desc">{clip(p.content_text, 420)}</p></section>}
+      <OpenInApp path={`/study/${p.id}`} label="Read the whole paper" />
+    </Post>
   );
 }

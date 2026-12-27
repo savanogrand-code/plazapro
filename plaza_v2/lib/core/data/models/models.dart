@@ -289,12 +289,15 @@ class Message {
     required this.content,
     this.isRead = false,
     this.mediaUrl,
+    this.replyTo,
     required this.createdAt,
   });
 
   final String id, conversationId, senderId, content;
   final bool isRead;
-  final String? mediaUrl;
+
+  /// The message this one answers.
+  final String? mediaUrl, replyTo;
   final DateTime createdAt;
 
   factory Message.fromJson(Map<String, dynamic> j) => Message(
@@ -304,6 +307,7 @@ class Message {
         content: j['content'] as String? ?? '',
         isRead: j['is_read'] as bool? ?? false,
         mediaUrl: j['media_url'] as String?,
+        replyTo: j['reply_to'] as String?,
         createdAt: _date(j['created_at']),
       );
 }

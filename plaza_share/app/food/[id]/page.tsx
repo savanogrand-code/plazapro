@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { clip, getKitchen, naira, ogImage } from "@/lib/data";
-import { Gallery, Gone, OpenInApp } from "@/app/ui";
+import { Gone, Icon, OpenInApp, Post } from "@/app/ui";
 
 type P = { params: Promise<{ id: string }> };
 export const revalidate = 300;
@@ -20,16 +20,15 @@ export default async function Page({ params }: P) {
   if (!k) notFound();
   if (k.status !== "active") return <Gone what="kitchen" />;
   return (
-    <main>
-      {k.avatar_url && <Gallery photos={[k.avatar_url]} alt={k.name} />}
+    <Post photos={k.avatar_url ? [k.avatar_url] : []} alt={k.name}>
       <h1>{k.name}</h1>
-      <p className="meta">{k.specialty && <span>{k.specialty}</span>}{k.lodge_name && <span>📍 {k.lodge_name}</span>}</p>
+      <p className="meta">{k.specialty && <span>{k.specialty}</span>}{k.lodge_name && <span><Icon n="pin" />{k.lodge_name}</span>}</p>
       <div className="tags">
         <span className="tag hot">{k.delivery_fee ? `Delivery ${naira(k.delivery_fee)}` : "Free delivery"}</span>
         {k.is_open_now === false && <span className="tag">Closed now</span>}
       </div>
-      {k.bio && <div className="card"><h2>About</h2><p className="desc">{k.bio}</p></div>}
-      <OpenInApp path={`/food/${k.id}`} label="See the menu in Plaza" />
-    </main>
+      {k.bio?.trim() && <section><h2>About</h2><p className="desc">{k.bio.trim()}</p></section>}
+      <OpenInApp path={`/food/${k.id}`} label="See the menu" />
+    </Post>
   );
 }

@@ -26,6 +26,14 @@ export const ago = (t?: string | null) => {
 };
 export const safeLink = (u?: string | null) => u && /^https:\/\//.test(u) ? u : undefined;
 
+/** A post's video in a small copy, with a picture from it. Only from the places Plaza keeps videos. */
+export const videoOf = (u?: string | null): { src: string; poster?: string } | undefined => {
+  const cdn = 'https://res.cloudinary.com/drjomxmbv/video/upload/';
+  if (!u || /[?#\s]|\.\./.test(u)) return;
+  if (u.startsWith(cdn)) { const name = u.slice(cdn.length).replace(/\.\w+$/, ''); return { src: `${cdn}f_mp4,vc_h264,q_auto,c_limit,w_720,h_1280/${name}.mp4`, poster: `${cdn}so_1,f_jpg,q_auto,c_limit,w_640/${name}.jpg` }; }
+  if (u.startsWith('https://api.plazapro.shop/storage/v1/object/public/listing-')) return { src: u };
+};
+
 const paths: Row = {
   home: 'M3 11 12 4l9 7v9h-6v-6H9v6H3z', queue: 'M4 5h16v10h-5l-1 3h-4l-1-3H4z', people: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zm-6 9c0-4 3-6 6-6s6 2 6 6zm13-9a3 3 0 1 0-1-5.8M17 14c2.5.4 4 2.4 4 6', posts: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
   money: 'M3 6h18v12H3zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', messages: 'M4 10v4h3l8 5V5L7 10zM18 9c1 2 1 4 0 6', controls: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4', team: 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM9 12l2 2 4-4', log: 'M5 4h14v16H5zM8 9h8M8 13h8M8 17h5',

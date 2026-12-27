@@ -40,11 +40,11 @@ export const getHousing = async (id: string): Promise<Housing | null> => {
 
 export type Item = {
   id: string; title: string; description: string | null; price: number | null; condition: string | null;
-  category: string | null; photos: string[] | null; location_text: string | null; status: string; seller_id: string | null; seller: Person | null;
+  category: string | null; photos: string[] | null; location_text: string | null; status: string; campus_id: string | null; seller_id: string | null; video_url: string | null; seller: Person | null;
 };
 export const getItem = async (id: string): Promise<Item | null> => {
   const i = await one<Omit<Item, "seller">>("marketplace_listings", id,
-    `id,title,description,price,condition,category,photos,location_text,status,seller_id`);
+    `id,title,description,price,condition,category,photos,location_text,status,campus_id,seller_id,video_url`);
   return i && { ...i, seller: await person(i.seller_id) };
 };
 
@@ -112,11 +112,26 @@ export async function getShop(link: string): Promise<Shop | null> {
   if (!who) return null;
   if (!homes || !items) throw new Error("Couldn't list the shop"); // keep the page we have, not an empty shop
   const posts: ShopPost[] = [
-    ...homes.map((h) => ({ path: `/housing/${h.id}`, title: h.title, price: `${naira(h.rent_amount)} ${period(h.rent_period)}`.trim(), photo: h.photos?.[0] ?? null, place: h.address, at: h.created_at })),
-    ...items.map((i) => ({ path: `/market/${i.id}`, title: i.title, price: naira(i.price), photo: i.photos?.[0] ?? null, place: i.location_text, at: i.created_at })),
+    ...homes.map(homePost),
+    ...items.map(itemPost),
   ].sort((a, b) => b.at.localeCompare(a.at));
   const n = stars?.length ?? 0;
   return { ...who, ...s, posts, reviews: n, stars: n ? (stars!.reduce((t, r) => t + r.rating, 0) / n).toFixed(1) : null };
+}
+
+const homePost = (h: { id: string; title: string; rent_amount: number | null; rent_period: string | null; address: string | null; photos: string[] | null; created_at: string }): ShopPost =>
+  ({ path: `/housing/${h.id}`, title: h.title, price: `${naira(h.rent_amount)} ${period(h.rent_period)}`.trim(), photo: h.photos?.[0] ?? null, place: h.address, at: h.created_at });
+const itemPost = (i: { id: string; title: string; price: number | null; location_text: string | null; photos: string[] | null; created_at: string }): ShopPost =>
+  ({ path: `/market/${i.id}`, title: i.title, price: naira(i.price), photo: i.photos?.[0] ?? null, place: i.location_text, at: i.created_at });
+
+/** Six other live posts on the same campus, the same kind first. None when the server can't say: the page works without them. */
+export async function others(section: "housing" | "market", post: { id: string; campus_id: string | null; category: string | null }): Promise<ShopPost[]> {
+  if (!post.campus_id || !/^[\w-]{1,60}$/.test(post.campus_id)) return [];
+  const home = section === "housing";
+  type Row = Parameters<typeof homePost>[0] & Parameters<typeof itemPost>[0] & { category: string | null };
+  const rows = await list<Row>(`${home ? "listings" : "marketplace_listings"}?status=eq.active&campus_id=eq.${post.campus_id}&select=id,title,category,${home ? "rent_amount,rent_period,address" : "price,location_text"},photos,created_at&order=created_at.desc&limit=60`, 300);
+  const rest = (rows ?? []).filter((r) => r.id !== post.id && r.photos?.length);
+  return [...rest.filter((r) => r.category === post.category), ...rest.filter((r) => r.category !== post.category)].slice(0, 6).map(home ? homePost : itemPost);
 }
 
 /** Rows from PostgREST, or null when it can't be reached. */
@@ -171,6 +186,8 @@ export const img = (url: string | null | undefined, w: number) => {
     return `${url.replace("/object/public/", "/render/image/public/")}?width=${w}&quality=70&resize=contain`;
   return url;
 };
+/** "self_contained" reads "Self contained". */
+export const plain = (s: string | null | undefined) => { const t = (s ?? "").replace(/_/g, " ").trim(); return t ? t[0].toUpperCase() + t.slice(1) : ""; };
 /** A walkthrough in a size for phones, with a picture from it. Only from the places Plaza keeps videos. */
 export const tour = (url: string | null | undefined) => {
   const cdn = "https://res.cloudinary.com/drjomxmbv/video/upload/";

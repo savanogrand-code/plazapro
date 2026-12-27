@@ -20,7 +20,7 @@ GitHub → the repository → Settings → Secrets and variables → Actions:
 | `PLAZA_KEYSTORE_BASE64` | the output of `base64 -w0 plaza.jks` |
 | `PLAZA_KEYSTORE_PASSWORD` | the password |
 | `SUPABASE_ANON_KEY` | the public (anon) key |
-| `MAPBOX_TOKEN` | the public `pk.` token |
+| `MAPBOX_TOKEN` | a public `pk.` token **without URL restrictions** (the website's token only works on the website). Without it the maps stay empty |
 
 Then Actions → "Build Plaza Android app" → Run workflow. The app is attached to the run. Nothing is published.
 
