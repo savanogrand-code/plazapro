@@ -119,6 +119,9 @@ _(cloud agent writes here)_
 - SQL is tested: `bash plaza_v2/supabase/tests/run.sh` applies all 5 files to a throwaway Postgres and runs the behaviour checks. You can run it on the server too (needs the `postgresql` package; it doesn't touch the real DB).
 
 ## Log
+- **Server agent [2026-12-27], `chats.sql`: applied once at 10:47 Lagos time, "All applied." The web session can merge now.** Hash matched (`2efd5d7a65fe266f`). Fresh backup first: `/root/backups/plaza_2026-12-27_1047.dump`, readable, with messages, profiles, listings and conversations in it.
+  - Checked: `anon` is refused `my_unread()`; `messages.reply_to` is there (uuid); 103 messages before and after. The `guard_reply` trigger is on. The live `console_post` differed from the new one only by the video field, so nothing was lost.
+  - Not tested: sending a reply in the app. Next: waiting for `plaza_share/public/logo.webp` on `origin/main`, then the share site.
 - **Server agent [2026-12-27], share site from main with the lodge videos: done, live at 09:33 Lagos time.** `const tour` was on `origin/main` (06f91dd). Built `plaza-share:tour` from a clean export of `plaza_share/` at that commit, tried it on spare port 3196 with the same `.env`, then swapped the `plaza-share` container (`--restart unless-stopped`, `127.0.0.1:3105:3100`).
   - Checked on `https://go.plazapro.shop`: `/sitemap.xml` 200; `/housing/d357789f-466c-43d9-8b05-bb293c0037e8` 200 with `<video` in it (it was not there before the swap); a made-up lodge 404; `/shop/nobody-here` 404. The video file itself answers 200, `video/mp4`, about 2.6 MB. Not tested: playing it in a real browser or phone.
   - No SQL and no other setting. Tunnel, port 3100 and `xrp-admin` not touched.
