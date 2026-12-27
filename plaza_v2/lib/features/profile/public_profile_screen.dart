@@ -11,6 +11,7 @@ import '../../core/utils/share.dart';
 import '../../core/widgets/ui.dart';
 import '../shop/whatsapp.dart';
 import 'reviews_section.dart';
+import '../../core/motion/plaza_line.dart';
 
 final personListingsProvider = FutureProvider.autoDispose.family<List<Listing>, String>((ref, id) => ref.watch(repoProvider).activeListingsOf(id));
 
@@ -28,7 +29,7 @@ class ShopScreen extends ConsumerWidget {
         leading: IconButton(tooltip: 'Back', icon: const Icon(Icons.arrow_back_rounded), onPressed: () => context.canPop() ? context.pop() : context.go('/')),
       ),
       body: s.isLoading
-          ? const Center(child: CircularProgressIndicator())
+          ? const PlazaLoader()
           : s.hasError
               ? ErrorState(onRetry: () => ref.invalidate(shopProvider(link)))
               : EmptyState(icon: Icons.storefront_outlined, title: "We can't find this shop", message: 'Check the link, or look around the market.', action: 'Open the market', onAction: () => context.go('/market')),
@@ -68,7 +69,7 @@ class PublicProfileScreen extends ConsumerWidget {
       return Scaffold(
         appBar: bar,
         body: person.isLoading
-            ? const Center(child: CircularProgressIndicator())
+            ? const PlazaLoader()
             : person.hasError
                 ? ErrorState(onRetry: () => ref.invalidate(profileProvider(id)))
                 : const EmptyState(icon: Icons.person_off_outlined, title: 'This person is no longer on Plaza'),

@@ -26,6 +26,8 @@ import '../payments/checkout_sheet.dart';
 import 'event_feed.dart';
 import 'event_money.dart';
 import '../../core/utils/share.dart';
+import '../../core/motion/celebrate.dart';
+import '../../core/motion/plaza_line.dart';
 
 final eventByIdProvider = FutureProvider.family<CampusEvent?, String>((ref, id) => ref.watch(socialRepoProvider).eventById(id));
 final myTicketsProvider = FutureProvider<List<EventTicket>>((ref) {
@@ -237,7 +239,7 @@ class _EventDetailState extends ConsumerState<EventDetailScreen> {
   @override
   Widget build(BuildContext context) {
     return ref.watch(eventByIdProvider(widget.id)).orTapped(widget.id).when(
-          loading: () => Scaffold(appBar: PlazaBar(), body: const Center(child: CircularProgressIndicator())),
+          loading: () => Scaffold(appBar: PlazaBar(), body: const PlazaLoader()),
           error: (_, _) => Scaffold(appBar: PlazaBar(), body: ErrorState(onRetry: () => ref.invalidate(eventByIdProvider(widget.id)))),
           data: (e) {
             if (e == null) return Scaffold(appBar: PlazaBar(), body: const EmptyState(icon: Icons.event_busy_outlined, title: 'Event not found'));
@@ -386,7 +388,7 @@ class TicketsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
         appBar: PlazaBar(title: const Text('My tickets')),
         body: ref.watch(myTicketsProvider).when(
-              loading: () => const Center(child: CircularProgressIndicator()),
+              loading: () => const PlazaLoader(),
               error: (_, _) => ErrorState(onRetry: () => ref.invalidate(myTicketsProvider)),
               data: (all) {
                 if (all.isEmpty) {
@@ -463,7 +465,7 @@ class TicketPassScreen extends ConsumerWidget {
       backgroundColor: PColors.ink,
       appBar: PlazaBar(backgroundColor: PColors.ink, foregroundColor: Colors.white, title: const Text('Ticket')),
       body: t == null
-          ? const Center(child: CircularProgressIndicator())
+          ? const PlazaLoader()
           : Center(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(24),
@@ -609,6 +611,7 @@ class _CreateEventState extends ConsumerState<CreateEventScreen> {
         final paid = unpaid && await payForEvent(context, made.id, _title.text.trim(), fee);
         if (!mounted) return;
         context.pushReplacement('/events/${made.id}');
+        if (!unpaid || paid) celebrate(context, made.status == 'active' && _free && !unpaid ? "It's up!" : 'Sent!', color: PostKind.event.pop);
         _say(unpaid && !paid
             ? "Saved, but not live. Pay for it on the event's page."
             : made.status == 'pending_approval' || !_free

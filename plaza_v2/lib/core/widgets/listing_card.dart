@@ -10,19 +10,30 @@ import '../utils/format.dart';
 import '../video/tour.dart';
 import 'ui.dart';
 import 'sign_in_prompt.dart';
+import 'package:flutter/services.dart';
+import '../motion/motion.dart';
 
 void openListing(BuildContext context, Listing l) => openPost(context, '/${l.kind == ListingKind.housing ? 'housing' : 'market'}/${l.id}', l.id, l);
 
-class SaveButton extends ConsumerWidget {
+class SaveButton extends ConsumerStatefulWidget {
   const SaveButton(this.listing, {super.key, this.onImage = true});
   final Listing listing;
   final bool onImage;
+  @override
+  ConsumerState<SaveButton> createState() => _SaveButtonState();
+}
+
+class _SaveButtonState extends ConsumerState<SaveButton> {
+  bool _tapped = false; // hearts that were saved before don't burst when the page opens
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
+    final listing = widget.listing, onImage = widget.onImage;
     final saved = ref.watch(favoritesProvider).value?.contains('${listing.kind.name}:${listing.id}') ?? false;
     Future<void> toggle() async {
       if (ref.read(currentUserIdProvider) == null) return showSignInPrompt(context, 'Sign in to save listings');
+      _tapped = true;
+      if (!saved) HapticFeedback.lightImpact().ignore();
       try {
         await ref.read(favoritesProvider.notifier).toggle(listing);
       } catch (_) {
@@ -36,7 +47,9 @@ class SaveButton extends ConsumerWidget {
     return Semantics(
       label: saved ? 'Remove from saved' : 'Save',
       button: true,
-      child: Material(
+      child: Listener(
+        onPointerDown: Press.keep,
+        child: Material(
         color: onImage ? Colors.white.withValues(alpha: .92) : Colors.transparent,
         shape: const CircleBorder(),
         child: InkWell(
@@ -44,12 +57,17 @@ class SaveButton extends ConsumerWidget {
           onTap: toggle,
           child: Padding(
             padding: const EdgeInsets.all(7),
-            child: Icon(
-              saved ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-              size: 18,
-              color: saved ? PColors.amber : (onImage ? PColors.ink : context.colors.onSurface),
+            child: HeartPop(
+              on: saved,
+              tapped: _tapped,
+              child: Icon(
+                saved ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                size: 18,
+                color: saved ? PColors.amber : (onImage ? PColors.ink : context.colors.onSurface),
+              ),
             ),
           ),
+        ),
         ),
       ),
     );
@@ -74,6 +92,7 @@ class ListingCard extends StatelessWidget {
       width: width,
       child: Semantics(
         button: true,
+        child: Press(
         child: InkWell(
         borderRadius: PRadius.all(PRadius.md),
         onTap: () => openListing(context, l),
@@ -81,7 +100,7 @@ class ListingCard extends StatelessWidget {
           AspectRatio(
             aspectRatio: 1,
             child: Stack(fit: StackFit.expand, children: [
-              NetImage(l.cover, radius: PRadius.md),
+              FlyFrom(id: l.id, url: l.cover, radius: PRadius.md, child: NetImage(l.cover, radius: PRadius.md)),
               if (status != null)
                 ClipRRect(
                   borderRadius: PRadius.all(PRadius.md),
@@ -116,6 +135,7 @@ class ListingCard extends StatelessWidget {
             style: context.text.bodySmall?.copyWith(color: muted),
           ),
         ]),
+      ),
       ),
       ),
     );
@@ -164,7 +184,11 @@ class ListingGrid extends StatelessWidget {
           mainAxisExtent: cell + words.ceilToDouble(),
         ),
         delegate: SliverChildBuilderDelegate(
-          (_, i) => loading ? const ListingCardSkeleton() : ListingCard(items[i]),
+          (_, i) => loading
+              ? const ListingCardSkeleton()
+              : i < 12
+                  ? Enter(id: 'grid:${items[i].id}', index: i % (cols * 3), child: ListingCard(items[i]))
+                  : ListingCard(items[i]),
           childCount: loading ? cols * 3 : items.length,
         ),
       ),

@@ -18,6 +18,7 @@ import '../create/post_style.dart';
 import 'exam_text.dart';
 import 'offline.dart' as offline;
 import 'study_data.dart';
+import '../../core/motion/plaza_line.dart';
 
 class StudyScreen extends ConsumerStatefulWidget {
   const StudyScreen({super.key});
@@ -158,7 +159,7 @@ class SavedPapersScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
         appBar: PlazaBar(title: const Text('On this phone')),
         body: ref.watch(savedPapersProvider).when(
-              loading: () => const Center(child: CircularProgressIndicator()),
+              loading: () => const PlazaLoader(),
               error: (_, _) => ErrorState(onRetry: () => ref.invalidate(savedPapersProvider)),
               data: (list) => list.isEmpty
                   ? const EmptyState(icon: Icons.download_outlined, title: 'Nothing saved yet', message: 'Open a paper and tap Save. You can then read it without data.')
@@ -224,7 +225,7 @@ class _PaperState extends ConsumerState<PaperScreen> {
 
   @override
   Widget build(BuildContext context) => ref.watch(paperProvider(widget.id)).when(
-        loading: () => Scaffold(appBar: PlazaBar(), body: const Center(child: CircularProgressIndicator())),
+        loading: () => Scaffold(appBar: PlazaBar(), body: const PlazaLoader()),
         error: (_, _) => Scaffold(appBar: PlazaBar(), body: ErrorState(onRetry: () => ref.invalidate(paperProvider(widget.id)))),
         data: (p) {
           if (p == null) return Scaffold(appBar: PlazaBar(), body: const EmptyState(icon: Icons.search_off_rounded, title: 'Paper not found', message: 'It may have been removed.'));
@@ -303,7 +304,7 @@ class _PdfPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     if (!p.hasFile) return const EmptyState(icon: Icons.insert_drive_file_outlined, title: "This paper's file is missing", message: 'Tell us and we will look for it.');
     return ref.watch(pdfProvider(p.id)).when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const PlazaLoader(),
           error: (_, _) => ErrorState(onRetry: () => ref.invalidate(pdfProvider(p.id))),
           data: (bytes) => PdfViewer.data(
             bytes,

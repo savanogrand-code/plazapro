@@ -18,6 +18,7 @@ import '../chat/chat_screens.dart';
 import '../shop/whatsapp.dart';
 import '../notifications/notification_screens.dart' show turnOnAlerts;
 import 'account_screens.dart';
+import '../../core/motion/plaza_line.dart';
 export 'account_screens.dart';
 
 class ProfileScreen extends ConsumerWidget {
@@ -36,7 +37,7 @@ class ProfileScreen extends ConsumerWidget {
         IconButton(tooltip: 'Settings', icon: const Icon(Icons.settings_outlined), onPressed: () => context.push('/settings')),
       ]),
       body: me.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const PlazaLoader(),
         error: (_, _) => ErrorState(onRetry: () => ref.invalidate(myProfileProvider)),
         data: (p) => RefreshIndicator(
           onRefresh: () async {

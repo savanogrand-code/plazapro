@@ -24,6 +24,8 @@ import '../../core/config/env.dart';
 import '../../core/widgets/plaza_logo.dart';
 import 'home_cards.dart';
 import 'home_posts.dart';
+import '../../core/motion/kind_art.dart';
+import '../../core/motion/motion.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -105,11 +107,11 @@ class HomeScreen extends ConsumerWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('${_greeting()}${firstName != null ? ', $firstName' : ''}',
                     maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text.bodyMedium?.copyWith(color: context.plaza.muted)),
-                Semantics(header: true, child: FittedBox(fit: BoxFit.scaleDown, child: Text('Wetin you dey find?', style: signFont(29, color: context.colors.onSurface)))),
+                Semantics(header: true, label: 'Wetin you dey find?', excludeSemantics: true, child: const _Headline()),
               ]),
             ),
           ),
-          SliverToBoxAdapter(child: SearchField(hint: 'Search lodges, gadgets, books…', readOnly: true, onTap: () => context.go('/market'))),
+          SliverToBoxAdapter(child: _FindBox(onTap: () => context.go('/market'))),
           const SliverToBoxAdapter(child: SizedBox(height: 18)),
           SliverToBoxAdapter(child: waiting ? const _StageWait() : HomeStage(up, onPost: create)),
           SliverToBoxAdapter(child: _tiles(sections)),
@@ -136,7 +138,7 @@ class HomeScreen extends ConsumerWidget {
                   padding: PSpace.page,
                   itemCount: cheap.length,
                   separatorBuilder: (_, _) => const SizedBox(width: 12),
-                  itemBuilder: (_, i) => ListingCard(cheap[i], width: 156),
+                  itemBuilder: (_, i) => Enter(id: 'cheap:${cheap[i].id}', index: i, child: ListingCard(cheap[i], width: 156)),
                 ),
               ),
             ),
@@ -161,21 +163,65 @@ class HomeScreen extends ConsumerWidget {
   List<Listing> _live(AsyncValue<Feed<Listing>>? feed) => [for (final l in feed?.value?.items ?? const <Listing>[]) if (l.status == 'active') l];
 
   Widget _tiles(Map<String, SectionInfo> sections) => KindTiles([
-        for (final (kind, icon, label, route, section) in [
-          (PostKind.place, null, 'Lodges', '/housing', 'housing'),
-          (PostKind.item, null, 'Market', '/market', 'market'),
-          (PostKind.roommate, null, 'Roommates', '/roommates', 'roommates'),
+        for (final (kind, art, label, route, section) in [
+          (PostKind.place, Art.lodge, 'Lodges', '/housing', 'housing'),
+          (PostKind.item, Art.market, 'Market', '/market', 'market'),
+          (PostKind.roommate, Art.mates, 'Roommates', '/roommates', 'roommates'),
           if (!Env.lite) ...[
-            (PostKind.event, null, 'Events', '/events', 'events'),
-            (PostKind.paper, null, 'Study', '/study', 'study'),
-            (PostKind.food, null, 'Food', '/food', 'food'),
-            (PostKind.service, null, 'Services', '/services', 'services'),
+            (PostKind.event, Art.party, 'Events', '/events', 'events'),
+            (PostKind.paper, Art.book, 'Study', '/study', 'study'),
+            (PostKind.food, Art.pot, 'Food', '/food', 'food'),
+            (PostKind.service, Art.scissors, 'Services', '/services', 'services'),
           ],
-          (Env.lite ? PostKind.service : PostKind.place, Icons.map_rounded, 'Map', '/housing/map', 'housing'),
+          (Env.lite ? PostKind.service : PostKind.place, Art.map, 'Map', '/housing/map', 'housing'),
         ])
           if (sections[section]?.status != 'off' || sections[section]!.canSee)
-            (kind: kind, icon: icon, label: label, route: route, soon: sections[section]?.status == 'soon'),
+            (kind: kind, art: art, label: label, route: route, soon: sections[section]?.status == 'soon'),
       ]);
+}
+
+/// The words are hung up one by one, like signs, the first time Plaza opens.
+class _Headline extends StatelessWidget {
+  const _Headline();
+  @override
+  Widget build(BuildContext context) => FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          for (final (i, w) in const ['Wetin ', 'you ', 'dey ', 'find?'].indexed) Enter(id: 'headline:$w', index: i * 2, rise: -22, child: Text(w, style: signFont(29, color: context.colors.onSurface))),
+        ]),
+      );
+}
+
+/// Looks like the search box, and gives ideas of what people look for.
+class _FindBox extends StatelessWidget {
+  const _FindBox({required this.onTap});
+  final VoidCallback onTap;
+  static const _first = 'Search lodges, gadgets, books…';
+
+  @override
+  Widget build(BuildContext context) {
+    final style = context.text.bodyLarge?.merge(Theme.of(context).inputDecorationTheme.hintStyle);
+    return Padding(
+      padding: PSpace.page,
+      child: Semantics(
+        button: true,
+        label: _first,
+        excludeSemantics: true,
+        onTap: onTap,
+        child: Press(
+          depth: .02,
+          child: InkWell(
+            borderRadius: PRadius.all(PRadius.md),
+            onTap: onTap,
+            child: InputDecorator(
+              decoration: InputDecoration(prefixIcon: Icon(Icons.search_rounded, color: context.plaza.muted)),
+              child: RollingWords(const [_first, 'Try “self contain”', 'Try “standing fan”', 'Try “iPhone”', 'Try “sneakers”', 'Try “mini fridge”'], style: style),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// What counts as cheap in the market.

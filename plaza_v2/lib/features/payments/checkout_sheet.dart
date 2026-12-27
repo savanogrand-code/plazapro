@@ -8,6 +8,7 @@ import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/format.dart';
 import '../../core/widgets/ui.dart';
+import '../../core/motion/plaza_line.dart';
 
 /// Opens Paystack's hosted checkout and confirms the payment with the
 /// server when the user comes back to the app (or taps "I've paid").
@@ -178,12 +179,7 @@ class _CheckoutSheetState extends ConsumerState<_CheckoutSheet> with WidgetsBind
 
   Widget _success(BuildContext context) => Column(mainAxisSize: MainAxisSize.min, children: [
         const SizedBox(height: 8),
-        Container(
-          width: 80,
-          height: 80,
-          decoration: BoxDecoration(color: context.plaza.verifiedSoft, shape: BoxShape.circle),
-          child: Icon(Icons.check_rounded, size: 44, color: context.plaza.verified),
-        ),
+        DrawnTick(color: context.plaza.verified, back: context.plaza.verifiedSoft),
         const SizedBox(height: 16),
         Text('Payment confirmed', style: context.text.headlineMedium),
         const SizedBox(height: 6),

@@ -23,6 +23,8 @@ import '../create/post_style.dart';
 import '../payments/boost.dart';
 import '../payments/checkout_sheet.dart';
 import 'service_data.dart';
+import '../../core/motion/celebrate.dart';
+import '../../core/motion/plaza_line.dart';
 
 const _icons = {
   'barbering': Icons.content_cut_rounded, 'braiding': Icons.face_3_rounded, 'makeup': Icons.brush_rounded, 'tailoring': Icons.checkroom_rounded, 'phoneRepairs': Icons.build_rounded, //
@@ -211,7 +213,7 @@ class ServiceScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => ref.watch(serviceByIdProvider(id)).orTapped(id).when(
-        loading: () => Scaffold(appBar: PlazaBar(), body: const Center(child: CircularProgressIndicator())),
+        loading: () => Scaffold(appBar: PlazaBar(), body: const PlazaLoader()),
         error: (_, _) => Scaffold(appBar: PlazaBar(), body: ErrorState(onRetry: () => ref.invalidate(serviceByIdProvider(id)))),
         data: (s) => s == null
             ? Scaffold(appBar: PlazaBar(), body: const EmptyState(icon: Icons.search_off_rounded, title: 'Service not found', message: 'It may have been removed.'))
@@ -347,7 +349,7 @@ class EditServiceScreen extends ConsumerWidget {
   final String id;
   @override
   Widget build(BuildContext context, WidgetRef ref) => ref.watch(serviceByIdProvider(id)).when(
-        loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
+        loading: () => const Scaffold(body: PlazaLoader()),
         error: (_, _) => Scaffold(appBar: PlazaBar(), body: ErrorState(onRetry: () => ref.invalidate(serviceByIdProvider(id)))),
         data: (s) => s == null || s.ownerId != ref.watch(currentUserIdProvider)
             ? Scaffold(appBar: PlazaBar(), body: const EmptyState(icon: Icons.lock_outline_rounded, title: "You can't edit this post"))
@@ -467,6 +469,7 @@ class _ServiceFormState extends ConsumerState<ServiceForm> {
       if (!mounted) return;
       _refresh(ref);
       context.pushReplacement('/services/$id');
+      if (!unpaid || paid) celebrate(context, made['status'] == 'active' ? "It's up!" : 'Sent!', color: PostKind.service.pop);
       _say(unpaid && !paid
           ? "Saved, but not live. Pay for it on its page."
           : unpaid

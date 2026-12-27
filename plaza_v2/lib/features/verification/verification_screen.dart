@@ -9,6 +9,7 @@ import '../../core/providers.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/ui.dart';
+import '../../core/motion/plaza_line.dart';
 
 enum _Track { student, resident, host }
 
@@ -131,7 +132,7 @@ class _VerificationState extends ConsumerState<VerificationScreen> {
 
     Widget body;
     if (kyc.isLoading && !kyc.hasValue) {
-      body = const Center(child: CircularProgressIndicator());
+      body = const PlazaLoader();
     } else if (state == VerificationState.verified) {
       final k = kyc.value;
       if (_toHost) {

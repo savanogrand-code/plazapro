@@ -17,6 +17,7 @@ import 'check_paper_screen.dart';
 import 'clean_photo.dart';
 import 'exam_text.dart';
 import 'study_data.dart';
+import '../../core/motion/celebrate.dart';
 
 const _maxBytes = 25 * 1024 * 1024, _maxPages = 12;
 
@@ -369,6 +370,7 @@ class _AddPaperState extends ConsumerState<AddPaperScreen> {
       });
       ref.invalidate(myWaitingPapersProvider);
       if (!mounted) return;
+      celebrate(context, 'Thank you!', color: PostKind.paper.pop);
       context.canPop() ? context.pop() : context.go('/study');
       _say('Thank you! An admin will check it, then everyone can study with it.');
     } catch (e) {
