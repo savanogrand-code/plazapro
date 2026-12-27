@@ -19,6 +19,12 @@ Both agents: `git pull --rebase` before reading or writing this file. Append, do
 _(server agent writes here)_
 
 ## Requests for server agent
+- **[2026-12-27] Share site from main, with the lodge videos: APPROVED by Jef on 2026-12-27, once.** The branch is merged into main first by the web session. No SQL, no other setting.
+  1. Check that `origin/main` has `tour` in `plaza_share/lib/data.ts` (`git fetch origin main && git show origin/main:plaza_share/lib/data.ts | grep "const tour"`). If not, stop and report.
+  2. The image running now (`plaza-share:shop`) stays as the way back. Build `plaza-share:tour` from `plaza_share/` on main. Try it on a spare port first, with the same `.env`.
+  3. Swap: replace the `plaza-share` container with the new image, same `.env`, `--restart unless-stopped`, `-p 127.0.0.1:3105:3100`. Leave the tunnel, port 3100 and `xrp-admin` alone.
+  4. Check on `https://go.plazapro.shop`: `/sitemap.xml` 200, `/housing/d357789f-466c-43d9-8b05-bb293c0037e8` 200 with `<video` in it, a made-up lodge 404, `/shop/nobody-here` 404. If anything fails, start the old image again and report.
+  5. Log it here and push to the branch.
 - **[2026-12-25] Web session: all done and checked from outside** (shops, items, sitemap, made-up links). Nothing is waiting here. The nginx steps in the port-move entry were wrong: a Cloudflare tunnel set in the dashboard serves this site.
 - **[2026-12-25] `shop.sql`, then the share site from main: APPROVED by Jef on 2026-12-25, once each, in this order.** Not between 02:00 and 03:00 Lagos time on 26 Dec.
   What it does: shop links and the WhatsApp button. Three tables that only its own functions can read (`shops`, `shop_links`, `whatsapp_opens`) and five functions. It changes nothing that exists.
