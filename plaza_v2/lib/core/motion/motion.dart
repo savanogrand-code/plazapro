@@ -82,8 +82,8 @@ class _EnterState extends State<Enter> with SingleTickerProviderStateMixin {
     if (_began) return;
     _began = true;
     final id = widget.id;
-    // A page that is being flicked through has no time for this
-    if (!Entrances.open || still(context) || (id != null && !Entrances._made.add(id)) || Scrollable.recommendDeferredLoadingForContext(context)) return;
+    // What scrolls into sight is simply there: moving it as well makes scrolling heavier
+    if (!Entrances.open || still(context) || (id != null && !Entrances._made.add(id)) || _scrolling(context)) return;
     final wait = 40 * min<int>(widget.index, 6), c = _c = AnimationController(vsync: this, duration: Duration(milliseconds: 340 + wait));
     _in = CurvedAnimation(parent: c, curve: Interval(wait / (340 + wait), 1, curve: Curves.easeOutCubic));
     c.forward();
@@ -107,10 +107,12 @@ class _EnterState extends State<Enter> with SingleTickerProviderStateMixin {
   }
 }
 
+bool _scrolling(BuildContext context) => Scrollable.maybeOf(context, axis: Axis.vertical)?.position.isScrollingNotifier.value ?? false;
+
 /// Whether something may move by itself now: its tab is open, it's in sight, and the page isn't being scrolled.
 bool canShowOff(BuildContext context) {
   if (still(context) || !TickerMode.valuesOf(context).enabled) return false;
-  if (Scrollable.maybeOf(context, axis: Axis.vertical)?.position.isScrollingNotifier.value ?? false) return false;
+  if (_scrolling(context)) return false;
   final box = context.findRenderObject() as RenderBox?;
   return box != null && box.attached && box.localToGlobal(Offset.zero).dy > -box.size.height / 2;
 }
