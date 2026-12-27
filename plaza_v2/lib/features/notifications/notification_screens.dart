@@ -64,7 +64,7 @@ class NotificationsScreen extends ConsumerWidget {
     final repo = ref.read(notificationRepoProvider);
     final unread = ref.watch(unreadCountProvider);
     return Scaffold(
-      appBar: AppBar(
+      appBar: PlazaBar(
         title: const Text('Notifications'),
         actions: [if (unread > 0) TextButton(onPressed: repo.markAllRead, child: const Text('Mark all read'))],
       ),

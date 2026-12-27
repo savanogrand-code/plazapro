@@ -11,6 +11,7 @@ import '../../core/photos/encode_io.dart' if (dart.library.js_interop) '../../co
 import '../../core/providers.dart';
 import '../../core/theme/fonts.dart';
 import '../../core/theme/theme.dart';
+import '../../core/widgets/plaza_bar.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/format.dart';
 import '../../core/utils/image_url.dart';
@@ -107,7 +108,7 @@ class _StatusPictureState extends ConsumerState<StatusPictureScreen> {
     final me = ref.watch(currentUserIdProvider), shop = me == null ? null : ref.watch(shopProvider(me)).value;
     final ready = !_loading && !_failed;
     return Scaffold(
-      appBar: AppBar(
+      appBar: PlazaBar(
         leading: IconButton(tooltip: 'Close', icon: const Icon(Icons.close_rounded), onPressed: () => Navigator.pop(context)),
         title: const Text('Status picture'),
       ),

@@ -7,6 +7,7 @@ import '../tapped.dart';
 import '../theme/theme.dart';
 import '../theme/tokens.dart';
 import '../utils/format.dart';
+import '../video/tour.dart';
 import 'ui.dart';
 import 'sign_in_prompt.dart';
 
@@ -92,6 +93,7 @@ class ListingCard extends StatelessWidget {
                 ),
               if (l.isFeatured) const Positioned(left: 6, top: 9, child: FeaturedSticker()),
               Positioned(right: 6, top: 6, child: SaveButton(l)),
+              if (status == null && isOurVideo(l.videoUrl)) const Positioned(left: 6, bottom: 6, child: VideoSticker()),
             ]),
           ),
           const SizedBox(height: 8),
@@ -147,6 +149,11 @@ class ListingGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     final w = MediaQuery.sizeOf(context).width;
     final cols = w > 1100 ? 4 : w > 720 ? 3 : 2;
+    // A square photo with three lines under it, however big the person set their text
+    final cell = (w - 32 - 12 * (cols - 1)) / cols;
+    final t = context.text, scale = MediaQuery.textScalerOf(context);
+    double line(TextStyle? s) => scale.scale(s?.fontSize ?? 14) * (s?.height ?? 1.3);
+    final words = 12 + line(t.titleMedium) + line(t.bodyMedium) + line(t.bodySmall);
     return SliverPadding(
       padding: EdgeInsets.fromLTRB(16, 8, 16, bottom),
       sliver: SliverGrid(
@@ -154,7 +161,7 @@ class ListingGrid extends StatelessWidget {
           crossAxisCount: cols,
           mainAxisSpacing: 18,
           crossAxisSpacing: 12,
-          childAspectRatio: .74,
+          mainAxisExtent: cell + words.ceilToDouble(),
         ),
         delegate: SliverChildBuilderDelegate(
           (_, i) => loading ? const ListingCardSkeleton() : ListingCard(items[i]),

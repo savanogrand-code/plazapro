@@ -29,7 +29,7 @@ class BlockedPeopleScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
-        appBar: AppBar(title: const Text('Blocked people')),
+        appBar: PlazaBar(title: const Text('Blocked people')),
         body: ref.watch(_blockedPeopleProvider).when(
               skipLoadingOnRefresh: true,
               loading: () => const Center(child: CircularProgressIndicator()),
@@ -95,7 +95,7 @@ class _StillAvailableState extends ConsumerState<StillAvailableScreen> {
       _shown = [..._shown.where((p) => _answered.containsKey(p.id) || ids.contains(p.id)), ...now.where((p) => !_shown.any((o) => o.id == p.id))];
     }
     return Scaffold(
-      appBar: AppBar(
+      appBar: PlazaBar(
         title: const Text('Still available?'),
         leading: IconButton(tooltip: 'Back', icon: const Icon(Icons.arrow_back_rounded), onPressed: () => context.canPop() ? context.pop() : context.go('/profile')),
       ),
@@ -255,7 +255,7 @@ class _DeleteAccountState extends ConsumerState<DeleteAccountScreen> {
     return PopScope(
       canPop: !_busy,
       child: Scaffold(
-        appBar: AppBar(title: const Text('Delete account')),
+        appBar: PlazaBar(title: const Text('Delete account')),
         body: stop.when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (_, _) => ErrorState(onRetry: () => ref.invalidate(_deleteProblemProvider)),

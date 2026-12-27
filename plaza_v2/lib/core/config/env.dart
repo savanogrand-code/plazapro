@@ -11,6 +11,8 @@ class Env {
       String.fromEnvironment('CLOUDINARY_CLOUD_NAME', defaultValue: 'drjomxmbv');
   static const cloudinaryListingPreset =
       String.fromEnvironment('CLOUDINARY_LISTING_PRESET', defaultValue: 'plaza_listings');
+  static const cloudinaryVideoPreset =
+      String.fromEnvironment('CLOUDINARY_VIDEO_PRESET', defaultValue: 'plaza_housing_videos');
   /// Public share pages (plaza_share, Next.js).
   static const shareUrl = String.fromEnvironment('SHARE_URL', defaultValue: 'https://go.plazapro.shop');
   /// Public (pk.) Mapbox token. For production builds use a URL-restricted token.

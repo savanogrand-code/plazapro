@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/photos/photos.dart';
+import '../../core/video/tour.dart';
 export '../../core/utils/naira_input.dart';
 
 /// What to tell someone when their post didn't go through. The database explains its own refusals.
@@ -59,9 +60,10 @@ class LeaveGuard extends StatelessWidget {
 
 /// The button at the bottom of every form.
 class PublishBar extends StatelessWidget {
-  const PublishBar({super.key, required this.label, required this.photos, required this.busy, required this.onPressed});
+  const PublishBar({super.key, required this.label, required this.photos, this.tour, required this.busy, required this.onPressed});
   final String label;
   final PhotoSet photos;
+  final TourVideo? tour;
   final bool busy;
   final VoidCallback onPressed;
 
@@ -70,7 +72,7 @@ class PublishBar extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
           child: ListenableBuilder(
-            listenable: photos,
+            listenable: Listenable.merge([photos, tour]),
             builder: (context, _) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               if (busy && !photos.isEmpty)
                 Padding(
@@ -88,6 +90,8 @@ class PublishBar extends StatelessWidget {
                       ? (photos.preparing ? 'Getting photos ready…' : label)
                       : photos.saved < photos.items.length
                       ? 'Uploading photo ${photos.saved + 1} of ${photos.items.length}…'
+                      : tour?.progress != null
+                      ? 'Uploading the video…'
                       : 'Saving…',
                 ),
               ),

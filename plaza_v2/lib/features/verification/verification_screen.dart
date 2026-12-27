@@ -1,7 +1,6 @@
 import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import '../../core/photos/photo_field.dart';
 import '../../core/photos/photos.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
@@ -187,7 +186,7 @@ class _VerificationState extends ConsumerState<VerificationScreen> {
       body = _form(context);
     }
 
-    return Scaffold(appBar: AppBar(title: const Text('Verification')), body: body);
+    return Scaffold(appBar: PlazaBar(title: const Text('Verification')), body: body);
   }
 
   Widget _form(BuildContext context) {
@@ -287,11 +286,11 @@ class _TrackCard extends StatelessWidget {
             borderRadius: PRadius.all(PRadius.lg),
             onTap: onTap,
             child: Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(14),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Icon(icon, color: context.plaza.accentText),
                 const SizedBox(height: 12),
-                Text(title, style: context.text.titleMedium),
+                FittedBox(fit: BoxFit.scaleDown, child: Text(title, style: context.text.titleMedium)),
                 Text(sub, style: context.text.bodySmall),
               ]),
             ),
@@ -373,7 +372,7 @@ class _StatusView extends StatelessWidget {
           if (action != null)
             FilledButton(onPressed: onAction, child: Text(action!))
           else
-            OutlinedButton(onPressed: () => context.pop(), child: const Text('Done')),
+            OutlinedButton(onPressed: () => leavePage(context, '/profile'), child: const Text('Done')),
         ]),
       ),
     );

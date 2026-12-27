@@ -35,7 +35,12 @@ Future<List<XFile>> pickPhotos(BuildContext context, {int room = 8}) async {
 Future<List<XFile>> lostPhotos() async {
   if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return const [];
   try {
-    return (await ImagePicker().retrieveLostData()).files ?? const [];
+    final lost = await ImagePicker().retrieveLostData();
+    if (lost.type == RetrieveType.video) {
+      lostVideo.value = lost.file;
+      return const [];
+    }
+    return lost.files ?? const [];
   } catch (_) {
     return const [];
   }

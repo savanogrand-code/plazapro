@@ -24,7 +24,7 @@ class ShopScreen extends ConsumerWidget {
     final s = ref.watch(shopProvider(link));
     if (s.value case final s?) return PublicProfileScreen(id: s.id);
     return Scaffold(
-      appBar: AppBar(
+      appBar: PlazaBar(
         leading: IconButton(tooltip: 'Back', icon: const Icon(Icons.arrow_back_rounded), onPressed: () => context.canPop() ? context.pop() : context.go('/')),
       ),
       body: s.isLoading
@@ -45,7 +45,7 @@ class PublicProfileScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final person = ref.watch(profileProvider(id));
     final p = person.value, shop = ref.watch(shopProvider(id)).value;
-    final bar = AppBar(
+    final bar = PlazaBar(
       leading: IconButton(
         tooltip: 'Back',
         icon: const Icon(Icons.arrow_back_rounded),

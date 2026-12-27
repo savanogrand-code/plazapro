@@ -10,6 +10,7 @@ import '../../core/providers.dart';
 import '../../core/campus.dart';
 import '../../core/theme/theme.dart';
 import '../../core/utils/format.dart';
+import '../../core/video/tour.dart';
 import '../../core/widgets/ui.dart';
 import '../housing/housing_screens.dart';
 import '../map/housing_map_screen.dart';
@@ -44,7 +45,7 @@ class EditListingScreen extends ConsumerWidget {
     // Keep the form once it's open, even while the post reloads behind it.
     if (post.value case final l? when l.ownerId == me) return CreateListingScreen(key: ValueKey(id), kind: kind, existing: l);
     return Scaffold(
-      appBar: AppBar(),
+      appBar: PlazaBar(),
       body: post.isLoading
           ? const Center(child: CircularProgressIndicator())
           : post.hasError
@@ -74,6 +75,7 @@ class _CreateListingState extends ConsumerState<CreateListingScreen> {
   late final _price = TextEditingController(text: _old == null ? '' : groupThousands('${_old.price}'));
   late final _place = TextEditingController(text: _old?.place);
   late final _photos = PhotoSet(max: _old != null && _old.photos.length > 8 ? _old.photos.length : 8, saved: _old?.photos ?? const []);
+  late final _tour = TourVideo(isOurVideo(_old?.videoUrl) ? _old!.videoUrl : null);
   late String _category = _oldHome?.category ?? _oldItem?.category ?? (_housing ? 'self_contained' : 'electronics');
   late String _condition = _oldItem?.condition ?? 'good';
   late String _period = _oldHome?.rentPeriod ?? 'yearly';
@@ -89,7 +91,7 @@ class _CreateListingState extends ConsumerState<CreateListingScreen> {
 
   String get _snapshot => [
         _title.text, _desc.text, _price.text, _place.text, _category, _condition, _period, _noIncrement, _pin, //
-        ..._amenities, '|', for (final p in _photos.items) p.url ?? identityHashCode(p),
+        ..._amenities, _tour.url, _tour.file?.path, '|', for (final p in _photos.items) p.url ?? identityHashCode(p),
       ].join('\n');
 
   @override
@@ -105,6 +107,7 @@ class _CreateListingState extends ConsumerState<CreateListingScreen> {
     }
     _scroll.dispose();
     _photos.dispose();
+    _tour.dispose();
     super.dispose();
   }
 
@@ -125,12 +128,14 @@ class _CreateListingState extends ConsumerState<CreateListingScreen> {
     final repo = ref.read(repoProvider);
     try {
       final urls = await _photos.upload((b) => repo.uploadPhoto(b, folder: _housing ? PhotoFolder.listings : PhotoFolder.marketplace));
+      final video = await _tour.upload(repo.uploadTour);
       final data = <String, dynamic>{
         'title': _title.text.trim(),
         'description': _desc.text.trim(),
         'category': _category,
         'photos': urls,
         if (_housing) ...{
+          if (video != _old?.videoUrl) 'video_url': video,
           'rent_amount': nairaValue(_price.text),
           'rent_period': _period,
           'address': _place.text.trim(),
@@ -185,7 +190,7 @@ class _CreateListingState extends ConsumerState<CreateListingScreen> {
               ? ToLetBoard(photo: coverOf(_photos), title: _title.text, price: _price.text, period: periods[_period]!.toLowerCase(), place: _place.text)
               : PriceTag(photo: coverOf(_photos), title: _title.text, price: _price.text, note: conds[_condition]!),
         ),
-        bar: PublishBar(label: _old != null ? 'Save changes' : _housing ? 'Put up the board' : 'Put it up for sale', photos: _photos, busy: _busy, onPressed: _submit),
+        bar: PublishBar(label: _old != null ? 'Save changes' : _housing ? 'Put up the board' : 'Put it up for sale', photos: _photos, tour: _tour, busy: _busy, onPressed: _submit),
         form: Form(
           key: _form,
           autovalidateMode: _tried ? AutovalidateMode.onUserInteraction : AutovalidateMode.disabled,
@@ -193,6 +198,7 @@ class _CreateListingState extends ConsumerState<CreateListingScreen> {
             absorbing: _busy,
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               PostSection('Photos', sub: 'Clear ones you took yourself. Tap a photo to make it the cover.', children: [PhotoField(photos: _photos, enabled: !_busy)]),
+              if (_housing) PostSection('Video walkthrough (optional)', sub: 'People trust a place more when they can look around it.', children: [TourField(tour: _tour, enabled: !_busy)]),
               PostSection(_housing ? 'The place' : 'The item', children: [
                 TextFormField(
                   controller: _title,

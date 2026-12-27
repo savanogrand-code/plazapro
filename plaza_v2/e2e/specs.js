@@ -1,4 +1,5 @@
-const { uid, ago, ME, YOU, CHAT, LODGE, FRIDGE, PIC } = require('./kit');
+const { uid, ago, ME, YOU, CHAT, LODGE, FRIDGE, PIC, W } = require('./kit');
+const fs = require('fs'), path = require('path');
 const box = t => t.page.getByRole('textbox').last();
 const plus = t => t.tap(t.button('Photo, offer and more'));
 const scroll = async (t, n) => { for (let i = 0; i < n; i++) { await t.page.mouse.wheel(0, 1500); await t.wait(150); } };
@@ -8,6 +9,20 @@ const offer = (t, status, buyer = YOU) => {
 };
 // The app asks for a photo with a hidden file box
 const choose = async t => { const [f] = await Promise.all([t.page.waitForEvent('filechooser'), t.tap(t.button(/^Photo Only/))]); await f.setFiles({ name: 'a.png', mimeType: 'image/png', buffer: PIC }); };
+
+const TOUR = 'https://res.cloudinary.com/drjomxmbv/video/upload/v1/housing_tours/walk.mov';
+// Cloudinary: sends back a tiny clip, a picture, and takes uploads
+const cloudinary = async (t, { play = true, up = 200 } = {}) => {
+  const asked = [];
+  await t.page.context().route(/cloudinary\.com/, async r => {
+    const u = r.request().url(), headers = { 'access-control-allow-origin': '*' };
+    asked.push(u);
+    if (r.request().method() === 'POST') return r.fulfill({ status: up, headers, json: { secure_url: u.includes('/video/') ? TOUR.replace('walk', 'new') : 'https://res.cloudinary.com/drjomxmbv/image/upload/v1/a.jpg' } });
+    if (u.endsWith('.jpg')) return r.fulfill({ headers, contentType: 'image/png', body: PIC });
+    return play ? r.fulfill({ headers, contentType: 'video/webm', body: fs.readFileSync(path.join(__dirname, 'walk.webm')) }) : r.fulfill({ status: 404, headers });
+  });
+  return asked;
+};
 
 // The page web/index.html shows before the app is there. `open()` lets the app come.
 const guest = t => t.page.addInitScript(() => { localStorage.setItem('signed-out', '1'); localStorage.removeItem('sb-api-auth-token'); });
@@ -22,6 +37,86 @@ const page = (t, s) => t.page.locator('#front ' + s).first();
 const left = t => t.until(async () => !await t.page.locator('#front').count(), 8000);
 
 module.exports = {
+  // A lodge with a video: the sign on its card, the picture, and the player
+  async tour(t) {
+    const asked = await cloudinary(t);
+    t.db.listings[0].video_url = TOUR;
+    await t.go(`/housing/${LODGE}`);
+    await t.sees('the walkthrough is on the lodge', /Video walkthrough/);
+    t.ok('no video is downloaded before the tap', !asked.some(u => u.endsWith('.mp4') || u.endsWith('.mov')), asked);
+    await t.tap(t.button('Watch video'));
+    t.ok('the player has a close button', await t.until(async () => /Sound off/.test(await t.text())), await t.text());
+    t.ok('the small copy is played', asked.some(u => /w_720.*walk\.mp4$/.test(u)) && !asked.some(u => u.endsWith('.mov')), asked);
+    t.ok('it plays', await t.until(() => t.page.evaluate(() => { const f = r => [...r.querySelectorAll('*')].flatMap(e => [...(e.tagName === 'VIDEO' ? [e] : []), ...(e.shadowRoot ? f(e.shadowRoot) : [])]); return f(document).some(v => v.currentTime > .2); })));
+    await t.shot('playing');
+    await t.tap(t.button('Close'));
+    await t.sees('back on the lodge', /Listed by/);
+  },
+  async tour_broken(t) {
+    const asked = await cloudinary(t, { play: false });
+    t.db.listings[0].video_url = TOUR;
+    t.db.marketplace_listings[0].video_url = 'https://evil.test/x.mp4';
+    await t.go(`/housing/${LODGE}`);
+    await t.tap(t.button('Watch video'));
+    await t.sees('says when it cannot play', /This video won't play/);
+    t.ok('the original was tried too', asked.some(u => u.endsWith('walk.mov')), asked);
+    await t.tap(t.button('Close'));
+    await t.go(`/market/${FRIDGE}`);
+    await t.sees('the item opens', /Double door fridge/);
+    t.ok("a video from elsewhere isn't offered", !/Watch video/.test(await t.text()));
+  },
+  async tour_add(t) {
+    await cloudinary(t);
+    t.db.listings[0].owner_id = ME;
+    t.db.listings[0].photos = ['https://res.cloudinary.com/drjomxmbv/image/upload/v1/a.jpg'];
+    await t.go(`/housing/${LODGE}/edit`);
+    await t.page.mouse.move(W / 2, 600); await t.page.mouse.wheel(0, 330); await t.wait(500);
+    const pick = async (name, mimeType, size) => { const [f] = await Promise.all([t.page.waitForEvent('filechooser'), t.tap(t.button(/^Add a video/))]); await f.setFiles({ name, mimeType, buffer: Buffer.alloc(size, 1) }); };
+    await pick('notes.pdf', 'application/pdf', 50);
+    await t.sees('a file that is no video is refused', /That isn't a video/);
+    await pick('walk.mov', 'video/quicktime', 2e6);
+    await t.sees('the video is ready to send', /2\.0 MB, sent when you post/);
+    await t.shot('chosen');
+    await t.tap(t.button('Save changes'));
+    const saved = () => t.db.calls.find(c => c[0] === 'PATCH' && c[1] === 'listings');
+    await t.until(async () => saved());
+    t.ok('the link is saved on the lodge', saved()?.[2].video_url?.endsWith('new.mov'), saved());
+  },
+  async tour_fails(t) {
+    await cloudinary(t, { up: 500 });
+    t.db.listings[0].owner_id = ME; t.db.listings[0].video_url = TOUR;
+    t.db.listings[0].photos = ['https://res.cloudinary.com/drjomxmbv/image/upload/v1/a.jpg'];
+    await t.go(`/housing/${LODGE}/edit`);
+    await t.page.mouse.move(W / 2, 600); await t.page.mouse.wheel(0, 330); await t.wait(500);
+    await t.tap(t.button('Remove the video'));
+    const [f] = await Promise.all([t.page.waitForEvent('filechooser'), t.tap(t.button(/^Add a video/))]);
+    await f.setFiles({ name: 'walk.mov', mimeType: 'video/quicktime', buffer: Buffer.alloc(1000, 1) });
+    await t.wait(400);
+    await t.tap(t.button('Save changes'));
+    await t.sees('says the video did not go', /The video didn't upload/);
+    await t.gone('the message goes away', /The video didn't upload/);
+    t.ok('nothing is saved yet', !t.db.calls.some(c => c[0] === 'PATCH' && c[1] === 'listings'));
+    await t.tap(t.button('Remove the video'));
+    await t.tap(t.button('Save changes'));
+    const saved = () => t.db.calls.find(c => c[0] === 'PATCH' && c[1] === 'listings');
+    await t.until(async () => saved());
+    t.ok('it can be saved without the video', saved() && saved()[2].video_url === null, saved());
+  },
+  // Pages opened from a link or an alert always have a way out, and missing things say so
+  async way_out(t) {
+    await t.go('/saved');
+    await t.tap(t.button('Home'));
+    await t.sees('home from a page with nothing behind it', /Wetin you dey find/);
+    await t.go(`/chats/${uid(999)}`);
+    await t.sees('a chat that is gone says so', /Chat not found/);
+    await t.go(`/tickets/${uid(999)}`);
+    await t.sees('a ticket that is gone says so', /Ticket not found/);
+    await t.go('/profile/edit');
+    await t.tap(t.button('Save'));
+    await t.sees('saving a profile opened from a link works', /Your listings/);
+    t.ok('and says nothing went wrong', !/Couldn't save/.test(await t.text()));
+  },
+
   async first(t) {
     await guest(t); const open = await first(t, '/'); await t.sees('posts before the app is there', /Lodges near campus[\s\S]*Clean self-con[\s\S]*Double door fridge/); await t.shot('home');
     await t.tap(page(t, 'nav a[href="/market"]')); await t.sees('the market', /24\+ items/); t.ok('with its own address', /\/market$/.test(t.page.url())); await t.shot('market');

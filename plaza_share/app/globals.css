@@ -55,3 +55,5 @@ footer { color: var(--muted); font-size: 13px; padding: 30px 0 40px; text-align:
 .grid b { font-size: 17px; margin-top: 8px; }
 .grid small { color: var(--muted); }
 .btn.wa { background: #17603C; }
+
+.tour{display:block;width:100%;max-height:70vh;aspect-ratio:16/9;background:#1c1917;border-radius:14px;object-fit:contain}

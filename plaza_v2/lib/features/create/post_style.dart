@@ -222,7 +222,7 @@ class Choices extends StatelessWidget {
               : Column(mainAxisSize: MainAxisSize.min, children: [
                   Icon(icons?[key] ?? Icons.category_outlined, size: 26, color: on ? fg : context.plaza.accentText),
                   const SizedBox(height: 6),
-                  label,
+                  text.contains(RegExp(r'[ -]')) ? label : FittedBox(fit: BoxFit.scaleDown, child: label),
                 ]),
         ),
       ),

@@ -22,7 +22,7 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
     // Hide items un-saved during this visit without waiting for a refetch.
     final keys = ref.watch(favoritesProvider).value;
     return Scaffold(
-      appBar: AppBar(title: Text('Saved', style: context.text.headlineMedium)),
+      appBar: PlazaBar(title: Text('Saved', style: context.text.headlineMedium)),
       body: CustomScrollView(slivers: [
         SliverToBoxAdapter(
           child: PillRow(

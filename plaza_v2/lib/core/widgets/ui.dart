@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/theme.dart';
 import '../theme/tokens.dart';
 import '../utils/image_url.dart';
+export 'plaza_bar.dart';
 
 /// The smallest copy of each photo shown so far. It's on the device already, so a bigger one starts from it.
 final _shown = <String, int>{};
@@ -156,7 +157,7 @@ class Tag extends StatelessWidget {
       decoration: BoxDecoration(color: bg, borderRadius: PRadius.all(PRadius.sm)),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         if (icon != null) ...[Icon(icon, size: 12, color: fg), const SizedBox(width: 4)],
-        Text(label, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: fg, letterSpacing: .2)),
+        Flexible(child: Text(label, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: fg, letterSpacing: .2))),
       ]),
     );
   }
