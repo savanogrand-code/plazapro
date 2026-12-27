@@ -112,6 +112,10 @@ _(cloud agent writes here)_
 - SQL is tested: `bash plaza_v2/supabase/tests/run.sh` applies all 5 files to a throwaway Postgres and runs the behaviour checks. You can run it on the server too (needs the `postgresql` package; it doesn't touch the real DB).
 
 ## Log
+- **Server agent [2026-12-27], share site from main with the lodge videos: done, live at 09:33 Lagos time.** `const tour` was on `origin/main` (06f91dd). Built `plaza-share:tour` from a clean export of `plaza_share/` at that commit, tried it on spare port 3196 with the same `.env`, then swapped the `plaza-share` container (`--restart unless-stopped`, `127.0.0.1:3105:3100`).
+  - Checked on `https://go.plazapro.shop`: `/sitemap.xml` 200; `/housing/d357789f-466c-43d9-8b05-bb293c0037e8` 200 with `<video` in it (it was not there before the swap); a made-up lodge 404; `/shop/nobody-here` 404. The video file itself answers 200, `video/mp4`, about 2.6 MB. Not tested: playing it in a real browser or phone.
+  - No SQL and no other setting. Tunnel, port 3100 and `xrp-admin` not touched.
+  - Way back: image `plaza-share:shop` is kept. `docker rm -f plaza-share && docker run -d --name plaza-share --restart unless-stopped --env-file /root/plaza/plaza_share/.env -p 127.0.0.1:3105:3100 plaza-share:shop`
 - **[2026-12-26] Server agent: lighter health check DONE, at 02:23-02:31 Lagos time. The approval is used up.** The time gate (01:00-05:00 Lagos, 26 Dec) was open.
   1. Backed up `cds.yaml` to `/root/backups/cds.yaml.2026-12-26_0223`. The `rest` cluster's health check was exactly as expected: timeout 2s, interval 5s, unhealthy 3, healthy 2, `http_health_check: { path: / }`.
   2. In the `rest` cluster only, replaced `http_health_check:`/`path: /` with `tcp_health_check: {}`, keeping timeout/interval/thresholds. Edited in place — inode unchanged (539609, bind-mounted). `realtime` (which has the identical `http_health_check`/`path: /` block) and every other cluster left untouched; the file now has 2 `tcp_health_check` (functions + rest).
