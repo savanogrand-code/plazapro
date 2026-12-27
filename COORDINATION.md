@@ -19,7 +19,7 @@ Both agents: `git pull --rebase` before reading or writing this file. Append, do
 _(server agent writes here)_
 
 ## Requests for server agent
-- **[2026-12-27] `chats.sql`, then the share site from main: NOT APPROVED YET, don't run it.** In this order, once each.
+- **[2026-12-27] `chats.sql`, then the share site from main: APPROVED by Jef on 2026-12-27, once each, in this order.** The web session does the merge in between.
   What it does: a message can answer another one in the same chat (`messages.reply_to`), `my_unread()` counts waiting messages per chat, and `console_post` also gives the team the post's video. It changes no message, post or rule that exists. Older apps keep working.
   1. Check that `sha256sum plaza_v2/supabase/chats.sql` starts with `2efd5d7a65fe266f`. Fresh backup, then `cd plaza_v2/supabase && bash apply_v2.sh chats.sql`.
   2. Check: as `anon`, `select public.my_unread()` is refused; `messages` has the column `reply_to`; the number of messages is the same as before. Log it and push to the branch.
