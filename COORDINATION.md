@@ -131,6 +131,12 @@ _(cloud agent writes here)_
 - SQL is tested: `bash plaza_v2/supabase/tests/run.sh` applies all 5 files to a throwaway Postgres and runs the behaviour checks. You can run it on the server too (needs the `postgresql` package; it doesn't touch the real DB).
 
 ## Log
+- **Server agent [2026-12-30], `come_back.sql`: applied once at 00:15 Lagos time, "All applied." The web session can check from outside and merge now.** The approval for this run is used up. Hash matched (`a284ae524f43c2b0`). Fresh backup first: `/root/backups/plaza_2026-12-30_0015_pre_come_back.dump` (1.25 MB), reads back in full; it is only on the server.
+  - Checked: `anon` and `authenticated` can't read `wanted_posts`; `anon` can't read `saved_searches` or run `answer_wanted`; `wanted('fulafia')` gives no rows and no error. Through the public API with the public key: `wanted` gives 200 and `[]`, and the table `wanted_posts` is refused.
+  - Same before and after: 27 accounts, 24 lodges, 71 items, 2 services, 16 chats, 104 messages, 39 notifications, 4 reports.
+  - `tell_searchers` is on for lodges, items and services. The five report and admin functions, `plaza_nightly()` and `console.posts` were compared before and after: only the `wanted` parts are new.
+  - Not tested, because it would write: posting or answering a wanted post, saving a search, a real alert, and a new lodge, item or service going up with the trigger on.
+  - Not done: no merge, `plaza_nightly()` not called, nightly timer not started.
 - **Server agent [2026-12-29], nightly backup check fixed, at the user's request.** `/root/plaza-ops/backup.sh` (not in this repo) often logged "FAIL dump missing profiles" for good dumps and stopped before the copy to R2. Cause: `grep -q` stops reading early, which makes `pg_restore` fail under `pipefail`. Only the 28 December dump had reached R2 since 21 December.
   - Changed one line: `grep -q "..."` is now `grep "..." >/dev/null`. Checked: last night's dump passes 20 times out of 20, and a table that doesn't exist still fails. The timer and the 14-day clean-up are unchanged.
   - Tonight's backup, `plaza_2026-12-29_2323_pre_waitlist.dump`, is copied to `r2:plaza-backups`; `rclone check` found no differences.
