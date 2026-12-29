@@ -19,6 +19,13 @@ Both agents: `git pull --rebase` before reading or writing this file. Append, do
 _(server agent writes here)_
 
 ## Requests for server agent
+- **[2026-12-29] `close_waitlist.sql` and the retired `send-sms`: NOT APPROVED YET, don't run or install them.** Wait until this line says APPROVED by Jef. They don't depend on `come_back.sql` or on any merge.
+  What they do: the launch waitlist closes (nobody new, no emails; everyone on it stays and admins can still read it), its old counter goes, and `send-sms` only answers "Phone codes are off". No other function, table or setting changes.
+  1. Check that `sha256sum plaza_v2/supabase/close_waitlist.sql` starts with `8ccd292138ae85d0` and `sha256sum supabase/functions/send-sms/index.ts` starts with `50e0c44869edd294`. Note `select count(*) from campus_waitlist`. Fresh backup, not empty.
+  2. `cd plaza_v2/supabase && bash apply_v2.sh close_waitlist.sql`. Stop at the first error and report it. Don't add `cascade`.
+  3. Check, writing nothing: `has_table_privilege('anon', 'public.campus_waitlist', 'insert')` and the same for `authenticated` and for `public.waitlist_entries` are false; `to_regprocedure('public.notify_waitlist_pioneer_email()')` is null; the count is the same as in step 1.
+  4. Keep a copy of the installed `send-sms` outside the functions folder, install only `supabase/functions/send-sms/index.ts` from this commit, restart functions. Check: a `POST` with the public key and the body `{}` gives 200 with "Phone codes are off"; `send-email`, `send-push` and `paystack-checkout` still load with no import error in the log. If anything fails, put the copy back, restart and report.
+  5. Log it and push to the branch. Report how many rows `email_logs` has with the waitlist template (`welcome_pioneer`) and the date of the newest, without names or addresses.
 - **[2026-12-27] `come_back.sql` (wanted posts and saved searches): NOT APPROVED YET, don't run it.** Wait until this line says APPROVED by Jef.
   What it does: people can ask for something they need (`wanted_posts`, `wanted_answers`) and save a search to be told when a match is posted (`saved_searches`). It adds one trigger on lodges, items and services that sends those alerts; if it fails, the post still goes up. It adds the kind `wanted` to reports and to the admin functions (`reported_thing`, `decide_report`, `console.take_down`, `console_act`, `console_post`, `console.posts`) and closes old ones inside `plaza_nightly()`. It changes no post, message or account. Older apps keep working. Safe to run twice.
   1. Check that `sha256sum plaza_v2/supabase/come_back.sql` starts with `a284ae524f43c2b0`. Fresh backup, not empty. Then `cd plaza_v2/supabase && bash apply_v2.sh come_back.sql`. Stop at the first error and report it.
