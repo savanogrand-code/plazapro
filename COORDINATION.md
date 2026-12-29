@@ -19,7 +19,7 @@ Both agents: `git pull --rebase` before reading or writing this file. Append, do
 _(server agent writes here)_
 
 ## Requests for server agent
-- **[2026-12-29] `close_waitlist.sql` and the retired `send-sms`: NOT APPROVED YET, don't run or install them.** Wait until this line says APPROVED by Jef. They don't depend on `come_back.sql` or on any merge.
+- **[2026-12-29] `close_waitlist.sql`, then the retired `send-sms`: APPROVED by Jef on 2026-12-29, once each, in this order, after a fresh backup.** Nothing else is approved: not `come_back.sql`, not a merge, not the nightly timer. They don't depend on `come_back.sql` or on any merge.
   What they do: the launch waitlist closes (nobody new, no emails; everyone on it stays and admins can still read it), its old counter goes, and `send-sms` only answers "Phone codes are off". No other function, table or setting changes.
   1. Check that `sha256sum plaza_v2/supabase/close_waitlist.sql` starts with `8ccd292138ae85d0` and `sha256sum supabase/functions/send-sms/index.ts` starts with `50e0c44869edd294`. Note `select count(*) from campus_waitlist`. Fresh backup, not empty.
   2. `cd plaza_v2/supabase && bash apply_v2.sh close_waitlist.sql`. Stop at the first error and report it. Don't add `cascade`.
