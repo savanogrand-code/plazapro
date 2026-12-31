@@ -6,6 +6,7 @@ import '../theme/theme.dart';
 import '../theme/tokens.dart';
 import '../utils/image_url.dart';
 import '../motion/motion.dart';
+import '../motion/moves.dart';
 export 'plaza_bar.dart';
 
 /// The smallest copy of each photo shown so far. It's on the device already, so a bigger one starts from it.
@@ -175,10 +176,16 @@ class Tag extends StatelessWidget {
 
 /// On the photo of a boosted post. Its owner paid to be seen, so it has to be seen.
 class FeaturedSticker extends StatelessWidget {
-  const FeaturedSticker({super.key, this.big = false});
+  const FeaturedSticker({super.key, this.big = false, this.side});
   final bool big;
+
+  /// On a card that slides: how far the card is from the front.
+  final ValueNotifier<double>? side;
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => Gleam(
+        radius: big ? 10 : 8,
+        side: side,
+        child: Container(
         padding: EdgeInsets.symmetric(horizontal: big ? 10 : 7, vertical: big ? 6 : 4),
         decoration: BoxDecoration(color: const Color(0xFFFFC53D), borderRadius: PRadius.all(big ? 10 : 8)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -186,6 +193,7 @@ class FeaturedSticker extends StatelessWidget {
           const SizedBox(width: 2),
           Text('Featured', style: TextStyle(fontSize: big ? 12.5 : 11, fontWeight: FontWeight.w800, color: PColors.ink)),
         ]),
+        ),
       );
 }
 
@@ -256,32 +264,14 @@ class ErrorState extends StatelessWidget {
 }
 
 /// Pulsing skeleton block for loading states.
-class Skeleton extends StatefulWidget {
+class Skeleton extends StatelessWidget {
   const Skeleton({super.key, this.height = 16, this.width, this.radius = PRadius.sm});
   final double height;
   final double? width;
   final double radius;
-  @override
-  State<Skeleton> createState() => _SkeletonState();
-}
-
-class _SkeletonState extends State<Skeleton> with SingleTickerProviderStateMixin {
-  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400))..repeat(reverse: true);
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
 
   @override
-  Widget build(BuildContext context) => FadeTransition(
-        opacity: Tween(begin: .7, end: 1.0).animate(_c),
-        child: Container(
-          height: widget.height,
-          width: widget.width,
-          decoration: BoxDecoration(color: context.plaza.sunken, borderRadius: PRadius.all(widget.radius)),
-        ),
-      );
+  Widget build(BuildContext context) => SizedBox(height: height, width: width, child: Shimmer(radius: radius));
 }
 
 class SearchField extends StatelessWidget {

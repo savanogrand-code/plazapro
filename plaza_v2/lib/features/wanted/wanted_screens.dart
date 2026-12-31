@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
+import '../../core/motion/moves.dart';
 import '../../core/campus.dart';
 import '../../core/data/models/models.dart';
 import '../../core/feed.dart';
@@ -66,7 +67,7 @@ class _WantedScreenState extends ConsumerState<WantedScreen> {
         icon: const Icon(Icons.campaign_rounded),
         label: const Text('Ask for something'),
       ),
-      body: RefreshIndicator(
+      body: PlazaRefresh(
         onRefresh: () => ref.refresh(wantedFeedProvider(q).future),
         child: MoreOnScroll(
           onMore: () => ref.read(wantedFeedProvider(q).notifier).more(),
@@ -379,7 +380,7 @@ class MyWantedScreen extends ConsumerWidget {
     Widget words(String s) => Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 12), child: Text(s, style: context.text.bodyMedium?.copyWith(color: context.plaza.muted)));
     return Scaffold(
       appBar: PlazaBar(title: Text('Looking for', style: context.text.headlineMedium)),
-      body: RefreshIndicator(
+      body: PlazaRefresh(
         onRefresh: () async => (ref.refresh(myWantedProvider.future), ref.refresh(savedSearchesProvider.future)).wait,
         child: Center(
           child: ConstrainedBox(

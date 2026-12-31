@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:share_plus/share_plus.dart';
+import '../../core/motion/moves.dart';
 import '../../core/data/models/social.dart';
 import '../../core/providers.dart';
 import '../../core/theme/theme.dart';
@@ -400,7 +401,7 @@ class _ManageState extends ConsumerState<ManageEventScreen> {
           ),
         ),
       ),
-      body: RefreshIndicator(
+      body: PlazaRefresh(
         onRefresh: () async {
           ref.invalidate(doorPinsProvider(widget.id));
           ref.invalidate(eventMoneyProvider(widget.id));

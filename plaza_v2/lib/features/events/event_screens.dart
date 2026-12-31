@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../core/motion/motion.dart';
+import '../../core/motion/moves.dart';
 import '../../core/campus.dart';
 import '../../core/data/models/social.dart';
 import '../../core/data/repositories/plaza_repository.dart';
@@ -78,7 +80,7 @@ class _EventsState extends ConsumerState<EventsScreen> {
           const SizedBox(width: 8),
         ],
       ),
-      body: RefreshIndicator(
+      body: PlazaRefresh(
         onRefresh: () => ref.refresh(eventFeedProvider(_cat).future),
         child: MoreOnScroll(onMore: () => ref.read(eventFeedProvider(_cat).notifier).more(), child: CustomScrollView(slivers: [
           SliverToBoxAdapter(child: PillRow(options: eventCategories, selected: _cat, onSelect: (v) => setState(() => _cat = v))),
@@ -405,7 +407,7 @@ class TicketsScreen extends ConsumerWidget {
                 final past = all.where((t) => !t.eventDate.isAfter(now)).toList().reversed.toList();
                 return ListView(padding: const EdgeInsets.all(20), children: [
                   if (upcoming.isNotEmpty) ...[Text('UPCOMING', style: context.text.labelSmall), const SizedBox(height: 10)],
-                  for (final t in upcoming) _TicketRow(t),
+                  for (final (i, t) in upcoming.indexed) Enter(id: 'ticket:${t.id}', index: i, child: _TicketRow(t)),
                   if (past.isNotEmpty) ...[const SizedBox(height: 16), Text('PAST', style: context.text.labelSmall), const SizedBox(height: 10)],
                   for (final t in past) Opacity(opacity: .6, child: _TicketRow(t)),
                 ]);
@@ -463,7 +465,7 @@ class TicketPassScreen extends ConsumerWidget {
     }
     return Scaffold(
       backgroundColor: PColors.ink,
-      appBar: PlazaBar(backgroundColor: PColors.ink, foregroundColor: Colors.white, title: const Text('Ticket')),
+      appBar: PlazaBar(backgroundColor: PColors.ink, foregroundColor: Colors.white, title: const Text('Ticket', style: TextStyle(color: Colors.white))),
       body: t == null
           ? const PlazaLoader()
           : Center(
@@ -471,7 +473,7 @@ class TicketPassScreen extends ConsumerWidget {
                 padding: const EdgeInsets.all(24),
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 380),
-                  child: Container(
+                  child: HandCard(child: Gleam(radius: PRadius.xl, wait: 750, child: Container(
                     decoration: BoxDecoration(color: PColors.cream, borderRadius: PRadius.all(PRadius.xl)),
                     clipBehavior: Clip.antiAlias,
                     child: Column(children: [
@@ -506,7 +508,7 @@ class TicketPassScreen extends ConsumerWidget {
                         ]),
                       ),
                     ]),
-                  ),
+                  ))),
                 ),
               ),
             ),

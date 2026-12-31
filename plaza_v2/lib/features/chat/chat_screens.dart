@@ -24,6 +24,7 @@ import 'chat_reply.dart';
 import 'voice_note_player.dart';
 import 'voice_recorder.dart' deferred as recorder;
 import '../../core/motion/motion.dart';
+import '../../core/motion/moves.dart';
 import '../../core/motion/plaza_line.dart';
 
 /// The app opens with who I was talking to last time. Not on the web, which can be someone else's computer.
@@ -106,7 +107,7 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
                       final c = list[i];
                       final p = people[c.otherUser(me)];
                       final mine = c.lastMessageSenderId == me, waiting = unread[c.id] ?? 0;
-                      return ListTile(
+                      return Enter(id: 'chat:${c.id}', index: i, child: ListTile(
                         contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
                         leading: Avatar(url: p?.avatarUrl, initials: p?.initials ?? '·', size: 48),
                         title: Row(children: [
@@ -127,11 +128,11 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
                                 style: waiting > 0 ? context.text.bodyMedium?.copyWith(fontWeight: FontWeight.w700) : context.text.bodyMedium?.copyWith(color: context.plaza.muted),
                               ),
                             ),
-                            if (waiting > 0) Padding(padding: const EdgeInsets.only(left: 8), child: Badge(backgroundColor: context.colors.primary, textColor: context.colors.onPrimary, label: Text(waiting > 99 ? '99+' : '$waiting', semanticsLabel: '$waiting unread'))),
+                            if (waiting > 0) Padding(padding: const EdgeInsets.only(left: 8), child: Pop(value: waiting, first: true, child: Badge(backgroundColor: context.colors.primary, textColor: context.colors.onPrimary, label: Text(waiting > 99 ? '99+' : '$waiting', semanticsLabel: '$waiting unread')))),
                           ]),
                         ),
                         onTap: () => context.push('/chats/${c.id}'),
-                      );
+                      ));
                     },
                   );
                 },
@@ -391,14 +392,18 @@ class _ChatThreadState extends ConsumerState<ChatThreadScreen> {
                       },
                     )),
                 if (!_recording) Column(mainAxisSize: MainAxisSize.min, children: [
-                if (_answering case final a?)
-                  Padding(
+                AnimatedSize(
+                  duration: motion(context, 180),
+                  curve: Curves.easeOutCubic,
+                  alignment: Alignment.bottomCenter,
+                  child: _answering == null ? const SizedBox(width: double.infinity) : Padding(
                     padding: const EdgeInsets.fromLTRB(8, 0, 0, 8),
                     child: Row(children: [
-                      Expanded(child: QuotedMessage(message: a, name: a.senderId == me ? 'You' : name, color: context.plaza.accentText)),
+                      Expanded(child: QuotedMessage(message: _answering!, name: _answering!.senderId == me ? 'You' : name, color: context.plaza.accentText)),
                       IconButton(tooltip: "Don't reply to this", onPressed: () => setState(() => _answering = null), icon: const Icon(Icons.close_rounded)),
                     ]),
                   ),
+                ),
                 Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                 if (conv != null) ChatTools(conv: conv, name: name, listing: ref.watch(_listingProvider((conv.listingType, conv.listingId))).value) else const SizedBox(width: 8),
                 Expanded(
@@ -413,8 +418,9 @@ class _ChatThreadState extends ConsumerState<ChatThreadScreen> {
                   ),
                 ),
                 const SizedBox(width: 6),
-                if (_empty && !_sending && conv != null)
-                  IconButton.filled(
+                Morph(child: _empty && !_sending && conv != null
+                  ? IconButton.filled(
+                    key: const ValueKey('mic'),
                     tooltip: 'Record a voice note',
                     onPressed: () {
                       ref.read(voiceProvider.notifier).hush();
@@ -425,12 +431,12 @@ class _ChatThreadState extends ConsumerState<ChatThreadScreen> {
                     },
                     icon: const Icon(Icons.mic_rounded),
                   )
-                else
-                  IconButton.filled(
+                  : IconButton.filled(
+                    key: const ValueKey('send'),
                     tooltip: 'Send',
                     onPressed: _sending ? null : _send,
                     icon: const Icon(Icons.arrow_upward_rounded),
-                  ),
+                  )),
               ]),
               ]),
               ]),
@@ -567,7 +573,7 @@ class _Bubble extends StatelessWidget {
               Text(DateFormat('HH:mm').format(m.createdAt.toLocal()), style: TextStyle(fontSize: 11, color: fg.withValues(alpha: .7))),
               if (mine) ...[
                 const SizedBox(width: 4),
-                Icon(m.isRead ? Icons.done_all_rounded : Icons.done_rounded, size: 14, color: fg.withValues(alpha: .8)),
+                Pop(value: m.isRead, child: Icon(m.isRead ? Icons.done_all_rounded : Icons.done_rounded, size: 14, color: fg.withValues(alpha: .8))),
               ],
             ]),
           ]),

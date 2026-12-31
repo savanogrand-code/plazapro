@@ -6,6 +6,7 @@ import '../../core/providers.dart';
 import '../../core/theme/theme.dart';
 import '../../core/utils/format.dart';
 import '../../core/utils/chat_content.dart';
+import '../../core/motion/motion.dart';
 import '../../core/widgets/ui.dart';
 import '../../core/services/push_service.dart';
 import 'package:firebase_messaging/firebase_messaging.dart' show AuthorizationStatus;
@@ -49,9 +50,10 @@ class NotificationBell extends ConsumerWidget {
       onPressed: () => context.push('/notifications'),
       icon: Badge(
         isLabelVisible: n > 0,
-        label: Text(n > 9 ? '9+' : '$n'),
+        label: Pop(value: n, first: true, child: Text(n > 9 ? '9+' : '$n')),
         backgroundColor: context.colors.primary,
-        child: const Icon(Icons.notifications_none_rounded),
+        // Rings when something new comes in
+        child: n > 0 ? Swing(key: ValueKey(n), degrees: 24, child: const Icon(Icons.notifications_none_rounded)) : const Icon(Icons.notifications_none_rounded),
       ),
     );
   }
@@ -91,7 +93,7 @@ class NotificationsScreen extends ConsumerWidget {
                     padding: const EdgeInsets.fromLTRB(20, 16, 20, 6),
                     child: Text(g.key.toUpperCase(), style: context.text.labelSmall?.copyWith(color: context.plaza.muted, letterSpacing: 1.1)),
                   ),
-                  for (final n in g.value)
+                  for (final (i, n) in g.value.indexed)
                     Dismissible(
                       key: ValueKey(n.id),
                       direction: DismissDirection.endToStart,
@@ -102,7 +104,7 @@ class NotificationsScreen extends ConsumerWidget {
                         child: Icon(Icons.delete_outline_rounded, color: context.colors.onErrorContainer),
                       ),
                       onDismissed: (_) => repo.delete(n.id),
-                      child: _Row(n),
+                      child: Enter(id: 'note:${n.id}', index: i, child: _Row(n)),
                     ),
                 ],
               ]);

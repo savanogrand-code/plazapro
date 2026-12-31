@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/motion/moves.dart';
 import '../../core/data/models/models.dart';
 import '../../core/feed.dart';
 import '../../core/providers.dart';
@@ -78,7 +79,7 @@ class HomeScreen extends ConsumerWidget {
           ];
 
     return Scaffold(
-      body: RefreshIndicator(
+      body: PlazaRefresh(
         onRefresh: () async {
           ref.invalidate(sectionsProvider);
           ref.invalidate(wantedFeedProvider(allWanted));

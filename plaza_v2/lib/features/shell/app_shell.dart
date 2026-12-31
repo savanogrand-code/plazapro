@@ -10,6 +10,7 @@ import '../../core/config/env.dart';
 import '../../core/widgets/get_app_banner.dart';
 import 'package:flutter/services.dart';
 import '../../core/motion/motion.dart';
+import '../../core/motion/moves.dart';
 
 /// Bottom navigation on phones, a navigation rail on tablets/desktop web.
 class AppShell extends ConsumerWidget {
@@ -67,13 +68,16 @@ class AppShell extends ConsumerWidget {
       floatingActionButton: shell.currentIndex == 3 ? null : fab,
       bottomNavigationBar: DecoratedBox(
         decoration: BoxDecoration(border: Border(top: BorderSide(color: context.plaza.line))),
-        child: NavigationBar(
+        child: Stack(children: [
+          NavigationBar(
           selectedIndex: shell.currentIndex,
           onDestinationSelected: _go,
           destinations: [
             for (final d in _dest) NavigationDestination(icon: icon(d.$1), selectedIcon: Pop(first: true, child: icon(d.$2)), label: d.$3),
           ],
-        ),
+          ),
+          Positioned(top: 0, left: 0, right: 0, child: TabMark(index: shell.currentIndex, count: _dest.length)),
+        ]),
       ),
     );
   }

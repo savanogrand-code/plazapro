@@ -186,9 +186,7 @@ class ListingGrid extends StatelessWidget {
         delegate: SliverChildBuilderDelegate(
           (_, i) => loading
               ? const ListingCardSkeleton()
-              : i < 12
-                  ? Enter(id: 'grid:${items[i].id}', index: i % (cols * 3), child: ListingCard(items[i]))
-                  : ListingCard(items[i]),
+              : Enter(id: 'grid:${items[i].id}', index: i % (cols * 3), child: ListingCard(items[i])),
           childCount: loading ? cols * 3 : items.length,
         ),
       ),

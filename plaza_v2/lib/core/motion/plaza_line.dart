@@ -25,8 +25,9 @@ final _lines = [for (final p in _strokes) p.computeMetrics().single];
 
 /// Waiting: the logo draws itself. Only on pages with nothing else to show yet.
 class PlazaLoader extends StatefulWidget {
-  const PlazaLoader({super.key, this.size = 46});
+  const PlazaLoader({super.key, this.size = 46, this.color = PColors.gold});
   final double size;
+  final Color color;
   @override
   State<PlazaLoader> createState() => _PlazaLoaderState();
 }
@@ -49,13 +50,14 @@ class _PlazaLoaderState extends State<PlazaLoader> with SingleTickerProviderStat
 
   @override
   Widget build(BuildContext context) => Center(
-        child: Semantics(label: 'Loading', child: RepaintBoundary(child: CustomPaint(size: Size.square(widget.size), painter: _Line(_c)))),
+        child: Semantics(label: 'Loading', child: RepaintBoundary(child: CustomPaint(size: Size.square(widget.size), painter: _Line(_c, widget.color)))),
       );
 }
 
 class _Line extends CustomPainter {
-  _Line(this.t) : super(repaint: t);
+  _Line(this.t, this.color) : super(repaint: t);
   final Animation<double> t;
+  final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -67,13 +69,46 @@ class _Line extends CustomPainter {
       ..strokeJoin = StrokeJoin.round;
     final head = Curves.easeInOut.transform((t.value / .6).clamp(0, 1)), tail = Curves.easeInOut.transform(((t.value - .45) / .55).clamp(0, 1));
     for (final m in _lines) {
-      canvas.drawPath(m.extractPath(0, m.length), ink..color = PColors.gold.withValues(alpha: .18));
-      if (head > tail) canvas.drawPath(m.extractPath(m.length * tail, m.length * head), ink..color = PColors.gold);
+      canvas.drawPath(m.extractPath(0, m.length), ink..color = color.withValues(alpha: .18));
+      if (head > tail) canvas.drawPath(m.extractPath(m.length * tail, m.length * head), ink..color = color);
     }
   }
 
   @override
-  bool shouldRepaint(_Line old) => old.t != t;
+  bool shouldRepaint(_Line old) => old.t != t || old.color != color;
+}
+
+/// The same line, drawn as far as a page has been pulled down.
+class PulledMark extends StatelessWidget {
+  const PulledMark(this.drawn, {super.key, required this.size, required this.color});
+  final Color color;
+  final ValueNotifier<double> drawn;
+  final double size;
+  @override
+  Widget build(BuildContext context) => CustomPaint(size: Size.square(size), painter: _Pulled(drawn, color));
+}
+
+class _Pulled extends CustomPainter {
+  _Pulled(this.drawn, this.color) : super(repaint: drawn);
+  final Color color;
+  final ValueNotifier<double> drawn;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(size.width / 256);
+    final ink = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 18
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..color = color;
+    for (final m in _lines) {
+      canvas.drawPath(m.extractPath(0, m.length * drawn.value), ink);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Pulled old) => old.drawn != drawn || old.color != color;
 }
 
 /// The real logo, drawn in one stroke when it appears.

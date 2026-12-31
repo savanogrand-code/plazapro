@@ -62,11 +62,14 @@ class _FadeState extends State<_Fade> {
 
 /// Comes up into its place, a little after the one before it. Once per [id], so scrolling back stays calm.
 class Enter extends StatefulWidget {
-  const Enter({super.key, required this.child, this.index = 0, this.id, this.rise = 18});
+  const Enter({super.key, required this.child, this.index = 0, this.id, this.rise = 18, this.fade = true});
   final Widget child;
   final int index;
   final Object? id;
   final double rise;
+
+  /// Off on a page that fades in by itself: a layer for each part would only make opening it slower.
+  final bool fade;
   @override
   State<Enter> createState() => _EnterState();
 }
@@ -74,7 +77,7 @@ class Enter extends StatefulWidget {
 class _EnterState extends State<Enter> with SingleTickerProviderStateMixin {
   AnimationController? _c;
   Animation<double>? _in;
-  bool _began = false;
+  bool _began = false, _light = false;
 
   @override
   void didChangeDependencies() {
@@ -82,9 +85,11 @@ class _EnterState extends State<Enter> with SingleTickerProviderStateMixin {
     if (_began) return;
     _began = true;
     final id = widget.id;
-    // What scrolls into sight is simply there: moving it as well makes scrolling heavier
-    if (!Entrances.open || still(context) || (id != null && !Entrances._made.add(id)) || _scrolling(context)) return;
-    final wait = 40 * min<int>(widget.index, 6), c = _c = AnimationController(vsync: this, duration: Duration(milliseconds: 340 + wait));
+    if (!Entrances.open || still(context) || (id != null && !Entrances._made.add(id))) return;
+    // What scrolls into sight only slides the last bit: no fade, so no layer. In a fast scroll it's simply there
+    _light = _scrolling(context);
+    if (_light && (id == null || Scrollable.recommendDeferredLoadingForContext(context))) return;
+    final wait = _light ? 0 : 40 * min<int>(widget.index, 6), c = _c = AnimationController(vsync: this, duration: Duration(milliseconds: 340 + wait));
     _in = CurvedAnimation(parent: c, curve: Interval(wait / (340 + wait), 1, curve: Curves.easeOutCubic));
     c.forward();
   }
@@ -99,11 +104,12 @@ class _EnterState extends State<Enter> with SingleTickerProviderStateMixin {
   Widget build(BuildContext context) {
     final move = _in;
     if (move == null) return widget.child;
-    return _Fade(
-      _c!,
-      move,
-      child: AnimatedBuilder(animation: move, builder: (_, child) => Transform.translate(offset: Offset(0, widget.rise * (1 - move.value)), child: child), child: widget.child),
+    final moved = AnimatedBuilder(
+      animation: move,
+      builder: (_, child) => Transform.translate(offset: Offset(0, (_light ? 34 : widget.rise) * (1 - move.value)), child: child),
+      child: widget.child,
     );
+    return _light || !widget.fade ? moved : _Fade(_c!, move, child: moved);
   }
 }
 

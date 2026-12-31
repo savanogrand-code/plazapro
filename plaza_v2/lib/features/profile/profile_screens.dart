@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/motion/moves.dart';
 import '../../core/photos/photo_field.dart';
 import '../../core/photos/photos.dart';
 import '../../core/data/models/models.dart';
@@ -40,7 +41,7 @@ class ProfileScreen extends ConsumerWidget {
       body: me.when(
         loading: () => const PlazaLoader(),
         error: (_, _) => ErrorState(onRetry: () => ref.invalidate(myProfileProvider)),
-        data: (p) => RefreshIndicator(
+        data: (p) => PlazaRefresh(
           onRefresh: () async {
             ref.invalidate(myProfileProvider);
             ref.invalidate(myListingsProvider);
@@ -214,7 +215,7 @@ class _Stat extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 16),
             child: Column(children: [
-              Text(value?.toString() ?? '–', style: context.text.headlineMedium),
+              value == null ? Text('–', style: context.text.headlineMedium) : CountUp(value!, style: context.text.headlineMedium),
               Text(label, style: context.text.bodySmall),
             ]),
           ),

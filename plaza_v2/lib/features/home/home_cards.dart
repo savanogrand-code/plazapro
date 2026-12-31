@@ -218,7 +218,7 @@ class _StageCard extends StatelessWidget {
                         child: FlyFrom(id: p.id, url: p.photo, radius: 16, child: _photo(p)),
                       ),
                     ),
-                    Positioned(left: 10, top: 10, child: p.boosted ? const FeaturedSticker(big: true) : _Label(p.kind.one, p.kind)),
+                    Positioned(left: 10, top: 10, child: p.boosted ? FeaturedSticker(big: true, side: side) : _Label(p.kind.one, p.kind)),
                     if (p.day != null) Positioned(right: 10, top: 10, child: DayBlock(p.day!)),
                   ]),
                 ),
