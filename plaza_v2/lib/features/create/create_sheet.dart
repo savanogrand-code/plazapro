@@ -1,8 +1,10 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../core/config/env.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
+import '../wanted/wanted_data.dart' show wantedReadyProvider;
 import 'post_signs.dart';
 import 'post_style.dart';
 import '../../core/motion/motion.dart';
@@ -13,6 +15,7 @@ Future<void> showCreateSheet(BuildContext context) {
     (PostKind.item, 'Sell an item', 'Gadgets, books, furniture', PriceTag(photo: pic('laptop'), title: 'Still very clean', bigNote: 'FOR SALE'), '/create/item'),
     (PostKind.place, 'List a place', 'For verified hosts and landlords', ToLetBoard(photo: pic('room_furnished'), title: 'Self-contain', place: 'Near campus'), '/create/housing'),
     (PostKind.roommate, 'Find roommates', 'Share the rent with a good match', const RoomNote(hasRoom: false, about: 'Neat, quiet, can cook'), '/roommates/new'),
+    if (ProviderScope.containerOf(context, listen: false).read(wantedReadyProvider)) (PostKind.wanted, 'Ask for something', 'Say what you need, sellers come to you', const WantedPoster(what: 'A small fridge', price: '50,000'), '/wanted/new'),
     if (!Env.lite) (PostKind.event, 'Post an event', 'Parties, talks, meet-ups', const TicketSign(title: 'Freshers night', when: 'Friday', venue: 'Main hall', price: 'FREE'), '/events/new'),
     if (!Env.lite) (PostKind.service, 'Offer a service', 'Hair, repairs, cakes, lessons', const ServiceCard(title: 'Clean cuts', price: '1,500', where: 'I come to you'), '/services/new'),
     if (!Env.lite) (PostKind.food, 'Sell food', 'Register your kitchen', const MenuBoard(name: "Mama's pot", food: 'Rice, soups, swallow', place: 'Near the gate'), '/food/mine'),

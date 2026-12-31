@@ -7,6 +7,7 @@ import '../../core/data/models/models.dart';
 import '../../core/providers.dart';
 import '../../core/campus.dart';
 import '../../core/theme/theme.dart';
+import '../wanted/wanted_data.dart' show wantedReadyProvider;
 import '../auth/auth_screens.dart' show saveMyCampus;
 import '../campus/campus_picker.dart';
 import '../../core/theme/tokens.dart';
@@ -124,6 +125,16 @@ class ProfileScreen extends ConsumerWidget {
                     onTap: () => context.push('/my-shop'),
                   ),
                 ),
+                if (ref.watch(wantedReadyProvider))
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                    child: StatusTile(
+                      icon: Icons.campaign_outlined,
+                      title: 'Looking for something?',
+                      sub: 'What you asked for, and your alerts',
+                      onTap: () => context.push('/wanted/mine'),
+                    ),
+                  ),
               ]),
             ),
             const SliverToBoxAdapter(child: SectionHeader('Your listings')),

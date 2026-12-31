@@ -12,6 +12,7 @@ import '../../core/widgets/listing_card.dart';
 import '../../core/widgets/listing_detail.dart';
 import '../../core/widgets/post_filter.dart';
 import '../../core/widgets/ui.dart';
+import '../wanted/wanted_widgets.dart';
 
 typedef MarketQuery = ({String? category, String query, PostFilter filter});
 
@@ -61,6 +62,7 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
   Widget build(BuildContext context) {
     final q = (category: _category, query: _query, filter: _filter);
     final feed = ref.watch(marketFeedProvider(q));
+    final search = (section: 'market', words: _query, category: _category, filter: _filter);
     for (final c in marketCategories.keys) {
       onFrontAsk(context, ref, 'category:${c ?? ''}', () => setState(() => _category = c));
     }
@@ -95,6 +97,7 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
               ]),
             ),
           ),
+          SliverToBoxAdapter(child: SearchTools(search)),
           ...feed.when(
             loading: () => [const ListingGrid(items: [], loading: true)],
             error: (e, _) => [SliverFillRemaining(child: ErrorState(onRetry: () => ref.invalidate(marketFeedProvider(q))))],
@@ -104,12 +107,12 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
                       hasScrollBody: false,
                       child: _query.trim().isEmpty && _filter.count == 0
                           ? const EmptyState(icon: Icons.storefront_outlined, title: 'Nothing here yet', message: 'Be the first to list something in this category.')
-                          : EmptyState(
+                          : NothingMatches(
+                              search,
                               icon: Icons.search_off_rounded,
                               title: 'Nothing matches',
                               message: 'Try fewer words, or widen the price and area.',
-                              action: _filter.count > 0 ? 'Clear filters' : null,
-                              onAction: () => setState(() => _filter = noFilter),
+                              onClear: () => setState(() => _filter = noFilter),
                             ),
                     ),
                   ]

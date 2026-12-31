@@ -22,6 +22,8 @@ function serve(root) {
   return new Promise(ok => s.listen(0, '127.0.0.1', () => ok(s)));
 }
 
+const wish = (id, x) => ({ id, section: 'market', campus_id: 'fulafia', what: 'A small fridge', area: 'Gandu', max_price: 50000, note: '', state: 'live', user_id: YOU, name: 'Test Host', photo: null, verified: true, answers: 0, answered: false, chat: null, created_at: ago(120), expires_at: ago(-60 * 24 * 26), ...x });
+
 function world() {
   const item = (n, x = {}) => ({ id: uid(200 + n), seller_id: YOU, title: `Item number ${n}`, description: '', price: 1000 * n, category: 'other', condition: 'used', status: 'active', photos: [], location_text: 'Maraba', campus_id: 'fulafia', created_at: ago(n * 60), ...x });
   const msg = (n, who, content) => ({ id: uid(300 + n), conversation_id: CHAT, sender_id: who, content, is_read: true, media_url: null, media_type: null, created_at: ago(60 - n) });
@@ -35,6 +37,7 @@ function world() {
     messages: [msg(1, ME, 'Good evening, is it still available?'), msg(2, YOU, 'Yes it is')],
     offers: [], user_kyc: [], blocked_users: [], favorites: [], notifications: [], campus_events: [], roommate_requests: [], campus_services: [], reviews: [],
     checks: [], shared: { mine: false, theirs: null }, calls: [], files: {},
+    wanted_posts: [], saved_searches: [], noWanted: false,
     shop: { link: null, whatsapp: null, on: false, opened: 0 }, theirShop: { link: null, on: false },
     // switches a test can flip
     refuseMessages: false, failUploads: 0, failPages: 0, deleteProblem: null, failDelete: false,
@@ -112,6 +115,22 @@ async function open(name, port) {
     set_shop_link: a => { if (a.p_link === 'taken') return no('That name is taken. Try another.', 'link_taken'); db.shop.link = a.p_link; return a.p_link; },
     set_shop_whatsapp: a => { db.shop.whatsapp = a.p_number; db.shop.on = a.p_on; },
     open_whatsapp: () => db.theirShop.on ? '2348090000001' : no("They don't take WhatsApp messages any more. Write to them here on Plaza.", 'whatsapp_off'),
+    wanted: a => db.noWanted ? { status: 404, body: { code: 'PGRST202', message: 'no function', hint: null, details: null } }
+      : db.wanted_posts.filter(w => w.state === 'live' && (!a.p_section || w.section === a.p_section) && (a.p_words || '').toLowerCase().split(/\W+/).filter(Boolean).every(x => `${w.what} ${w.area}`.toLowerCase().includes(x))).slice(+a.p_from || 0, (+a.p_from || 0) + 24),
+    wanted_one: a => { const w = db.wanted_posts.find(w => w.id === a.p_id); return w && (w.state === 'live' || w.user_id === ME) ? w : null; },
+    my_wanted: () => db.wanted_posts.filter(w => w.user_id === ME),
+    post_wanted: a => {
+      if (db.wanted_posts.filter(w => w.user_id === ME && w.state === 'live').length >= 3) return no('You can ask for 3 things at a time. Close one first.', 'post_wanted_full');
+      const w = wish(uid(700 + db.wanted_posts.length), { user_id: ME, name: 'Test Student', section: a.p_section, what: a.p_what, area: a.p_area, max_price: a.p_max, note: a.p_note, created_at: ago(0) });
+      db.wanted_posts.unshift(w); return w.id;
+    },
+    close_wanted: a => { db.wanted_posts.find(w => w.id === a.p_id).state = 'closed'; },
+    answer_wanted: a => { const w = db.wanted_posts.find(w => w.id === a.p_id), i = db.marketplace_listings.find(i => i.id === a.p_post); if (!w.answered) { w.answered = true; w.answers++; w.chat = CHAT; } say(ME, `You asked for “${w.what}”. I have this: ${i.title}, ₦${i.price}.`); return CHAT; },
+    save_search: a => {
+      if (db.saved_searches.length >= 10) return no('You can keep 10 alerts. Remove one first.', 'search_full');
+      const s = { id: uid(800 + db.saved_searches.length), user_id: ME, campus_id: a.p_campus, section: a.p_section, words: a.p_words.toLowerCase().trim(), area: a.p_area, category: a.p_category, condition: a.p_condition, min_price: a.p_min, max_price: a.p_max, fresh: 0, created_at: ago(0) };
+      db.saved_searches.unshift(s); return s.id;
+    },
     my_post_checks: () => db.checks,
     answer_post_check: a => { if (a.p_id === uid(93)) return no('This post has changed. Refresh and try again.', 'post_gone'); db.checks = db.checks.filter(c => c.id !== a.p_id); },
     delete_problem: () => [{ hint: db.deleteProblem ? 'delete_owed' : null, message: db.deleteProblem }],
@@ -162,9 +181,11 @@ async function open(name, port) {
         if (db.messages.some(m => m.id === x.id)) return send({ code: '23505', message: 'duplicate key', hint: null, details: null }, 409);
         say(ME, x.content, x.id, x.reply_to);
       }
+      if (last === 'saved_searches' && method === 'PATCH') for (const s of db.saved_searches) if (`eq.${s.id}` === u.searchParams.get('id')) Object.assign(s, x);
       if (last === 'messages' && method === 'PATCH') for (const m of db.messages) if (m.sender_id !== ME) m.is_read = true;
       return send(undefined);
     }
+    if (method === 'DELETE' && last === 'saved_searches') db.saved_searches = db.saved_searches.filter(s => `eq.${s.id}` !== u.searchParams.get('id'));
     if (method !== 'GET') return send(undefined);
     if (last === 'marketplace_listings' && u.searchParams.get('offset') > 0 && db.failPages-- > 0) return r.abort();
     const rows = read(db[last] || [], u.searchParams);
@@ -196,4 +217,4 @@ async function open(name, port) {
   return { t, ok, bad, finish, close: () => browser.close() };
 }
 
-module.exports = { serve, open, uid, ago, ME, YOU, CHAT, LODGE, FRIDGE, W, PIC };
+module.exports = { serve, open, uid, ago, ME, YOU, CHAT, LODGE, FRIDGE, W, PIC, wish };

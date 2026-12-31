@@ -1,4 +1,4 @@
-const { uid, ago, ME, YOU, CHAT, LODGE, FRIDGE, PIC, W } = require('./kit');
+const { uid, ago, wish, ME, YOU, CHAT, LODGE, FRIDGE, PIC, W } = require('./kit');
 const fs = require('fs'), path = require('path');
 const box = t => t.page.getByRole('textbox').last();
 // Goes back to a box the way a screen reader does. A mouse click can miss here: with a screen reader on, Flutter's web engine drops
@@ -11,6 +11,8 @@ const backTo = async (t, s) => {
   }
 };
 const plus = t => t.tap(t.button('Photo, offer and more'));
+// Down the page until it shows, however slow the computer is
+const until = async (t, re) => { for (let i = 0; i < 40 && !re.test(await t.text()); i++) { await t.page.mouse.move(150, 300); await t.page.mouse.wheel(0, 300); await t.wait(200); } await t.wait(300); };
 const scroll = async (t, n) => { for (let i = 0; i < n; i++) { await t.page.mouse.wheel(0, 1500); await t.wait(150); } };
 const offer = (t, status, buyer = YOU) => {
   const m = t.say(buyer, '[OFFER:80000]'), o = { id: uid(600), conversation_id: CHAT, listing_id: FRIDGE, buyer_id: buyer, seller_id: buyer === YOU ? ME : YOU, amount: 80000, status, message_id: m.id, created_at: ago(0) };
@@ -44,6 +46,9 @@ const first = async (t, url) => {
 };
 const page = (t, s) => t.page.locator('#front ' + s).first();
 const left = t => t.until(async () => !await t.page.locator('#front').count(), 8000);
+
+// Flutter puts a box's text on the page only once the box is in use
+const holds = (t, n, s) => t.until(async () => { await t.tap(t.box(n)); await t.wait(200); return await t.box(n).inputValue() === s; });
 
 module.exports = {
   // A lodge with a video: the sign on its card, the picture, and the player
@@ -361,5 +366,95 @@ module.exports = {
     t.db.deleteProblem = 'Plaza still owes you ticket money for “Freshers Night”. Get paid first.'; await t.go('/settings/delete'); await t.sees('says why not yet', /still owes you/); t.db.deleteProblem = null; t.db.failDelete = true;
     await t.go('/settings/delete'); const b = t.button('Delete my account'); t.ok('locked until typed', await b.isDisabled()); await t.type(t.box(), 'delete'); await t.tap(b); await t.sees('a failure is not called deleted', /wasn’t deleted/); await t.shot('failed');
     await t.page.evaluate(() => localStorage.setItem('signed-out', '1')); await t.tap(b); t.ok('deleted and signed out', await t.until(async () => /welcome/.test(t.page.url()) && !await t.page.evaluate(() => localStorage.getItem('sb-api-auth-token'))), t.page.url());
+  },
+
+  // Asking for something: from Home, the form, the page, closing it
+  async ask(t) {
+    await t.go('/');
+    await until(t, /Can.t find it/);
+    await t.sees('Home offers it before anyone has asked', /Can.t find it\? Ask\./);
+    for (let i = 0; i < 6 && ((await t.button(/Can.t find it/).boundingBox())?.y ?? 0) > 420; i++) { await t.page.mouse.wheel(0, 200); await t.wait(400); } // clear of the tab bar
+    await t.tap(t.button(/Can.t find it/));
+    await t.sees('the form opens', /What do you need\?/);
+    await t.tap(t.button('Ask for it'));
+    await t.sees('it needs to know what', /Say what you need/);
+    t.ok('and nothing was sent', !t.calls('post_wanted').length);
+    await t.type(t.box(0), 'Standing fan'); await t.type(t.box(1), '15000');
+    await t.shot('form');
+    await t.tap(t.button('Ask for it'));
+    await t.sees('it opens the new post', /I found it\. Close this/);
+    const [, a] = t.calls('post_wanted')[0] || [];
+    t.ok('sent once, as typed', t.calls('post_wanted').length === 1 && a.p_what === 'Standing fan' && a.p_max === 15000 && a.p_section === 'market', t.calls('post_wanted'));
+    await t.wait(1800); await t.shot('page');
+    await t.tap(t.button('I found it. Close this'));
+    await t.sees('closed, and can be asked again', /This is closed[\s\S]*Ask again/);
+    await t.tap(t.button('Ask again'));
+    t.ok('with the same words', await holds(t, 0, 'Standing fan'));
+  },
+  async askfull(t) {
+    t.db.wanted_posts = [1, 2, 3].map(n => wish(uid(710 + n), { user_id: ME, what: `Thing ${n}` }));
+    await t.go('/wanted/new?section=housing&what=Room&area=Maraba&max=90000');
+    t.ok('filled in from the search', await holds(t, 0, 'Room') && await holds(t, 1, '90,000') && await holds(t, 2, 'Maraba'));
+    await t.tap(t.button('Ask for it'));
+    await t.sees('three at a time', /3 things at a time/);
+    await t.tap(t.button('See yours'));
+    await t.sees('and the way to them', /What you asked for[\s\S]*Thing 1/);
+  },
+  // "I have this"
+  async ihave(t) {
+    t.db.wanted_posts = [wish(uid(701), { note: 'It must be cold' }), wish(uid(702), { what: 'Reading table', max_price: null, area: '' }), wish(uid(703), { what: 'Self-contain', section: 'housing' })];
+    t.db.marketplace_listings[5].seller_id = ME; t.db.marketplace_listings[9].seller_id = ME; t.db.marketplace_listings[9].title = 'Fridge, very clean';
+    await t.go('/');
+    await until(t, /People are looking for[\s\S]*Up to/); await t.shot('home');
+    await t.sees('Home shows what people want', /People are looking for[\s\S]*A small fridge[\s\S]*Up to ₦50,000/);
+    await t.go('/wanted'); await t.shot('list');
+    await t.sees('the list shows all', /A small fridge[\s\S]*Reading table[\s\S]*Self-contain/);
+    await t.tap(t.button('Places')); await t.gone('one kind at a time', /Reading table/);
+    await t.tap(t.button('All')); await t.type(t.box(0), 'fridge'); await t.gone('and by words', /Reading table/);
+    await t.tap(t.button(/A small fridge/));
+    await t.sees('the page', /It must be cold[\s\S]*No answers yet/); await t.shot('one');
+    await t.tap(t.button('I have this'));
+    await t.sees('my posts, the one that fits first', /Which one is it\?[\s\S]*Fridge, very clean[\s\S]*Item number/); await t.shot('pick');
+    await t.tap(t.button(/Fridge, very clean/));
+    await t.sees('the chat opens and says so', /I have this: Fridge, very clean/);
+    t.ok('answered once', t.calls('answer_wanted').length === 1, t.calls('answer_wanted'));
+    await t.go(`/wanted/${uid(701)}`);
+    await t.sees('the page knows', /Open the chat[\s\S]*I have another|I have another[\s\S]*Open the chat/);
+    t.db.marketplace_listings[5].seller_id = YOU; t.db.marketplace_listings[9].seller_id = YOU;
+    await t.go(`/wanted/${uid(702)}`); await t.tap(t.button('I have this'));
+    await t.sees('nothing to offer yet', /You need a post for it first[\s\S]*Post it now/);
+    await t.go(`/wanted/${uid(799)}`); await t.sees('one that ended', /No longer needed/);
+  },
+  // "Tell me when one is posted"
+  async alerts(t) {
+    t.db.wanted_posts = [wish(uid(701), {})];
+    await t.go('/market');
+    await t.sees('the market says people want things', /1 person wants something/);
+    await t.type(t.box(0), 'fridge'); await t.wait(500);
+    await t.sees('a search can be saved', /Tell me when one is posted[\s\S]*1 person wants this/); await t.shot('search');
+    await t.tap(t.button('Tell me when one is posted'));
+    await t.sees('it says so', /We.ll tell you when one is posted[\s\S]*/);
+    await t.sees('and stays on', /We.ll tell you(?! when)/); await t.shot('saved');
+    t.ok('saved as searched', t.db.saved_searches[0]?.words === 'fridge' && t.db.saved_searches[0]?.section === 'market', t.db.saved_searches);
+    await t.type(t.box(0), 'zzz'); await t.wait(500);
+    await t.sees('nothing found isn’t the end', /Nothing matches[\s\S]*Ask for it/); await t.shot('nothing');
+    await t.tap(t.button('Ask for it'));
+    t.ok('the words come along', await holds(t, 0, 'fridgezzz'));
+    t.db.saved_searches[0].fresh = 3;
+    await t.go('/wanted/mine');
+    await t.sees('the list says how many are new', /fridge[\s\S]*3 new/); await t.shot('mine');
+    await t.tap(t.button(/fridge[\s\S]*3 new/));
+    await t.sees('and opens them', /Double door fridge/);
+    t.ok('they count as seen', await t.until(async () => t.db.saved_searches[0].fresh === 0), t.db.saved_searches);
+    await t.go('/wanted/mine'); await t.tap(t.button('Remove alert'));
+    await t.sees('removed', /Alert removed/); await t.sees('and gone', /Search for something, then tap/);
+  },
+  async nowanted(t) { // before come_back.sql is on the server
+    t.db.noWanted = true;
+    await t.go('/'); await until(t, /Fresh in the market/);
+    await t.gone('Home says nothing about it', /Can.t find it\?/);
+    await t.go('/market'); await t.type(t.box(0), 'zzz'); await t.wait(600);
+    await t.sees('the old words', /Nothing matches[\s\S]*Try fewer words/);
+    t.ok('and no buttons for it', !/Tell me when|Ask for it/.test(await t.text()));
   },
 };

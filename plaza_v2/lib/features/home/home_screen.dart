@@ -23,6 +23,8 @@ import '../services/service_data.dart';
 import '../../core/config/env.dart';
 import '../../core/widgets/plaza_logo.dart';
 import 'home_cards.dart';
+import '../wanted/wanted_data.dart';
+import '../wanted/wanted_widgets.dart';
 import 'home_posts.dart';
 import '../../core/motion/kind_art.dart';
 import '../../core/motion/motion.dart';
@@ -79,6 +81,7 @@ class HomeScreen extends ConsumerWidget {
       body: RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(sectionsProvider);
+          ref.invalidate(wantedFeedProvider(allWanted));
           if (open('events')) ref.invalidate(eventFeedProvider(null));
           if (open('services')) ref.invalidate(servicesProvider);
           if (open('food')) ref.invalidate(kitchensProvider);
@@ -143,6 +146,7 @@ class HomeScreen extends ConsumerWidget {
               ),
             ),
           ],
+          const SliverToBoxAdapter(child: WantedRail()),
           ...rail('Roommates looking now', mates, '/roommates'),
           ...rail('People who can help', services, '/services'),
           ...rail('Hungry?', kitchens, '/food'),

@@ -383,3 +383,45 @@ class PaperSheet extends StatelessWidget {
         ),
       );
 }
+
+/// Wanted: the poster on the wall, for what someone is looking for.
+class WantedPoster extends StatelessWidget {
+  const WantedPoster({super.key, this.what = '', this.price = '', this.place = ''});
+  final String what, price, place;
+
+  @override
+  Widget build(BuildContext context) => _Sign(
+        tilt: what.length.isEven ? -1.4 : 1.2,
+        child: Stack(clipBehavior: Clip.none, children: [
+          Container(
+            decoration: const BoxDecoration(color: _paper, boxShadow: _shadow),
+            padding: const EdgeInsets.all(8),
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
+              decoration: BoxDecoration(border: Border.all(color: PostKind.wanted.deep, width: 3)),
+              child: Column(children: [
+                FittedBox(child: Text('WANTED', style: signFont(54, color: PostKind.wanted.deep, height: 1).copyWith(letterSpacing: 3))),
+                const SizedBox(height: 8),
+                Text(what.trim().isEmpty ? 'What do you need?' : what.trim(),
+                    maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: signFont(23, color: what.trim().isEmpty ? _faint : PColors.ink)),
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+                  color: PostKind.wanted.pop,
+                  child: FittedBox(fit: BoxFit.scaleDown, child: Text(price.isEmpty ? 'Name your price' : 'Pays up to ₦$price', style: signFont(18))),
+                ),
+                if (place.trim().isNotEmpty) Padding(padding: const EdgeInsets.only(top: 7), child: Text(place.trim(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: _faint))),
+              ]),
+            ),
+          ),
+          for (final left in [true, false])
+            Positioned(
+              top: 5,
+              left: left ? 5 : null,
+              right: left ? null : 5,
+              child: Container(width: 11, height: 11, decoration: const BoxDecoration(color: Color(0xFF5B5148), shape: BoxShape.circle, boxShadow: _shadow)),
+            ),
+        ]),
+      );
+}

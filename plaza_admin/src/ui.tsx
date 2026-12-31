@@ -4,7 +4,7 @@ import { say, type Row } from './api';
 
 export const kinds: Row = {
   housing: { one: 'Lodge', many: 'Lodges', color: '#8EC5FF' }, market: { one: 'Item', many: 'Market', color: '#FFC55C' }, roommates: { one: 'Roommate post', many: 'Roommates', color: '#FFA9CF' },
-  events: { one: 'Event', many: 'Events', color: '#C9B2FF' }, services: { one: 'Service', many: 'Services', color: '#7FE0C8' }, food: { one: 'Kitchen', many: 'Kitchens', color: '#FF9F8A' }, study: { one: 'Paper', many: 'Papers', color: '#C5D86D' },
+  events: { one: 'Event', many: 'Events', color: '#C9B2FF' }, services: { one: 'Service', many: 'Services', color: '#7FE0C8' }, food: { one: 'Kitchen', many: 'Kitchens', color: '#FF9F8A' }, study: { one: 'Paper', many: 'Papers', color: '#C5D86D' }, wanted: { one: 'Wanted', many: 'Wanted', color: '#FF9EC7' },
 };
 export const states: Row = { live: 'Live', waiting: 'Waiting', down: 'Taken down', closed: 'Closed' };
 export const roles: Row = { super_admin: 'Super admin', admin: 'Admin', moderator: 'Moderator', student: 'Student', landlord: 'Host', both: 'Student and host', user: 'Not a student' };

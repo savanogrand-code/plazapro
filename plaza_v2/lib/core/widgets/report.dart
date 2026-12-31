@@ -27,8 +27,8 @@ Map<String, String> reportReasons(String kind) => switch (kind) {
       _ => {
           'scam': 'It looks like a scam',
           'money': 'They asked for money before we met',
-          'fake': 'The photos or details aren’t true',
-          if (kind != 'food' && kind != 'events') 'gone': kind == 'housing' || kind == 'roommates' ? 'It’s already taken' : 'It’s no longer available',
+          'fake': kind == 'wanted' ? 'They aren’t really looking for this' : 'The photos or details aren’t true',
+          if (kind != 'food' && kind != 'events' && kind != 'wanted') 'gone': kind == 'housing' || kind == 'roommates' ? 'It’s already taken' : 'It’s no longer available',
           'rude': 'Insults, threats or harassment',
           'banned': 'It’s illegal or dangerous',
           'other': 'Something else',
@@ -47,7 +47,7 @@ class ReportButton extends ConsumerWidget {
       : IconButton(tooltip: 'Report', icon: const Icon(Icons.outlined_flag_rounded), onPressed: () => showReportSheet(context, ref, kind: kind, id: id, name: name));
 }
 
-/// [kind]: housing, market, roommates, events, services, food, study or user.
+/// [kind]: housing, market, roommates, events, services, food, study, wanted or user.
 Future<void> showReportSheet(BuildContext context, WidgetRef ref, {required String kind, required String id, String? name}) async {
   if (ref.read(currentUserIdProvider) == null) return showSignInPrompt(context, 'Sign in to report this');
   final say = ScaffoldMessenger.of(context);

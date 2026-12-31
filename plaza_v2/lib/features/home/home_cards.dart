@@ -24,6 +24,7 @@ extension KindLook on PostKind {
         PostKind.service => Icons.handyman_rounded,
         PostKind.food => Icons.ramen_dining_rounded,
         PostKind.paper => Icons.menu_book_rounded,
+        PostKind.wanted => Icons.campaign_rounded,
       };
   String get one => switch (this) {
         PostKind.item => 'For sale',
@@ -33,6 +34,7 @@ extension KindLook on PostKind {
         PostKind.service => 'Service',
         PostKind.food => 'Food',
         PostKind.paper => 'Past question',
+        PostKind.wanted => 'Wanted',
       };
 }
 
