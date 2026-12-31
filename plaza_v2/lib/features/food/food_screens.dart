@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import '../../core/motion/moves.dart';
 import '../../core/providers.dart';
 import '../../core/tapped.dart';
 import '../../core/theme/theme.dart';
@@ -55,7 +56,7 @@ class _FoodState extends ConsumerState<FoodScreen> {
         ],
       ),
       bottomNavigationBar: const _OrderBar(),
-      body: RefreshIndicator(
+      body: PlazaRefresh(
         onRefresh: () => ref.refresh(kitchensProvider.future),
         child: ref.watch(kitchensProvider).when(
               loading: () => ListView(padding: const EdgeInsets.all(16), children: [for (var i = 0; i < 4; i++) const Padding(padding: EdgeInsets.only(bottom: 16), child: Skeleton(height: 200, radius: PRadius.lg))]),
@@ -155,7 +156,7 @@ class KitchenScreen extends ConsumerWidget {
           final canOrder = k.open && k.number != null;
           return Scaffold(
             bottomNavigationBar: const _OrderBar(),
-            body: RefreshIndicator(
+            body: PlazaRefresh(
               onRefresh: () async {
                 ref.invalidate(kitchenProvider(id));
                 final _ = await ref.refresh(menuProvider(id).future);

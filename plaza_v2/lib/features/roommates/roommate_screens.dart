@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/motion/moves.dart';
 import '../../core/data/models/social.dart';
 import '../../core/data/repositories/plaza_repository.dart';
 import '../../core/photos/photo_field.dart';
@@ -69,7 +70,7 @@ class _RoommatesState extends ConsumerState<RoommatesScreen> {
           const SizedBox(width: 4),
         ],
       ),
-      body: RefreshIndicator(
+      body: PlazaRefresh(
         onRefresh: () async {
           ref.invalidate(myRoommatePostProvider);
           ref.invalidate(handshakesProvider);

@@ -19,6 +19,8 @@ import '../../features/payments/boost.dart' deferred as boost;
 import '../../features/shop/status_picture.dart' deferred as status;
 import '../../features/shop/whatsapp.dart';
 import '../motion/motion.dart';
+import '../motion/moves.dart';
+import '../motion/celebrate.dart';
 
 typedef Fact = (IconData icon, String label, String value);
 
@@ -76,7 +78,11 @@ class _ListingDetailState extends ConsumerState<ListingDetail> {
     final messenger = ScaffoldMessenger.of(context);
     try {
       await ref.read(repoProvider).updateListing(widget.listing.kind, widget.listing.id, {'status': status});
-      if (mounted) widget.onChanged?.call();
+      if (mounted) {
+        widget.onChanged?.call();
+        if (status == 'sold') celebrate(context, 'Sold!');
+        if (status == 'rented') celebrate(context, 'Rented!');
+      }
       messenger.showSnackBar(SnackBar(content: Text(done)));
     } catch (_) {
       messenger.showSnackBar(const SnackBar(content: Text("Couldn't change your post. Check your connection and try again.")));
@@ -168,7 +174,7 @@ class _ListingDetailState extends ConsumerState<ListingDetail> {
       ]),
     );
 
-    final body = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    final parts = <Widget>[
       Wrap(spacing: 6, runSpacing: 6, children: widget.tags),
       const SizedBox(height: 14),
       Text(widget.headline, style: context.text.headlineLarge),
@@ -285,6 +291,10 @@ class _ListingDetailState extends ConsumerState<ListingDetail> {
           ),
         ),
       const SizedBox(height: 120),
+    ];
+    // The first screenful comes in one after the other; what's further down just stands there
+    final body = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      for (final (i, w) in parts.indexed) i < 8 && w is! SizedBox ? Enter(index: i, rise: 26, fade: false, child: w) : w,
     ]);
 
     return Scaffold(
@@ -334,7 +344,7 @@ class _ListingDetailState extends ConsumerState<ListingDetail> {
               ),
             )
           : ListView(padding: EdgeInsets.zero, children: [
-              gallery,
+              Drift(child: gallery),
               Padding(padding: const EdgeInsets.fromLTRB(20, 20, 20, 0), child: body),
             ]),
       bottomNavigationBar: _BottomBar(

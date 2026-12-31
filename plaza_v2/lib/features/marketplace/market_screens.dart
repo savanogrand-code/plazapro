@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/motion/moves.dart';
 import '../../core/front.dart';
 import '../../core/data/models/models.dart';
 import '../../core/feed.dart';
@@ -67,7 +68,7 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
       onFrontAsk(context, ref, 'category:${c ?? ''}', () => setState(() => _category = c));
     }
     return Scaffold(
-      body: RefreshIndicator(
+      body: PlazaRefresh(
         onRefresh: () => ref.refresh(marketFeedProvider(q).future),
         child: MoreOnScroll(onMore: () => ref.read(marketFeedProvider(q).notifier).more(), child: CustomScrollView(slivers: [
           SliverAppBar(

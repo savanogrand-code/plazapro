@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../motion/moves.dart' show dip;
 import 'tokens.dart';
 
 /// Extra semantic colours that Material's ColorScheme doesn't cover.
@@ -121,6 +122,7 @@ class PlazaTheme {
       dividerTheme: DividerThemeData(color: ext.line, thickness: 1, space: 1),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
+          foregroundBuilder: dip,
           minimumSize: const Size(64, 52),
           shape: rounded,
           textStyle: text.labelLarge,
@@ -128,6 +130,7 @@ class PlazaTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
+          foregroundBuilder: dip,
           minimumSize: const Size(64, 52),
           shape: rounded,
           foregroundColor: ink,

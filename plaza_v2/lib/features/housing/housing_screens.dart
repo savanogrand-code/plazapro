@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/motion/moves.dart';
 import '../../core/front.dart';
 import '../../core/router/deferred.dart';
 import '../map/listing_mini_map.dart' deferred as mini_map;
@@ -75,7 +76,7 @@ class _HousingScreenState extends ConsumerState<HousingScreen> {
     }
     onFrontAsk(context, ref, 'verified', () => setState(() => _verified = true));
     return Scaffold(
-      body: RefreshIndicator(
+      body: PlazaRefresh(
         onRefresh: () => ref.refresh(housingFeedProvider(q).future),
         child: MoreOnScroll(onMore: () => ref.read(housingFeedProvider(q).notifier).more(), child: CustomScrollView(slivers: [
           SliverAppBar(

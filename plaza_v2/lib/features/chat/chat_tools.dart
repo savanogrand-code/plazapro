@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
+import '../../core/motion/celebrate.dart';
 import '../../core/data/models/models.dart';
 import '../../core/data/models/offer.dart';
 import '../../core/photos/photo_field.dart';
@@ -392,18 +393,21 @@ class OfferState extends ConsumerStatefulWidget {
 class _OfferStateState extends ConsumerState<OfferState> {
   bool _busy = false;
 
-  Future<void> _do(Future<void> Function() run) async {
+  Future<bool> _do(Future<void> Function() run) async {
     setState(() => _busy = true);
+    var done = false;
     try {
       await run();
+      done = true;
     } catch (e) {
       if (mounted) _say(context, chatProblem(e, 'That didn’t work. Check your connection and try again.'));
     }
-    if (!mounted) return;
+    if (!mounted) return done;
     // The live update normally brings the answer; this is for when it doesn't
     final chat = GoRouterState.of(context).pathParameters['id'];
     if (chat != null) ref.invalidate(offersProvider(chat));
     setState(() => _busy = false);
+    return done;
   }
 
   Future<void> _accept(Offer o) async {
@@ -418,7 +422,8 @@ class _OfferStateState extends ConsumerState<OfferState> {
         ],
       ),
     );
-    if (yes == true && mounted) await _do(() => ref.read(repoProvider).answerOffer(o.id, true));
+    if (yes != true || !mounted) return;
+    if (await _do(() => ref.read(repoProvider).answerOffer(o.id, true)) && mounted) celebrate(context, 'Deal!');
   }
 
   @override

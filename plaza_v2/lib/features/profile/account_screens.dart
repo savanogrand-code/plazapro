@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException, SignOutScope;
+import '../../core/motion/moves.dart';
 import '../../core/data/models/models.dart';
 import '../../core/data/models/post_check.dart';
 import '../../core/providers.dart';
@@ -106,7 +107,7 @@ class _StillAvailableState extends ConsumerState<StillAvailableScreen> {
               : checks.hasError
                   ? ErrorState(onRetry: () => ref.invalidate(postChecksProvider))
                   : const EmptyState(icon: Icons.check_circle_outline_rounded, title: 'All your posts are up to date', message: 'We ask about a post when it’s been up for a month.')
-          : RefreshIndicator(
+          : PlazaRefresh(
               onRefresh: () => ref.refresh(postChecksProvider.future),
               child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 32), children: [
                 Text('These have been up for over a month. A quick answer saves everyone a wasted trip.', style: context.text.bodyLarge?.copyWith(color: context.plaza.muted)),

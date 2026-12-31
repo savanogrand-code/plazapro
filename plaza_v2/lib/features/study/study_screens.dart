@@ -1,3 +1,4 @@
+import '../../core/motion/moves.dart';
 import '../../core/theme/fonts.dart';
 import '../../core/feed.dart';
 import 'dart:async';
@@ -52,7 +53,7 @@ class _StudyState extends ConsumerState<StudyScreen> {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(shape: const StadiumBorder(), onPressed: () => context.push('/study/new'), icon: const Icon(Icons.add_a_photo_outlined), label: const Text('Add a paper')),
-      body: RefreshIndicator(
+      body: PlazaRefresh(
         onRefresh: () async {
           ref.invalidate(myWaitingPapersProvider);
           final _ = await ref.refresh(papersProvider(q).future);

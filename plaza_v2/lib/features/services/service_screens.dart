@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import '../../core/motion/moves.dart';
 import '../../core/campus.dart';
 import '../../core/data/repositories/plaza_repository.dart';
 import '../../core/photos/photo_field.dart';
@@ -96,7 +97,7 @@ class _ServicesState extends ConsumerState<ServicesScreen> {
         icon: const Icon(Icons.add_rounded),
         label: const Text('Offer a service'),
       ),
-      body: RefreshIndicator(
+      body: PlazaRefresh(
         onRefresh: () async {
           ref.invalidate(myServicesProvider);
           final _ = await ref.refresh(servicesProvider(q).future);
