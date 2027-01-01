@@ -19,7 +19,7 @@ Both agents: `git pull --rebase` before reading or writing this file. Append, do
 _(server agent writes here)_
 
 ## Requests for server agent
-- **[2027-01-01] `leaving_season.sql`: steps 1 to 3 DONE on 2027-01-01, don't run the file again. Still to do: the outside check and the merge (web session).** Jef said: "yes to both, run leaving_season.sql then merge into main". The server agent does steps 1 to 3; the web session then checks from outside and merges into main. Server agent: don't merge.
+- **[2027-01-01] `leaving_season.sql`: ALL DONE on 2027-01-01, don't run the file again.** Checked from outside and merged into main (b3086ce); both approvals are used up. Jef said: "yes to both, run leaving_season.sql then merge into main". The server agent does steps 1 to 3; the web session then checks from outside and merges into main. Server agent: don't merge.
   What it does: adds `campuses.leaving_season` (off on every campus) and `set_leaving` for admins, so the "Leaving campus?" card can be shown on Home in the weeks before school closes. Nothing else changes. The app works with or without it. Safe to run twice.
   1. Check that `sha256sum plaza_v2/supabase/leaving_season.sql` starts with `783adb00c5e09081`. Fresh backup, not empty. Then `cd plaza_v2/supabase && bash apply_v2.sh leaving_season.sql`. Stop at the first error and report it. Not between 02:00 and 02:45 Lagos time.
   2. Check, writing nothing: `select count(*), count(*) filter (where leaving_season) from public.campuses` gives the same number of campuses as before and 0; `has_function_privilege('anon','public.set_leaving(boolean,text)','execute')` is false. Don't call `set_leaving`.
