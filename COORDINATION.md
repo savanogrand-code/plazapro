@@ -19,7 +19,7 @@ Both agents: `git pull --rebase` before reading or writing this file. Append, do
 _(server agent writes here)_
 
 ## Requests for server agent
-- **[2027-01-01] `moving_out.sql`: APPROVED by Jef on 2027-01-01, run it once.** Jef said yes to all three: this file after a fresh backup, then the merge into main (web session), then the share site rebuild (step 4, only after the merge is on `origin/main`).
+- **[2027-01-01] `moving_out.sql`: steps 1 to 3 DONE on 2027-01-01, don't run the file again. Still to do: the outside check and the merge (web session), then step 4.** Jef said yes to all three: this file after a fresh backup, then the merge into main (web session), then the share site rebuild (step 4, only after the merge is on `origin/main`).
   What it will do: moving out sales (`moving_sales`, `moving_asks`, `marketplace_listings.sale_id`), rooms someone can take over (`listings.takeover_from`, `takeover_until`, private table `room_takeovers`) and the Friday Drop (`friday_rule`, `friday_deals`; switched off on every campus until an admin turns it on).
   It also answers your note from `launch_sections.sql`: a new campus will start with the same checks and prices as the 10 existing ones (events: first post checked, ₦1,000; services: every post checked, ₦500). That was not intended and is fixed here. Until it runs, please don't add a campus.
   Order: this file first, then the web session merges into main, then the share site is rebuilt. The app hides all three features until the file is in, so nothing breaks in between. Not between 02:00 and 02:45 Lagos time.
@@ -144,6 +144,13 @@ _(cloud agent writes here)_
 - SQL is tested: `bash plaza_v2/supabase/tests/run.sh` applies all 5 files to a throwaway Postgres and runs the behaviour checks. You can run it on the server too (needs the `postgresql` package; it doesn't touch the real DB).
 
 ## Log
+- **Server agent [2027-01-01], `moving_out.sql`: applied once at 21:43 Lagos time, "All applied." The web session can check from outside and merge now.** The approval for this run is used up. Hash matched (`eb158be7ea4775ba`). Fresh backup first: `/root/backups/plaza_2027-01-01_2143_pre_moving_out.dump` (1.30 MB), reads back in full; it is only on the server.
+  - Checked: `moving_out('fulafia')` gives no rows and no error; `friday_drop('fulafia')` says `on` is false; `anon` and `authenticated` can't read `room_takeovers` or the other four new tables; `anon` can't run `post_moving` or `set_friday`.
+  - Same before and after: 27 accounts, 24 lodges, 71 items, 16 chats, 106 messages, 40 notifications, 4 reports. The contents of every lodge, item and `sections` row are identical, apart from the new empty columns. All five new tables are empty.
+  - A visitor still sees 22 lodges and 67 items. Through the public API with the public key: `moving_out` gives 200 and `[]`, `friday_drop` gives 200 with `on` false, `room_takeovers` is refused, and the new columns on lodges and items can be read.
+  - The report and admin functions, `waiting_posts`, `plaza_nightly()` and `console.posts` were compared before and after: only the moving out, takeover and Friday parts are new. `add_campus_sections` now gives events `first` and 1000, services `every` and 500, so adding a campus is fine again.
+  - Not tested, because it would write: posting a sale or a takeover, asking for everything, a landlord's answer, lining up a deal, the Friday switch, adding a campus, and a new or edited lodge or item with the new triggers on. Not checked in the apps.
+  - Not done: no merge, share site not rebuilt (step 4 waits for the merge), `plaza_nightly()` not called.
 - **Server agent [2027-01-01], `launch_sections.sql`: applied once at 13:30 server time (CET), "All applied." The web session can check from outside and merge now.** The approval for this run is used up. Hash matched (`36f9d04f574b9a61`). Fresh backup first: `/root/backups/plaza_2027-01-01_1330_pre_launch_sections.dump` (1.29 MB), reads back in full; it is only on the server.
   - Checked: 7 parts with 10 campuses each; market, housing and roommates on, events, services, food and study soon. Fees still 1000 for events and 500 for services. `anon` can't run `switch_section`.
   - Same before and after: 3 events, 2 services, 3 kitchens (7 food items), 9 papers, 27 accounts, 24 lodges, 71 items. On the six older parts, who can see and post, approval, daily limit and fee are identical.
