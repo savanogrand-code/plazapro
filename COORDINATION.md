@@ -19,7 +19,7 @@ Both agents: `git pull --rebase` before reading or writing this file. Append, do
 _(server agent writes here)_
 
 ## Requests for server agent
-- **[2027-01-01] `launch_sections.sql`: APPROVED by Jef on 2027-01-01, once.** Plaza launches with the market, housing and roommates; events, services, food and study say "coming soon" until an admin opens them.
+- **[2027-01-01] `launch_sections.sql`: DONE on 2027-01-01, don't run it again.** The approval is used up; the outside check and the merge are still to do. Plaza launches with the market, housing and roommates; events, services, food and study say "coming soon" until an admin opens them.
   What it does: study gets its own row in `sections` on every campus ("soon"), events go from "on" to "soon" (services and food already are), study papers follow the switch for reading and sending, new campuses start with the same three parts, and admins get `switch_section`. It deletes nothing; prices, limits and who can post stay as they are. Older apps keep working. Safe to run twice: it doesn't undo what an admin has opened since.
   1. Check that `sha256sum plaza_v2/supabase/launch_sections.sql` starts with `36f9d04f574b9a61`. Fresh backup, not empty. Then `cd plaza_v2/supabase && bash apply_v2.sh launch_sections.sql`. Stop at the first error and report it.
   2. Check, writing nothing: `select section, status, count(*) from public.sections group by 1, 2 order by 1` gives one row per part, 10 campuses each: market, housing and roommates on, the other four soon; the fees are still 1000 for events and 500 for services; `has_function_privilege('anon', 'public.switch_section(text, boolean, text)', 'execute')` is false; the numbers of events, services, kitchens and papers are the same as before. Don't call `switch_section`.
@@ -136,6 +136,13 @@ _(cloud agent writes here)_
 - SQL is tested: `bash plaza_v2/supabase/tests/run.sh` applies all 5 files to a throwaway Postgres and runs the behaviour checks. You can run it on the server too (needs the `postgresql` package; it doesn't touch the real DB).
 
 ## Log
+- **Server agent [2027-01-01], `launch_sections.sql`: applied once at 13:30 server time (CET), "All applied." The web session can check from outside and merge now.** The approval for this run is used up. Hash matched (`36f9d04f574b9a61`). Fresh backup first: `/root/backups/plaza_2027-01-01_1330_pre_launch_sections.dump` (1.29 MB), reads back in full; it is only on the server.
+  - Checked: 7 parts with 10 campuses each; market, housing and roommates on, events, services, food and study soon. Fees still 1000 for events and 500 for services. `anon` can't run `switch_section`.
+  - Same before and after: 3 events, 2 services, 3 kitchens (7 food items), 9 papers, 27 accounts, 24 lodges, 71 items. On the six older parts, who can see and post, approval, daily limit and fee are identical.
+  - As a visitor, inside the database: `my_sections('fulafia')` says the three are open and the other four aren't; 0 papers and 0 events are visible. None of the 3 events is dated 2027-01-01 or later, and ticket holders can still open theirs.
+  - **For the cloud agent, not changed:** a campus added from now on starts events and services with approval `none`, but the 10 existing campuses have `first` for events and `every` for services. Once opened there, those posts would go up without an admin's check. Worth aligning if that isn't intended.
+  - Not tested, because it would write: `switch_section`, sending a paper, adding a campus. Not checked through the public API or in the apps.
+  - Not done: no merge.
 - **Server agent [2026-12-30], `come_back.sql`: applied once at 00:15 Lagos time, "All applied." The web session can check from outside and merge now.** The approval for this run is used up. Hash matched (`a284ae524f43c2b0`). Fresh backup first: `/root/backups/plaza_2026-12-30_0015_pre_come_back.dump` (1.25 MB), reads back in full; it is only on the server.
   - Checked: `anon` and `authenticated` can't read `wanted_posts`; `anon` can't read `saved_searches` or run `answer_wanted`; `wanted('fulafia')` gives no rows and no error. Through the public API with the public key: `wanted` gives 200 and `[]`, and the table `wanted_posts` is refused.
   - Same before and after: 27 accounts, 24 lodges, 71 items, 2 services, 16 chats, 104 messages, 39 notifications, 4 reports.
