@@ -104,6 +104,7 @@ String? statusLabel(Listing l) => switch (l.status) {
       'rented' => 'Rented',
       'delisted' || 'rejected' => 'Removed by Plaza',
       'pending' => 'On hold',
+      'pending_approval' => 'Being checked',
       _ => 'Taken down',
     };
 
@@ -124,6 +125,8 @@ class HousingListing extends Listing {
     this.houseRules,
     this.noSuddenIncrement = false,
     this.availabilityDate,
+    this.takeoverFrom,
+    this.takeoverUntil,
     this.photos = const [],
     this.videoUrl,
     this.status = 'active',
@@ -152,6 +155,10 @@ class HousingListing extends Listing {
   final bool noSuddenIncrement;
   final DateTime? availabilityDate;
 
+  /// Set when someone is passing on their room: the rent is paid until this day, and the price is for all of that time.
+  final DateTime? takeoverFrom, takeoverUntil;
+  bool get isTakeover => takeoverUntil != null;
+
   @override
   ListingKind get kind => ListingKind.housing;
 
@@ -171,6 +178,8 @@ class HousingListing extends Listing {
         houseRules: j['house_rules'] as String?,
         noSuddenIncrement: j['no_sudden_increment'] as bool? ?? false,
         availabilityDate: j['availability_date'] == null ? null : DateTime.tryParse(j['availability_date'].toString()),
+        takeoverFrom: DateTime.tryParse('${j['takeover_from']}'),
+        takeoverUntil: DateTime.tryParse('${j['takeover_until']}'),
         photos: _strings(j['photos']),
         videoUrl: j['video_url'] as String?,
         status: j['status'] as String? ?? 'active',
@@ -192,6 +201,7 @@ class MarketItem extends Listing {
     this.photos = const [],
     this.videoUrl,
     this.place,
+    this.saleId,
     this.status = 'active',
     this.isFeatured = false,
     required this.createdAt,
@@ -211,6 +221,9 @@ class MarketItem extends Listing {
   final DateTime createdAt;
   final String condition, category;
 
+  /// The moving out sale it belongs to.
+  final String? saleId;
+
   @override
   bool get isVerified => false;
   bool get isSold => status == 'sold';
@@ -228,6 +241,7 @@ class MarketItem extends Listing {
         photos: _strings(j['photos']),
         videoUrl: j['video_url'] as String?,
         place: j['location_text'] as String?,
+        saleId: j['sale_id'] as String?,
         status: j['status'] as String? ?? 'active',
         isFeatured: isBoosted(j),
         createdAt: _date(j['created_at']),

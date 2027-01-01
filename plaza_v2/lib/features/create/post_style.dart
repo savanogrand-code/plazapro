@@ -14,7 +14,9 @@ enum PostKind {
   service(Color(0xFF93CFF5), Color(0xFF17507A)),
   food(Color(0xFFFFA45C), Color(0xFF8C3A00)),
   paper(Color(0xFFD6DF6B), Color(0xFF545A00)),
-  wanted(Color(0xFFFF9EC7), Color(0xFF8E1B52));
+  wanted(Color(0xFFFF9EC7), Color(0xFF8E1B52)),
+  moving(Color(0xFF7FD8D2), Color(0xFF0F5550)),
+  drop(Color(0xFFE5A3FF), Color(0xFF6A1C86));
 
   const PostKind(this.pop, this.deep);
 

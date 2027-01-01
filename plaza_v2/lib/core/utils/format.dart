@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import '../campus.dart';
+import '../data/models/models.dart' show HousingListing;
 import 'package:intl/intl.dart';
 
 final _naira = NumberFormat.currency(locale: 'en_NG', symbol: '₦', decimalDigits: 0);
@@ -11,6 +12,29 @@ String rentPeriodLabel(String p) => switch (p) {
       'semester' => '/ semester',
       _ => '/ yr',
     };
+
+/// What the price of a place covers: "/ yr", or "for 5 months" when someone passes on their room.
+String periodOf(HousingListing l) => l.takeoverUntil == null ? rentPeriodLabel(l.rentPeriod) : 'for ${stayLength(l.takeoverFrom, l.takeoverUntil!)}';
+
+/// "5 months", "6 weeks", "1 year". Counts from today once the first day has passed.
+String stayLength(DateTime? from, DateTime until, {DateTime? today}) {
+  final t = today ?? DateTime.now(), start = from == null || from.isBefore(t) ? DateTime(t.year, t.month, t.day) : from;
+  final days = math.max(0, until.difference(start).inHours / 24).round(), months = (days / 30.44).round();
+  String say(int n, String one) => '$n $one${n == 1 ? '' : 's'}';
+  return days < 14 ? say(days, 'day') : days < 55 ? say((days / 7).round(), 'week') : months == 12 ? '1 year' : say(months, 'month');
+}
+
+String dayName(DateTime d) => DateFormat('EEE d MMM').format(d);
+String fullDay(DateTime d) => DateFormat('d MMM yyyy').format(d);
+
+/// "today", "tomorrow", "in 5 days".
+String daysUntil(DateTime d, {DateTime? today}) {
+  final t = today ?? DateTime.now(), n = DateTime(d.year, d.month, d.day).difference(DateTime(t.year, t.month, t.day)).inHours / 24;
+  return switch (n.round()) { <= 0 => 'today', 1 => 'tomorrow', final n => 'in $n days' };
+}
+
+/// What the database calls a date: 2027-06-14.
+String isoDay(DateTime d) => DateFormat('yyyy-MM-dd').format(d);
 
 String timeAgo(DateTime t) {
   final d = DateTime.now().difference(t);

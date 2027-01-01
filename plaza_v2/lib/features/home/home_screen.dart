@@ -24,6 +24,10 @@ import '../services/service_data.dart';
 import '../../core/config/env.dart';
 import '../../core/widgets/plaza_logo.dart';
 import 'home_cards.dart';
+import '../friday/friday_data.dart';
+import '../friday/friday_widgets.dart';
+import '../moving/moving_data.dart';
+import '../moving/moving_widgets.dart';
 import '../wanted/wanted_data.dart';
 import '../wanted/wanted_widgets.dart';
 import 'home_posts.dart';
@@ -83,6 +87,8 @@ class HomeScreen extends ConsumerWidget {
         onRefresh: () async {
           ref.invalidate(sectionsProvider);
           ref.invalidate(wantedFeedProvider(allWanted));
+          ref.invalidate(movingFeedProvider);
+          ref.invalidate(fridayProvider);
           if (open('events')) ref.invalidate(eventFeedProvider(null));
           if (open('services')) ref.invalidate(servicesProvider);
           if (open('food')) ref.invalidate(kitchensProvider);
@@ -126,6 +132,7 @@ class HomeScreen extends ConsumerWidget {
                 ref.invalidate(marketFeedProvider(allMarket));
               }),
             ),
+          if (at('market').canSee) const SliverToBoxAdapter(child: FridayRail()),
           ...rail('Happening soon', events, '/events'),
           if (open('events') && events.isEmpty && !Env.lite && ref.watch(eventFeedProvider(null)).hasValue)
             SliverToBoxAdapter(
@@ -147,6 +154,7 @@ class HomeScreen extends ConsumerWidget {
               ),
             ),
           ],
+          if (at('market').canSee) const SliverToBoxAdapter(child: MovingRail()),
           const SliverToBoxAdapter(child: WantedRail()),
           ...rail('Roommates looking now', mates, '/roommates'),
           ...rail('People who can help', services, '/services'),

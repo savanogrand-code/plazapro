@@ -15,6 +15,7 @@ import '../../core/widgets/ui.dart';
 import '../housing/housing_screens.dart';
 import '../map/housing_map_screen.dart';
 import '../marketplace/market_screens.dart';
+import '../moving/moving_data.dart';
 import 'post_form.dart';
 import 'post_signs.dart';
 import 'post_style.dart';
@@ -59,8 +60,11 @@ class EditListingScreen extends ConsumerWidget {
 
 /// One form for both listing types; fields switch on [kind]. With [existing] it edits that post.
 class CreateListingScreen extends ConsumerStatefulWidget {
-  const CreateListingScreen({super.key, required this.kind, this.existing});
+  const CreateListingScreen({super.key, required this.kind, this.existing, this.sale});
   final ListingKind kind;
+
+  /// The moving out sale a new item goes into.
+  final String? sale;
   final Listing? existing;
   @override
   ConsumerState<CreateListingScreen> createState() => _CreateListingState();
@@ -88,7 +92,9 @@ class _CreateListingState extends ConsumerState<CreateListingScreen> {
   late final String _start = _snapshot;
 
   bool get _housing => widget.kind == ListingKind.housing;
-  static const _amenityOptions = ['water', 'electricity', 'prepaid_meter', 'security', 'fenced', 'tiled', 'wardrobe', 'kitchen', 'parking', 'wifi'];
+  /// The landlord agreed to this room and these dates, so only the words, photos and price can change.
+  bool get _passOn => _oldHome?.isTakeover ?? false;
+  static const _amenityOptions = amenityOptions;
   static const _periods = {'yearly': 'Year', 'session': 'Session', 'semester': 'Semester', 'monthly': 'Month'};
 
   String get _snapshot => [
@@ -149,16 +155,21 @@ class _CreateListingState extends ConsumerState<CreateListingScreen> {
           'condition': _condition,
           'price': nairaValue(_price.text),
           'location_text': _place.text.trim(),
+          'sale_id': ?widget.sale,
         },
       };
       final id = _old?.id ?? (_housing ? await repo.createHousing(data) : await repo.createMarketItem(data));
       if (_old != null) await repo.updateListing(widget.kind, id, data);
       if (!mounted) return;
       refreshListing(ref, widget.kind, id);
+      if (widget.sale ?? _oldItem?.saleId case final sale?) {
+        ref.invalidate(movingByIdProvider(sale));
+        ref.invalidate(movingFeedProvider);
+      }
       if (_old != null && context.canPop()) {
         context.pop();
       } else {
-        context.pushReplacement(_housing ? '/housing/$id' : '/market/$id');
+        widget.sale != null && context.canPop() ? context.pop() : context.pushReplacement(_housing ? '/housing/$id' : '/market/$id');
       }
       if (_old == null) celebrate(context, "It's up!", color: _housing ? PostKind.place.pop : PostKind.item.pop);
       _say(_old == null ? "It's live. People can see it now." : 'Changes saved');
@@ -190,7 +201,7 @@ class _CreateListingState extends ConsumerState<CreateListingScreen> {
         sign: ListenableBuilder(
           listenable: Listenable.merge([_photos, _title, _price, _place]),
           builder: (_, _) => _housing
-              ? ToLetBoard(photo: coverOf(_photos), title: _title.text, price: _price.text, period: periods[_period]!.toLowerCase(), place: _place.text)
+              ? ToLetBoard(photo: coverOf(_photos), title: _title.text, price: _price.text, period: _passOn ? periodOf(_oldHome!) : periods[_period]!.toLowerCase(), place: _place.text, says: _passOn ? 'TAKE OVER' : 'TO LET')
               : PriceTag(photo: coverOf(_photos), title: _title.text, price: _price.text, note: conds[_condition]!),
         ),
         bar: PublishBar(label: _old != null ? 'Save changes' : _housing ? 'Put up the board' : 'Put it up for sale', photos: _photos, tour: _tour, busy: _busy, onPressed: _submit),
@@ -215,19 +226,19 @@ class _CreateListingState extends ConsumerState<CreateListingScreen> {
                   decoration: InputDecoration(labelText: 'Title', hintText: _housing ? 'Self-contain near North Gate' : 'iPhone 12, 128GB'),
                   validator: (v) => (v ?? '').trim().length < 5 ? 'Give it a clear title, at least 5 letters' : null,
                 ),
-                Choices(label: 'Type', options: cats, icons: _icons, isOn: (k) => k == _category, onPick: (k) => setState(() => _category = k)),
+                if (!_passOn) Choices(label: 'Type', options: cats, icons: postIcons, isOn: (k) => k == _category, onPick: (k) => setState(() => _category = k)),
                 if (!_housing) Choices(label: 'Condition', options: conds, isOn: (k) => k == _condition, onPick: (k) => setState(() => _condition = k)),
               ]),
-              PostSection(_housing ? 'Rent' : 'Price', children: [
+              PostSection(_passOn ? 'What you want for it' : _housing ? 'Rent' : 'Price', children: [
                 TextFormField(
                   controller: _price,
                   keyboardType: TextInputType.number,
                   inputFormatters: [NairaFormatter()],
                   style: signFont(26, color: context.colors.onSurface),
-                  decoration: InputDecoration(labelText: _housing ? 'Rent' : 'Price', prefixText: '₦ ', prefixStyle: signFont(26, color: context.colors.onSurface)),
+                  decoration: InputDecoration(labelText: _passOn ? 'For all the time left' : _housing ? 'Rent' : 'Price', prefixText: '₦ ', prefixStyle: signFont(26, color: context.colors.onSurface)),
                   validator: (v) => nairaValue(v ?? '') > 0 ? null : 'Enter an amount',
                 ),
-                if (_housing) ...[
+                if (_housing && !_passOn) ...[
                   Choices(label: 'Paid every', options: periods, isOn: (k) => k == _period, onPick: (k) => setState(() => _period = k)),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
@@ -238,7 +249,7 @@ class _CreateListingState extends ConsumerState<CreateListingScreen> {
                   ),
                 ],
               ]),
-              PostSection(_housing ? 'Where it is' : 'Where to meet', children: [
+              if (!_passOn) PostSection(_housing ? 'Where it is' : 'Where to meet', children: [
                 TextFormField(
                   controller: _place,
                   decoration: InputDecoration(labelText: _housing ? 'Address or area' : 'Meet-up spot (optional)', hintText: _housing ? 'Behind Permanent Site gate' : 'Faculty of Science'),
@@ -258,7 +269,7 @@ class _CreateListingState extends ConsumerState<CreateListingScreen> {
                 PostSection('What it has', children: [
                   Choices(
                     options: {for (final a in {..._amenityOptions, ..._amenities}) a: a == 'wifi' ? 'Wi-Fi' : titleCase(a)},
-                    icons: _icons,
+                    icons: postIcons,
                     isOn: _amenities.contains,
                     onPick: (a) => setState(() => _amenities.contains(a) ? _amenities.remove(a) : _amenities.add(a)),
                   ),
@@ -285,7 +296,9 @@ class _CreateListingState extends ConsumerState<CreateListingScreen> {
   }
 }
 
-const _icons = {
+const amenityOptions = ['water', 'electricity', 'prepaid_meter', 'security', 'fenced', 'tiled', 'wardrobe', 'kitchen', 'parking', 'wifi'];
+
+const postIcons = {
   'electronics': Icons.devices_rounded, 'books': Icons.menu_book_rounded, 'furniture': Icons.chair_rounded, 'appliances': Icons.kitchen_rounded, //
   'fashion': Icons.checkroom_rounded, 'other': Icons.category_rounded, //
   'hostel': Icons.apartment_rounded, 'self_contained': Icons.home_rounded, 'single_room': Icons.bed_rounded, 'apartment': Icons.holiday_village_rounded, //

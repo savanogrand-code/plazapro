@@ -47,7 +47,7 @@ class ReportButton extends ConsumerWidget {
       : IconButton(tooltip: 'Report', icon: const Icon(Icons.outlined_flag_rounded), onPressed: () => showReportSheet(context, ref, kind: kind, id: id, name: name));
 }
 
-/// [kind]: housing, market, roommates, events, services, food, study, wanted or user.
+/// [kind]: housing, market, roommates, events, services, food, study, wanted, moving or user.
 Future<void> showReportSheet(BuildContext context, WidgetRef ref, {required String kind, required String id, String? name}) async {
   if (ref.read(currentUserIdProvider) == null) return showSignInPrompt(context, 'Sign in to report this');
   final say = ScaffoldMessenger.of(context);

@@ -1,4 +1,4 @@
-const { uid, ago, wish, ME, YOU, CHAT, LODGE, FRIDGE, PIC, W } = require('./kit');
+const { uid, ago, wish, sale, day, ME, YOU, CHAT, LODGE, FRIDGE, PIC, W } = require('./kit');
 const fs = require('fs'), path = require('path');
 const box = t => t.page.getByRole('textbox').last();
 // Goes back to a box the way a screen reader does. A mouse click can miss here: with a screen reader on, Flutter's web engine drops
@@ -13,6 +13,8 @@ const backTo = async (t, s) => {
 const plus = t => t.tap(t.button('Photo, offer and more'));
 // Down the page until it shows, however slow the computer is
 const until = async (t, re) => { for (let i = 0; i < 40 && !re.test(await t.text()); i++) { await t.page.mouse.move(150, 300); await t.page.mouse.wheel(0, 300); await t.wait(200); } await t.wait(300); };
+// Brings something clear of the bars at the top and the bottom, then taps it
+const aim = async (t, l) => { for (let i = 0; i < 40; i++) { const b = await l.boundingBox({ timeout: 300 }).catch(() => null); if (b && b.y > 70 && b.y + b.height < 690) break; await t.page.mouse.move(8, 300); await t.page.mouse.wheel(0, b && b.y <= 70 ? -140 : 140); await t.wait(160); } await t.tap(l); };
 const scroll = async (t, n) => { for (let i = 0; i < n; i++) { await t.page.mouse.wheel(0, 1500); await t.wait(150); } };
 const offer = (t, status, buyer = YOU) => {
   const m = t.say(buyer, '[OFFER:80000]'), o = { id: uid(600), conversation_id: CHAT, listing_id: FRIDGE, buyer_id: buyer, seller_id: buyer === YOU ? ME : YOU, amount: 80000, status, message_id: m.id, created_at: ago(0) };
@@ -466,5 +468,123 @@ module.exports = {
     await t.go('/market'); await t.type(t.box(0), 'zzz'); await t.wait(600);
     await t.sees('the old words', /Nothing matches[\s\S]*Try fewer words/);
     t.ok('and no buttons for it', !/Tell me when|Ask for it/.test(await t.text()));
+  },
+  // A whole room at once: photos first, then names and prices
+  async room(t) {
+    await t.go('/'); await until(t, /Moving out\?/); await t.shot('home');
+    await t.sees('Home offers it', /Sell the whole room at once/);
+    await t.go('/sale/new'); await t.shot('empty');
+    await t.tap(t.button('Start the sale'));
+    await t.sees('two things at least', /Add at least 2 things/);
+    const [f] = await Promise.all([t.page.waitForEvent('filechooser'), t.tap(t.button(/^Add photos of your things/))]);
+    await f.setFiles(['a', 'b', 'c'].map(n => ({ name: `${n}.png`, mimeType: 'image/png', buffer: Buffer.concat([PIC, Buffer.from(n)]) })));
+    await t.sees('a card for every photo', /Remove thing 1[\s\S]*Remove thing 3/);
+    await aim(t, t.button('Remove thing 3')); await t.page.mouse.wheel(0, -2000); await t.wait(300); await t.gone('one can go', /Remove thing 3/);
+    await t.type(t.box(0), 'Standing fan'); await t.type(t.box(1), '18000');
+    await t.sees('it knows a fan is an appliance', /Appliances/);
+    await t.type(t.box(2), 'Reading table'); await t.type(t.box(3), '12000'); await t.shot('things');
+    await t.sees('the button counts', /Put up all 2 things/);
+    await t.tap(t.button('Put up all 2 things')); await t.sees('a day is needed', /Choose a pickup day|Choose a day/);
+    t.ok('nothing sent yet', !t.calls('post_moving').length); await t.gone('the note goes', /Choose a pickup day/);
+    await aim(t, t.button(/^Sat/));
+    await until(t, /Added up it.s ₦30,000/); await t.shot('day');
+    await t.tap(t.button('Put up all 2 things'));
+    await t.sees('the sale opens', /Your moving out sale[\s\S]*2 things left/); await t.wait(2200); await t.shot('mine');
+    const a = t.calls('post_moving')[0]?.[1];
+    t.ok('sent once, as typed', t.calls('post_moving').length === 1 && a.p_items.length === 2 && a.p_items[0].price === 18000 && a.p_items[0].category === 'appliances' && a.p_items[1].category === 'furniture' && a.p_items.every(i => i.photos.length === 1) && a.p_all === null, a);
+    await t.tap(t.button('Manage')); await t.sees('what can be done', /Add another thing[\s\S]*Someone took everything/); await t.shot('manage');
+    await t.tap(t.button(/Change the details/)); await t.sees('only the details', /Change your sale/);
+    await aim(t, t.page.getByRole('textbox', { name: /For all of it/ }).first()); await t.page.keyboard.type('40000', { delay: 15 });
+    await t.tap(t.button('Save changes')); await t.sees('more than added up is refused', /Make it less than ₦30,000/);
+    await t.tap(t.page.getByRole('textbox', { name: /For all of it/ }).first()); await t.page.keyboard.press('Control+A'); await t.page.keyboard.type('25000', { delay: 15 }); await t.wait(300);
+    await t.tap(t.button('Save changes')); await t.sees('one price for all of it', /Everything for ₦25,000[\s\S]*₦5,000 less/);
+    await t.go('/sale/new');
+    const [g] = await Promise.all([t.page.waitForEvent('filechooser'), t.tap(t.button(/^Add photos of your things/))]);
+    await g.setFiles(['d', 'e'].map(n => ({ name: `${n}.png`, mimeType: 'image/png', buffer: Buffer.concat([PIC, Buffer.from(n)]) })));
+    await t.sees('ready', /Remove thing 2/);
+    await t.type(t.box(0), 'Bed'); await t.type(t.box(1), '9000'); await t.type(t.box(2), 'Pot'); await t.type(t.box(3), '3000');
+    await aim(t, t.button(/^Sun/)); await t.tap(t.button('Put up all 2 things'));
+    await t.sees('one sale at a time', /already have a sale up[\s\S]*See it/); await t.tap(t.button('See it'));
+    await t.sees('and the way to it', /Your moving out sale/);
+    await t.tap(t.button('Manage')); await t.tap(t.button(/Someone took everything/));
+    await t.sees('all sold', /This sale has ended[\s\S]*Everything is gone/);
+  },
+  // Someone else's room
+  async buyroom(t) {
+    t.db.sales = [sale(uid(601), { all_price: 9000 }), sale(uid(602), { name: 'Ada Obi', area: '' })];
+    for (const [n, s] of [[3, 601], [4, 601], [5, 601], [7, 602], [8, 602]]) t.db.marketplace_listings[n].sale_id = uid(s);
+    await t.go('/'); await until(t, /Moving out sales/); await t.wait(600); await t.shot('home');
+    await t.sees('Home shows the rooms', /3 things · ₦9,000/);
+    await t.go('/sale'); await t.sees('the list', /3 things · ₦9,000[\s\S]*2 things · ₦15,000/); await t.shot('list');
+    await t.tap(t.button(/3 things · ₦9,000/));
+    await t.sees('the page', /Test is moving out[\s\S]*3 things left[\s\S]*Everything for ₦9,000[\s\S]*₦3,000 less/); await t.wait(900); await t.shot('page');
+    await t.tap(t.button(/take everything/)); await t.sees('the chat says so', /I want everything in your moving out sale/);
+    await t.go(`/sale/${uid(601)}`); await t.sees('it knows', /Open the chat/); await t.tap(t.button('Open the chat'));
+    t.ok('asked once', t.db.messages.filter(m => /want everything/.test(m.content)).length === 1);
+    await t.go(`/market/${t.db.marketplace_listings[3].id}`); await until(t, /Part of a moving out sale/);
+    await t.sees('the item says where it belongs', /Part of a moving out sale[\s\S]*See all 3 things/); await t.shot('item');
+    await t.go(`/sale/${uid(699)}`); await t.sees('one that ended', /This sale is over/);
+  },
+  // Leaving early: the landlord is asked first
+  async passon(t) {
+    await t.go('/takeover/new'); await t.shot('form');
+    await t.tap(t.button('Ask my landlord')); await t.sees('photos first', /Add at least one photo/);
+    const [f] = await Promise.all([t.page.waitForEvent('filechooser'), t.tap(t.button(/^Add photos/))]); await f.setFiles({ name: 'a.png', mimeType: 'image/png', buffer: PIC });
+    const into = async (name, s) => { await until(t, name); await aim(t, t.page.getByRole('textbox', { name }).first()); await t.page.keyboard.type(s, { delay: 15 }); await t.wait(300); };
+    await into(/Title/, 'Quiet room'); await into(/Lodge name or area/, 'Gandu');
+    await aim(t, t.button(/They can move in/)); await t.tap(t.button('OK'));
+    await aim(t, t.button(/Rent is paid until/)); await t.tap(t.button('OK'));
+    await into(/What you want for it/, '60000'); await t.sees('what that is a month', /about ₦[\d,]+ a month/); await t.shot('time');
+    await into(/Find your lodge/, 'clean'); await t.sees('lodges that fit', /Clean self-con near gate/); await t.shot('lodge');
+    await aim(t, t.button(/Clean self-con near gate/)); await t.sees('who will be asked', /We.ll ask this host on Plaza/);
+    await t.tap(t.button('Ask my landlord'));
+    await t.sees('it says where it is', /We asked your landlord[\s\S]*Your landlord agrees/); await t.wait(1800); await t.shot('waiting');
+    const a = t.calls('post_takeover')[0]?.[1];
+    t.ok('sent once, with the lodge and no number', t.calls('post_takeover').length === 1 && a.p_lodge === LODGE && a.p_phone === null && a.p_price === 60000 && a.p_from < a.p_until && a.p_photos.length === 1, a);
+    await t.tap(t.button('Cancel this')); await t.sees('and can be stopped', /This is closed/);
+  },
+  async passphone(t) { // a landlord Plaza doesn't know
+    await t.go('/takeover/new'); await aim(t, t.button(/Type their number/));
+    const into = async (name, s) => { await aim(t, t.page.getByRole('textbox', { name }).first()); await t.page.keyboard.type(s, { delay: 15 }); await t.wait(300); };
+    await into(/Landlord or caretaker/, 'Mr Musa'); await into(/Their phone number/, '12345'); await t.shot('phone');
+    await t.tap(t.button('Ask my landlord')); await t.sees('a real number', /Check the number/);
+  },
+  async landlord(t) {
+    t.db.takeover = { id: uid(650), title: 'Quiet room', about: 'I got a job in Abuja', photo: null, price: 60000, from: day(5), until: day(150), address: 'Gandu', mine: false, asks_host: true, landlord: null, owner_id: YOU, name: 'Ada Obi', avatar: null, state: 'waiting' };
+    await t.go(`/takeover/${uid(650)}`); await t.sees('what is asked', /Do you agree to this\?[\s\S]*Ada is leaving early[\s\S]*₦60,000 for/); await t.shot('ask');
+    await t.tap(t.button('I agree')); await t.sees('asked again, clearly', /Agree to this\?/); await t.tap(t.button('I agree'));
+    await t.sees('agreed', /You agreed/); t.ok('answered once', t.calls('answer_takeover').length === 1 && t.calls('answer_takeover')[0][1].p_yes === true);
+    t.db.takeover = null; await t.go(`/takeover/${uid(651)}`); await t.sees('not for others', /Only the person leaving and their landlord/);
+  },
+  async rooms(t) {
+    Object.assign(t.db.listings[0], { takeover_until: null });
+    t.db.listings.push({ ...t.db.listings[0], id: uid(655), title: 'Room till June', rent_period: 'takeover', rent_amount: 60000, takeover_from: day(-3), takeover_until: day(150) });
+    await t.go('/housing'); await t.sees('a way to them', /Rooms to take over/); await t.tap(t.button('Rooms to take over'));
+    await t.gone('only those', /Clean self-con near gate/); await t.sees('with the time left', /Room till June[\s\S]*for 5 months|₦60,000 for 5 months/); await t.shot('list');
+    await t.tap(t.button(/Room till June/)); await t.sees('the page', /Take over this room[\s\S]*Rent is paid until/); await t.shot('one');
+  },
+  // The Friday Drop: before it opens, lining up, and open
+  async friday(t) {
+    const now = () => new Date().toISOString(), soon = new Date(Date.now() + 26 * 36e5).toISOString();
+    t.db.marketplace_listings[5].seller_id = ME; t.db.marketplace_listings[5].price = 20000;
+    t.db.friday = { on: true, now: now(), live: false, opens: soon, ends: null, least: 10, waiting: 4, sellers: 3, ready: false, kinds: ['electronics'], deals: [], mine: [] };
+    await t.go('/'); await until(t, /Friday Drop/); await t.shot('home');
+    await t.go('/friday'); await t.sees('the clock', /Opens in 1 day[\s\S]*4 deals are waiting[\s\S]*6 more to go/); await t.shot('before');
+    await t.tap(t.button('Line up your deal')); await t.sees('mine', /Which one\?[\s\S]*Item number 5/); await t.tap(t.button(/Item number 5/));
+    await t.sees('how much off', /How much off\?[\s\S]*₦16,000/); await t.shot('off'); await t.tap(t.button('Line it up'));
+    await t.sees('in the line', /You.re in the line[\s\S]*/); await t.sees('and listed', /Yours in the line/);
+    t.ok('at the price shown', t.calls('line_up')[0]?.[1].p_price === 16000, t.calls('line_up'));
+    await t.tap(t.button('Take it out')); await t.gone('out again', /Yours in the line/);
+    const i = t.db.marketplace_listings[9];
+    Object.assign(t.db.friday, { live: true, now: now(), ends: soon, deals: [{ ...i, deal: 7000, was: 9000 }] });
+    await t.go('/friday'); await t.sees('open', /Ends in 1 day[\s\S]*₦7,000, was ₦9,000/); await t.wait(700); await t.shot('open');
+    await t.go(`/market/${i.id}`); await t.sees('the item too', /Friday Drop · was ₦9,000[\s\S]*₦7,000/); await t.shot('item');
+  },
+  async nosales(t) { // before moving_out.sql is on the server
+    t.db.noSales = true; t.db.friday = [];
+    await t.go('/'); await until(t, /Fresh in the market/); await scroll(t, 3);
+    t.ok('Home says nothing about them', !/Moving out|Friday Drop/.test(await t.text()));
+    await t.tap(t.button('Create')); await t.gone('nor does +', /Moving out sale|Pass on my room/);
+    await t.go('/housing'); await t.gone('nor the lodges', /Rooms to take over/);
   },
 };

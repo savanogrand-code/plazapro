@@ -57,13 +57,14 @@ class PlazaRepository {
 
   // ── Housing ─────────────────────────────────────────────
   /// One page of open lodges. Searching goes through the server, which forgives small spelling mistakes (stage2.sql).
-  Future<Rows> housing({String? category, bool verifiedOnly = false, String query = '', PostFilter filter = noFilter, int from = 0, int limit = feedPage}) {
+  Future<Rows> housing({String? category, bool verifiedOnly = false, bool takeover = false, String query = '', PostFilter filter = noFilter, int from = 0, int limit = feedPage}) {
     final search = query.trim().isNotEmpty || filter.area.isNotEmpty;
     var q = search
         ? _db.rpc<PostgrestList>('housing_search', params: {'p_campus': campusId, 'p_words': query, 'p_area': filter.area}, get: true)
         : _db.from('listings').select().eq('campus_id', campusId).eq('status', 'active');
     if (category != null) q = category == 'apartment' ? q.inFilter('category', ['apartment', 'flat']) : q.eq('category', category);
     if (verifiedOnly) q = q.eq('is_verified', true);
+    if (takeover) q = q.not('takeover_until', 'is', null);
     if (filter.min != null) q = q.gte('rent_amount', filter.min!);
     if (filter.max != null) q = q.lte('rent_amount', filter.max!);
     return _page(q, search, from, limit);

@@ -524,7 +524,7 @@ class _AlertScreenState extends ConsumerState<AlertScreen> {
           ));
     }
     if (s.section == 'housing') {
-      final q = (category: s.category, verifiedOnly: false, query: s.words, filter: s.filter);
+      final q = (category: s.category, verifiedOnly: false, takeover: false, query: s.words, filter: s.filter);
       return _grid(ref.watch(housingFeedProvider(q)), () => ref.invalidate(housingFeedProvider(q)), (items) => ListingGrid(items: items));
     }
     final q = (category: s.category, query: s.words, filter: s.filter);
