@@ -63,6 +63,11 @@
     };
   });
 
+  // The page says "soon" until the team has opened that part in the admin panel.
+  if (board) ask('rpc/my_sections?p_campus=fulafia', true).then(({ rows }) => {
+    for (const r of rows) if (r.status === 'on') for (const id of ['t-', 'p-']) $('#' + id + r.section)?.removeAttribute('data-soon');
+  }).catch(() => {});
+
   // ── Search ──
   const input = $('#q'), box = $('.found'), say = $('#say');
   if (input) {

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../core/config/env.dart';
+import '../../core/providers.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../wanted/wanted_data.dart' show wantedReadyProvider;
@@ -11,15 +12,23 @@ import '../../core/motion/motion.dart';
 
 Future<void> showCreateSheet(BuildContext context) {
   Widget pic(String name) => Image.asset('assets/welcome/$name.jpg', fit: BoxFit.cover, cacheWidth: 300);
+  final read = ProviderScope.containerOf(context, listen: false).read;
+  final sections = read(sectionsProvider).value ?? const <String, SectionInfo>{};
+  bool later(String s) => const {'soon', 'testers', 'off'}.contains(sections[s]?.status) && !sections[s]!.canPost;
+  final soon = [
+    if (!Env.lite)
+      for (final (s, name) in const [('events', 'events'), ('services', 'services'), ('food', 'food'), ('study', 'past questions')])
+        if (sections[s]?.status == 'soon' && (later(s) || s == 'food')) name,
+  ];
   final items = [
     (PostKind.item, 'Sell an item', 'Gadgets, books, furniture', PriceTag(photo: pic('laptop'), title: 'Still very clean', bigNote: 'FOR SALE'), '/create/item'),
     (PostKind.place, 'List a place', 'For verified hosts and landlords', ToLetBoard(photo: pic('room_furnished'), title: 'Self-contain', place: 'Near campus'), '/create/housing'),
     (PostKind.roommate, 'Find roommates', 'Share the rent with a good match', const RoomNote(hasRoom: false, about: 'Neat, quiet, can cook'), '/roommates/new'),
-    if (ProviderScope.containerOf(context, listen: false).read(wantedReadyProvider)) (PostKind.wanted, 'Ask for something', 'Say what you need, sellers come to you', const WantedPoster(what: 'A small fridge', price: '50,000'), '/wanted/new'),
-    if (!Env.lite) (PostKind.event, 'Post an event', 'Parties, talks, meet-ups', const TicketSign(title: 'Freshers night', when: 'Friday', venue: 'Main hall', price: 'FREE'), '/events/new'),
-    if (!Env.lite) (PostKind.service, 'Offer a service', 'Hair, repairs, cakes, lessons', const ServiceCard(title: 'Clean cuts', price: '1,500', where: 'I come to you'), '/services/new'),
-    if (!Env.lite) (PostKind.food, 'Sell food', 'Register your kitchen', const MenuBoard(name: "Mama's pot", food: 'Rice, soups, swallow', place: 'Near the gate'), '/food/mine'),
-    if (!Env.lite) (PostKind.paper, 'Add a past question', 'Snap it and help others pass', const PaperSheet(code: 'GST 111', title: 'Use of English', year: '2024/2025'), '/study/new'),
+    if (read(wantedReadyProvider)) (PostKind.wanted, 'Ask for something', 'Say what you need, sellers come to you', const WantedPoster(what: 'A small fridge', price: '50,000'), '/wanted/new'),
+    if (!Env.lite && !later('events')) (PostKind.event, 'Post an event', 'Parties, talks, meet-ups', const TicketSign(title: 'Freshers night', when: 'Friday', venue: 'Main hall', price: 'FREE'), '/events/new'),
+    if (!Env.lite && !later('services')) (PostKind.service, 'Offer a service', 'Hair, repairs, cakes, lessons', const ServiceCard(title: 'Clean cuts', price: '1,500', where: 'I come to you'), '/services/new'),
+    if (!Env.lite && !soon.contains('food') && !later('food')) (PostKind.food, 'Sell food', 'Register your kitchen', const MenuBoard(name: "Mama's pot", food: 'Rice, soups, swallow', place: 'Near the gate'), '/food/mine'),
+    if (!Env.lite && !later('study')) (PostKind.paper, 'Add a past question', 'Snap it and help others pass', const PaperSheet(code: 'GST 111', title: 'Use of English', year: '2024/2025'), '/study/new'),
   ];
   return showModalBottomSheet<void>(
     context: context,
@@ -56,6 +65,14 @@ Future<void> showCreateSheet(BuildContext context) {
                   ])
                 : Column(children: [for (final t in tiles) Padding(padding: const EdgeInsets.only(bottom: 10), child: t)]);
           }),
+          if (soon.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Row(children: [
+              const Icon(Icons.hourglass_top_rounded, size: 18),
+              const SizedBox(width: 8),
+              Expanded(child: Text('Coming soon: ${soon.length == 1 ? soon.first : '${soon.take(soon.length - 1).join(', ')} and ${soon.last}'}', style: context.text.titleSmall)),
+            ]),
+          ],
           const SizedBox(height: 10),
           Text('Only post what is real. Fake posts come down and can get your account suspended.', style: context.text.bodySmall),
         ]),
