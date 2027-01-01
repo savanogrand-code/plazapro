@@ -72,7 +72,10 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
     }
     return Scaffold(
       body: PlazaRefresh(
-        onRefresh: () => ref.refresh(marketFeedProvider(q).future),
+        onRefresh: () {
+          ref.invalidate(movingFeedProvider);
+          return ref.refresh(marketFeedProvider(q).future);
+        },
         child: MoreOnScroll(onMore: () => ref.read(marketFeedProvider(q).notifier).more(), child: CustomScrollView(slivers: [
           SliverAppBar(
             pinned: true,
@@ -92,6 +95,7 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
           SliverToBoxAdapter(
             child: PillRow(options: marketCategories, selected: _category, onSelect: (v) => setState(() => _category = v)),
           ),
+          if (q == allMarket) const SliverToBoxAdapter(child: MovingRail()),
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(20, 10, 16, 0),

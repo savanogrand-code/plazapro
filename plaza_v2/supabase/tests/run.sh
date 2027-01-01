@@ -86,3 +86,5 @@ $PSQL -d plaza -v ON_ERROR_STOP=1 -At -f tests/launch_sections.sql 2>&1 | grep -
 
 echo "=== moving_out.sql"
 $PSQL -d plaza -v ON_ERROR_STOP=1 -At -f tests/moving_out.sql 2>&1 | grep -v NOTICE
+echo "=== leaving_season.sql"
+$PSQL -d plaza -v ON_ERROR_STOP=1 -At -f tests/leaving_season.sql 2>&1 | grep -v NOTICE

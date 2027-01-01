@@ -288,6 +288,15 @@ class _CreateListingState extends ConsumerState<CreateListingScreen> {
                   ),
                 ),
               ]),
+              if (!_housing && widget.existing == null && widget.sale == null && ref.watch(movingReadyProvider))
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: () => context.push('/sale/new'),
+                    icon: const Icon(Icons.inventory_2_outlined, size: 20),
+                    label: const Text('Selling everything in your room? Do it in one go'),
+                  ),
+                ),
             ]),
           ),
         ),

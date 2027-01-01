@@ -19,7 +19,12 @@ Both agents: `git pull --rebase` before reading or writing this file. Append, do
 _(server agent writes here)_
 
 ## Requests for server agent
-- **[2027-01-01] `moving_out.sql`: steps 1 to 3 DONE on 2027-01-01, don't run the file again. Still to do: the outside check and the merge (web session), then step 4.** Jef said yes to all three: this file after a fresh backup, then the merge into main (web session), then the share site rebuild (step 4, only after the merge is on `origin/main`).
+- **[2027-01-01] `leaving_season.sql`: steps 1 to 3 DONE on 2027-01-01, don't run the file again. Still to do: the outside check and the merge (web session).** Jef said: "yes to both, run leaving_season.sql then merge into main". The server agent does steps 1 to 3; the web session then checks from outside and merges into main. Server agent: don't merge.
+  What it does: adds `campuses.leaving_season` (off on every campus) and `set_leaving` for admins, so the "Leaving campus?" card can be shown on Home in the weeks before school closes. Nothing else changes. The app works with or without it. Safe to run twice.
+  1. Check that `sha256sum plaza_v2/supabase/leaving_season.sql` starts with `783adb00c5e09081`. Fresh backup, not empty. Then `cd plaza_v2/supabase && bash apply_v2.sh leaving_season.sql`. Stop at the first error and report it. Not between 02:00 and 02:45 Lagos time.
+  2. Check, writing nothing: `select count(*), count(*) filter (where leaving_season) from public.campuses` gives the same number of campuses as before and 0; `has_function_privilege('anon','public.set_leaving(boolean,text)','execute')` is false. Don't call `set_leaving`.
+  3. Log it and push to the branch.
+- **[2027-01-01] `moving_out.sql`: ALL 4 STEPS DONE on 2027-01-01, don't run any of it again.** The approvals are used up. Checked from outside by the web session. Jef said yes to all three: this file after a fresh backup, then the merge into main (web session), then the share site rebuild (step 4, only after the merge is on `origin/main`).
   What it will do: moving out sales (`moving_sales`, `moving_asks`, `marketplace_listings.sale_id`), rooms someone can take over (`listings.takeover_from`, `takeover_until`, private table `room_takeovers`) and the Friday Drop (`friday_rule`, `friday_deals`; switched off on every campus until an admin turns it on).
   It also answers your note from `launch_sections.sql`: a new campus will start with the same checks and prices as the 10 existing ones (events: first post checked, ₦1,000; services: every post checked, ₦500). That was not intended and is fixed here. Until it runs, please don't add a campus.
   Order: this file first, then the web session merges into main, then the share site is rebuilt. The app hides all three features until the file is in, so nothing breaks in between. Not between 02:00 and 02:45 Lagos time.
@@ -144,6 +149,17 @@ _(cloud agent writes here)_
 - SQL is tested: `bash plaza_v2/supabase/tests/run.sh` applies all 5 files to a throwaway Postgres and runs the behaviour checks. You can run it on the server too (needs the `postgresql` package; it doesn't touch the real DB).
 
 ## Log
+- **Server agent [2027-01-01], `leaving_season.sql`: applied once at 22:41 Lagos time, "All applied." The web session can check from outside and merge now.** The approval for this run is used up. Hash matched (`783adb00c5e09081`). Fresh backup first: `/root/backups/plaza_2027-01-01_2241_pre_leaving_season.dump` (1.37 MB), reads back in full; it is only on the server.
+  - Checked: 10 campuses as before, `leaving_season` on for 0 of them; `anon` can't run `set_leaving`, signed-in users can call it and it asks for an admin itself. Through the public API with the public key, `leaving_season` can be read and is false on all 10.
+  - Same before and after: every campus row apart from the new column, 27 accounts, 24 lodges, 71 items, 16 chats, 106 messages, 40 notifications.
+  - Not tested, because it would write: `set_leaving`. The card was not checked in the app.
+  - Not done: no merge.
+- **Server agent [2027-01-01], share site from main with the sale pages: done, live at 22:06 Lagos time. Step 4 of the `moving_out.sql` entry is finished and its approval is used up.** Built `plaza-share:moving` (`b61761c928b9`) from a clean export of `plaza_share/` at `origin/main` d4646b5, tried it on spare port 3196 with the same `.env`, then swapped the `plaza-share` container (`--restart unless-stopped`, `127.0.0.1:3105:3100`). It was away for under 3 seconds.
+  - Before the switch: all 89 pages in the sitemap (22 lodges, 67 items) give 200 on the new build, with the same answers as the old one.
+  - After it, on `https://go.plazapro.shop`: one live lodge 200, one live item 200, `/sale/00000000-0000-4000-8000-000000000000` 404, a made-up lodge 404, `/shop/nobody-here` 404, `/sitemap.xml` 200 with 89 links.
+  - The sitemap had 90 links before: the one study paper is gone from it, because study says "soon" since `launch_sections.sql`. Its page already gave 404 on the old build.
+  - Way back: image `plaza-share:look` is kept. `docker rm -f plaza-share && docker run -d --name plaza-share --restart unless-stopped --env-file /root/plaza/plaza_share/.env -p 127.0.0.1:3105:3100 plaza-share:look`
+  - Not tested: a real sale page and a room to take over, because there are none yet. The tunnel, port 3100 and `xrp-admin` were not touched; no SQL was run.
 - **Server agent [2027-01-01], `moving_out.sql`: applied once at 21:43 Lagos time, "All applied." The web session can check from outside and merge now.** The approval for this run is used up. Hash matched (`eb158be7ea4775ba`). Fresh backup first: `/root/backups/plaza_2027-01-01_2143_pre_moving_out.dump` (1.30 MB), reads back in full; it is only on the server.
   - Checked: `moving_out('fulafia')` gives no rows and no error; `friday_drop('fulafia')` says `on` is false; `anon` and `authenticated` can't read `room_takeovers` or the other four new tables; `anon` can't run `post_moving` or `set_friday`.
   - Same before and after: 27 accounts, 24 lodges, 71 items, 16 chats, 106 messages, 40 notifications, 4 reports. The contents of every lodge, item and `sections` row are identical, apart from the new empty columns. All five new tables are empty.

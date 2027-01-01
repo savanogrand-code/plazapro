@@ -10,6 +10,7 @@ import 'package:plaza/features/create/create_sheet.dart';
 import 'package:plaza/features/create/post_form.dart';
 import 'package:plaza/features/create/post_signs.dart';
 import 'package:plaza/features/create/post_style.dart';
+import 'package:plaza/features/moving/moving_data.dart' show movingReadyProvider;
 import 'package:plaza/features/wanted/wanted_data.dart' show wantedReadyProvider;
 
 double _lum(Color c) => c.computeLuminance() + .05;
@@ -68,13 +69,16 @@ void main() {
         }
       }
       await t.pumpWidget(ProviderScope(
-        overrides: [wantedReadyProvider.overrideWithValue(true)],
+        overrides: [wantedReadyProvider.overrideWithValue(true), movingReadyProvider.overrideWithValue(true)],
         child: MaterialApp(theme: PlazaTheme.dark(), home: Builder(builder: (c) => TextButton(onPressed: () => showCreateSheet(c), child: const Text('open')))),
       ));
       await t.tap(find.text('open'));
       await t.pumpAndSettle();
       expect(find.text('Sell an item'), findsOneWidget);
-      expect(find.text('Ask for something'), findsOneWidget);
+      // Only the main posts: the special features have their own places
+      for (final special in ['Ask for something', 'Moving out sale', 'Pass on my room']) {
+        expect(find.text(special), findsNothing);
+      }
       await t.pumpWidget(const SizedBox());
     });
   }

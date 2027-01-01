@@ -10,7 +10,6 @@ import '../../core/utils/format.dart';
 import '../../core/widgets/sign_in_prompt.dart';
 import '../../core/widgets/ui.dart';
 import '../create/post_style.dart';
-import '../home/home_cards.dart' show PostStrip;
 import 'moving_data.dart';
 
 /// A room in one picture: its best things together.
@@ -72,16 +71,14 @@ double saleCardHeight(BuildContext context) => 168 + 46 * MediaQuery.textScalerO
 
 void startSale(BuildContext context, WidgetRef ref) => ref.read(currentUserIdProvider) == null ? showSignInPrompt(context, 'Sign in to sell your things') : context.push('/sale/new');
 
-/// On Home: rooms being cleared, and a way to clear yours.
+/// In the market: rooms being cleared. Nothing when there are none.
 class MovingRail extends ConsumerWidget {
   const MovingRail({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final all = ref.watch(movingFeedProvider).value?.items;
-    if (all == null) return const SizedBox.shrink();
-    final strip = PostStrip(kind: PostKind.moving, title: 'Moving out?', sub: 'Sell the whole room at once. One link, one pickup day.', action: 'Start', onTap: () => startSale(context, ref));
-    if (all.isEmpty) return strip;
+    final all = ref.watch(movingFeedProvider).value?.items ?? const <MovingSale>[];
+    if (all.isEmpty) return const SizedBox.shrink();
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       SectionHeader('Moving out sales', action: 'See all', onAction: () => context.push('/sale')),
       SizedBox(
@@ -94,8 +91,56 @@ class MovingRail extends ConsumerWidget {
           itemBuilder: (_, i) => Enter(id: 'sale:${all[i].id}', index: i, child: SaleCard(all[i], width: 256)),
         ),
       ),
-      if (all.length < 4) Transform.translate(offset: const Offset(0, -14), child: strip),
+      const SizedBox(height: 8),
     ]);
+  }
+}
+
+/// The one place to start when someone is leaving: sell the things, or pass the room on.
+/// Always in the profile; on Home only while an admin has it on for that campus.
+class LeavingCard extends ConsumerWidget {
+  const LeavingCard({super.key, this.padding = const EdgeInsets.fromLTRB(20, 12, 20, 0)});
+  final EdgeInsets padding;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (!ref.watch(movingReadyProvider)) return const SizedBox.shrink();
+    final sale = ref.watch(myMovingProvider).value;
+    Widget pick(IconData icon, String label, VoidCallback go) => FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: PostKind.moving.deep,
+            foregroundColor: Colors.white,
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 14),
+            shape: RoundedRectangleBorder(borderRadius: PRadius.all(14)),
+          ),
+          onPressed: go,
+          child: Row(children: [
+            Icon(icon, size: 18),
+            const SizedBox(width: 6),
+            Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(label))),
+          ]),
+        );
+    final things = pick(Icons.inventory_2_rounded, sale == null ? 'Sell my things' : 'See my sale', () => sale == null ? startSale(context, ref) : context.push('/sale/${sale.id}'));
+    final room = pick(Icons.key_rounded, 'Pass on my room', () => ref.read(currentUserIdProvider) == null ? showSignInPrompt(context, 'Sign in to pass on your room') : context.push('/takeover/new'));
+    return Padding(
+      padding: padding,
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(color: PostKind.moving.pop, borderRadius: PRadius.all(20)),
+        child: LayoutBuilder(
+          builder: (context, c) {
+            final side = c.maxWidth / MediaQuery.textScalerOf(context).scale(1) >= 300;
+            return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text('Leaving campus?', style: signFont(22)),
+              const SizedBox(height: 3),
+              Text('What do you want to do?', style: context.text.bodyMedium?.copyWith(color: PColors.ink)),
+              const SizedBox(height: 14),
+              if (side) Row(children: [Expanded(child: things), const SizedBox(width: 10), Expanded(child: room)]) else ...[things, const SizedBox(height: 10), room],
+            ]);
+          },
+        ),
+      ),
+    );
   }
 }
 
