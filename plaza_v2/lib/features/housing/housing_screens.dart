@@ -17,20 +17,22 @@ import '../../core/widgets/listing_card.dart';
 import '../../core/widgets/listing_detail.dart';
 import '../../core/widgets/post_filter.dart';
 import '../../core/widgets/ui.dart';
+import '../../core/widgets/sign_in_prompt.dart';
+import '../moving/moving_data.dart' show movingReadyProvider;
 import '../wanted/wanted_widgets.dart';
 
-typedef HousingQuery = ({String? category, bool verifiedOnly, String query, PostFilter filter});
+typedef HousingQuery = ({String? category, bool verifiedOnly, bool takeover, String query, PostFilter filter});
 
 final housingFeedProvider = AsyncNotifierProvider.family<FeedNotifier<HousingListing>, Feed<HousingListing>, HousingQuery>((q) => FeedNotifier((ref) {
       final repo = ref.watch(repoProvider);
       return (
-        name: q.query.trim().isEmpty && !q.verifiedOnly && q.filter == noFilter ? 'housing.${repo.campusId}.${q.category ?? 'all'}' : null,
-        rows: (from) => repo.housing(category: q.category, verifiedOnly: q.verifiedOnly, query: q.query, filter: q.filter, from: from),
+        name: q.query.trim().isEmpty && !q.verifiedOnly && !q.takeover && q.filter == noFilter ? 'housing.${repo.campusId}.${q.category ?? 'all'}' : null,
+        rows: (from) => repo.housing(category: q.category, verifiedOnly: q.verifiedOnly, takeover: q.takeover, query: q.query, filter: q.filter, from: from),
       );
     }, read: HousingListing.fromJson, id: (l) => l.id, owner: (l) => l.ownerId));
 
 /// Every lodge, newest first. Home shows the start of it.
-const HousingQuery allHousing = (category: null, verifiedOnly: false, query: '', filter: noFilter);
+const HousingQuery allHousing = (category: null, verifiedOnly: false, takeover: false, query: '', filter: noFilter);
 
 /// The map shows them all at once.
 final housingMapProvider = FutureProvider.family<List<HousingListing>, String?>((ref, category) {
@@ -58,6 +60,7 @@ class _HousingScreenState extends ConsumerState<HousingScreen> {
   bool _verified = false;
   String _query = '';
   PostFilter _filter = noFilter;
+  bool _takeover = false;
   Timer? _debounce;
 
   @override
@@ -68,7 +71,7 @@ class _HousingScreenState extends ConsumerState<HousingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final q = (category: _category, verifiedOnly: _verified, query: _query, filter: _filter);
+    final q = (category: _category, verifiedOnly: _verified, takeover: _takeover, query: _query, filter: _filter);
     final feed = ref.watch(housingFeedProvider(q));
     final search = (section: 'housing', words: _query, category: _category, filter: _filter);
     for (final c in housingCategories.keys) {
@@ -128,6 +131,16 @@ class _HousingScreenState extends ConsumerState<HousingScreen> {
               ]),
             ),
           ),
+          if (ref.watch(movingReadyProvider))
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Pill(label: 'Rooms to take over', icon: Icons.key_rounded, selected: _takeover, onTap: () => setState(() => _takeover = !_takeover)),
+                ),
+              ),
+            ),
           SliverToBoxAdapter(child: SearchTools(search)),
           ...feed.when(
             loading: () => [const ListingGrid(items: [], loading: true)],
@@ -136,13 +149,21 @@ class _HousingScreenState extends ConsumerState<HousingScreen> {
                 ? [
                     SliverFillRemaining(
                       hasScrollBody: false,
-                      child: NothingMatches(
-                        search,
-                        icon: Icons.apartment_outlined,
-                        title: 'No places match',
-                        message: 'Try a different category or clear your search.',
-                        onClear: () => setState(() => _filter = noFilter),
-                      ),
+                      child: _takeover
+                          ? EmptyState(
+                              icon: Icons.key_rounded,
+                              title: 'No rooms to take over right now',
+                              message: 'Leaving before your rent ends? Pass your room on to someone.',
+                              action: 'Pass on my room',
+                              onAction: () => ref.read(currentUserIdProvider) == null ? showSignInPrompt(context, 'Sign in to pass on your room') : context.push('/takeover/new'),
+                            )
+                          : NothingMatches(
+                              search,
+                              icon: Icons.apartment_outlined,
+                              title: 'No places match',
+                              message: 'Try a different category or clear your search.',
+                              onClear: () => setState(() => _filter = noFilter),
+                            ),
                     ),
                   ]
                 : [ListingGrid(items: f.items, bottom: 0), FeedEnd(f, onRetry: () => ref.read(housingFeedProvider(q).notifier).more(again: true))],
@@ -166,8 +187,9 @@ class HousingDetailScreen extends ConsumerWidget {
               ? Scaffold(appBar: PlazaBar(), body: const EmptyState(icon: Icons.search_off_rounded, title: 'Listing not found', message: 'It may have been taken down.'))
               : ListingDetail(
                   listing: l,
-                  headline: '${naira(l.price)} ${rentPeriodLabel(l.rentPeriod)}',
+                  headline: '${naira(l.price)} ${periodOf(l)}',
                   tags: [
+                    if (l.isTakeover) const Tag('Take over this room', tone: BadgeTone.accent, icon: Icons.key_rounded),
                     Tag(titleCase(l.category)),
                     if (statusLabel(l) case final s?) Tag(s, tone: BadgeTone.dark),
                     if (l.isVerified) const Tag('Verified host', tone: BadgeTone.verified, icon: Icons.verified_rounded),
@@ -175,8 +197,13 @@ class HousingDetailScreen extends ConsumerWidget {
                   ],
                   facts: [
                     if (l.place != null) (Icons.place_outlined, 'Location', l.place!),
-                    (Icons.calendar_today_outlined, 'Rent period', titleCase(l.rentPeriod)),
-                    if (l.availabilityDate != null)
+                    if (l.isTakeover) ...[
+                      (Icons.login_rounded, 'Move in', l.takeoverFrom == null || l.takeoverFrom!.isBefore(DateTime.now()) ? 'Now' : 'From ${fullDay(l.takeoverFrom!)}'),
+                      (Icons.event_busy_outlined, 'Rent is paid until', fullDay(l.takeoverUntil!)),
+                      (Icons.handshake_outlined, 'The landlord', l.status == 'pending_approval' ? 'Hasn’t agreed yet' : 'Agreed to this'),
+                    ] else
+                      (Icons.calendar_today_outlined, 'Rent period', titleCase(l.rentPeriod)),
+                    if (l.availabilityDate != null && !l.isTakeover)
                       (Icons.event_available_outlined, 'Available from', '${l.availabilityDate!.day}/${l.availabilityDate!.month}/${l.availabilityDate!.year}'),
                   ],
                   map: l.latitude == null || l.longitude == null
@@ -193,7 +220,7 @@ class HousingDetailScreen extends ConsumerWidget {
                   chipsTitle: 'Amenities',
                   extraTitle: l.houseRules == null ? null : 'House rules',
                   extraBody: l.houseRules,
-                  primaryAction: l.status == 'active' ? 'Message host' : null,
+                  primaryAction: l.status == 'active' ? (l.isTakeover ? 'Message' : 'Message host') : null,
                   onChanged: () {
                     ref.invalidate(housingFeedProvider);
                     ref.invalidate(housingMapProvider);

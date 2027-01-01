@@ -83,3 +83,6 @@ $PSQL -d plaza -v ON_ERROR_STOP=1 -At -f tests/close_waitlist.sql 2>&1 | grep -v
 
 echo "=== launch_sections.sql"
 $PSQL -d plaza -v ON_ERROR_STOP=1 -At -f tests/launch_sections.sql 2>&1 | grep -v NOTICE
+
+echo "=== moving_out.sql"
+$PSQL -d plaza -v ON_ERROR_STOP=1 -At -f tests/moving_out.sql 2>&1 | grep -v NOTICE

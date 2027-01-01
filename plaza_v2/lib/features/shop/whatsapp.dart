@@ -40,7 +40,7 @@ class WhatsAppButton extends ConsumerWidget {
             ? showSignInPrompt(context, 'Sign in to chat on WhatsApp')
             : showModalBottomSheet<void>(context: context, showDragHandle: true, isScrollControlled: true, builder: (_) => _Sheet(owner: owner, name: name, listing: listing)),
         icon: const Icon(Icons.chat_rounded, size: 20),
-        label: Text(label),
+        label: FittedBox(fit: BoxFit.scaleDown, child: Text(label)),
       );
 }
 

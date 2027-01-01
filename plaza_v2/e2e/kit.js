@@ -22,6 +22,8 @@ function serve(root) {
   return new Promise(ok => s.listen(0, '127.0.0.1', () => ok(s)));
 }
 
+const day = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+const sale = (id, x) => ({ id, campus_id: 'fulafia', pickup_day: day(3), area: 'Gandu', note: 'Come with a friend', state: 'live', user_id: YOU, name: 'Test Host', photo: null, verified: true, all_price: null, asks: 0, asked: false, created_at: ago(200), ...x });
 const wish = (id, x) => ({ id, section: 'market', campus_id: 'fulafia', what: 'A small fridge', area: 'Gandu', max_price: 50000, note: '', state: 'live', user_id: YOU, name: 'Test Host', photo: null, verified: true, answers: 0, answered: false, chat: null, created_at: ago(120), expires_at: ago(-60 * 24 * 26), ...x });
 
 function world() {
@@ -38,6 +40,7 @@ function world() {
     offers: [], user_kyc: [], blocked_users: [], favorites: [], notifications: [], campus_events: [], roommate_requests: [], campus_services: [], reviews: [],
     checks: [], shared: { mine: false, theirs: null }, calls: [], files: {},
     wanted_posts: [], saved_searches: [], noWanted: false,
+    sales: [], noSales: false, takeover: null, friday: { on: false },
     shop: { link: null, whatsapp: null, on: false, opened: 0 }, theirShop: { link: null, on: false },
     // switches a test can flip
     refuseMessages: false, failUploads: 0, failPages: 0, deleteProblem: null, failDelete: false,
@@ -92,6 +95,7 @@ async function open(name, port) {
   // ── the database's own functions, as far as the app can tell (the real ones are tested in supabase/tests)
   const no = (message, hint) => ({ status: 400, body: { code: 'P0001', message, hint, details: null } });
   const search = (rows, a, area) => rows.filter(r => a.p_words.toLowerCase().split(/\W+/).filter(Boolean).every(w => `${r.title} ${r.description}`.toLowerCase().includes(w === 'frige' ? 'fridge' : w)) && (area(r) || '').toLowerCase().includes(a.p_area.toLowerCase()));
+  const whole = s => { const all = db.marketplace_listings.filter(i => i.sale_id === s.id && ['active', 'sold'].includes(i.status)), up = all.filter(i => i.status === 'active'); return { ...s, left: up.length, sold: all.length - up.length, total: up.reduce((n, i) => n + i.price, 0), photos: up.flatMap(i => i.photos).slice(0, 4), names: up.map(i => i.title).slice(0, 6), items: all }; };
   const rpc = {
     get_my_profile: () => [db.me],
     my_sections: () => db.my_sections || [],
@@ -115,6 +119,27 @@ async function open(name, port) {
     set_shop_link: a => { if (a.p_link === 'taken') return no('That name is taken. Try another.', 'link_taken'); db.shop.link = a.p_link; return a.p_link; },
     set_shop_whatsapp: a => { db.shop.whatsapp = a.p_number; db.shop.on = a.p_on; },
     open_whatsapp: () => db.theirShop.on ? '2348090000001' : no("They don't take WhatsApp messages any more. Write to them here on Plaza.", 'whatsapp_off'),
+    moving_out: () => db.noSales ? { status: 404, body: { code: 'PGRST202', message: 'no function', hint: null, details: null } } : db.sales.filter(s => s.state === 'live').map(s => ({ ...whole(s), items: undefined })),
+    moving_one: a => { const s = db.sales.find(s => s.id === a.p_id); return s && (s.state === 'live' || s.user_id === ME) ? whole(s) : null; },
+    my_moving: () => { const s = db.sales.find(s => s.state === 'live' && s.user_id === ME); return s ? whole(s) : null; },
+    post_moving: a => {
+      if (db.sales.some(s => s.state === 'live' && s.user_id === ME)) return no('You already have a sale up. Add to it, or end it first.', 'post_sale_open');
+      const s = sale(uid(600 + db.sales.length), { user_id: ME, name: 'Test Student', pickup_day: a.p_day, area: a.p_area, note: a.p_note, all_price: a.p_all });
+      db.sales.push(s);
+      a.p_items.forEach((i, n) => db.marketplace_listings.push({ id: uid(620 + n), seller_id: ME, status: 'active', description: '', location_text: a.p_area, campus_id: 'fulafia', created_at: ago(0), sale_id: s.id, ...i }));
+      return s.id;
+    },
+    change_moving: a => { Object.assign(db.sales.find(s => s.id === a.p_id), { pickup_day: a.p_day, area: a.p_area, note: a.p_note, all_price: a.p_all }); },
+    end_moving: a => { db.sales.find(s => s.id === a.p_id).state = 'closed'; for (const i of db.marketplace_listings) if (i.sale_id === a.p_id && i.status === 'active') i.status = a.p_left === 'sold' ? 'sold' : a.p_left === 'down' ? 'archived' : 'active'; },
+    ask_for_all: a => { const s = db.sales.find(s => s.id === a.p_id); if (!s.asked) { s.asked = true; say(ME, 'I want everything in your moving out sale.'); } return CHAT; },
+    lodges_here: a => db.listings.filter(l => l.title.toLowerCase().includes(a.p_words.toLowerCase())).map(l => ({ id: l.id, title: l.title, place: l.address, photo: null })),
+    post_takeover: a => { db.takeover = { id: uid(650), title: a.p_title, about: a.p_about, photo: null, price: a.p_price, from: a.p_from, until: a.p_until, address: a.p_address, mine: true, asks_host: !!a.p_lodge, landlord: a.p_lodge ? 'Test Host' : a.p_landlord, owner_id: ME, name: 'Test Student', avatar: null, state: 'waiting' }; return uid(650); },
+    takeover: () => db.takeover,
+    answer_takeover: a => { db.takeover.state = a.p_yes ? 'live' : 'refused'; },
+    set_takeover: a => { db.takeover.state = a.p_up ? 'live' : 'closed'; },
+    friday_drop: () => db.friday,
+    line_up: a => { const i = db.marketplace_listings.find(i => i.id === a.p_post); if (a.p_price > i.price * .9) return no('Take at least 10% off.', 'drop_off'); db.friday.mine.push({ id: i.id, title: i.title, photo: null, deal: a.p_price, was: i.price, ok: true }); db.friday.waiting++; },
+    leave_line: a => { db.friday.mine = db.friday.mine.filter(m => m.id !== a.p_post); db.friday.waiting--; },
     wanted: a => db.noWanted ? { status: 404, body: { code: 'PGRST202', message: 'no function', hint: null, details: null } }
       : db.wanted_posts.filter(w => w.state === 'live' && (!a.p_section || w.section === a.p_section) && (a.p_words || '').toLowerCase().split(/\W+/).filter(Boolean).every(x => `${w.what} ${w.area}`.toLowerCase().includes(x))).slice(+a.p_from || 0, (+a.p_from || 0) + 24),
     wanted_one: a => { const w = db.wanted_posts.find(w => w.id === a.p_id); return w && (w.state === 'live' || w.user_id === ME) ? w : null; },
@@ -139,6 +164,7 @@ async function open(name, port) {
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'access-control-expose-headers': '*' };
   const read = (rows, q) => {
     for (const [k, v] of q) {
+      if (v === 'not.is.null') { rows = rows.filter(r => r[k] != null); continue; }
       const m = /^(eq|neq|gte|lte|in|is)\.(.*)$/.exec(v);
       if (!m || ['select', 'order', 'limit', 'offset'].includes(k) || k.includes('->')) continue;
       const list = m[2].replace(/^\(|\)$/g, '').split(',').map(x => x.replace(/^"|"$/g, ''));
@@ -217,4 +243,4 @@ async function open(name, port) {
   return { t, ok, bad, finish, close: () => browser.close() };
 }
 
-module.exports = { serve, open, uid, ago, ME, YOU, CHAT, LODGE, FRIDGE, W, PIC, wish };
+module.exports = { serve, open, uid, ago, ME, YOU, CHAT, LODGE, FRIDGE, W, PIC, wish, sale, day };

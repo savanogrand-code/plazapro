@@ -214,7 +214,7 @@ class StatusPaper extends StatelessWidget {
     final big = look == StatusLook.photo && photo != null;
     final place = listing.place?.trim() ?? '';
     final words = big ? Colors.white : PColors.ink;
-    final l = listing, price = l is HousingListing ? '${naira(l.price)} ${rentPeriodLabel(l.rentPeriod)}' : naira(l.price);
+    final l = listing, price = l is HousingListing ? '${naira(l.price)} ${periodOf(l)}' : naira(l.price);
 
     Widget line(String s, TextStyle style, {int lines = 1}) => Text(s, maxLines: lines, overflow: TextOverflow.ellipsis, style: style);
     final tag = DecoratedBox(

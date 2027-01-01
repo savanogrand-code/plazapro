@@ -10,6 +10,7 @@ never phone numbers or emails.
 |---|---|
 | `/housing/{id}` | Lodge: photos, rent, location, amenities, landlord name and verification |
 | `/market/{id}` | Item: photos, price, condition, seller name and verification |
+| `/sale/{id}` | Moving out sale: everything in one room, pickup day, price for all of it |
 | `/events/{id}` | Event: banner, date, venue, price, spots left |
 | `/services/{id}` | Service: photos, prices, area, provider name |
 | `/food/{id}` | Approved kitchen: photo, what it cooks, delivery fee |

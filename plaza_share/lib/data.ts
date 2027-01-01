@@ -38,6 +38,25 @@ export const getHousing = async (id: string): Promise<Housing | null> => {
   return l && { ...l, owner: await person(l.owner_id) };
 };
 
+/** A room someone passes on: the last day the rent is paid for. Asked for separately, so the page works on a server that doesn't know these yet. */
+export const takeoverDays = async (id: string) => {
+  const t = await one<{ takeover_from: string | null; takeover_until: string | null }>("listings", id, "takeover_from,takeover_until").catch(() => null);
+  return t?.takeover_until ? { from: t.takeover_from, until: t.takeover_until } : null;
+};
+
+export type Sale = {
+  id: string; campus_id: string | null; pickup_day: string; area: string | null; note: string | null; state: string; left: number; sold: number; total: number;
+  photos: string[]; names: string[]; all_price: number | null; user_id: string; name: string | null; photo: string | null; verified: boolean;
+  items: { id: string; title: string; price: number | null; photos: string[] | null; status: string; created_at: string }[];
+};
+/** Someone's whole room for sale. Null once it's over: the database only answers while it's live. */
+export async function getSale(id: string): Promise<Sale | null> {
+  if (!UUID.test(id)) return null;
+  const res = await fetch(`${URL_}/rest/v1/rpc/moving_one?p_id=${id}`, { headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, Accept: "application/json" }, next: { revalidate: 300 } });
+  if (res.status >= 500) throw new Error(`The server answered ${res.status}`);
+  return res.ok ? ((await res.json()) as Sale | null) : null;
+}
+
 export type Item = {
   id: string; title: string; description: string | null; price: number | null; condition: string | null;
   category: string | null; photos: string[] | null; location_text: string | null; status: string; campus_id: string | null; seller_id: string | null; video_url: string | null; seller: Person | null;
@@ -170,10 +189,12 @@ export async function livePosts(): Promise<{ path: string; changed: string | nul
 export const listed = (live: boolean) => (live ? undefined : { index: false });
 
 // ── formatting ──
+/** "Saturday 9 January", from 2027-01-09. */
+export const dayOf = (d: string) => new Date(`${d.slice(0, 10)}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 export const naira = (n: number | null | undefined) =>
   n == null ? "" : "₦" + Math.round(n).toLocaleString("en-NG");
 export const period = (p: string | null) =>
-  ({ yearly: "/ year", annually: "/ year", monthly: "/ month", semester: "/ semester", session: "/ session" } as Record<string, string>)[p ?? ""] ?? "";
+  ({ yearly: "/ year", annually: "/ year", monthly: "/ month", semester: "/ semester", session: "/ session", takeover: "for the time left" } as Record<string, string>)[p ?? ""] ?? "";
 export const clip = (s: string | null | undefined, n = 155) => {
   const t = (s ?? "").replace(/\s+/g, " ").trim();
   return t.length > n ? t.slice(0, n - 1).trimEnd() + "…" : t;

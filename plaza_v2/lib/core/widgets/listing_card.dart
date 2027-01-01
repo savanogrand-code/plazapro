@@ -12,6 +12,7 @@ import 'ui.dart';
 import 'sign_in_prompt.dart';
 import 'package:flutter/services.dart';
 import '../motion/motion.dart';
+import '../../features/friday/friday_widgets.dart';
 
 void openListing(BuildContext context, Listing l) => openPost(context, '/${l.kind == ListingKind.housing ? 'housing' : 'market'}/${l.id}', l.id, l);
 
@@ -75,7 +76,7 @@ class _SaveButtonState extends ConsumerState<SaveButton> {
 }
 
 String priceLine(Listing l) =>
-    l is HousingListing ? '${naira(l.price)} ${rentPeriodLabel(l.rentPeriod)}' : naira(l.price);
+    l is HousingListing ? '${naira(l.price)} ${periodOf(l)}' : naira(l.price);
 
 /// Vertical card used in grids and horizontal rails.
 class ListingCard extends StatelessWidget {
@@ -112,11 +113,12 @@ class ListingCard extends StatelessWidget {
                 ),
               if (l.isFeatured) const Positioned(left: 6, top: 9, child: FeaturedSticker()),
               Positioned(right: 6, top: 6, child: SaveButton(l)),
+              if (l is MarketItem) Positioned(left: 6, bottom: isOurVideo(l.videoUrl) ? 38 : 8, child: CardDealSticker(l)),
               if (status == null && isOurVideo(l.videoUrl)) const Positioned(left: 6, bottom: 6, child: VideoSticker()),
             ]),
           ),
           const SizedBox(height: 8),
-          Text(priceLine(l), style: context.text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+          CardPrice(l),
           const SizedBox(height: 1),
           Row(children: [
             Flexible(

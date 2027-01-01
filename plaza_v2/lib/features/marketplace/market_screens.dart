@@ -13,6 +13,9 @@ import '../../core/widgets/listing_card.dart';
 import '../../core/widgets/listing_detail.dart';
 import '../../core/widgets/post_filter.dart';
 import '../../core/widgets/ui.dart';
+import '../friday/friday_data.dart';
+import '../moving/moving_data.dart';
+import '../moving/moving_widgets.dart';
 import '../wanted/wanted_widgets.dart';
 
 typedef MarketQuery = ({String? category, String query, PostFilter filter});
@@ -131,6 +134,7 @@ class MarketDetailScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final deal = ref.watch(dealProvider(id));
     return ref.watch(marketByIdProvider(id)).orTapped(id).when(
           loading: () => const DetailLoading(),
           error: (_, _) => Scaffold(appBar: PlazaBar(), body: ErrorState(onRetry: () => ref.invalidate(marketByIdProvider(id)))),
@@ -138,8 +142,10 @@ class MarketDetailScreen extends ConsumerWidget {
               ? Scaffold(appBar: PlazaBar(), body: const EmptyState(icon: Icons.search_off_rounded, title: 'Item not found', message: 'It may have been removed.'))
               : ListingDetail(
                   listing: m,
-                  headline: naira(m.price),
+                  headline: naira(deal?.price ?? m.price),
+                  banner: m.saleId == null ? null : PartOfSale(m.saleId!),
                   tags: [
+                    if (deal != null) Tag('Friday Drop · was ${naira(deal.was)}', tone: BadgeTone.accent, icon: Icons.local_fire_department_rounded),
                     Tag(conditions[m.condition] ?? titleCase(m.condition), tone: BadgeTone.accent),
                     Tag(titleCase(m.category)),
                     if (statusLabel(m) case final s?) Tag(s, tone: BadgeTone.dark),
@@ -153,6 +159,7 @@ class MarketDetailScreen extends ConsumerWidget {
                     ref.invalidate(marketFeedProvider);
                     ref.invalidate(marketByIdProvider(id));
                     ref.invalidate(myListingsProvider);
+                    if (m.saleId != null) ref.invalidate(movingByIdProvider(m.saleId!));
                   },
                 ),
         );

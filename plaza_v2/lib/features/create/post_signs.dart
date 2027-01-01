@@ -121,9 +121,9 @@ class _TagPainter extends CustomPainter {
 
 /// Lodges: the painted TO LET board.
 class ToLetBoard extends StatelessWidget {
-  const ToLetBoard({super.key, this.photo, this.title = '', this.price, this.period = '', this.place = ''});
+  const ToLetBoard({super.key, this.photo, this.title = '', this.price, this.period = '', this.place = '', this.says = 'TO LET'});
   final Widget? photo;
-  final String title, period, place;
+  final String title, period, place, says;
   final String? price;
 
   @override
@@ -140,11 +140,11 @@ class ToLetBoard extends StatelessWidget {
               const SizedBox(width: 14),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  _oneLine(Text('TO LET', style: signFont(36, color: const Color(0xFFC62B1A), height: 1))),
+                  _oneLine(Text(says, style: signFont(36, color: const Color(0xFFC62B1A), height: 1))),
                   const SizedBox(height: 4),
                   _words(title, 'Self-contain? A room?', size: 13.5, lines: 1),
                   const SizedBox(height: 4),
-                  if (price != null) _oneLine(Text(price!.isEmpty ? '₦ ?' : '₦$price / $period', style: signFont(20))),
+                  if (price != null) _oneLine(Text(price!.isEmpty ? '₦ ?' : period.startsWith('for') ? '₦$price $period' : '₦$price / $period', style: signFont(20))),
                   _words(place, 'Where is it?', size: 12.5, lines: 1),
                 ]),
               ),
@@ -424,4 +424,86 @@ class WantedPoster extends StatelessWidget {
             ),
         ]),
       );
+}
+
+/// A whole room for sale: its things stick out of a packed box.
+class MovingBox extends StatelessWidget {
+  const MovingBox({super.key, this.photos = const [], this.day = '', this.count = 0, this.price = ''});
+  final List<Widget> photos;
+  final String day, price;
+  final int count;
+
+  static const _spots = [(x: 16.0, y: 20.0, tilt: -9.0), (x: 92.0, y: 2.0, tilt: -2.0), (x: 166.0, y: 6.0, tilt: 5.0), (x: 236.0, y: 26.0, tilt: 11.0)];
+  static const _icons = [Icons.bed_rounded, Icons.wind_power_rounded, Icons.kitchen_rounded, Icons.menu_book_rounded];
+
+  @override
+  Widget build(BuildContext context) => _Sign(
+        child: SizedBox(
+          height: 222,
+          child: Stack(children: [
+            for (final (i, s) in _spots.indexed)
+              Positioned(
+                left: s.x,
+                top: s.y,
+                // Each new thing comes up out of the box
+                child: TweenAnimationBuilder<double>(
+                  key: ValueKey(i < photos.length),
+                  tween: Tween(begin: 1, end: 0),
+                  duration: motion(context, 420 + 70 * i),
+                  curve: Curves.easeOutBack,
+                  builder: (_, v, child) => Transform.translate(offset: Offset(0, 74 * v), child: Transform.rotate(angle: s.tilt * (1 - v) * math.pi / 180, child: child)),
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(5, 5, 5, 12),
+                    decoration: const BoxDecoration(color: _paper, borderRadius: BorderRadius.all(Radius.circular(5)), boxShadow: _shadow),
+                    child: _photo(photos.elementAtOrNull(i), _icons[i], PostKind.moving, 70, 84, radius: 3),
+                  ),
+                ),
+              ),
+            const Positioned.fill(top: 96, child: CustomPaint(painter: _BoxPainter())),
+            Positioned(
+              left: 24,
+              right: 24,
+              top: 122,
+              child: Column(children: [
+                FittedBox(fit: BoxFit.scaleDown, child: Text('MOVING OUT', style: signFont(33, color: const Color(0xFF5A3413), height: 1))),
+                const SizedBox(height: 7),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text([if (count > 0) '$count ${count == 1 ? 'thing' : 'things'}', if (price.isNotEmpty) '₦$price'].join('  ·  ').padRight(1), style: signFont(18, color: const Color(0xFF5A3413))),
+                ),
+                const SizedBox(height: 4),
+                Text(day.isEmpty ? 'Pick it up on…' : 'Pickup $day', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Color(0xFF5A3413))),
+              ]),
+            ),
+          ]),
+        ),
+      );
+}
+
+class _BoxPainter extends CustomPainter {
+  const _BoxPainter();
+  @override
+  void paint(Canvas canvas, Size s) {
+    final body = RRect.fromLTRBAndCorners(12, 8, s.width - 12, s.height - 4, bottomLeft: const Radius.circular(8), bottomRight: const Radius.circular(8));
+    canvas.drawRRect(body.shift(const Offset(0, 4)), Paint()..color = const Color(0x33000000));
+    canvas.drawRRect(body, Paint()..color = const Color(0xFFD9A868));
+    final flap = Paint()..color = const Color(0xFFC08D4C);
+    for (final left in [true, false]) {
+      double x(double v) => left ? v : s.width - v;
+      canvas.drawPath(
+        Path()
+          ..moveTo(x(12), 8)
+          ..lineTo(x(0), 26)
+          ..lineTo(x(70), 26)
+          ..lineTo(x(88), 8)
+          ..close(),
+        flap,
+      );
+    }
+    canvas.drawRect(Rect.fromLTWH(12, 8, s.width - 24, 5), flap);
+    canvas.drawRect(Rect.fromLTWH(s.width / 2 - 17, 8, 34, 14), Paint()..color = const Color(0x66FFF3D6)); // the tape
+  }
+
+  @override
+  bool shouldRepaint(_BoxPainter old) => false;
 }

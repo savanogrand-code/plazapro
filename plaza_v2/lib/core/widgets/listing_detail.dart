@@ -21,6 +21,7 @@ import '../../features/shop/whatsapp.dart';
 import '../motion/motion.dart';
 import '../motion/moves.dart';
 import '../motion/celebrate.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
 typedef Fact = (IconData icon, String label, String value);
 
@@ -38,6 +39,7 @@ class ListingDetail extends ConsumerStatefulWidget {
     this.primaryAction,
     this.onChanged,
     this.map,
+    this.banner,
   });
 
   final Listing listing;
@@ -50,6 +52,9 @@ class ListingDetail extends ConsumerStatefulWidget {
   /// Called after the owner changes the post, so the page can reload it.
   final VoidCallback? onChanged;
   final ({Widget widget, String caption})? map;
+
+  /// Something bigger this post is part of, right under the title.
+  final Widget? banner;
 
   @override
   ConsumerState<ListingDetail> createState() => _ListingDetailState();
@@ -89,9 +94,21 @@ class _ListingDetailState extends ConsumerState<ListingDetail> {
     }
   }
 
+  /// A room that was passed on goes back up only if its landlord has agreed, so the server decides.
+  Future<void> _passOnAgain() async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref.read(supabaseProvider).rpc('set_takeover', params: {'p_id': widget.listing.id, 'p_up': true});
+      if (mounted) widget.onChanged?.call();
+      messenger.showSnackBar(const SnackBar(content: Text("It's live again")));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e is PostgrestException && (e.hint ?? '').isNotEmpty ? e.message : "Couldn't change your post. Check your connection and try again.")));
+    }
+  }
+
   void _manage() {
     final l = widget.listing;
-    final home = l.kind == ListingKind.housing;
+    final home = l.kind == ListingKind.housing, passOn = l is HousingListing && l.isTakeover;
     showModalBottomSheet<void>(
       context: context,
       builder: (c) {
@@ -108,11 +125,11 @@ class _ListingDetailState extends ConsumerState<ListingDetail> {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             row(Icons.edit_outlined, 'Edit', 'Photos, price and details', _edit),
             if (l.status == 'active') ...[
-              row(Icons.check_circle_outline_rounded, home ? 'Mark as rented' : 'Mark as sold', 'People can no longer message you about it',
+              row(Icons.check_circle_outline_rounded, passOn ? 'Someone took it' : home ? 'Mark as rented' : 'Mark as sold', 'People can no longer message you about it',
                   () => _setStatus(home ? 'rented' : 'sold', home ? 'Marked as rented' : 'Marked as sold')),
               row(Icons.visibility_off_outlined, 'Take down', 'Hide it. You can put it back any time', () => _setStatus('archived', 'Taken down')),
             ] else
-              row(Icons.visibility_outlined, 'Put it back up', 'People can see it and message you again', () => _setStatus('active', "It's live again")),
+              row(Icons.visibility_outlined, 'Put it back up', 'People can see it and message you again', () => passOn ? _passOnAgain() : _setStatus('active', "It's live again")),
           ]),
         );
       },
@@ -180,6 +197,7 @@ class _ListingDetailState extends ConsumerState<ListingDetail> {
       Text(widget.headline, style: context.text.headlineLarge),
       const SizedBox(height: 6),
       Text(l.title, style: context.text.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
+      if (widget.banner != null) Padding(padding: const EdgeInsets.only(top: 16), child: widget.banner),
       const SizedBox(height: 20),
       if (widget.facts.isNotEmpty)
         Card(
@@ -271,7 +289,9 @@ class _ListingDetailState extends ConsumerState<ListingDetail> {
           Expanded(
             child: Text(
               l.kind == ListingKind.housing
-                  ? 'Inspect the property in person before paying anything.'
+                  ? l is HousingListing && l.isTakeover
+                      ? 'See the room and meet the landlord before you pay. Get it in writing that the room is yours until the rent ends.'
+                      : 'Inspect the property in person before paying anything.'
                   : 'Meet in a public place on campus and check the item before paying.',
               style: context.text.bodyMedium?.copyWith(color: context.plaza.accentText),
             ),
@@ -351,6 +371,8 @@ class _ListingDetailState extends ConsumerState<ListingDetail> {
         child: isOwner
             ? l.status == 'delisted' || l.status == 'rejected'
                 ? Text('Our team took this post down. Contact support if you think that\'s wrong.', textAlign: TextAlign.center, style: context.text.bodyMedium)
+                : l is HousingListing && l.isTakeover && l.status == 'pending_approval'
+                ? FilledButton(onPressed: () => context.push('/takeover/${l.id}'), child: const Text('See your landlord’s answer'))
                 : Row(children: [
                 Expanded(child: OutlinedButton(onPressed: _manage, child: const Text('Manage'))),
                 const SizedBox(width: 10),
