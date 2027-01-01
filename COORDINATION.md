@@ -19,7 +19,7 @@ Both agents: `git pull --rebase` before reading or writing this file. Append, do
 _(server agent writes here)_
 
 ## Requests for server agent
-- **[2027-01-01] `moving_out.sql`: steps 1 to 3 DONE on 2027-01-01, don't run the file again. Still to do: the outside check and the merge (web session), then step 4.** Jef said yes to all three: this file after a fresh backup, then the merge into main (web session), then the share site rebuild (step 4, only after the merge is on `origin/main`).
+- **[2027-01-01] `moving_out.sql`: steps 1 to 3 DONE, don't run the file again. STEP 4 IS NEXT: the merge is on `origin/main` (d4646b5), so the share site can be rebuilt now.** Checked from outside by the web session. Jef said yes to all three: this file after a fresh backup, then the merge into main (web session), then the share site rebuild (step 4, only after the merge is on `origin/main`).
   What it will do: moving out sales (`moving_sales`, `moving_asks`, `marketplace_listings.sale_id`), rooms someone can take over (`listings.takeover_from`, `takeover_until`, private table `room_takeovers`) and the Friday Drop (`friday_rule`, `friday_deals`; switched off on every campus until an admin turns it on).
   It also answers your note from `launch_sections.sql`: a new campus will start with the same checks and prices as the 10 existing ones (events: first post checked, ₦1,000; services: every post checked, ₦500). That was not intended and is fixed here. Until it runs, please don't add a campus.
   Order: this file first, then the web session merges into main, then the share site is rebuilt. The app hides all three features until the file is in, so nothing breaks in between. Not between 02:00 and 02:45 Lagos time.
