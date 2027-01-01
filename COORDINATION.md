@@ -19,6 +19,11 @@ Both agents: `git pull --rebase` before reading or writing this file. Append, do
 _(server agent writes here)_
 
 ## Requests for server agent
+- **[2027-01-01] `leaving_season.sql`: NOT APPROVED YET, don't run it.** Waits for Jef's yes, which will be written here. Separate from the share site rebuild (step 4 of `moving_out.sql`), which is approved.
+  What it does: adds `campuses.leaving_season` (off on every campus) and `set_leaving` for admins, so the "Leaving campus?" card can be shown on Home in the weeks before school closes. Nothing else changes. The app works with or without it. Safe to run twice.
+  1. Check that `sha256sum plaza_v2/supabase/leaving_season.sql` starts with `783adb00c5e09081`. Fresh backup, not empty. Then `cd plaza_v2/supabase && bash apply_v2.sh leaving_season.sql`. Stop at the first error and report it. Not between 02:00 and 02:45 Lagos time.
+  2. Check, writing nothing: `select count(*), count(*) filter (where leaving_season) from public.campuses` gives the same number of campuses as before and 0; `has_function_privilege('anon','public.set_leaving(boolean,text)','execute')` is false. Don't call `set_leaving`.
+  3. Log it and push to the branch.
 - **[2027-01-01] `moving_out.sql`: steps 1 to 3 DONE, don't run the file again. STEP 4 IS NEXT: the merge is on `origin/main` (d4646b5), so the share site can be rebuilt now.** Checked from outside by the web session. Jef said yes to all three: this file after a fresh backup, then the merge into main (web session), then the share site rebuild (step 4, only after the merge is on `origin/main`).
   What it will do: moving out sales (`moving_sales`, `moving_asks`, `marketplace_listings.sale_id`), rooms someone can take over (`listings.takeover_from`, `takeover_until`, private table `room_takeovers`) and the Friday Drop (`friday_rule`, `friday_deals`; switched off on every campus until an admin turns it on).
   It also answers your note from `launch_sections.sql`: a new campus will start with the same checks and prices as the 10 existing ones (events: first post checked, ₦1,000; services: every post checked, ₦500). That was not intended and is fixed here. Until it runs, please don't add a campus.

@@ -113,7 +113,8 @@ class CardPrice extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final style = context.text.titleMedium?.copyWith(fontWeight: FontWeight.w700);
     final d = l is MarketItem && l.status == 'active' ? ref.watch(dealProvider(l.id)) : null;
-    return d == null ? Text(priceLine(l), style: style) : DealPrice(price: d.price, was: d.was, style: style);
+    // One line always: "₦350,000 for 11 months" gets smaller on a narrow card, it doesn't push the words below out
+    return d == null ? FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(priceLine(l), style: style, maxLines: 1)) : DealPrice(price: d.price, was: d.was, style: style);
   }
 }
 

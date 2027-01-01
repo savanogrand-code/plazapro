@@ -88,6 +88,7 @@ class HomeScreen extends ConsumerWidget {
           ref.invalidate(sectionsProvider);
           ref.invalidate(wantedFeedProvider(allWanted));
           ref.invalidate(movingFeedProvider);
+          ref.invalidate(leavingSeasonProvider);
           ref.invalidate(fridayProvider);
           if (open('events')) ref.invalidate(eventFeedProvider(null));
           if (open('services')) ref.invalidate(servicesProvider);
@@ -154,7 +155,8 @@ class HomeScreen extends ConsumerWidget {
               ),
             ),
           ],
-          if (at('market').canSee) const SliverToBoxAdapter(child: MovingRail()),
+          if (at('market').canSee && ref.watch(leavingSeasonProvider).value == true)
+            const SliverToBoxAdapter(child: LeavingCard(padding: EdgeInsets.fromLTRB(16, 28, 16, 0))),
           const SliverToBoxAdapter(child: WantedRail()),
           ...rail('Roommates looking now', mates, '/roommates'),
           ...rail('People who can help', services, '/services'),

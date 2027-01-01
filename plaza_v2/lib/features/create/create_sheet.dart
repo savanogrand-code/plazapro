@@ -5,8 +5,6 @@ import '../../core/config/env.dart';
 import '../../core/providers.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
-import '../moving/moving_data.dart' show movingReadyProvider;
-import '../wanted/wanted_data.dart' show wantedReadyProvider;
 import 'post_signs.dart';
 import 'post_style.dart';
 import '../../core/motion/motion.dart';
@@ -24,12 +22,7 @@ Future<void> showCreateSheet(BuildContext context) {
   final items = [
     (PostKind.item, 'Sell an item', 'Gadgets, books, furniture', PriceTag(photo: pic('laptop'), title: 'Still very clean', bigNote: 'FOR SALE'), '/create/item'),
     (PostKind.place, 'List a place', 'For verified hosts and landlords', ToLetBoard(photo: pic('room_furnished'), title: 'Self-contain', place: 'Near campus'), '/create/housing'),
-    if (read(movingReadyProvider)) ...[
-      (PostKind.moving, 'Moving out sale', 'Sell your whole room with one link', MovingBox(photos: [pic('laptop')], count: 6, price: '85,000', day: 'Saturday'), '/sale/new'),
-      (PostKind.place, 'Pass on my room', 'Leaving early? Someone takes the months left', ToLetBoard(says: 'TAKE OVER', photo: pic('room_furnished'), title: 'Room for 5 months', place: 'Landlord agreed'), '/takeover/new'),
-    ],
     (PostKind.roommate, 'Find roommates', 'Share the rent with a good match', const RoomNote(hasRoom: false, about: 'Neat, quiet, can cook'), '/roommates/new'),
-    if (read(wantedReadyProvider)) (PostKind.wanted, 'Ask for something', 'Say what you need, sellers come to you', const WantedPoster(what: 'A small fridge', price: '50,000'), '/wanted/new'),
     if (!Env.lite && !later('events')) (PostKind.event, 'Post an event', 'Parties, talks, meet-ups', const TicketSign(title: 'Freshers night', when: 'Friday', venue: 'Main hall', price: 'FREE'), '/events/new'),
     if (!Env.lite && !later('services')) (PostKind.service, 'Offer a service', 'Hair, repairs, cakes, lessons', const ServiceCard(title: 'Clean cuts', price: '1,500', where: 'I come to you'), '/services/new'),
     if (!Env.lite && !soon.contains('food') && !later('food')) (PostKind.food, 'Sell food', 'Register your kitchen', const MenuBoard(name: "Mama's pot", food: 'Rice, soups, swallow', place: 'Near the gate'), '/food/mine'),

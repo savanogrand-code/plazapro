@@ -32,6 +32,7 @@ final housingFeedProvider = AsyncNotifierProvider.family<FeedNotifier<HousingLis
     }, read: HousingListing.fromJson, id: (l) => l.id, owner: (l) => l.ownerId));
 
 /// Every lodge, newest first. Home shows the start of it.
+const HousingQuery _takeovers = (category: null, verifiedOnly: false, takeover: true, query: '', filter: noFilter);
 const HousingQuery allHousing = (category: null, verifiedOnly: false, takeover: false, query: '', filter: noFilter);
 
 /// The map shows them all at once.
@@ -131,7 +132,7 @@ class _HousingScreenState extends ConsumerState<HousingScreen> {
               ]),
             ),
           ),
-          if (ref.watch(movingReadyProvider))
+          if (_takeover || (ref.watch(movingReadyProvider) && (ref.watch(housingFeedProvider(_takeovers)).value?.items.isNotEmpty ?? false)))
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),

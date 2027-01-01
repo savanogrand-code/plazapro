@@ -471,9 +471,9 @@ module.exports = {
   },
   // A whole room at once: photos first, then names and prices
   async room(t) {
-    await t.go('/'); await until(t, /Moving out\?/); await t.shot('home');
-    await t.sees('Home offers it', /Sell the whole room at once/);
-    await t.go('/sale/new'); await t.shot('empty');
+    await t.go('/create/item'); await aim(t, t.button(/Selling everything in your room/));
+    await t.sees('the item form points to it', /What are you leaving behind/);
+    await t.go('/profile'); await aim(t, t.button('Sell my things')); await t.sees('so does the profile', /What are you leaving behind/); await t.shot('empty');
     await t.tap(t.button('Start the sale'));
     await t.sees('two things at least', /Add at least 2 things/);
     const [f] = await Promise.all([t.page.waitForEvent('filechooser'), t.tap(t.button(/^Add photos of your things/))]);
@@ -513,8 +513,8 @@ module.exports = {
   async buyroom(t) {
     t.db.sales = [sale(uid(601), { all_price: 9000 }), sale(uid(602), { name: 'Ada Obi', area: '' })];
     for (const [n, s] of [[3, 601], [4, 601], [5, 601], [7, 602], [8, 602]]) t.db.marketplace_listings[n].sale_id = uid(s);
-    await t.go('/'); await until(t, /Moving out sales/); await t.wait(600); await t.shot('home');
-    await t.sees('Home shows the rooms', /3 things · ₦9,000/);
+    await t.go('/market'); await t.sees('the market shows the rooms', /Moving out sales[\s\S]*3 things · ₦9,000/); await t.wait(600); await t.shot('market');
+    await t.tap(t.button('Books')); await t.gone('but not in one category', /Moving out sales/);
     await t.go('/sale'); await t.sees('the list', /3 things · ₦9,000[\s\S]*2 things · ₦15,000/); await t.shot('list');
     await t.tap(t.button(/3 things · ₦9,000/));
     await t.sees('the page', /Test is moving out[\s\S]*3 things left[\s\S]*Everything for ₦9,000[\s\S]*₦3,000 less/); await t.wait(900); await t.shot('page');
@@ -558,6 +558,7 @@ module.exports = {
   },
   async rooms(t) {
     Object.assign(t.db.listings[0], { takeover_until: null });
+    await t.go('/housing'); await t.sees('the lodges', /Clean self-con near gate/); await t.wait(900); await t.gone('no button while there are none', /Rooms to take over/);
     t.db.listings.push({ ...t.db.listings[0], id: uid(655), title: 'Room till June', rent_period: 'takeover', rent_amount: 60000, takeover_from: day(-3), takeover_until: day(150) });
     await t.go('/housing'); await t.sees('a way to them', /Rooms to take over/); await t.tap(t.button('Rooms to take over'));
     await t.gone('only those', /Clean self-con near gate/); await t.sees('with the time left', /Room till June[\s\S]*for 5 months|₦60,000 for 5 months/); await t.shot('list');
@@ -586,5 +587,21 @@ module.exports = {
     t.ok('Home says nothing about them', !/Moving out|Friday Drop/.test(await t.text()));
     await t.tap(t.button('Create')); await t.gone('nor does +', /Moving out sale|Pass on my room/);
     await t.go('/housing'); await t.gone('nor the lodges', /Rooms to take over/);
+    await t.go('/profile'); await t.sees('the profile', /Edit profile/); t.ok('nor the profile', !/Leaving campus/.test(await t.text()));
+    await t.go('/create/item'); await until(t, /Description/); await scroll(t, 2); t.ok('nor the item form', !/Selling everything/.test(await t.text()));
+  },
+  // Where the special features are, and where they aren't
+  async leaving(t) {
+    t.db.sales = [sale(uid(601), {})]; for (const n of [3, 4]) t.db.marketplace_listings[n].sale_id = uid(601);
+    await t.go('/'); await until(t, /Under ₦20,000/); await scroll(t, 4);
+    t.ok('not on Home', !/Moving out|Leaving campus/.test(await t.text()));
+    await t.tap(t.button('Create')); await t.sees('+ has the three', /Sell an item[\s\S]*List a place[\s\S]*Find roommates/); await t.wait(900); await t.shot('plus');
+    t.ok('and not the special ones', !/Moving out sale|Pass on my room|Ask for something/.test(await t.text()));
+    await t.go('/profile'); await until(t, /Leaving campus\?/); await t.sees('the profile has both', /Leaving campus\?[\s\S]*Sell my things[\s\S]*Pass on my room/); await t.shot('profile');
+    await aim(t, t.button('Pass on my room')); await t.sees('the room form', /Pass on your room/);
+    t.db.campuses[0].leaving_season = true;
+    await t.go('/'); await until(t, /Leaving campus\?/); await t.sees('on Home once an admin says so', /Leaving campus\?/); await t.wait(500); await t.shot('home');
+    t.db.sales.push(sale(uid(602), { user_id: ME })); t.db.marketplace_listings[6].sale_id = uid(602); t.db.marketplace_listings[6].seller_id = ME;
+    await t.go('/profile'); await aim(t, t.button('See my sale')); await t.sees('my own sale opens', /Your moving out sale/);
   },
 };

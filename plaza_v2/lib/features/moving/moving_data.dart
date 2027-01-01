@@ -72,6 +72,16 @@ final myMovingProvider = FutureProvider.autoDispose<MovingSale?>((ref) async {
   return r is Map ? MovingSale.fromJson(Map<String, dynamic>.from(r)) : null;
 });
 
+/// Whether this campus is in the weeks when many people leave (leaving_season.sql), so Home shows the "Leaving campus?" card.
+final leavingSeasonProvider = FutureProvider<bool>((ref) async {
+  try {
+    final r = await ref.watch(supabaseProvider).from('campuses').select('leaving_season').eq('id', ref.watch(repoProvider).campusId).maybeSingle();
+    return r?['leaving_season'] == true;
+  } catch (_) {
+    return false; // a server that doesn't have it yet, or no internet: Home is fine without the card
+  }
+});
+
 /// Where a thing belongs in the market, from its name, so nobody has to choose for every item.
 String guessCategory(String name) {
   const kinds = {

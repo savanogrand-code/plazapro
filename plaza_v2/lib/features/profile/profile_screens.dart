@@ -8,6 +8,8 @@ import '../../core/data/models/models.dart';
 import '../../core/providers.dart';
 import '../../core/campus.dart';
 import '../../core/theme/theme.dart';
+import '../moving/moving_data.dart' show myMovingProvider;
+import '../moving/moving_widgets.dart' show LeavingCard;
 import '../wanted/wanted_data.dart' show wantedReadyProvider;
 import '../auth/auth_screens.dart' show saveMyCampus;
 import '../campus/campus_picker.dart';
@@ -46,6 +48,7 @@ class ProfileScreen extends ConsumerWidget {
             ref.invalidate(myProfileProvider);
             ref.invalidate(myListingsProvider);
             ref.invalidate(postChecksProvider);
+            ref.invalidate(myMovingProvider);
           },
           child: CustomScrollView(slivers: [
             SliverToBoxAdapter(
@@ -126,6 +129,7 @@ class ProfileScreen extends ConsumerWidget {
                     onTap: () => context.push('/my-shop'),
                   ),
                 ),
+                const LeavingCard(),
                 if (ref.watch(wantedReadyProvider))
                   Padding(
                     padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
