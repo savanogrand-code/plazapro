@@ -378,7 +378,7 @@ class SettingsScreen extends ConsumerWidget {
           SwitchListTile(
             secondary: const Icon(Icons.campaign_outlined),
             title: const Text('In-app alerts'),
-            subtitle: const Text('Messages, roommate requests, tickets, verification'),
+            subtitle: const Text('Messages, roommate requests, verification'),
             value: ref.watch(myProfileProvider).value?.notificationsEnabled ?? true,
             onChanged: (v) async {
               await ref.read(notificationRepoProvider).setEnabled(v);

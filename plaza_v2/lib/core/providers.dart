@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'campus.dart';
@@ -169,11 +170,15 @@ class SectionInfo {
   bool get needsVerification => hint == 'need_hosts' || hint == 'need_verified';
 }
 
-/// market, housing, roommates, events, services, food. One that isn't in the map is open.
+/// market, housing, roommates, events, services, food, study. One that isn't in the map is open.
+/// Asked again when someone comes back to the app, so a part that has just opened shows up by itself.
 final sectionsProvider = AsyncNotifierProvider<SeenNotifier<Map<String, SectionInfo>>, Map<String, SectionInfo>>(() => SeenNotifier((ref, first) {
       final me = ref.watch(currentUserIdProvider);
       final campus = ref.watch(campusProvider.select((c) => c.id));
       final db = ref.watch(supabaseProvider);
+      final asked = DateTime.now();
+      final back = AppLifecycleListener(onResume: () => DateTime.now().difference(asked).inMinutes >= 1 ? ref.invalidateSelf() : null);
+      ref.onDispose(back.dispose);
       return first(
         '${me == null ? '' : 'my.$me.'}sections.$campus',
         () => db.rpc('my_sections', params: {'p_campus': campus}),

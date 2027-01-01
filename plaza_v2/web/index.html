@@ -336,7 +336,7 @@
       const tab = at.page === 'home' ? 0 : at.kind === 'housing' ? 1 : 2, inner = pages[at.page]();
       if (inner === null) return open(path);
       const nav = [['/', 'home', 'Home'], ['/housing', 'apt', 'Housing'], ['/market', 'store', 'Market'], ['/chats', 'chat', 'Chats'], ['/profile', 'me', 'Profile']];
-      const html = at.page === 'post' ? inner : `${banner ? `<div class="f-get">${icon('phone')}<span>Events, tickets and alerts are in the Plaza app</span><a class="f-link" href="https://plazapro.shop/download" target="_blank" rel="noopener">Get the app</a><button data-hide aria-label="Hide">${icon('x')}</button></div>` : ''}<main class="f-view">${inner}</main><button class="f-plus" data-ask="create" aria-label="Create">${icon('add')}</button><nav class="f-nav">${nav.map(([h, i, t], n) => `<a href="${h}"${n === tab ? ' class="on" aria-current="page"' : ''}>${icon(n === tab ? i + '1' : i)}${t}</a>`).join('')}</nav>`;
+      const html = at.page === 'post' ? inner : `${banner ? `<div class="f-get">${icon('phone')}<span>Plaza has an Android app too</span><a class="f-link" href="https://plazapro.shop/download" target="_blank" rel="noopener">Get the app</a><button data-hide aria-label="Hide">${icon('x')}</button></div>` : ''}<main class="f-view">${inner}</main><button class="f-plus" data-ask="create" aria-label="Create">${icon('add')}</button><nav class="f-nav">${nav.map(([h, i, t], n) => `<a href="${h}"${n === tab ? ' class="on" aria-current="page"' : ''}>${icon(n === tab ? i + '1' : i)}${t}</a>`).join('')}</nav>`;
       if (html === drawn) return;
       const old = {}, top = view()?.scrollTop;
       front.querySelectorAll('[data-side]').forEach(e => { old[e.dataset.side] = e.scrollLeft; });

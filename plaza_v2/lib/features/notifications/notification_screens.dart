@@ -79,7 +79,7 @@ class NotificationsScreen extends ConsumerWidget {
                 return const EmptyState(
                   icon: Icons.notifications_none_rounded,
                   title: "You're all caught up",
-                  message: 'Messages, roommate requests, tickets and verification updates will show up here.',
+                  message: 'Messages, roommate requests and verification updates will show up here.',
                 );
               }
               final groups = <String, List<PlazaNotification>>{};
@@ -207,7 +207,7 @@ class _PushBanner extends ConsumerWidget {
         Icon(Icons.notifications_active_outlined, color: context.plaza.accentText),
         const SizedBox(width: 12),
         Expanded(
-          child: Text("Don't miss replies and tickets. Turn on push notifications.",
+          child: Text("Don't miss a reply. Turn on push notifications.",
               style: context.text.bodyMedium?.copyWith(color: context.plaza.accentText)),
         ),
         TextButton(

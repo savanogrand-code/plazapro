@@ -52,6 +52,16 @@ const holds = (t, n, s) => t.until(async () => { await t.tap(t.box(n)); await t.
 
 module.exports = {
   // A lodge with a video: the sign on its card, the picture, and the player
+  // Four parts open later. An admin turns them on, and the app follows by itself
+  async soon(t) {
+    const set = on => t.db.my_sections = ['market', 'housing', 'roommates', 'events', 'services', 'food', 'study'].map(section => { const open = on.includes(section); return { section, status: open ? 'on' : 'soon', can_see: open, can_post: open || section === 'food', hint: open || section === 'food' ? null : 'section_soon' }; });
+    const three = ['market', 'housing', 'roommates']; set(three);
+    await t.go('/'); await t.sees('home marks them', /Events[\s\S]*Soon|Soon[\s\S]*Events/); await t.shot('home');
+    await t.go('/study/new'); await t.sees('a paper can’t be sent yet', /Study is coming soon/);
+    for (const [at, words] of [['events', /Events are coming soon/], ['services', /Services are coming soon/], ['food', /Food is coming soon[\s\S]*Register your kitchen/], ['study', /Study is coming soon/]]) { await t.go('/' + at); await t.sees(at, words); await t.shot(at); }
+    await t.go('/market'); await t.tap(t.button('Create')); await t.sees('the post menu says what comes later', /Sell an item[\s\S]*Coming soon: events, services, food and past questions/); await t.gone('and leaves them out', /Post an event|Offer a service|Sell food|Add a past question/); await t.shot('menu');
+    await t.go('/study'); await t.sees('still closed', /Study is coming soon/); set([...three, 'study']); await t.tap(t.button('See the market')); await t.sees('the market', /60 items|24\+ items/); await t.go('/study'); await t.gone('open after an admin turned it on', /coming soon/); await t.shot('open');
+  },
   async tour(t) {
     const asked = await cloudinary(t);
     t.db.listings[0].video_url = TOUR;
