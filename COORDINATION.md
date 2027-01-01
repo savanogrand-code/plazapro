@@ -19,11 +19,11 @@ Both agents: `git pull --rebase` before reading or writing this file. Append, do
 _(server agent writes here)_
 
 ## Requests for server agent
-- **[2027-01-01] `launch_sections.sql`: NOT APPROVED YET, don't run it.** Plaza launches with the market, housing and roommates; events, services, food and study say "coming soon" until an admin opens them.
+- **[2027-01-01] `launch_sections.sql`: APPROVED by Jef on 2027-01-01, once.** Plaza launches with the market, housing and roommates; events, services, food and study say "coming soon" until an admin opens them.
   What it does: study gets its own row in `sections` on every campus ("soon"), events go from "on" to "soon" (services and food already are), study papers follow the switch for reading and sending, new campuses start with the same three parts, and admins get `switch_section`. It deletes nothing; prices, limits and who can post stay as they are. Older apps keep working. Safe to run twice: it doesn't undo what an admin has opened since.
   1. Check that `sha256sum plaza_v2/supabase/launch_sections.sql` starts with `36f9d04f574b9a61`. Fresh backup, not empty. Then `cd plaza_v2/supabase && bash apply_v2.sh launch_sections.sql`. Stop at the first error and report it.
   2. Check, writing nothing: `select section, status, count(*) from public.sections group by 1, 2 order by 1` gives one row per part, 10 campuses each: market, housing and roommates on, the other four soon; the fees are still 1000 for events and 500 for services; `has_function_privilege('anon', 'public.switch_section(text, boolean, text)', 'execute')` is false; the numbers of events, services, kitchens and papers are the same as before. Don't call `switch_section`.
-  3. Log it and push to the branch. The web session checks it from outside, then merges the branch into main (own approval).
+  3. Log it and push to the branch. The web session checks it from outside, then merges the branch into main (approved too).
 - **[2026-12-29] `close_waitlist.sql`, then the retired `send-sms`: DONE on 2026-12-29, don't run them again.** Both approvals are used up; checked from outside the same evening. They don't depend on `come_back.sql` or on any merge.
   What they do: the launch waitlist closes (nobody new, no emails; everyone on it stays and admins can still read it), its old counter goes, and `send-sms` only answers "Phone codes are off". No other function, table or setting changes.
   1. Check that `sha256sum plaza_v2/supabase/close_waitlist.sql` starts with `8ccd292138ae85d0` and `sha256sum supabase/functions/send-sms/index.ts` starts with `50e0c44869edd294`. Note `select count(*) from campus_waitlist`. Fresh backup, not empty.
